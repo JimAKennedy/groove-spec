@@ -126,7 +126,7 @@ needs both. Version 1 needs neither, because a formula fixes its rhythm outright
 The pattern language: schema, a reference evaluator that turns a spec into
 onsets, and conformance cases any implementation can run. It covers lanes, a
 pulse length, named patterns, the pattern operators and the statement that a lane
-plays a pattern.
+plays a pattern, with an optional accent pattern saying which hits are stressed.
 
 **Demo:** the *Psappha* spec evaluates to the published onsets, and its second
 layer is written as a complement rather than as a list.
@@ -142,7 +142,7 @@ declaration (at most 8 lanes and 64 steps per cycle today).
 **This lands in Poly's repository with its own ledger.** A milestone lands on one
 branch, so a milestone cannot span two repositories.
 
-**Demo:** the GS1 spec plays in a DAW, and a 77-pulse sieve is refused with the
+**Demo:** the GS1 spec plays in a DAW with its accents audible, and a 77-pulse sieve is refused with the
 reason.
 
 ### GS3 — Lanes relate, and grooves change
@@ -176,6 +176,8 @@ checked against them.
 - **A text notation.** Version 1 is JSON. A readable notation can be added later
   over the same constructs, and should wait until people have written enough JSON
   to show what is tedious.
+- **Loudness beyond accents.** A spec says which hits are stressed. How much louder
+  they play is the engine's choice, and graded dynamics wait for a later version.
 - **Sound.** A spec names lanes, not samples or MIDI notes. Mapping lanes to
   instruments belongs to the engine.
 - **Pitch.** Sieves apply to pitch as readily as to rhythm. Nothing should prevent
@@ -190,6 +192,7 @@ checked against them.
 2. **What is the reference evaluator written in?** Decided (2026-12-21): C++17, so
    Poly can link it. The conformance cases are plain JSON, so a Java or JavaScript
    implementation is not second-class.
-3. **Does GS1 cover loudness?** Proposed: no. Onsets only, with accents taken up
-   once onset semantics are settled. The cost is that GS2's first output is flat.
+3. **Does GS1 cover loudness?** Decided (2026-12-21): accents only. An accent is a
+   second pattern on the same lane, so it reuses the pattern language whole, and
+   the first grooves played are not all at one volume.
 4. **What is it called?** "Groove spec" is a working name.

@@ -20,7 +20,7 @@ language exists and in what order it is built is in
 | The language is standalone, and Poly is its first engine | throughout |
 | Patterns are periodic sets of integers, closed under union, intersection and complement; `residue` added | §3.1 |
 | Named patterns, so the depth limit no longer restricts what can be said | §2, §3.1 |
-| `play` added, so a spec can be performed without a search | §3.5 |
+| `play` added, with optional accents, so a spec can be performed without a search | §3.5 |
 | Lanes declare a `pulse`; July's patterns had step counts but no step length | §4 |
 | Engines declare capabilities; engine limits are not language limits | §4.1 |
 | Laws and transitions reserved | §1, §3.4 |
@@ -52,7 +52,8 @@ None of the three is needed to write a spec by hand and hear it.
 ## 1. Semantic domain
 
 A spec denotes **a set of acceptable performances plus a preference ordering over
-them**. A performance is what an engine emits: timed onsets on named lanes. How an
+them**. A performance is what an engine emits: timed onsets on named
+lanes, each accented or not. How an
 engine reaches it, and what state it keeps, is outside the language. July defined
 this over Poly's `GrooveState`; a standalone language cannot.
 
@@ -289,7 +290,21 @@ The lane's onsets are exactly the pattern. It is a hard clause: it states what i
 true, not what to do, so it keeps to principle 1. A lane has at most one `play`
 statement.
 
-It replaces July's `{"require": {"descriptor": "lane.kick.pattern", "is": …}}` as
+**Accents.** `accent` is optional and is any pattern expression:
+
+```json
+{"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}, "accent": {"residue": [8, [4]]}}}
+```
+
+- A hit is accented when its pulse is in both patterns. The accent pattern never
+  adds a hit, so an accent on a rest has no effect and is not an error.
+- Its pulse is the lane's. Its period may differ from the pattern's, and accents
+  then move against the hits.
+- Without `accent`, no hit is accented.
+- How much an accent changes the sound belongs to the engine. An engine that
+  cannot stress a hit reports `accent` as unsupported.
+
+`play` replaces July's `{"require": {"descriptor": "lane.kick.pattern", "is": …}}` as
 the kernel form for pattern identity. That form needed the descriptor vocabulary
 to exist before a spec could name a rhythm.
 
@@ -310,7 +325,7 @@ to exist before a spec could name a rhythm.
     "backbeat": {"fixed": [4, 12], "steps": 16}
   },
   "statements": [
-    {"play": {"lane": "kick",  "pattern": {"euclid": [4, 16]}}},
+    {"play": {"lane": "kick",  "pattern": {"euclid": [4, 16]}, "accent": {"residue": [16, [0]]}}},
     {"play": {"lane": "snare", "pattern": {"ref": "backbeat"}}}
   ]
 }
@@ -319,7 +334,7 @@ to exist before a spec could name a rhythm.
 | Part | Version 1 |
 | --- | --- |
 | `schemaVersion`, `ensemble.lanes`, `patterns` | yes |
-| `statements`: `play` | yes |
+| `statements`: `play`, including `accent` | yes |
 | `statements`: `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock` | reserved |
 | `statements`: `law`; process type `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
@@ -511,6 +526,7 @@ reorganization backlog. ⚠ marks a mismatch to resolve.
 | Syncopation | `syncopation` macro → `syncopationOffset` | Macro row | ⚠ Control exists, measurement doesn't (until M-A). Same word, opposite direction — the open-loop gap. Spec side is measurement-only. |
 | Swing / feel | `swingAmount`, `swingMode`, `swingCellSizes`, `subdivisionProfile`, `humanizeMs`, `humanizeMode`, `timingOffsetMs`, `microTimingMs[]`, TimingLooseness envelope | Lane edit, micro-timing editor, envelope view | Mostly coherent, but spec needs one `feel` descriptor cluster; `swing` macro overlaps `swingAmount` per-lane. ⚠ macro-vs-param precedence undocumented. |
 | Accent / dynamics | `baseVelocity`, `AccentMask`, `emphasisProb`, `ghostFloor`, `velocitySpread`, Velocity/AccentBias envelopes | Velocity view, lane edit, envelope view | ⚠ Binary accent mask vs continuous cycle-weight profile (M-G) — spec assumes weight profiles; mask becomes a special case. |
+| Accent pattern | `accents`, `emphasisProb` | Velocity view | Every marked step is boosted. Compile with `emphasisProb` at 0, since its default of 0.5 adds a further boost to some accents at random. Poly's mask repeats with the lane's cycle, so the hits and accents need a combined period within 64 steps. |
 | Phrase / pauses | `phraseLength`, `phraseGap`, `phraseOffset`, `fillPhraseShape` | Phrase edit | Clean. Spec `break` process compiles here pre-M-G. |
 | Evolution | `mutationRate`, `driftRate`, FillLikelihood envelope, scene chain | Lane edit, envelope view, chain popover | ⚠ Three time-structure mechanisms (envelopes, chains, future timeline). Spec temporal stratum treats timeline as canonical; envelopes/chains become compilation targets. |
 | Interlock / relations | `kotekanSourceLane` + `kotekanMode`/`kotekanOverlap` (interlock), `responseSourceLane` + `responseLeadIn` (answer), `timelineSourceLane` + `timelineStrength` (attraction to a reference lane) | Lane edit dropdown for the first | ⚠ Three separate mechanisms for parts of an eight-relation vocabulary; generalized by M-E. `answer` works on phrase gates, not onsets. |
@@ -621,8 +637,9 @@ has strong ancestors to borrow from — several license-compatible.
 4. **Tempo/meter** — the spec deliberately does not set host tempo or
    signature (host-owned); confirm no corpus utterance needs it beyond
    cycle-length selection.
-5. **Loudness.** Version 1 says when a lane plays and not how hard. Accents could be
-   a second pattern on the same pulse, which would reuse §3.1 whole.
+5. **Graded dynamics.** Version 1 has accented and unaccented hits only. Ghost notes
+   and crescendos need more levels, and whether those are further patterns, a
+   weight per pulse or a process over time is undecided.
 6. **Changing a sieve's moduli.** *Psappha*'s next section moves from moduli 8 and 5
    to 7 and 6, with adjustments by hand. Version 1 writes that as a second formula.
    Whether it deserves an operator needs more examples than one.
