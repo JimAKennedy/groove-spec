@@ -1,0 +1,18 @@
+# When a change touches a mapping's sources, it must also touch the mapped doc,
+# or a commit must carry a `Docs-Not-Affected: <reason>` trailer.
+#
+# The paths below do not exist yet. They are named here so the first code that
+# lands is covered from its first commit.
+version: 1
+
+mappings:
+  - sources:
+      - "schema/**"
+      - "include/**"
+      - "src/**"
+    doc: "docs/language-design.md"
+    reason: "The design defines the language. A change to the schema or the evaluator that alters what a spec means must change the definition too."
+
+cannot_drift:
+  - doc: "docs/plans/language-v1/vision.md"
+    reason: "Input to assessment: states intent and dated measurements of another repository, so nothing here can make it stale."

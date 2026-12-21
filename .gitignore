@@ -66,3 +66,10 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Vendored by `jk-standards install-commands`, pinned in skills-lock.json
+.claude/commands/jk/
+
+# Build directories with other suffixes, and macOS metadata
+build*/
+.DS_Store

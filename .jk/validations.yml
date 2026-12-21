@@ -1,0 +1,8 @@
+# Validation tokens for the jk-standards delivery workflow. A ledger names
+# tokens; this file says what each one runs.
+
+# Whitespace, YAML and the document checks.
+format: pre-commit run --all-files
+
+# Every document check, including ledger conformance.
+doc-discipline: jk-standards all
