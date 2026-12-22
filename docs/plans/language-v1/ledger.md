@@ -31,7 +31,7 @@ row.
 structure, and anyone can compute exactly which pulses it hits and which of those
 are accented, without reading Poly.
 **Branch:** milestone/M001-pattern-language
-**Status:** in-progress
+**Status:** done
 **Demo:** The *Psappha* document evaluates to its published onsets, with its second
 layer written as a complement of the first, in two implementations that share no
 code.
