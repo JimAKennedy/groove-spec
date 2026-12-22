@@ -25,7 +25,7 @@ from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "conformance"
-README = CASES / "README.md"
+README = ROOT / "README.md"
 
 sys.path.insert(0, str(ROOT / "python"))
 # No bytecode beside the evaluator: a stale .pyc with the same size and second
@@ -505,14 +505,14 @@ def main():
 
     built, problems = readme_cases(README.read_text(encoding="utf-8"))
     if built is None:
-        print("SKIP README.md: no case markers")
-    else:
-        failures += ["FAIL " + problem for problem in problems]
-        for case in built:
-            total += 1
-            cases.append(case)
-            if run_case("README.md#" + case["case"], case, failures):
-                passed += 1
+        failures.append("FAIL README.md: no case markers")
+        built = []
+    failures += ["FAIL " + problem for problem in problems]
+    for case in built:
+        total += 1
+        cases.append(case)
+        if run_case("README.md#" + case["case"], case, failures):
+            passed += 1
 
     failures += ["FAIL coverage: no case covers %s" % name for name in coverage(cases)]
 

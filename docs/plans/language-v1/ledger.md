@@ -125,7 +125,7 @@ case is a whole document plus its expected result, including refusals.
 |---|---|---|---|---|
 | GS14 | Conformance cases any implementation can run | `conformance/` | Token `conformance`; test `Conformance.AllCases` | `done` |
 | GS15 | *Psappha* is written as its formula, with its other layers as relationships to the first | `conformance/psappha.json` | Case `psappha`, whose `source` field names the publication | `done` |
-| GS16 | A person writing by hand is the first reader | `README.md` | The README's example is case `readme`, extracted by the `conformance` token | `open` |
+| GS16 | A person writing by hand is the first reader | `README.md` | The README's example is case `readme`, extracted by the `conformance` token | `done` |
 | GS17 | Poly performs a spec, including the fix for complements of fixed patterns. **Accepted here:** it changes Poly, and a milestone lands on one branch, so it gets a ledger in Poly's repository | Poly | Row in Poly's ledger | `accepted` |
 | GS18 | Lanes relate and grooves change. **Accepted:** the vision puts it after Poly's milestone | — | Reserved names, GS11 | `accepted` |
 | GS19 | A spec states what it is aiming for. **Accepted:** needs measurement definitions that do not exist | — | Reserved names, GS11 | `accepted` |

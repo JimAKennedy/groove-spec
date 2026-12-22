@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -20,6 +21,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -397,12 +399,13 @@ std::string compareRefusals(const std::string& file, const json::Value& refused,
 
 // The first difference as one string, or empty. Throws CaseFileError for a case
 // file that is itself wrong.
-std::string runCase(const std::string& file, const json::Value& c) {
+std::string runCase(const std::string& file, const json::Value& c, const std::string& prefix,
+                    const std::string& suffix) {
   if (c.type != json::Value::Type::Object) {
     throw CaseFileError("the case is not a JSON object");
   }
   const json::Value& name = required(c, "case", json::Value::Type::String);
-  if (file != name.text + ".json") {
+  if (file != prefix + name.text + suffix) {
     throw CaseFileError("`case` is not the file's name");
   }
   const json::Value& expect = required(c, "expect", json::Value::Type::Object);
@@ -467,6 +470,69 @@ std::string runCase(const std::string& file, const json::Value& c) {
   return compareRefusals(file, *expectRefused, refusals);
 }
 
+// A marker line: exactly `<!-- case: <name> document -->` or `... expect -->`, where
+// <name> is `readme` or `readme-` and digits. Sets name and part when it is one.
+bool parseMarker(const std::string& line, std::string& name, std::string& part) {
+  const std::string head = "<!-- case: ";
+  const std::string tail = " -->";
+  if (line.size() < head.size() + tail.size() || line.compare(0, head.size(), head) != 0 ||
+      line.compare(line.size() - tail.size(), tail.size(), tail) != 0) {
+    return false;
+  }
+  const std::string inner = line.substr(head.size(), line.size() - head.size() - tail.size());
+  const std::size_t space = inner.find(' ');
+  if (space == std::string::npos) {
+    return false;
+  }
+  const std::string n = inner.substr(0, space);
+  const std::string p = inner.substr(space + 1);
+  if (p != "document" && p != "expect") {
+    return false;
+  }
+  if (n != "readme") {
+    if (n.compare(0, 7, "readme-") != 0 || n.size() == 7) {
+      return false;
+    }
+    for (std::size_t i = 7; i < n.size(); ++i) {
+      if (n[i] < '0' || n[i] > '9') {
+        return false;
+      }
+    }
+  }
+  name = n;
+  part = p;
+  return true;
+}
+
+bool isDocumentMarker(const std::string& line) {
+  std::string name;
+  std::string part;
+  return parseMarker(line, name, part) && part == "document";
+}
+
+// The README's lines: split at `\n`, one trailing `\r` removed from each.
+std::vector<std::string> readmeLines() {
+  std::ifstream in(std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "README.md", std::ios::binary);
+  std::stringstream buffer;
+  buffer << in.rdbuf();
+  const std::string text = buffer.str();
+  std::vector<std::string> lines;
+  std::size_t start = 0;
+  while (true) {
+    const std::size_t end = text.find('\n', start);
+    std::string l = text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+    if (!l.empty() && l.back() == '\r') {
+      l.pop_back();
+    }
+    lines.push_back(l);
+    if (end == std::string::npos) {
+      break;
+    }
+    start = end + 1;
+  }
+  return lines;
+}
+
 std::string runFile(const std::filesystem::path& path) {
   const std::string file = path.filename().string();
   std::ifstream in(path, std::ios::binary);
@@ -478,7 +544,7 @@ std::string runFile(const std::filesystem::path& path) {
            std::to_string(err->column) + ": " + err->reason;
   }
   try {
-    return runCase(file, std::get<json::Value>(parsed));
+    return runCase(file, std::get<json::Value>(parsed), "", ".json");
   } catch (const CaseFileError& e) {
     return file + ": case file error: " + e.what();
   } catch (const std::exception& e) {
@@ -486,10 +552,123 @@ std::string runFile(const std::filesystem::path& path) {
   }
 }
 
+// The block after a marker at lines[index]: blank lines, a ```json line, then lines up
+// to the next ``` line. Returns false when there is no such block.
+bool blockAfter(const std::vector<std::string>& lines, std::size_t index, std::string& block) {
+  std::size_t i = index + 1;
+  while (i < lines.size() && lines[i].find_first_not_of(" \t\v\f") == std::string::npos) {
+    ++i;
+  }
+  if (i >= lines.size() || lines[i] != "```json") {
+    return false;
+  }
+  ++i;
+  block.clear();
+  bool first = true;
+  while (i < lines.size() && lines[i] != "```") {
+    if (!first) {
+      block += '\n';
+    }
+    block += lines[i];
+    first = false;
+    ++i;
+  }
+  return i < lines.size();
+}
+
+// Runs every case in the README. Each fault is an ADD_FAILURE; returns the cases run.
+std::size_t runReadmeCases() {
+  const std::vector<std::string> lines = readmeLines();
+  std::map<std::pair<std::string, std::string>, std::string> blocks;
+  std::set<std::string> names;
+  bool found = false;
+  for (std::size_t n = 0; n < lines.size(); ++n) {
+    std::string name;
+    std::string part;
+    if (!parseMarker(lines[n], name, part)) {
+      continue;
+    }
+    found = true;
+    names.insert(name);
+    if (blocks.count({name, part}) != 0) {
+      ADD_FAILURE() << "README.md: " << name << " has two " << part << " markers";
+      continue;
+    }
+    std::string block;
+    if (!blockAfter(lines, n, block)) {
+      ADD_FAILURE() << "README.md: the " << name << " " << part
+                    << " marker is not followed by a json block";
+      continue;
+    }
+    blocks[{name, part}] = block;
+  }
+  if (!found) {
+    ADD_FAILURE() << "README.md: no case markers";
+  }
+  std::size_t ran = 0;
+  for (const std::string& name : names) {
+    const std::string file = "README.md#" + name;
+    const auto doc = blocks.find({name, "document"});
+    const auto exp = blocks.find({name, "expect"});
+    if (doc == blocks.end() || exp == blocks.end()) {
+      // A marker that has a block is reported above only when its partner is gone.
+      const bool lacksDocument = doc == blocks.end();
+      ADD_FAILURE() << "README.md: " << name << " has no "
+                    << (lacksDocument ? "document" : "expect") << " marker";
+      continue;
+    }
+    bool parsedBoth = true;
+    for (const std::string* text : {&doc->second, &exp->second}) {
+      const auto parsed = json::parse(*text);
+      if (const auto* err = std::get_if<json::ParseError>(&parsed)) {
+        ADD_FAILURE() << file << ": a block is not JSON at " << err->line << ":" << err->column
+                      << ": " << err->reason;
+        parsedBoth = false;
+        break;
+      }
+    }
+    if (!parsedBoth) {
+      continue;
+    }
+    std::string caseText = "{\"case\": ";
+    writeString(caseText, name);
+    caseText += ", \"description\": ";
+    writeString(caseText, "The README's document " + name);
+    caseText += ", \"document\": " + doc->second + ", \"expect\": " + exp->second + "}";
+    const auto built = json::parse(caseText);
+    if (std::holds_alternative<json::ParseError>(built)) {
+      ADD_FAILURE() << file << ": the case could not be built";
+      continue;
+    }
+    ++ran;
+    std::string difference;
+    try {
+      difference = runCase(file, std::get<json::Value>(built), "README.md#", "");
+    } catch (const CaseFileError& e) {
+      difference = file + ": case file error: " + e.what();
+    } catch (const std::exception& e) {
+      difference = file + ": the runner failed on this case: " + e.what();
+    }
+    if (!difference.empty()) {
+      ADD_FAILURE() << difference;
+    }
+  }
+  if (names.count("readme") == 0) {
+    ADD_FAILURE() << "README.md: there is no case named readme";
+  }
+  return ran;
+}
+
 }  // namespace
 
 TEST(Conformance, AllCases) {
-  const std::size_t readmeCases = 0;  // Task 6 adds the README's documents here
+  // Independent of the extraction below: one `document` marker line per README case.
+  std::size_t readmeCases = 0;
+  for (const auto& l : readmeLines()) {
+    if (isDocumentMarker(l)) {
+      ++readmeCases;
+    }
+  }
   for (const auto& stray : strayFiles()) {
     ADD_FAILURE() << "conformance/" << stray
                   << ": not a case (a case is a lower-case .json directly in conformance/; "
@@ -513,6 +692,7 @@ TEST(Conformance, AllCases) {
   for (const auto& p : allEntries()) {
     readmeFiles += isReadme(p) ? 1 : 0;
   }
+  ran += runReadmeCases();
   EXPECT_EQ(ran, allEntries().size() - strayFiles().size() - readmeFiles + readmeCases);
   EXPECT_GT(ran, 0u);
 }
