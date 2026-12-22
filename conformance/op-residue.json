@@ -1,0 +1,20 @@
+{
+  "case": "op-residue",
+  "description": "residue puts a hit at every pulse of its period whose remainder is listed, in ascending order.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [8, [3, 1]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [1, 3], "accented": []}
+    }
+  }
+}

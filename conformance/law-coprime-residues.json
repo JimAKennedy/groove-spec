@@ -1,0 +1,23 @@
+{
+  "case": "law-coprime-residues",
+  "description": "Residues modulo coprime numbers meet in one residue modulo their product (the Chinese remainder theorem).",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"intersect": [{"residue": [8, [3]]}, {"residue": [5, [1]]}]}}},
+      {"play": {"lane": "b", "pattern": {"residue": [40, [11]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 40, "onsets": [11], "accented": []},
+      "b": {"period": 40, "onsets": [11], "accented": []}
+    }
+  }
+}

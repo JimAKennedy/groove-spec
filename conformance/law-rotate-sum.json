@@ -1,0 +1,23 @@
+{
+  "case": "law-rotate-sum",
+  "description": "Rotating by 2 and then by 3 is rotating by 5.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"rotate": [{"rotate": [{"euclid": [3, 8]}, 2]}, 3]}}},
+      {"play": {"lane": "b", "pattern": {"rotate": [{"euclid": [3, 8]}, 5]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 3, 5], "accented": []},
+      "b": {"period": 8, "onsets": [0, 3, 5], "accented": []}
+    }
+  }
+}

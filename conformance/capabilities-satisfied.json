@@ -1,0 +1,21 @@
+{
+  "case": "capabilities-satisfied",
+  "description": "A document within an engine's declared limits performs exactly as it does without the declaration.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [3, 8]}, "accent": {"residue": [8, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["euclid", "residue"], "maxLanes": 1, "maxPeriod": 8, "pulses": ["2/32"]},
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 3, 6], "accented": [0]}
+    }
+  }
+}

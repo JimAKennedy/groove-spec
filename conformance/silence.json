@@ -1,0 +1,12 @@
+{
+  "case": "silence",
+  "description": "A document with no lanes and no statements performs as nothing.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {}},
+    "statements": []
+  },
+  "expect": {
+    "lanes": {}
+  }
+}

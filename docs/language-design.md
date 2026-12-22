@@ -639,7 +639,9 @@ order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs 
 content, and any document whose `schemaVersion` is above 1. The declaration of
 §4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
 JSON block in this document carries a label, and `tools/check_schema.py` validates
-each against the schema for its kind.
+each against the schema for its kind. `schema/case.schema.json` describes a
+conformance case (§4.3), and `tools/check_schema.py` validates every case, and each
+case's document and declaration against their schemas.
 
 ### 4.3 Performing a document
 
@@ -682,6 +684,10 @@ person or a tool reading the refusal edits or replaces; S01's evaluation reports
 what failed and not where, and locating a fault inside a chain of names would
 require every implementation to track a path through them, which no case needs to
 tell two right implementations apart.
+
+**Conformance cases.** The cases in `conformance/`, whose format
+`conformance/README.md` defines, hold documents with their expected performances
+or refusals. An implementation conforms when it passes every one.
 
 ---
 

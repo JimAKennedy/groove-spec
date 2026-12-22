@@ -1,0 +1,23 @@
+{
+  "case": "law-rotate-by-period",
+  "description": "Rotating by the period leaves a pattern as it was.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"rotate": [{"euclid": [5, 8]}, 8]}}},
+      {"play": {"lane": "b", "pattern": {"euclid": [5, 8]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []},
+      "b": {"period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []}
+    }
+  }
+}

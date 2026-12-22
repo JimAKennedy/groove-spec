@@ -1,0 +1,26 @@
+{
+  "case": "section-4-example",
+  "description": "The example document of the language design performs as its kick and snare.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "kick": {"pulse": "1/16", "stratum": "low"},
+        "snare": {"pulse": "1/16", "stratum": "mid"}
+      }
+    },
+    "patterns": {
+      "backbeat": {"fixed": [4, 12], "steps": 16}
+    },
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}, "accent": {"residue": [16, [0]]}}},
+      {"play": {"lane": "snare", "pattern": {"ref": "backbeat"}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "kick": {"period": 16, "onsets": [0, 4, 8, 12], "accented": [0]},
+      "snare": {"period": 16, "onsets": [4, 12], "accented": []}
+    }
+  }
+}

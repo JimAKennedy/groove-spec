@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_DIR = ROOT / "schema"
 DESIGN = ROOT / "docs" / "language-design.md"
 DOCUMENTS = ROOT / "tests" / "documents"
+CASES = ROOT / "conformance"
 
 KINDS = ("document", "statement", "pattern", "capabilities", "refusal", "later")
 LABEL = re.compile(r"^<!-- example: (\S+) -->$")
@@ -49,6 +50,11 @@ BEYOND_SCHEMA = {
     "undeclared-lane.json": "a reference between parts of the document",
     "two-plays.json": "a rule across statements",
 }
+
+# Conformance cases whose `malformed` document the groove-spec schema accepts, because
+# the rule is one the schema cannot see. Each must pass the schema, so this list cannot
+# go stale.
+CASES_BEYOND_SCHEMA = {}
 
 
 def load_schema(name):
@@ -103,7 +109,7 @@ def design_blocks():
 def main():
     failures = []
     schemas = {}
-    for name in ("groove-spec", "capabilities"):
+    for name in ("groove-spec", "capabilities", "case"):
         try:
             schemas[name] = load_schema(name)
             Draft202012Validator.check_schema(schemas[name])
@@ -176,10 +182,55 @@ def main():
         if name not in seen:
             failures.append(f"BEYOND_SCHEMA names {name}, which is not in tests/documents/malformed")
 
+    cases = check_cases(schemas, doc_validator, cap_validator, failures)
+
     if failures:
         return report(failures)
-    print(f"check_schema: {examples} examples and {documents} documents checked")
+    print(f"check_schema: {examples} examples, {documents} documents and {cases} cases checked")
     return 0
+
+
+def check_cases(schemas, doc_validator, cap_validator, failures):
+    """Validate every conformance case's shape, document and declaration."""
+    case_validator = validator_for(schemas, "case", None)
+    cases, seen = 0, set()
+    for path in sorted(CASES.glob("*.json")):
+        cases += 1
+        rel = path.relative_to(ROOT)
+        seen.add(path.name)
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError as e:
+            failures.append(f"{rel}: not JSON: {e}")
+            continue
+        for err in list(case_validator.iter_errors(value))[:3]:
+            failures.append(f"{rel}: {err.message} at /{'/'.join(map(str, err.path))}")
+        if "capabilities" in value:
+            for err in list(cap_validator.iter_errors(value["capabilities"]))[:3]:
+                failures.append(f"{rel}: capabilities: {err.message} at /{'/'.join(map(str, err.path))}")
+        if "document" not in value:
+            continue
+        expect = value.get("expect")
+        refused = expect.get("refused") if isinstance(expect, dict) else None
+        expects_malformed = bool(refused) and isinstance(refused[0], dict) and refused[0].get("kind") == "malformed"
+        accepted = doc_validator.is_valid(value["document"])
+        if expects_malformed and path.name in CASES_BEYOND_SCHEMA:
+            if not accepted:
+                failures.append(f"{rel}: listed in CASES_BEYOND_SCHEMA but the schema refuses its document")
+        elif expects_malformed:
+            if accepted:
+                failures.append(f"{rel}: expects malformed, but the schema accepts its document")
+        elif not accepted:
+            failures.append(f"{rel}: the schema must accept its document: {first_error(doc_validator, value['document'])}")
+    for name in CASES_BEYOND_SCHEMA:
+        if name not in seen:
+            failures.append(f"CASES_BEYOND_SCHEMA names {name}, which is not in conformance/")
+    return cases
+
+
+def first_error(validator, value):
+    err = next(iter(validator.iter_errors(value)), None)
+    return "no error" if err is None else f"{err.message} at /{'/'.join(map(str, err.path))}"
 
 
 def report(failures):

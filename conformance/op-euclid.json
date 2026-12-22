@@ -1,0 +1,26 @@
+{
+  "case": "op-euclid",
+  "description": "euclid places k hits as evenly as n pulses allow, and zero hits is a rest of n pulses.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"},
+        "c": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [5, 8]}}},
+      {"play": {"lane": "b", "pattern": {"euclid": [5, 12]}}},
+      {"play": {"lane": "c", "pattern": {"euclid": [0, 5]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []},
+      "b": {"period": 12, "onsets": [0, 3, 5, 8, 10], "accented": []},
+      "c": {"period": 5, "onsets": [], "accented": []}
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "case": "capability-period-reduced",
+  "description": "A lane's period is checked reduced, so hits at 0 and 40 of 80 fit a limit of 64 while the performance still has the period 80 as written.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"fixed": [0, 40], "steps": 80}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["fixed"], "maxPeriod": 64},
+  "expect": {
+    "lanes": {
+      "a": {"period": 80, "onsets": [0, 40], "accented": []}
+    }
+  }
+}
