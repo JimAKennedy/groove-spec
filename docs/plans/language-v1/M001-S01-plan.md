@@ -15,7 +15,7 @@ class: gated
 - [x] Task 3 — The four leaf operators, limits, and the Euclidean table
 - [x] Task 4 — Union, intersection, complement and rotation, and the sieve fixture
 - [x] Task 5 — Named patterns, and the formula surviving evaluation
-- [ ] Task 6 — The laws, over generated patterns
+- [x] Task 6 — The laws, over generated patterns
 - [ ] Task 7 — Accents
 
 ## Definition of Done
