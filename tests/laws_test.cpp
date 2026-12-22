@@ -96,7 +96,13 @@ public:
         case 2:
             return Pattern::complement(pattern(depth - 1));
         default:
-            return Pattern::rotate(pattern(depth - 1), between(-40, 40));
+        {
+            // Two RNG-consuming calls must not share one expression: the order
+            // of evaluating arguments is unspecified and differs between compilers.
+            auto inner = pattern(depth - 1);
+            const auto by = between(-40, 40);
+            return Pattern::rotate(inner, by);
+        }
         }
     }
 
