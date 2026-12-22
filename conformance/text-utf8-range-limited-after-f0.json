@@ -1,0 +1,8 @@
+{
+  "case": "text-utf8-range-limited-after-f0",
+  "description": "The second byte after F0 is range-limited to 90 through BF, so 8F there is faulted at itself.",
+  "documentHex": "5b22f08f8080225d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 4}]
+  }
+}

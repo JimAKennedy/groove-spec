@@ -1,0 +1,8 @@
+{
+  "case": "text-lone-low-surrogate",
+  "description": "A low surrogate escape with no high surrogate before it is not JSON text, faulted at its backslash.",
+  "documentText": "[\"\\udc00\"]",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 3}]
+  }
+}

@@ -465,7 +465,8 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
   const auto& refusals = std::get<std::vector<Refusal>>(result);
   if (expectRefused == nullptr) {
     return line(file, "/expect", "\"lanes\"",
-                "\"refused\", first kind " + quoted(refusals.front().kind));
+                refusals.empty() ? std::string("\"refused\", with no refusals")
+                                 : "\"refused\", first kind " + quoted(refusals.front().kind));
   }
   return compareRefusals(file, *expectRefused, refusals);
 }

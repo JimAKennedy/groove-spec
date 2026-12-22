@@ -94,6 +94,9 @@ FIELDS = {
 # A field the case leaves out that the result must not carry either.
 MUST_BE_ABSENT = ("pointer", "construct", "name", "statement", "lane")
 
+# §4.2: arrays and objects nest at most 64 deep, counting the root.
+MAX_NESTING = 64
+
 ABSENT = object()
 
 
@@ -140,6 +143,22 @@ def _check_strict(value, path):
             raise BadCase("string at %s holds a lone surrogate" % (path or "/"))
 
 
+def _check_nesting(value):
+    """Refuse arrays and objects nested deeper than 64 levels, the root counting."""
+    pending = [(value, 1)]
+    while pending:
+        item, depth = pending.pop()
+        if isinstance(item, dict):
+            children = list(item.values())
+        elif isinstance(item, list):
+            children = item
+        else:
+            continue
+        if depth > MAX_NESTING:
+            raise BadCase("nests deeper than %d levels" % MAX_NESTING)
+        pending += [(child, depth + 1) for child in children]
+
+
 def _check_no_float(value, path):
     if isinstance(value, float):
         raise BadCase("document holds a number with a fraction or exponent at %s" % path)
@@ -170,6 +189,7 @@ def load_case(raw, name):
 def check_case(case, name):
     """Refuse what the schema cannot see: strict JSON, the name, a document's
     numbers, and a pointerless malformed refusal expected of a document."""
+    _check_nesting(case)
     _check_shape(case)
     _walk(case, _check_strict)
     if case.get("case") != name:

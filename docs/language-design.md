@@ -675,7 +675,8 @@ and one that fails to evaluate is never checked.
 
 A refusal of reading is final: a `malformed` refusal stands alone, and
 `unsupported` refusals come together, every reserved construct the document holds,
-in text order as §4.2 gives them. Evaluation reports one refusal; the check
+in text order as §4.2 gives them, except that a document whose `schemaVersion` is
+above 1 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
 reports every missing capability, in §4.1's order.
 
 A refusal has a kind. Six kinds are part of the language, not of one evaluator:
@@ -692,6 +693,13 @@ A refusal has a kind. Six kinds are part of the language, not of one evaluator:
 An evaluator that refuses a period beyond its own limit (§3.1) reports
 `period-too-long` with the `pointer`, `needs` and `limit`. That refusal is the
 evaluator's own, not a rule of the language, and no conformance case expects it.
+An evaluator's own limit is outside conformance: it may report the limit wherever
+it meets it, even before a language refusal later in the expression, and no case
+depends on an evaluator's limit.
+
+A refusal located by a pointer may also carry a line and a column. They are
+informative: the pointer locates the refusal, and cases compare the pointer. Line
+and column locate only a refusal that has no pointer.
 
 **Where an evaluation refusal is.** Evaluation reports one refusal, the first met
 in §4's order, located where its evaluation started: a statement's pattern at

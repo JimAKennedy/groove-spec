@@ -46,7 +46,9 @@ Result<std::vector<Missing>> check(const Document& doc, const Capabilities& caps
     if (auto* e = std::get_if<Error>(&r)) return *e;
   }
   for (const std::string& name : doc.patternOrder) {
-    auto r = evaluate(Pattern::ref(name), doc.patterns, limits);
+    // From the pattern's own expression, as §3.1 says: its name is on the path
+    // only when a ref to it is read.
+    auto r = evaluate(doc.patterns.at(name), doc.patterns, limits);
     if (auto* e = std::get_if<Error>(&r)) return *e;
   }
 

@@ -1,0 +1,8 @@
+{
+  "case": "json-duplicate-key-after-escapes",
+  "description": "Keys are compared after escapes are read, so \"kick\" and \"\\u006bick\" are one key, faulted at the second value.",
+  "documentText": "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {\"kick\": {\"pulse\": \"1/16\"}, \"\\u006bick\": {\"pulse\": \"1/16\"}}}, \"statements\": []}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick"}]
+  }
+}

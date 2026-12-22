@@ -139,11 +139,32 @@ accented:
 
 ### Checking a spec
 
-Run the C++ tests (`ctest --test-dir build`) or the Python evaluator
-(`python3 tools/run_conformance.py`, with the Python tools installed from
-`tools/requirements.txt`). Both read this README. If you are writing an engine,
-[conformance/README.md](conformance/README.md) defines the case format and what
-your engine must agree on.
+To check a spec of your own, save it as `my-spec.json`. From the root of this
+repository, run the Python evaluator on it. It needs Python 3.10 or later and
+nothing installed.
+
+```bash
+python3 -c "import sys, json; sys.path.insert(0, 'python'); from groovespec import perform; print(json.dumps(perform(open(sys.argv[1], 'rb').read()), indent=2))" my-spec.json
+```
+
+It prints each lane's hits, or the reasons your spec is refused.
+
+To run every conformance case, which includes the cases in this README:
+
+```bash
+python3 tools/run_conformance.py
+```
+
+The C++ library runs the same cases:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+If you are writing an engine, [conformance/README.md](conformance/README.md)
+defines the case format and what your engine must agree on.
 
 ## Contributing code from elsewhere
 

@@ -447,3 +447,16 @@ and every choice made on the user's behalf.
   pattern of the upper one, but preceding it by one pulse", the upper one being its
   B1. — **Why:** the paper never says "third" or "first"; `b1` and `b3` are this
   document's lane names for the paper's B1 and B3.
+
+## 2026-12-22 — S03 final review
+
+- **Decision:** §4.3 says a refusal located by a pointer may also carry a line and
+  a column, that they are informative, and that cases compare the pointer; line and
+  column locate only a refusal that has no pointer. — **Why:** the two evaluators
+  already differed in whether a pointer-located refusal carries a line, and the
+  case format never compares one, so the design says so rather than leave it open.
+- **Decision:** §4.3 says an evaluator's own limit, such as `period-too-long`, is
+  outside conformance: it may be reported wherever the evaluator meets it, even
+  before a language refusal later in the expression, and no case depends on it. —
+  **Why:** an evaluator that checks a limit while it reads can meet it before a
+  refusal the language puts first, and the design did not say that this is allowed.

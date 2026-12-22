@@ -215,6 +215,19 @@ TEST(Capabilities, UnusedNamedPatternBeyondMaxPeriodIsNotReported) {
   EXPECT_TRUE(expectList(groovespec::check(d, c)).empty());
 }
 
+TEST(Capabilities, UnusedCycleNamesTheNameMetAgainNotThePatternEvaluated) {
+  // Design 3.1: the pattern being evaluated is on the path only when a ref to it
+  // is read, so for an unused p -> q -> p the name is q, as perform reports it.
+  Capabilities c = readCaps(caps(kAllOperators));
+  Document d = readDoc(docText(kLaneA, R"("p": {"ref": "q"}, "q": {"ref": "p"})",
+                               play("a", R"({"euclid": [3, 8]})")));
+  const auto r = groovespec::check(d, c);
+  const auto* e = std::get_if<Error>(&r);
+  ASSERT_NE(e, nullptr);
+  EXPECT_EQ(e->kind, Error::Kind::CircularName);
+  EXPECT_EQ(e->name, "q");
+}
+
 TEST(Capabilities, ReadsDeclaration) {
   Capabilities c = readCaps(documentText("capabilities/design-example.json"));
   EXPECT_EQ(c.operators, (std::set<std::string>{"euclid", "fixed", "rotate"}));
