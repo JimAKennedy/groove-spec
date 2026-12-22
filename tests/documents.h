@@ -37,4 +37,18 @@ inline std::vector<std::string> documentsIn(const std::string& directory) {
   return names;
 }
 
+// The .json files under tests/documents/<directory> at any depth ("" is every
+// document), relative to tests/documents/, written with "/", sorted.
+inline std::vector<std::string> documentsUnder(const std::string& directory) {
+  std::vector<std::string> names;
+  const std::filesystem::path root =
+      std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "tests" / "documents";
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(root / directory)) {
+    if (entry.is_regular_file() && entry.path().extension() == ".json")
+      names.push_back(std::filesystem::relative(entry.path(), root).generic_string());
+  }
+  std::sort(names.begin(), names.end());
+  return names;
+}
+
 }  // namespace groovespec::testing
