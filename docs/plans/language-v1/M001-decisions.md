@@ -320,3 +320,68 @@ and every choice made on the user's behalf.
   11, 12, 13, 14, 16, 17, 19, 20, 22, 23, 25, 27, 28, 29, 31, 33, 35, 36, 37, 38.
   — **Why:** the S03 plan's case expands the formula by hand and must be
   compared with the publication's list, not with an evaluator.
+- **Decision (S03 pre-flight, amends the line above on the same subject):** `Refusal` departs from the design's struct: `pointer` is
+  `std::optional<std::string>`, absent for text that is not JSON and for
+  `missing-capability`; it gains `statement` (`std::optional<std::size_t>`),
+  `lane`, `line`, `column` and `reason`; and its `kind` includes the evaluator's
+  own `period-too-long`. — **Why:** the design's own case table compares
+  `statement` and `lane` for `missing-capability`, which its struct cannot carry;
+  a case compares an absent pointer, which `""` cannot express, as S02's
+  `Problem::pointer` already decided; and a case compares `line` and `column` for
+  text that is not JSON (next decision).
+- **Decision (S03 pre-flight, amends the line above on the same subject):** the evaluator's own period refusal is the kind `period-too-long`,
+  with `needs` and `limit`. It is not one of the language's six kinds, §4.3 says
+  so below its table, and the case schema does not admit it; no case expects it, and the Python evaluator declares
+  no period limit, so it never reports it. — **Why:** the design has a kind for
+  every other refusal and none for this one, and a limit is not a rule of the
+  language; the C++ tests it in suite `Perform`.
+- **Decision (S03 pre-flight, amends the line above on the same subject):** every complete document the README shows is a case (`readme-1`,
+  `readme-2`, `readme-3` and the final `readme`), each two fenced `json` blocks
+  after the markers `<!-- case: <name> document -->` and
+  `<!-- case: <name> expect -->`, every marker and fence in column 0, a trailing
+  `\r` removed from each line; both runners extract them, the C++ inside
+  `Conformance.AllCases`. `.gitattributes` keeps `*.md`, `*.json` and `*.py` at
+  LF. — **Why:** the Definition of Done says the C++ passes every case; a README
+  document that is not a case drifts unseen, and the S03 plan's first draft had
+  one, a lane with no `play`, that a reader refuses; Windows CI checks out with
+  CRLF unless told otherwise.
+- **Decision (S03 pre-flight, amends the line above on the same subject):** the Python evaluator is written by an agent dispatched fresh that
+  may read only `docs/language-design.md`, the S03 plan's *The case format*,
+  `schema/*.json` and `conformance/`; not the C++ under `src/`, `include/` or
+  `tests/`, nor any S01 or S02 design or plan, the rest of the S03 plan, this
+  file, the evidence files, nor the history (`git log -p`, `git show`, `git
+  diff`) or a search over the tree. It chooses its own structure, and the task's
+  review checks it is not a port. — **Why:** sharing no code means sharing no
+  reading of the code either; an agent that has the C++ in context would carry its
+  choices across.
+- **Decision (S03 pre-flight):** §4.1 states the order of the missing list
+  exactly: `lanes` first; then, for each `play` in statement order, that play's
+  missing operators (first met, depth-first, pattern before accent, a `ref` and
+  then its target, each once), then its `accent`, `pulse` and `period`, before
+  the next play. S03 Task 1 writes it, and case
+  `missing-capability-grouped-per-play` pins it. — **Why:** §4.1's wording could
+  be read as every play's operators first; `check` and the S02 decision group per
+  play, and a second implementation must not have to guess.
+- **Decision (S03 pre-flight):** a runner compares every field a case gives; of
+  `pointer`, `construct`, `name`, `statement` and `lane`, a field the case leaves
+  out must be absent or `""` in the result; any other field left out is not
+  compared. `Conformance.AllCases` asserts it ran as many cases as there are files
+  in `conformance/` plus the README's cases, and more than none. — **Why:** "absent"
+  is otherwise undefined for a C++ field that is a plain string, and the check
+  must be able to fail; a runner that skips a file must not pass.
+- **Decision (S03 pre-flight):** the shape of a case is checked only by the
+  `schema` token, against `schema/case.schema.json`; the runners check only what
+  the schema cannot see: strict JSON, `case` equal to the file name, no float in a
+  `document`, no pointerless `malformed` expected of a `document`. — **Why:** one
+  validator for shape, rather than three that can disagree.
+- **Decision (S03 pre-flight):** the conformance README says no case needs more
+  than 4,096 pulses at any step, and drops the claim that an implementation must
+  evaluate at least that much to conform. — **Why:** no case holds an
+  implementation to it.
+- **Decision (S03 pre-flight):** S03 Task 3 adds cases where Python's standard
+  library is lenient and §4.2 is not: a pulse with `+`, a space, `_`, a non-ASCII
+  digit or a part beyond 64 bits; a name starting with a digit or `_`, or holding
+  a non-ASCII letter or digit; a non-ASCII `ref`; `schemaVersion` 0, `true` or
+  `1.0`; `true`, `null` or `false` where an integer is required; an integer
+  written `+1` or `01`. — **Why:** those are where a second evaluator is most
+  likely to disagree with the first without either noticing.

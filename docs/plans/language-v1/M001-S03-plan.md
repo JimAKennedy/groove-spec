@@ -110,6 +110,14 @@ A case is one file, `conformance/<name>.json`, holding one JSON object:
 
 No other key is allowed, at any level the format defines.
 
+**Who checks what.** The shape of a case (its keys, the one-of rules, the types
+of its values) is checked by `schema/case.schema.json` under the `schema` token.
+The runners trust it and do not check it again. They check only what the schema
+cannot see, and refuse a case file that fails: that it is strict JSON (below);
+that `case` equals the file name; that a `document` holds no number with a
+fraction or exponent; and that a `document` case does not expect a `malformed`
+refusal with no pointer.
+
 **A case file is itself strict JSON**, as §4.2's *JSON text* defines it: no
 duplicate keys, no lone surrogates, every integer within 64 bits. A runner
 refuses a case file that breaks this. So a document that breaks a JSON text rule
@@ -124,7 +132,10 @@ expects a `malformed` refusal with no pointer uses `documentText` or
 
 **`lanes`** maps every declared lane to an object with exactly `period` (the
 lane's period as written, §3.5), `onsets` (the hits in `[0, period)`, ascending)
-and `accented` (the accented hits, ascending).
+and `accented` (the accented hits, ascending: a subset of `onsets`). The C++
+runner builds these from a lane's `Hits`: `period` is `hits.onsets.period`,
+`onsets` is `hits.onsets.pulses`, which is already ascending, and `accented` is
+each `hits.onsets.pulses[i]` for which `hits.accented[i]` is true, in that order.
 
 **`refused`** is the list of refusals, in order, each an object with `kind` and
 exactly the fields its kind carries in the case:
@@ -138,9 +149,10 @@ exactly the fields its kind carries in the case:
 | `circular-name` | `pointer`, `name` |
 | `missing-capability` | `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes`, no `statement` and no `lane` |
 
-`period-too-long` is a kind an evaluator reports for its own period limit
-(§4.3). No case expects it: no case exceeds 4,096 pulses at any step of
-evaluation.
+`period-too-long` is not one of the language's kinds: it is the refusal an
+evaluator reports for its own period limit (§4.3), and no case expects it. No case
+needs more than 4,096 pulses at any step of evaluation; an implementation's own
+period limit is tested in its own tests.
 
 **Comparing.** A runner compares in this order and reports the first difference
 only, as `<file>: <path>: expected <value>, got <value>`, `<value>` written as
@@ -152,25 +164,39 @@ compact JSON:
    name order, `period`, `onsets`, `accented`, path
    `/expect/lanes/<lane>/<field>`.
 3. For `refused`: for each index `i` below both lengths, `kind`, then the case's
-   fields in the table's order, path `/expect/refused/<i>/<field>`. A field the
-   case leaves out must be absent from the result, or, for `missing-capability`'s
-   `lane`, empty. Then the count, path `/expect/refused`, values the two counts.
+   fields in the table's order, path `/expect/refused/<i>/<field>`. Every field
+   the case gives must be equal. Of `pointer`, `construct`, `name`, `statement`
+   and `lane`, a field the case leaves out must be absent from the result, or
+   empty where the result's field is a string (in the C++ `Refusal`, `pointer`
+   and `statement` are `std::optional` and must be empty; `construct`, `name` and
+   `lane` must be `""`); its path is that field's and the expected value is
+   written `absent`. Any other field the case leaves out (`line`, `column`,
+   `needs`, `limit`, `unsupported`, `reason`) is not compared. Then the count,
+   path `/expect/refused`, values the two counts.
 
 `reason` is never compared, nor `line` and `column` where the case gives a
 `pointer`.
 
-**The README's case.** `README.md` holds the line `<!-- case: readme document -->`
-followed, after blank lines only, by a fenced block opened with ` ```json `, and
-the line `<!-- case: readme expect -->` followed the same way by a second. Each
-marker appears exactly once. The first block is the `document`, the second the
-`expect`. A runner builds the case `{"case": "readme", "description": "The
-README's final document", "document": …, "expect": …}` from them and runs it
-like any other, reported under the file name `README.md`. A missing or repeated
-marker, or a marker not followed by a `json` block, fails the run.
+**The README's cases.** Every complete document `README.md` shows is a case.
+The README is read as lines split at `\n`, each with one trailing `\r` removed. A
+case `<name>` is two markers, each a line that is exactly
+`<!-- case: <name> document -->` or `<!-- case: <name> expect -->`, starting in
+column 0, where `<name>` is `readme` or `readme-` followed by digits. After each
+marker come blank lines only, then a line that is exactly ` ```json `, then the
+block's content, which ends before the next line that is exactly ` ``` `. The
+`document` marker's block is the `document`, the `expect` marker's the `expect`.
+A runner builds `{"case": "<name>", "description": "The README's document
+<name>", "document": …, "expect": …}` for each name and runs it like any other,
+reported as `README.md#<name>`. The run fails when a name has no `document`
+marker or no `expect` marker or either twice, when a marker is not followed by a
+`json` block, or when there is no case named `readme`. `readme` is the README's
+final document; `readme-1`, `readme-2` and so on are the steps before it.
+`.gitattributes` keeps `*.md`, `*.json` and `*.py` at LF line endings on every
+checkout, and a runner removes a trailing `\r` all the same.
 
 ### Case notation in this plan
 
-Tasks 2, 3 and 5 list cases in this shorthand. Every case is written out in full
+Tasks 2, 3, 5 and 6 list cases in this shorthand. Every case is written out in full
 JSON, with keys in the order the shorthand gives.
 
 - **D(*lanes*; *patterns*; *statements*)** is the `document`
@@ -310,9 +336,13 @@ the refusal kinds and where each is located; the evidence file.
       `name`, `needs`, `limit` and `reason` (the message) are copied.
    5. When `capabilities` is given, `check(doc, *capabilities, limits)`. Each
       `Missing` becomes a `missing-capability` refusal with no pointer and its
-      six fields. An `Error` from `check` cannot occur, since step 2 and step 3
-      evaluated the same patterns under the same limits; if one does, it is
-      returned as in step 4 with no pointer.
+      six fields. `perform` follows `check`'s own order on purpose (plays, pattern
+      then accent, then the names in `patternOrder`), so `check` evaluates what
+      steps 2 and 3 already evaluated under the same limits, and its `Error`
+      alternative cannot be returned here. The branch that handles it still
+      exists, because `check`'s type returns one and `perform` must neither throw
+      nor drop it: it returns the `Error` as in step 4 with no pointer, and a
+      comment above it says why no test reaches it.
    6. Otherwise a `Performance` holding each play's `Hits` under its lane.
 5. Run `unit` and `asan` and watch them pass.
 6. Check the tests have teeth: temporarily evaluate the accent before the
@@ -327,14 +357,28 @@ the refusal kinds and where each is located; the evidence file.
      engine's declaration is given, checks it (§4.1). Each stage runs only when
      the one before refused nothing, so a document that fails to read is never
      evaluated, and one that fails to evaluate is never checked.
-   - A refusal has a kind. The kinds are part of the language, not of one
-     evaluator: a table of the seven kinds above, what each means, and its
-     fields: `malformed` (pointer; line and column), `unsupported` (pointer,
-     construct; line and column), `invalid-argument` (pointer), `unknown-name`
-     and `circular-name` (pointer, name), `period-too-long` (pointer, needs,
-     limit: the evaluator's own limit, §3.1, which is not a rule of the
-     language), `missing-capability` (§4.1's six fields, and no pointer, since
-     §4.1's refusal names its statement by index).
+   - A refusal has a kind. Six kinds are part of the language, not of one
+     evaluator, in a table giving what each means and its fields: `malformed`
+     (pointer; line and column), `unsupported` (pointer, construct; line and
+     column), `invalid-argument` (pointer), `unknown-name` and `circular-name`
+     (pointer, name), `missing-capability` (§4.1's six fields, and no pointer,
+     since §4.1's refusal names its statement by index). Below the table, a
+     sentence: an evaluator that refuses a period beyond its own limit (§3.1)
+     reports `period-too-long` with the pointer, `needs` and `limit`; that
+     refusal is the evaluator's own, not a rule of the language, and no
+     conformance case expects it.
+   - In §4.1, replace the bullet that begins "The check reports every missing
+     capability" with the order stated exactly: the check reports every missing
+     capability, not the first. `lanes` comes first. Then, for each `play` in
+     statement order, that play's refusals together: each operator it uses that
+     is not listed, once, in the order first met reading depth-first and left to
+     right through the pattern and then the accent, a `ref` counting as the
+     operator `ref` and then read as its target; then that play's `accent`, then
+     its `pulse`, then its `period`. Then the next `play`. So two plays that each
+     lack an operator and `accent` are reported as the first play's operator and
+     accent, then the second's, never all operators first. This is the order
+     `check` already follows and the S02 decision records; §4.1's old wording
+     could be read either way.
    - **Where an evaluation refusal is.** Evaluation reports one refusal, the
      first met in §4's order, located where its evaluation started: a
      statement's pattern at `/statements/<i>/play/pattern`, its accent at
@@ -404,10 +448,11 @@ token extended to cases.
    implementer who has the language design and not this repository's code: what
    a case is, the keys, the refusal kinds and their fields (pointing to §4.3
    for their meaning), the comparison order and the failure line, the README's
-   case, and how to run the two runners here (`ctest -R Conformance` and
-   `python3 tools/run_conformance.py`). It says that an implementation must
-   evaluate periods of at least 4,096 pulses to claim conformance, and that
-   refusing a period beyond its own limit is tested in its own tests.
+   case, and how to run the C++ runner here (`ctest --test-dir build -R
+   Conformance --output-on-failure`); Task 4 adds the Python runner's line when it
+   exists. It says what is true of the cases' size: no case needs more than 4,096
+   pulses at any step of evaluation, and an implementation's own period limit is
+   tested in its own tests, not by a case.
 3. Write `schema/case.schema.json`, JSON Schema 2020-12: the root object with
    `case` (a string matching `^[a-z0-9][a-z0-9-]*$`), `description` (a non-empty
    string), `document` (an object), `documentText` (a string), `documentHex` (a
@@ -457,20 +502,29 @@ token extended to cases.
      string, or empty. It builds the text from whichever document key is
      present, reads `capabilities` with `readCapabilities(toText(...))` (a
      refusal is a case-file error), calls `perform`, and compares as *The case
-     format* says, in that order and with those paths. It refuses a case whose
-     `case` differs from the file name, and a `document` case that expects
-     `malformed` with no pointer.
+     format* says, in that order and with those paths: a `Performance` is turned
+     into `period`, `onsets` and `accented` as *The case format* says for
+     `Hits`, and each `Refusal` is compared field by field, the fields the case
+     leaves out checked as absent (`pointer`, `statement`: `std::nullopt`;
+     `construct`, `name`, `lane`: `""`) and the rest ignored. It refuses a case
+     whose `case` differs from the file name, and a `document` case that expects
+     `malformed` with no pointer. It does not check the case's shape: the
+     `schema` token does (*Who checks what*).
    - `Conformance.AllCases` parses each file with `json::parse` (a `ParseError`
      is a case-file error reported with its line and column), runs it, and calls
-     `ADD_FAILURE()` once per failing case with the string. It fails when
-     `caseFiles()` is empty. It records the number of cases run with
-     `RecordProperty("cases", n)`. Every `if` and `for` body is braced.
+     `ADD_FAILURE()` once per failing case with the string. It counts the cases
+     it ran, passing or failing, and asserts with `EXPECT_EQ` that the count
+     equals `caseFiles().size()` plus the number of README cases (none until
+     Task 6 adds them), and with `EXPECT_GT` that it is above zero. Every `if`
+     and `for` body is braced.
 7. Run `unit` and watch `Conformance.AllCases` pass. Check its teeth, each
    change reverted after: change `accent-on-rest.json`'s `accented` to `[0]` and
    watch it fail with `accent-on-rest.json: /expect/lanes/a/accented: expected
    [0], got [4]`; change `op-rotate.json`'s lane `b` period to 16 and watch it
    fail at `/expect/lanes/b/period`; rename `op-cells.json`'s `case` to `cells`
-   and watch it fail; move every case out of `conformance/` and watch it fail.
+   and watch it fail; move every case out of `conformance/` and watch it fail
+   on the count; make the loop skip the last file and watch the count check
+   fail.
 8. Edit `docs/language-design.md`: in §4.2's *Schema* paragraph, add that
    `schema/case.schema.json` describes a conformance case and
    `tools/check_schema.py` validates every case, and each case's document and
@@ -526,6 +580,35 @@ fault, as *Agreement is the point* says.
    | `malformed-pattern-before-lane` | D(kick; —; `{"play": {"pattern": {"euclid": ["a"]}, "lane": "cowbell"}}`) | malformed `/statements/0/play/pattern/euclid` |
    | `malformed-wins-over-unsupported` | `{"schemaVersion": 1, "style": {}, "ensemble": {"lanes": {"kick": {"pulse": "1/0"}}}, "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}` | malformed `/ensemble/lanes/kick/pulse` |
 
+   **Reading — where a lenient library would accept.** Python's `int()` accepts
+   `+1`, ` 1`, `1_0` and non-ASCII digits; `str.isdigit`, `str.isalpha` and
+   `\d` accept non-ASCII characters; and `bool` is a subclass of `int`. Each
+   case below is a place §4.2 refuses and such a library would not. Each is a
+   `document` case; a lane name or pulse written with a non-ASCII character is
+   written in the file as that character, in UTF-8, not as a `\u` escape.
+
+   | File | Document | Expect |
+   |---|---|---|
+   | `malformed-pulse-plus-sign` | D(`"kick": {"pulse": "+1/16"}`; —; nothing) | malformed `/ensemble/lanes/kick/pulse` |
+   | `malformed-pulse-space` | D(`"kick": {"pulse": "1/ 16"}`; —; nothing) | malformed `/ensemble/lanes/kick/pulse` |
+   | `malformed-pulse-underscore` | D(`"kick": {"pulse": "1/1_6"}`; —; nothing) | malformed `/ensemble/lanes/kick/pulse` |
+   | `malformed-pulse-unicode-digit` | D(`"kick": {"pulse": "１/16"}`; —; nothing), its first character U+FF11 FULLWIDTH DIGIT ONE | malformed `/ensemble/lanes/kick/pulse` |
+   | `malformed-pulse-beyond-64-bits` | D(`"kick": {"pulse": "9223372036854775808/1"}`; —; nothing) | malformed `/ensemble/lanes/kick/pulse` |
+   | `malformed-name-leading-digit` | D(`"1kick": {"pulse": "1/16"}`; —; nothing) | malformed `/ensemble/lanes/1kick` |
+   | `malformed-name-leading-underscore` | D(`"_kick": {"pulse": "1/16"}`; —; nothing) | malformed `/ensemble/lanes/_kick` |
+   | `malformed-name-non-ascii-letter` | D(`"kické": {"pulse": "1/16"}`; —; nothing), `é` being U+00E9 | malformed `/ensemble/lanes/kické` |
+   | `malformed-name-non-ascii-digit` | D(`"kick١": {"pulse": "1/16"}`; —; nothing), `١` being U+0661 ARABIC-INDIC DIGIT ONE | malformed `/ensemble/lanes/kick١` |
+   | `malformed-ref-non-ascii` | D(kick; —; play(kick, `{"ref": "é"}`)) | malformed `/statements/0/play/pattern/ref` |
+   | `malformed-schema-version-zero` | Dk with `"schemaVersion": 0` | malformed `/schemaVersion` |
+   | `malformed-schema-version-boolean` | Dk with `"schemaVersion": true` | malformed `/schemaVersion` |
+   | `malformed-argument-boolean` | D(kick; —; play(kick, `{"euclid": [true, 16]}`)) | malformed `/statements/0/play/pattern/euclid/0` |
+   | `malformed-argument-null` | D(kick; —; play(kick, `{"fixed": [0], "steps": null}`)) | malformed `/statements/0/play/pattern/steps` |
+   | `malformed-rotate-boolean` | D(kick; —; play(kick, `{"rotate": [{"euclid": [1, 4]}, false]}`)) | malformed `/statements/0/play/pattern/rotate/1` |
+
+   A pulse part beyond 64 bits is malformed by §4.2 ("each at least 1 and within
+   64 bits") although the schema's pattern accepts it, so
+   `malformed-pulse-beyond-64-bits` joins `CASES_BEYOND_SCHEMA` in step 3.
+
    **Reading — text cases.** The text given is the exact text of
    `documentText`, which the file holds as a JSON string, escaping `"` and `\`
    as JSON requires; or, where hex is given, the `documentHex` bytes.
@@ -540,7 +623,10 @@ fault, as *Agreement is the point* says.
    | `json-integer-beyond-64-bits-in-reserved` | Dk's text with `, "hints": [9223372036854775808]` before the final `}` | malformed `/hints/0` |
    | `json-nesting-sixty-four` | `{"schemaVersion": 1, "ensemble": {"lanes": {}}, "statements": [], "hints": ` then 63 `[`, 63 `]`, then `}` | unsupported `/hints` `hints` |
    | `json-nesting-sixty-five` | `{"schemaVersion": 1, "ensemble": {"lanes": {}}, "statements": [], "hints": ` then 64 `[`, 64 `]`, then `}` | malformed `/hints` followed by 63 repetitions of `/0` |
+   | `json-schema-version-float` | Dk's text with `"schemaVersion": 1.0` | malformed `/schemaVersion` |
    | `text-ends-too-soon` | `{"schemaVersion": 1,` | text 1:21 |
+   | `text-integer-plus-sign` | `{"schemaVersion": +1}` | text 1:19 |
+   | `text-integer-leading-zero` | `{"schemaVersion": 01}` | text 1:20 |
    | `text-columns-count-code-points` | `{"é": 1 x}` | text 1:9 |
    | `text-carriage-return-is-a-character` | the six characters `{`, carriage return, line feed, space, `x`, `}`; in the file, `"{\r\n x}"` | text 2:2 |
    | `text-lone-surrogate` | `{"schemaVersion": 1, "hints": "\ud800"}`, where `\ud800` is six characters, a backslash first, so the file writes `\\ud800` | text 1:32 |
@@ -581,7 +667,7 @@ fault, as *Agreement is the point* says.
    | `reserved-archetype` | the pattern is `{"archetype": "four-on-floor"}` | unsupported `/statements/0/play/pattern/archetype` `archetype` |
    | `unconstrained-lane` | lanes `kick` and `hat`, `hat` second | unsupported `/ensemble/lanes/hat` `unconstrained lane` |
    | `newer-version` | the whole document is `{"schemaVersion": 2, "anything": [1, 2]}` | unsupported `/schemaVersion` `schemaVersion 2` |
-   | `reserved-in-text-order` | the whole document is `tests/documents/unsupported/reserved-everywhere.json`, its values unchanged | eight: unsupported `/style` `style`; `/ensemble/template` `ensemble.template`; `/ensemble/lanes/kick/articulation` `lanes.*.articulation`; `/ensemble/lanes/hat` `unconstrained lane`; `/statements/0/play/pattern/archetype` `archetype`; `/statements/1/role` `role`; `/statements/2/process` `transition`; `/hints` `hints` |
+   | `reserved-in-text-order` | the whole document is the content of `tests/documents/unsupported/reserved-everywhere.json`, its values and key order unchanged, copied into the case's `document` in full; the case does not refer to that file | eight: unsupported `/style` `style`; `/ensemble/template` `ensemble.template`; `/ensemble/lanes/kick/articulation` `lanes.*.articulation`; `/ensemble/lanes/hat` `unconstrained lane`; `/statements/0/play/pattern/archetype` `archetype`; `/statements/1/role` `role`; `/statements/2/process` `transition`; `/hints` `hints` |
 
    **Evaluation.** Lane `a` unless lanes are given; each expects one refusal.
 
@@ -622,17 +708,23 @@ fault, as *Agreement is the point* says.
    | `missing-capability-every-kind` | D(a, `"b": {"pulse": "2/16"}`; `"r": {"cells": [2, 2]}`; play(a, `{"intersect": [{"residue": [11, [0]]}, {"residue": [7, [0]]}]}`, `{"residue": [7, [0]]}`), play(b, `{"rotate": [{"ref": "r"}, 1]}`)) | `{"capabilitiesVersion": 1, "operators": ["euclid", "residue"], "accent": false, "maxLanes": 1, "maxPeriod": 64, "pulses": ["1/16"]}` | eight, each `missing-capability`: `lanes`, name `""`, needs 2, limit 1 (no statement, no lane); statement 0, lane `a`, `operator` `intersect`, 0, 0; 0, `a`, `accent`, `""`, 0, 0; 0, `a`, `period`, `""`, 77, 64; 1, `b`, `operator` `rotate`, 0, 0; 1, `b`, `operator` `ref`, 0, 0; 1, `b`, `operator` `cells`, 0, 0; 1, `b`, `pulse` `1/8`, 0, 0 |
    | `capability-operator-once-per-statement` | D(a; `"r": {"residue": [4, [0]]}`; play(a, `{"union": [{"ref": "r"}, {"ref": "r"}]}`)) | `{"capabilitiesVersion": 1, "operators": ["union", "residue"]}` | one: statement 0, lane `a`, `operator` `ref`, 0, 0 |
    | `capabilities-evaluation-first` | D(a; —; play(a, `{"euclid": [5, 4]}`)) | `{"capabilitiesVersion": 1, "operators": []}` | one: invalid-argument `/statements/0/play/pattern` |
+   | `missing-capability-grouped-per-play` | D(a, b; —; play(a, `{"cells": [2, 2]}`, `{"residue": [4, [0]]}`), play(b, `{"rotate": [{"euclid": [1, 4]}, 1]}`, `{"residue": [4, [0]]}`)) | `{"capabilitiesVersion": 1, "operators": ["euclid", "residue"], "accent": false}` | four, each `missing-capability`: 0, `a`, `operator` `cells`, 0, 0; 0, `a`, `accent`, `""`, 0, 0; 1, `b`, `operator` `rotate`, 0, 0; 1, `b`, `accent`, `""`, 0, 0 |
 
    In `missing-capability-every-kind`, statement 0's period is the lcm of the
    reduced periods 77 and 7, which is 77; statement 1's pattern reduces to
    period 2, within the limit; lane `b`'s pulse `2/16` reduces to `1/8`. In
    `capability-operator-once-per-statement` the one refusal is
    `{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "operator", "name": "ref", "needs": 0, "limit": 0}`.
+   `missing-capability-grouped-per-play` pins §4.1's order as Task 1 states it:
+   each play's operators, then its `accent`, before the next play; reporting
+   every operator first would give `cells`, `rotate`, `accent`, `accent`.
 2. Give each case a one-sentence `description`. The text cases' descriptions
    name the §4.2 rule they test.
 3. Add two entries to `CASES_BEYOND_SCHEMA` in `tools/check_schema.py`:
    `malformed-undeclared-lane.json`, "a reference between parts of the
-   document", and `malformed-two-plays.json`, "a rule across statements". Run `schema` and watch it pass. If the schema
+   document"; `malformed-two-plays.json`, "a rule across statements"; and
+   `malformed-pulse-beyond-64-bits.json`, "a pulse whose parts exceed 64 bits".
+   Run `schema` and watch it pass. If the schema
    refuses a document that a case expects to read, or accepts one a case expects
    to be malformed and the case is not in `CASES_BEYOND_SCHEMA`, stop: the schema
    and §4.2 disagree, and that is settled in the design, not in the list.
@@ -644,31 +736,42 @@ fault, as *Agreement is the point* says.
    fail at `/expect/refused/1/pointer`; change `text-utf8-fault-at-continuation.json`'s
    column to 3 and watch it fail at `/expect/refused/0/column`; change
    `eval-unused-in-written-order.json`'s pointer to `/patterns/alpha` and watch
-   it fail.
+   it fail; make `perform` give a text fault the pointer `""` instead of none and
+   watch `text-ends-too-soon` fail with
+   `text-ends-too-soon.json: /expect/refused/0/pointer: expected absent, got ""`;
+   make `perform` copy the message into `name` for every evaluation refusal and
+   watch `eval-euclid-k-above-n` fail at `/expect/refused/0/name`.
 6. Run `unit`, `asan`, `schema`, `format` and `doc-discipline`, and commit.
 
 **Check:** `unit` and `schema`. **Rows:** none.
 
 ## Task 4 — The second evaluator, in Python, and the `conformance` token
 
-**Consumes:** `docs/language-design.md`, `conformance/README.md` and the case
-files, and nothing else in this repository. **Produces:** the package
+**Consumes:** `docs/language-design.md`, the plan's *The case format* section,
+`schema/*.json` and `conformance/` (its README and cases), and nothing else in
+this repository. **Produces:** the package
 `python/groovespec/`; `tools/run_conformance.py`, the `conformance` token; CI job
 `conformance`.
 
 **Who writes it.** The controller dispatches this task to a fresh agent that has
-not seen this repository's C++ in its session, and tells it: write the evaluator
-from `docs/language-design.md` and `conformance/README.md`; read the case files;
-do not open anything under `src/`, `include/` or `tests/`, nor `tools/check_schema.py`
-or `tools/make_fixtures.py`, nor Poly. It is not a port. The review of this task
-checks that it is not: its structure, names and order of checks come from the
-design's text, not from the C++.
+not seen this repository's C++ in its session, with this task's text and the
+plan's *The case format* section. That agent may read only:
+`docs/language-design.md`; *The case format*; `schema/*.json`; and
+`conformance/`, its README and its cases. It may not read the C++ files under
+`src/`, `include/` or `tests/`; any S01 or S02 design or plan, or the rest of
+this plan (Task 1 describes `perform.cpp`); `M001-decisions.md`; the evidence
+files; `.superpowers/`; the diffs of Tasks 1 to 3; nor Poly. It may not run `git
+log -p`, `git show`, `git diff` or a search over the tree. It chooses its own
+structure; nothing here prescribes modules. It is not a port, and the review of
+this task checks that it is not. When the design is silent on something a case
+needs, the agent stops and reports to the controller; the rule goes into the
+design, never into the evaluator alone.
 
-**Files:** create `python/groovespec/__init__.py`, `python/groovespec/jsontext.py`,
-`python/groovespec/document.py`, `python/groovespec/patterns.py`,
-`python/groovespec/capabilities.py`, `python/groovespec/perform.py`,
-`tools/run_conformance.py`. Modify `.github/workflows/ci.yml`,
-`docs/plans/language-v1/ledger.md` (row GS14 only, step 9).
+**Files:** create the package `python/groovespec/`, whose `__init__.py` exports
+`perform` and whose other modules the agent chooses, and `tools/run_conformance.py`.
+Modify `conformance/README.md` (the Python runner's line, step 6),
+`.github/workflows/ci.yml`, `docs/plans/language-v1/ledger.md` (row GS14 only,
+step 10).
 
 1. Write `tools/run_conformance.py`, standard library only, first, so that it
    can fail. It:
@@ -679,9 +782,11 @@ design's text, not from the C++.
      refuse what *The case format* refuses in a case file: `object_pairs_hook`
      refusing a repeated key, `parse_constant` refusing `NaN` and `Infinity`;
      then refuses an integer outside 64 bits, a string that does not encode as
-     UTF-8 (a lone surrogate), a `document` holding a float, a key the format
-     does not define, and a `case` that differs from the file name. This is the
-     harness reading its own input; the evaluator never uses `json`;
+     UTF-8 (a lone surrogate), a `document` holding a float, a `case` that
+     differs from the file name, and a `document` case that expects `malformed`
+     with no pointer. It does not check the case's shape (keys, the one-of
+     rules, types): the `schema` token does, as *Who checks what* says. This is
+     the harness reading its own input; the evaluator never uses `json`;
    - builds the bytes: `document` as `json.dumps(value, ensure_ascii=False,
      separators=(", ", ": ")).encode("utf-8")`; `documentText` as
      `.encode("utf-8")`; `documentHex` with `bytes.fromhex` after checking it
@@ -690,10 +795,11 @@ design's text, not from the C++.
    - calls `perform(text, capabilities)` and compares its result with `expect`
      as *The case format* says, printing `FAIL <file>: <path>: expected <x>, got
      <y>` for the first difference of each failing case;
-   - builds the README's case from `README.md` and runs it, reported under
-     `README.md`. Until Task 6 writes the markers, `README.md` has none: until
-     then a missing marker pair is reported as `SKIP README.md: no case markers`
-     and does not fail the run; Task 6, step 4, removes that allowance;
+   - builds the README's cases from `README.md` as *The README's cases* says and
+     runs them, each reported as `README.md#<name>`. Until Task 6 writes the
+     markers, `README.md` has none: until then a README with no marker at all is
+     reported as `SKIP README.md: no case markers` and does not fail the run;
+     Task 6, step 3, removes that allowance;
    - checks coverage, failing when one is missing: each refusal kind of the
      table except `period-too-long` is expected by some case; each of the nine
      §3.1 operators appears as a key in the `document` of some case that expects
@@ -702,18 +808,18 @@ design's text, not from the C++.
      `ensemble.template`, `lanes.*.articulation`, `style`, `hints`, `archetype`),
      `unconstrained lane` and a `schemaVersion N` is the `construct` of some
      expected refusal;
-   - prints `run_conformance: N cases passed` and exits 0, or prints the count
-     of failures and exits 1.
+   - prints `run_conformance: N cases passed`, N counting the files and the
+     README's cases, and exits 0, or prints the count of failures and exits 1.
 2. Run `python3 tools/run_conformance.py` and watch it fail: `groovespec` cannot
    be imported.
 3. Write the package from the design. `perform(text: bytes, capabilities: bytes
    | None = None) -> dict` returns `{"lanes": {…}}` or `{"refused": […]}` in the
    `expect` shape, each refusal holding `kind` and the fields its kind carries
-   in §4.3 (a reading refusal also `line`, `column` and `reason`). Modules:
-   `jsontext` (the JSON text reader: values with their pointer, line and
-   column, or the one text fault), `document` (§4.2's reader), `patterns`
-   (§3.1's evaluation, over periodic sets), `capabilities` (§4.1's declaration
-   and check), `perform` (§4.3's order). It declares no period limit of its own,
+   in §4.3 (a reading refusal may also hold `line`, `column` and `reason`). It
+   needs its own JSON text reader that gives every value its pointer, line and
+   column, a reader for §4.2, an evaluator for §3.1, and §4.1's declaration and
+   check, run in §4.3's order; how they are divided is the agent's choice. It
+   declares no period limit of its own,
    so it never reports `period-too-long`; cases stay within 4,096 pulses. Three
    traps the S02 review found, each of which a Task 3 case catches:
    - **`re` and `$`.** Python's `$` matches before a final newline, so
@@ -731,33 +837,40 @@ design's text, not from the C++.
    Python's `json` module gives no positions and accepts repeated keys, `NaN`,
    lone surrogates and integers of any size, so the evaluator does not use it.
    It uses the standard library only.
-4. Run `python3 tools/run_conformance.py` and work until every case passes. Each
-   disagreement with a case is settled as *Agreement is the point* says: when
-   the design decides it and the case is wrong, the case is corrected by hand
-   from the design and the C++ must then fail it (run `unit` to see), which is
-   a C++ defect fixed in the same commit; when the design does not decide it,
-   stop and report it to the controller, who states the rule in the design.
+4. Run `python3 tools/run_conformance.py` and work until every case passes. The
+   two evaluators never settle a question between themselves. When
+   the design decides it and the evaluator is wrong, fix the evaluator. When the
+   design decides it and the case is wrong, stop and report the case and the
+   design's sentence to the controller: the C++ passed that case, so it is wrong
+   too, and the controller has another agent correct the case and the C++ in one
+   commit, since this agent does not read the C++. When the design does not
+   decide it, stop and report it; the controller states the rule in the design.
    Every disagreement found writing the evaluator becomes a case, and each is
    listed in the commit message.
-5. Check it has teeth, each reverted after: replace one `re.fullmatch` with
-   `re.match` and a `$` pattern and watch `malformed-name-trailing-newline` or
-   `malformed-pulse-trailing-newline` fail; change `op-euclid.json`'s lane `a`
-   onsets to `[0, 1, 3, 4, 6]`, the rounding-down rotation §3.1 warns of, and
-   watch it fail; move `op-cells.json` and `law-double-complement.json`, the only cases
+5. Check it has teeth, each reverted after, none depending on how the evaluator
+   is built: copy `op-euclid.json` to `conformance/zz-teeth.json`, set its
+   `case` to `zz-teeth` and lane `a`'s onsets to `[0, 1, 3, 4, 6]`, the
+   rounding-down rotation §3.1 warns of, and watch the run fail with
+   `zz-teeth.json: /expect/lanes/a/onsets`, then delete the copy; change any one
+   line of the evaluator's `euclid` so that it computes a different rhythm and
+   watch `op-euclid` fail by name; move `op-cells.json` and `law-double-complement.json`, the only cases
    expecting `lanes` whose documents use `cells`, out of `conformance/` and watch
    coverage fail naming `cells`; move `eval-circular-name.json` and
    `eval-circular-first-met-twice.json` out and watch it fail naming
    `circular-name`.
-6. Add CI job `conformance` on `ubuntu-latest`, with the comment "The
+6. Add to `conformance/README.md` the line for the Python runner:
+   `python3 tools/run_conformance.py`, with Python 3.10 or later and nothing
+   installed.
+7. Add CI job `conformance` on `ubuntu-latest`, with the comment "The
    conformance cases, run by an implementation that contains no C++.": checkout
    and `setup-python` pinned to the commits the file already uses, Python
    `3.12`, `pip install -r tools/requirements.txt`, then
    `python3 tools/run_conformance.py`. Add `conformance` to `ci-complete`'s
    `needs`. Run `actionlint` on the workflow.
-7. Run `unit` and `asan`, and watch `Conformance.AllCases` pass: both
+8. Run `unit` and `asan`, and watch `Conformance.AllCases` pass: both
    implementations pass every case.
-8. Run every token.
-9. Set row GS14's status to `done` in the ledger, and commit with
+9. Run every token.
+10. Set row GS14's status to `done` in the ledger, and commit with
    `Rows: GS14`.
 
 **Check:** `conformance` and `unit`. **Rows:** GS14, on the local `conformance`
@@ -788,12 +901,17 @@ recorded in the slice-closing commit.
    - b3 (b1 one pulse earlier): 40 / [1, 4, 6, 8, 14, 17, 20, 23, 25, 29, 31, 33,
      38] / [] — 13 onsets.
 
-   Before writing b2's list, open the paper (doi:10.3389/fpsyg.2020.611316, or
-   its PMC text) and check the list above against the paper's list, number by
-   number. The list here was expanded by hand from §5.1's six terms; the design
-   records, on 2026-12-21, that the paper's list agrees with it. If the two
-   differ, stop and report: the case's onsets are the paper's, never an
-   evaluator's.
+   Before writing the case, open the publication's page (the article at
+   doi:10.3389/fpsyg.2020.611316, or its PMC text, PMC7849451) and check two
+   things there. First, the list above against the paper's list, number by
+   number; the list was expanded by hand from §5.1's six terms, and
+   `M001-decisions.md` records the paper's list as the same 27 numbers. Second,
+   every citation field of the `source` string: the authors and their initials,
+   the year, the title, the journal, the volume, the article number, the DOI, and
+   that the paper attributes the list to Flint (1993), p. 232, and restores 22.
+   If any onset or any field differs, stop and report it: the case's onsets are
+   the paper's, never an evaluator's, and a wrong field is corrected in the
+   case, the design and `M001-decisions.md` together, by the controller.
 2. Run `unit` and `conformance` and watch both pass. Check the case has teeth:
    change the document's rotation to `1` and watch both runners fail at
    `/expect/lanes/b3/onsets` (b3 would be [0, 3, 6, 8, 10, 16, 19, 22, 25, 27,
@@ -818,69 +936,90 @@ recorded in the slice-closing commit.
 
 ## Task 6 — The README, from an empty file to a spec with accents
 
-**Consumes:** the README case format (Task 2), both runners. **Produces:**
-`README.md` rewritten; case `readme`, extracted by both runners.
+**Consumes:** *The README's cases* (Task 2's format), both runners.
+**Produces:** `README.md` rewritten; cases `readme-1`, `readme-2`, `readme-3` and
+`readme`, extracted and run by both runners; `.gitattributes`.
 
-**Files:** modify `README.md`, `tools/run_conformance.py`,
+**Files:** create `.gitattributes`. Modify `README.md`, `tools/run_conformance.py`,
 `tests/conformance_test.cpp`, `docs/plans/language-v1/ledger.md` (row GS16).
 
-1. Rewrite `README.md`. Keep its opening sentence, the links to the vision and
+1. Create `.gitattributes` with three lines, `*.md text eol=lf`,
+   `*.json text eol=lf` and `*.py text eol=lf`, so that the README's marker
+   lines and every case reach Windows CI with LF endings. No file in the tree
+   holds a carriage return today, so nothing is renormalised.
+2. Rewrite `README.md`. Keep its opening sentence, the links to the vision and
    the language design, the Poly paragraph, *Contributing code from elsewhere*
    and *License*. Replace "Nothing is implemented yet" with what exists: the
    C++17 library (`groovespec`, `groovespec_json`), the schema, the conformance
    cases and the second evaluator, each in a sentence with its path. Add
-   *Writing a spec*, for a person writing by hand, in steps, each with a short
-   JSON block that is a whole document a reader accepts:
-   1. An empty spec: `{"schemaVersion": 1, "ensemble": {"lanes": {}}, "statements": []}`
-      is silence.
-   2. A lane and its pulse: lane `kick` at `"1/16"`, a sixteenth note; a lane
-      needs a `play`, or it is refused as unconstrained.
-   3. One pattern: play(kick, `{"euclid": [4, 16]}`), four onsets spread over
-      sixteen pulses, at 0, 4, 8 and 12.
-   4. An accent: `"accent": {"residue": [16, [0]]}`, so the first hit of each
-      bar is stressed; an accent never adds a hit.
-   5. A named pattern and a complement, the final document, marked
-      `<!-- case: readme document -->`:
-      ```json
-      {"schemaVersion": 1,
-       "ensemble": {"lanes": {
-         "kick": {"pulse": "1/16"},
-         "snare": {"pulse": "1/16"},
-         "hat": {"pulse": "1/16"}}},
-       "patterns": {
-         "four": {"euclid": [4, 16]},
-         "backbeat": {"fixed": [4, 12], "steps": 16}},
-       "statements": [
-         {"play": {"lane": "kick", "pattern": {"ref": "four"}, "accent": {"residue": [16, [0]]}}},
-         {"play": {"lane": "snare", "pattern": {"ref": "backbeat"}}},
-         {"play": {"lane": "hat", "pattern": {"complement": {"union": [{"ref": "four"}, {"ref": "backbeat"}]}},
-                   "accent": {"residue": [4, [2]]}}}]}
-      ```
-      The hat plays wherever neither the kick nor the snare does, accented on
-      the off-beats. Then the result, marked `<!-- case: readme expect -->`:
-      ```json
-      {"lanes": {
-        "kick": {"period": 16, "onsets": [0, 4, 8, 12], "accented": [0]},
-        "snare": {"period": 16, "onsets": [4, 12], "accented": []},
-        "hat": {"period": 16, "onsets": [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15],
-                "accented": [2, 6, 10, 14]}}}
-      ```
+   `## Writing a spec`, for a person writing by hand, as four `###` subsections,
+   not a numbered list, so that every marker and fence starts in column 0. Every
+   complete document the README shows is a case, with its two markers and two
+   blocks as *The README's cases* defines them, and every one performs; the
+   README shows no other complete document. Fragments, such as a lone `accent`
+   key, appear only inline in prose.
+   - `### An empty spec`: silence. Case `readme-1`: document
+     `{"schemaVersion": 1, "ensemble": {"lanes": {}}, "statements": []}`, expect
+     `{"lanes": {}}`.
+   - `### A lane and its pattern`: what a lane and a pulse are (`"1/16"`, a
+     sixteenth note); that every lane needs a `play`, and that a lane with none is
+     refused as unconstrained, said in prose; `euclid [4, 16]` spreads four
+     onsets over sixteen pulses. Case `readme-2`: document
+     D(kick; —; play(kick, `{"euclid": [4, 16]}`)), expect kick: 16 /
+     [0, 4, 8, 12] / [].
+   - `### An accent`: an accent marks hits and never adds one. Case `readme-3`:
+     document D(kick; —; play(kick, `{"euclid": [4, 16]}`,
+     `{"residue": [16, [0]]}`)), expect kick: 16 / [0, 4, 8, 12] / [0].
+   - `### A named pattern and a complement`: the final document, case `readme`.
+     After `<!-- case: readme document -->`:
+     ```json
+     {"schemaVersion": 1,
+      "ensemble": {"lanes": {
+        "kick": {"pulse": "1/16"},
+        "snare": {"pulse": "1/16"},
+        "hat": {"pulse": "1/16"}}},
+      "patterns": {
+        "four": {"euclid": [4, 16]},
+        "backbeat": {"fixed": [4, 12], "steps": 16}},
+      "statements": [
+        {"play": {"lane": "kick", "pattern": {"ref": "four"}, "accent": {"residue": [16, [0]]}}},
+        {"play": {"lane": "snare", "pattern": {"ref": "backbeat"}}},
+        {"play": {"lane": "hat", "pattern": {"complement": {"union": [{"ref": "four"}, {"ref": "backbeat"}]}},
+                  "accent": {"residue": [4, [2]]}}}]}
+     ```
+     The hat plays wherever neither the kick nor the snare does, accented on
+     the off-beats. After `<!-- case: readme expect -->`:
+     ```json
+     {"lanes": {
+       "kick": {"period": 16, "onsets": [0, 4, 8, 12], "accented": [0]},
+       "snare": {"period": 16, "onsets": [4, 12], "accented": []},
+       "hat": {"period": 16, "onsets": [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15],
+               "accented": [2, 6, 10, 14]}}}
+     ```
+     In `README.md` both blocks, their fences and their markers start in
+     column 0.
    It ends with how to check a spec: the two runners, and
    `conformance/README.md` for an implementer.
-2. In `tools/run_conformance.py`, remove the `SKIP` allowance of Task 4, step 1:
-   a missing or repeated marker now fails the run.
-3. In `tests/conformance_test.cpp`, add the README's case to
-   `Conformance.AllCases`: read `GROOVESPEC_SOURCE_DIR "/README.md"`, find each
-   marker line, take the next fenced block opened with ` ```json ` after blank
-   lines only, parse each with `json::parse`, build the case as *The case
-   format* says, and run it under the name `README.md`. A missing or repeated
-   marker, or a marker not followed by a `json` block, is a failure.
-4. Run `unit` and `conformance` and watch both pass with the README's case. Check
-   both have teeth, each reverted after: change the README's hat `accented` to
-   `[2, 6, 10]` and watch both fail with `README.md: /expect/lanes/hat/accented`;
-   delete the `<!-- case: readme expect -->` line and watch both fail naming the
-   missing marker.
-5. Set row GS16's status to `done` in the ledger. Run every token, and commit with
+3. In `tools/run_conformance.py`, remove the `SKIP` allowance of Task 4, step 1:
+   a README with no markers now fails the run, as every other fault *The
+   README's cases* lists already does.
+4. In `tests/conformance_test.cpp`, add the README's cases to
+   `Conformance.AllCases`: read `GROOVESPEC_SOURCE_DIR "/README.md"` in binary
+   mode, split it at `\n`, remove one trailing `\r` from each line, and extract
+   every case exactly as *The README's cases* says, parsing each block with
+   `json::parse`; run each under the name `README.md#<name>`. Each fault that
+   section lists is an `ADD_FAILURE` naming it. The count assertion of Task 2,
+   step 6, now adds the number of README cases. Every `if`, `for` and `while`
+   body is braced.
+5. Run `unit` and `conformance` and watch both pass with the four README cases.
+   Check both have teeth, each reverted after: change the README's hat
+   `accented` to `[2, 6, 10]` and watch both fail with
+   `README.md#readme: /expect/lanes/hat/accented`; delete the
+   `<!-- case: readme expect -->` line and watch both fail naming the missing
+   marker; indent the `readme-2` document marker by one space and watch both
+   fail, `readme-2` having no `document` marker; save `README.md` with CRLF
+   line endings in the working tree and watch both still pass, then restore it.
+6. Set row GS16's status to `done` in the ledger. Run every token, and commit with
    `Rows: GS16`.
 
 **Check:** `conformance` and `unit`. **Rows:** GS16, case `readme`.
@@ -893,9 +1032,10 @@ recorded in the slice-closing commit.
 
 1. Run every token on a clean tree: `format`, `doc-discipline`, `unit`, `asan`,
    `schema` and `conformance`. Confirm `ctest --test-dir build -R Conformance
-   --output-on-failure` reports `Conformance.AllCases` passed, and that
-   `run_conformance` reports the same number of cases as the files in
-   `conformance/` plus one for the README.
+   --output-on-failure` reports `Conformance.AllCases` passed (it asserts its
+   own count, Task 2, step 6), and that the N `run_conformance` reports equals
+   `ls conformance/*.json | wc -l` plus 4, the README's cases `readme-1`,
+   `readme-2`, `readme-3` and `readme`.
 2. Push the branch and watch the run with `gh run watch --exit-status`. If a job
    fails, fix it with a new commit, push, and watch again. Amend nothing that
    has been pushed. When CI is green, report the run's number and each job's
@@ -915,25 +1055,32 @@ recorded in the slice-closing commit.
 | The C++ library passes every case | 2 (`Conformance.AllCases`), 3, 5 and 6 add cases it must pass; 7 confirms on CI |
 | A second evaluator that contains no C++ and shares no code with the first passes every case | 4 (written from the design by an agent that has not read the C++; reviewed for that) |
 | *Psappha*'s opening is a case, and the published source is named in the case | 5 (`conformance/psappha.json`, `source`) |
-| The README takes a reader from an empty file to a working spec with accents | 6 (*Writing a spec*, its last document case `readme`) |
+| The README takes a reader from an empty file to a working spec with accents | 6 (*Writing a spec*: every document it shows is a case, `readme-1` to `readme-3`, and the last, `readme`, performs with accents) |
 
 | Row | Task | Verification produced by |
 |---|---|---|
-| GS14 | 4 | step 1 (`tools/run_conformance.py`, the `conformance` token) and Task 2 step 6 (`Conformance.AllCases`), both passing every case at Task 4 steps 4 and 7 |
+| GS14 | 4 | step 1 (`tools/run_conformance.py`, the `conformance` token) and Task 2 step 6 (`Conformance.AllCases`), both passing every case at Task 4 steps 4 and 8 |
 | GS15 | 5 | step 1 (case `psappha`, whose `source` names the publication) |
-| GS16 | 6 | steps 2 and 3 (both runners extract the README's case) and step 4 (`conformance` passes with it) |
+| GS16 | 6 | step 2 (the README and its four cases), steps 3 and 4 (both runners extract them; Task 4 step 1 wrote the Python extraction) and step 5 (`conformance` and `Conformance.AllCases` pass with case `readme`) |
 
 **Placeholder scan.** No "TBD", "TODO", "appropriate", "as needed" or "similar
 to Task N". Every case is given with its document and its expected result; every
-test is named in the step that writes it. The one forward reference, Task 2's
-`CASES_BEYOND_SCHEMA`, is written in Task 3, step 3, when its files exist.
+test is named in the step that writes it. Three forward references, each
+resolved by a named step: Task 2's empty `CASES_BEYOND_SCHEMA` gains its three
+entries in Task 3, step 3; Task 2's `conformance/README.md` gains the Python
+runner's line in Task 4, step 6, when the runner exists; Task 4's `SKIP`
+allowance for a README with no markers is removed in Task 6, step 3. Re-run
+after the pre-flight repairs: every step number cited across tasks was checked
+against the task it names.
 
 **Name consistency.** `perform`, `Performance`, `Refusal`, `Refusal::kind`,
 `Refusal::pointer`, `Hits`, `Limits`, `Document::patternOrder`,
 `json::pointerToken`, `Conformance.AllCases`, the `Perform.*` tests,
 `schema/case.schema.json`, `CASES_BEYOND_SCHEMA`, `tools/run_conformance.py`,
-`python/groovespec/`, `perform(text, capabilities)`, case `psappha` and case
-`readme`, and the seven kind names `malformed`, `unsupported`,
+`python/groovespec/`, `perform(text, capabilities)`, case `psappha`, cases
+`readme-1`, `readme-2`, `readme-3` and `readme`, the report name
+`README.md#<name>`, *Who checks what*, *The README's cases*, `.gitattributes`,
+and the seven kind names `malformed`, `unsupported`,
 `invalid-argument`, `unknown-name`, `circular-name`, `period-too-long` and
 `missing-capability`, are spelled the same in every task. Case files are named
 the same in the task that writes them and in every teeth check and list that
