@@ -1,0 +1,8 @@
+{
+  "case": "text-high-surrogate-at-end",
+  "description": "A high surrogate escape that ends the text is a text that ends too soon, one column past its last character.",
+  "documentText": "[\"\\ud800",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 9}]
+  }
+}

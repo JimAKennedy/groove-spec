@@ -171,6 +171,15 @@ TEST(Json, BadUtf8IsReportedAtTheFirstByteThatCannotContinue) {
   expectRefused("[\"\xF4\x90\x80\x80\"]", nullptr, 1, 4);  // above U+10FFFF
 }
 
+TEST(Json, ASurrogatesPairingIsJudgedOnceTheNextEscapeIsComplete) {
+  expectRefused(R"("\ud800\uZZZZ")", nullptr, 1, 10);  // first non-hex digit
+  expectRefused(R"("\ud800)", nullptr, 1, 8);           // the text ends too soon
+  expectRefused(R"("\ud800\)", nullptr, 1, 9);         // ends inside the next escape
+  expectRefused(R"("\ud800\u12)", nullptr, 1, 12);
+  expectRefused(R"("\ud800\n")", nullptr, 1, 2);       // complete, not a \u: unpaired
+  expectRefused(R"("\ud800\u0041")", nullptr, 1, 2);   // complete, not low: unpaired
+}
+
 TEST(Json, SurroundingWhitespaceIsAllowed) {
   Value v = parseOk(" \t\r\n{} \n");
   EXPECT_EQ(v.type, Value::Type::Object);

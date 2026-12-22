@@ -406,3 +406,33 @@ and every choice made on the user's behalf.
   `union [ref a, ref a, ref c]` with `c` referring to `c` reports `c`. §4.3 uses the same
   words. — **Why:** "a name is met each time a `ref` to it is read" read literally
   would report `a`, which is on no cycle.
+
+## 2026-12-22 — S03 Task 4, design gaps found by the second evaluator
+
+- **Decision:** §4.2 judges a surrogate's pairing only once the escape after it is
+  complete, so `"\ud800\uZZZZ"` is a syntax fault at the first `Z`, not an unpaired
+  surrogate. — **Why:** the design did not say whether a bad hex digit or an unpaired
+  surrogate came first, and the two evaluators read it differently.
+- **Decision:** §4.2 reports a high surrogate that ends the text, as in `["\ud800`, as
+  a text that ends too soon, one past the last character. — **Why:** nothing follows
+  the surrogate to pair it, so the text, not the surrogate, is what is wrong.
+- **Decision:** §4.2 reports a byte of 0x80 or more outside a string as a syntax
+  fault at that byte, its sequence not decoded, so `[1,` `E2 28` `]` is faulted at the
+  `E2`. — **Why:** such a byte cannot continue a JSON text, and decoding it first
+  would let the bytes after it move the fault.
+- **Decision:** no new rule for integers beyond 64 bits: §4.2 already makes them
+  malformed at their first character, with their pointer, and cases now pin it at
+  5,000 digits, inside a reserved construct and in a pulse's denominator. — **Why:**
+  an evaluator that parsed integers into a fixed-width type or a quadratic-time
+  routine would pass the 20-digit cases and fail these.
+- **Decision:** §3.1 states that the language bounds no chain of refs and that a
+  named pattern has one value however often it is referred to, so a document is
+  refused only for §4.3's reasons; two cases pin a 2,000-name chain and a 64-level
+  doubling chain. — **Why:** a recursive evaluator without memoisation overflows the
+  stack on the first and takes 2^64 steps on the second, and the design left both
+  unspecified.
+- **Decision:** the case format's comparison says a field the case leaves out must
+  be absent in the result, and for `pointer` absent means no pointer at all, so a
+  root refusal's `""` must be written; `construct`, `name`, `statement` and `lane`
+  keep "absent or empty". — **Why:** the wording "absent or empty" let a runner
+  accept a missing `pointer` for a root refusal, which weakened the cases.

@@ -178,6 +178,11 @@ in `union [ref a, ref a, ref c]` with `c` referring to `c`, the name reported is
 so for an unused `p` that refers to `q` that refers to `p` the name reported is
 `q`, while for a statement that reads `{"ref": "p"}` it is `p`.
 
+The language bounds no chain of refs, and a named pattern has one value however
+often it is referred to, so a chain of two thousand names, or a name used twice by
+each of sixty-four levels, is read and performed like any other; a document is
+refused only for §4.3's reasons.
+
 **Which problem is reported.** When an expression has several problems, the one
 reported is the first met reading depth-first and left to right, a reference being
 read as its target at the point it is met.
@@ -509,7 +514,13 @@ that cannot continue a JSON text, or one past the last character when the text
 ends too soon; an unpaired surrogate
 escape is reported with no pointer, at the backslash of the unpaired escape, or
 for a high surrogate followed by a `\u` that is not a low one, at the backslash
-of the first. UTF-8 is checked as the text is scanned, so a syntax fault earlier
+of the first. A surrogate's pairing is judged only once the escape after it is
+complete, so `"\ud800\uZZZZ"` is a syntax fault at the first `Z`, the first
+character that is not a hex digit, and not an unpaired surrogate; a high surrogate
+that ends the text, as in `["\ud800`, is a text that ends too soon, one past the
+last character. A byte of 0x80 or more outside a string cannot continue a JSON
+text: it is a syntax fault at that byte, and its sequence is not decoded, so the
+bytes `[1,` `E2 28` `]` are reported at the `E2`, column 4. UTF-8 is checked as the text is scanned, so a syntax fault earlier
 in the text wins over a bad byte later in it. A byte that cannot start a sequence
 is reported at itself; otherwise the fault is at the first byte that cannot
 continue the sequence, one column per byte read, or one past the end of the text

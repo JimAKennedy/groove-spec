@@ -382,6 +382,15 @@ class Parser {
           }
           if (cp >= 0xD800 && cp <= 0xDBFF) {
             bool paired = false;
+            // The pairing is judged once the escape after it is complete: text
+            // that ends first, at or just after a backslash, ends too soon.
+            if (pos_ >= text_.size()) {
+              return syntax("the text ends after a high surrogate escape");
+            }
+            if (text_[pos_] == '\\' && pos_ + 1 >= text_.size()) {
+              advance();
+              return syntax("the text ends inside an escape");
+            }
             if (pos_ + 1 < text_.size() && text_[pos_] == '\\' && text_[pos_ + 1] == 'u') {
               advance();
               advance();

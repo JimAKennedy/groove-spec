@@ -165,12 +165,14 @@ compact JSON:
    `/expect/lanes/<lane>/<field>`.
 3. For `refused`: for each index `i` below both lengths, `kind`, then the case's
    fields in the table's order, path `/expect/refused/<i>/<field>`. Every field
-   the case gives must be equal. Of `pointer`, `construct`, `name`, `statement`
-   and `lane`, a field the case leaves out must be absent from the result, or
-   empty where the result's field is a string (in the C++ `Refusal`, `pointer`
-   and `statement` are `std::optional` and must be empty; `construct`, `name` and
-   `lane` must be `""`); its path is that field's and the expected value is
-   written `absent`. Any other field the case leaves out (`line`, `column`,
+   the case gives must be equal. A field the case leaves out must be absent in
+   the result; its path is that field's and the expected value is written
+   `absent`. For `pointer`, absent means no pointer at all, so a refusal at the
+   root, whose pointer is `""`, is written with `"pointer": ""` (in the C++
+   `Refusal`, `pointer` and `statement` are `std::optional` and must be empty). Of
+   `construct`, `name`, `statement` and `lane`, a field the case leaves out must
+   be absent from the result or empty where the result's field is a string (in the
+   C++ `Refusal`, `construct`, `name` and `lane` must be `""`). Any other field the case leaves out (`line`, `column`,
    `needs`, `limit`, `unsupported`, `reason`) is not compared. Then the count,
    path `/expect/refused`, values the two counts.
 

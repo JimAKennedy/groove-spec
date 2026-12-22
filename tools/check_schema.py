@@ -58,6 +58,7 @@ CASES_BEYOND_SCHEMA = {
     "malformed-undeclared-lane.json": "a reference between parts of the document",
     "malformed-two-plays.json": "a rule across statements",
     "malformed-pulse-beyond-64-bits.json": "a pulse whose parts exceed 64 bits",
+    "malformed-pulse-5000-digit-denominator.json": "a pulse whose parts exceed 64 bits",
 }
 
 
