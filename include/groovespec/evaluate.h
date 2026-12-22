@@ -5,11 +5,15 @@
 // Evaluation allocates, in proportion to the period, and must not run on an audio
 // thread. Evaluate when a document is loaded and play from the result.
 //
-// Names are resolved without recursion, and each is evaluated once per call
-// however often it is referred to. Memory is the onsets of the pattern, plus one
-// bit per pulse of each name reached, so at most (names reached) x (maxPeriod / 8)
-// bytes more. Recursion depth is proportional to the nesting of one expression,
-// not to the length of a chain of names.
+// Names are resolved without recursion, and each is checked and built once per call
+// however often it is referred to; the work is linear in the size of the
+// expressions reached. Recursion depth is proportional to the nesting of one
+// expression, not to the length of a chain of names.
+//
+// Memory, beyond the result: one bit per pulse of each name reached, so at most
+// (names reached) x (maxPeriod / 8) bytes stored; and, while an expression is
+// built, the onsets of the pattern being accumulated and of one operand at a time,
+// at 8 bytes per onset, along the nesting of that expression.
 //
 // Errors are returned, never thrown. Whether a pattern is legal is decided here
 // and nowhere else; the factories do not validate.

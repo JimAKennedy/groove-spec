@@ -287,3 +287,40 @@ TEST(Ref, LongChainDoesNotOverflow) {
     ASSERT_TRUE(std::holds_alternative<Onsets>(result));
     EXPECT_EQ(std::get<Onsets>(result), (Onsets{8, {0, 3, 6}}));
 }
+
+TEST(Ref, WideUnionIsLinear) {
+    constexpr int kNames = 100000;
+    PatternTable table;
+    std::vector<Pattern> refs;
+    refs.reserve(kNames);
+    for (int i = 0; i < kNames; ++i) {
+        const std::string name = "n" + std::to_string(i);
+        table.emplace(name, Pattern::euclid(3, 8));
+        refs.push_back(Pattern::ref(name));
+    }
+    const auto result = evalWith(Pattern::unite(std::move(refs)), table);
+    ASSERT_TRUE(std::holds_alternative<Onsets>(result));
+    EXPECT_EQ(std::get<Onsets>(result), (Onsets{8, {0, 3, 6}}));
+}
+
+TEST(Ref, ErrorOrderIsLeftToRight) {
+    const auto kindOf = [](const Pattern& p) {
+        const auto result = evaluate(p);
+        EXPECT_TRUE(std::holds_alternative<Error>(result));
+        return std::holds_alternative<Error>(result) ? std::get<Error>(result).kind
+                                                     : Error::Kind::PeriodTooLong;
+    };
+    EXPECT_EQ(kindOf(Pattern::unite({Pattern::euclid(5, 4), Pattern::ref("nope")})),
+              Error::Kind::InvalidArgument);
+    EXPECT_EQ(kindOf(Pattern::unite({Pattern::ref("nope"), Pattern::euclid(5, 4)})),
+              Error::Kind::UnknownName);
+}
+
+TEST(Ref, ErrorInNameIsReportedAfterEarlierArgumentError) {
+    PatternTable table;
+    table.emplace("bad", Pattern::euclid(5, 4));
+    const auto result =
+        evalWith(Pattern::unite({Pattern::euclid(-1, 8), Pattern::ref("bad")}), table);
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    EXPECT_EQ(std::get<Error>(result).message, "euclid: the number of hits cannot be negative");
+}
