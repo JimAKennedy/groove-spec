@@ -213,3 +213,15 @@ and every choice made on the user's behalf.
   key, an integer beyond 64 bits, nesting beyond 64) are checked only once the
   text is JSON. — **Why:** a text with no JSON structure has nothing for a pointer
   to name, and a conformance case must know which of two faults is reported.
+- **Decision (S02 final review):** when a document is checked or performed and
+  evaluation fails, one problem is reported: the first met, evaluating each
+  statement's play (pattern, then accent) in statement order, then each named
+  pattern no statement reaches, in the order written. `check` returns that S01
+  `Error` unchanged; locating it in the document is S03's `perform`. — **Why:**
+  it is S01's rule that the first problem met is the one reported, and the
+  location is a document concept the S01 library does not have.
+- **Decision (S02 final review):** S02's Definition of Done keeps its wording,
+  "each naming its statement"; a lane count past `maxLanes` names no statement,
+  because it belongs to the document, not to one statement, and §4.1 says so.
+  — **Why:** a Definition of Done is the acceptance a human reviews; it is
+  flagged at the review gate rather than rewritten during execution.

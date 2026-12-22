@@ -146,6 +146,7 @@ TEST(Malformed, EnsembleLanes) {
 
 TEST(Malformed, Names) {
   expectFile("name-with-dot.json", Pointer("/ensemble/lanes/kick.low"), 2, 37);
+  expectFile("name-trailing-newline.json", Pointer("/ensemble/lanes/kick\n"), 2, 35);
   for (const char* name : {"1kick", "", "kick low", "kick/a"}) {
     expectAt(with(R"("kick": {"pulse")", std::string("\"") + name + R"(": {"pulse")"),
              Pointer("/ensemble/lanes/" + groovespec::json::pointerToken(name)));
@@ -156,6 +157,7 @@ TEST(Malformed, Names) {
 
 TEST(Malformed, Pulse) {
   expectFile("pulse-zero-denominator.json", Pointer("/ensemble/lanes/kick/pulse"), 2, 43);
+  expectFile("pulse-trailing-newline.json", Pointer("/ensemble/lanes/kick/pulse"), 2, 43);
   for (const char* v : {R"("0/16")", R"("1/16 ")", R"("+1/16")", R"("-1/16")", R"("01/16")",
                         R"("1.5/16")", R"("16")", "16", R"("9223372036854775808/1")"})
     expectAt(with(R"("1/16")", v), Pointer("/ensemble/lanes/kick/pulse"));

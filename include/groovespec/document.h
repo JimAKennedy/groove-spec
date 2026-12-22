@@ -56,7 +56,9 @@ struct Play {
 struct Document {
   std::vector<Lane> lanes;                  // in the order written
   PatternTable patterns;                    // sorted by name
-  std::vector<std::string> patternOrder;    // the names in patterns, in the order written
+  // Every key of `patterns` exactly once, in the order written; `check` evaluates
+  // only the names listed here.
+  std::vector<std::string> patternOrder;
   std::vector<Play> plays;                  // in the order written
 };
 

@@ -395,10 +395,14 @@ to exist before a spec could name a rhythm.
 
 - `patterns` holds named pattern expressions, which statements and other named
   patterns refer to with `ref` (§3.1). Reading a document does not evaluate it.
-  When a document is checked or performed, every named pattern is checked, used
+  When a document is checked or performed, every named pattern is evaluated, used
   or not: the document is refused when any named pattern is invalid, whether or
-  not a statement uses it. Problems in statements are reported first, then those
-  in named patterns no statement reaches, in the order the names are written.
+  not a statement uses it. One problem is reported, the first met: each
+  statement's `play` is evaluated in statement order, its pattern and then its
+  accent, and then each named pattern that no statement reaches, in the order the
+  names are written. The problem's kind is reported and, for an unknown or
+  circular name, the name; where in the document it is located is defined with
+  the conformance cases.
 
 - `ensemble` declares symbolic lane names (+ optional stratum, and later
   articulation and an M-B ensemble template to start from).
@@ -420,8 +424,23 @@ is missing and, for a statement's capability, the statement; a lane count beyond
 
 <!-- example: refusal -->
 ```json
-{"statement": 0, "lane": "b2", "unsupported": "period", "needs": 77, "limit": 64}
+{"statement": 0, "lane": "b2", "unsupported": "period", "name": "", "needs": 77, "limit": 64}
 ```
+
+A refusal has up to six fields, and an engine sets all that apply:
+
+- `statement` and `lane` name the statement (its index in `statements`) and its
+  lane. For `lanes` both are absent, or empty in a reader that has no absent: the
+  lane count belongs to no statement.
+- `unsupported` is one of `operator`, `accent`, `lanes`, `period` and `pulse`.
+- `name` is the operator's name for `operator`, the lane's pulse reduced and
+  written `p/q` for `pulse`, and empty otherwise.
+- `needs` and `limit` are set for `lanes`, the document's lane count and
+  `maxLanes`, and for `period`, the period needed and `maxPeriod`; they are 0
+  otherwise.
+
+A declared pulse is compared with a lane's pulse reduced, so a declaration of
+`"2/32"` matches a lane of `"1/16"`.
 
 An engine's declaration is a JSON object:
 
@@ -459,21 +478,32 @@ A reader either returns the document or refuses it, with the location of each
 problem as a JSON Pointer.
 
 **JSON text.** The text is JSON as RFC 8259 defines it, with no byte order mark.
-It must be valid UTF-8, and a string holds no raw
-control character (below U+0020). No key appears twice in one object, keys being
+It must be well-formed UTF-8 as RFC 3629 defines it (Unicode Table 3-7), so the
+second byte after `E0`, `ED`, `F0` and `F4` is range-limited, and a string holds
+no raw control character (below U+0020). No key appears twice in one object, keys being
 compared after escapes are read. An integer is written without a fraction or
 exponent, so `4.0` and `4e0` are not integers, and every integer in the text,
 inside a reserved construct too, fits in 64 bits. Arrays and objects nest at most
-64 deep, counting the root, which no version 1 document approaches. A lone
-surrogate escape is refused.
+64 deep, counting the root, which no version 1 document approaches. A `\u`
+escape of a surrogate that is not paired with the other half is not JSON text: a
+low surrogate with no high one before it, a high surrogate not followed by a `\u`
+escape, and a high surrogate followed by a `\u` escape that is not a low
+surrogate.
 
 **Where a fault is.** Lines and columns count from 1. Only `\n` ends a line; `\r`
 is an ordinary character. Columns count Unicode code points, so `é` is one
 column. A value's position is that of its first character. Syntax faults come
 first: text that is not JSON is reported with no pointer, at the first character
 that cannot continue a JSON text, or one past the last character when the text
-ends too soon; malformed UTF-8 is reported at the first byte that cannot continue
-the sequence, one column per byte read. Only when the whole text is known to be
+ends too soon; an unpaired surrogate
+escape is reported with no pointer, at the backslash of the unpaired escape, or
+for a high surrogate followed by a `\u` that is not a low one, at the backslash
+of the first. UTF-8 is checked as the text is scanned, so a syntax fault earlier
+in the text wins over a bad byte later in it. A byte that cannot start a sequence
+is reported at itself; otherwise the fault is at the first byte that cannot
+continue the sequence, one column per byte read, or one past the end of the text
+when it is cut short. So `["\xE2\x82` is reported at 1:5, one past its last byte,
+and `["\x80"]` at 1:3. Only when the whole text is known to be
 JSON are the value rules checked, and the first fault in text order is reported,
 each with its JSON Pointer: a repeated key at its second value, an integer beyond
 64 bits at its first character, a sixty-fifth level at its bracket. That the root
@@ -488,8 +518,9 @@ expressions; `complement` an expression; `rotate` an array of an expression and
 an integer. `ref` holds a name: a letter followed by letters, digits, `_` and
 `-`, in ASCII. An expression nests at most four levels, counting the leaf, a
 `ref` being a leaf; an expression at the fifth level is the fault. Reading checks
-shape only: argument values and names are refused when the pattern is evaluated
-(§3.1), not when it is read.
+shape only: argument values, and whether a named pattern exists, are refused when
+the pattern is evaluated (§3.1), not when it is read. A `ref` whose value is not a
+name is malformed at read time.
 
 **Malformed.** A document is refused as malformed, with one problem, when any of
 these holds, each a case in the test suite `Malformed`:
@@ -514,7 +545,8 @@ these holds, each a case in the test suite `Malformed`:
 | No other key appears anywhere | `"colour": "red"` |
 
 Lane and pattern names exclude `.` because descriptor paths (§3.3) use it as their
-separator. A pulse is `p/q`: two decimal integers, each without sign, leading zero
+separator. A name or a pulse matches its form in full, with nothing after it, not
+even a newline. A pulse is `p/q`: two decimal integers, each without sign, leading zero
 or fraction, each at least 1 and within 64 bits, with nothing around them; it is
 read reduced, so `"2/32"` is the pulse 1/16. `stratum` is `low`, `mid` or `high`.
 `statements` and `ensemble.lanes` may be empty, since silence is a rhythm. A lane
@@ -529,7 +561,7 @@ it. A reserved key is allowed where the table places it: at the root, in
 counts as the expression's one operator, so it stands alone. `process` with type
 `transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
 of any other type, or of any other shape, is reported as `process`. A `schemaVersion` above 1 stops reading
-with the one problem `schemaVersion N`, because a reader cannot know what else a
+with the one problem `schemaVersion N`, located at `/schemaVersion`, because a reader cannot know what else a
 newer version changed. A lane with no `play` is unsupported as `unconstrained
 lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
 a search version 1 does not have); a lane that a `play` names is played even when
@@ -544,6 +576,8 @@ that holds both reports only the malformed one.
 - A value of the wrong type or out of range: that value.
 - A key that is not allowed: that key's value, `/ensemble/lanes/kick/colour`.
 - A key that is missing: the object that lacks it.
+- A lane or pattern name that is not a name: that key's value, such as
+  `/ensemble/lanes/kick.low`.
 - Two `play` statements for one lane: the second statement, `/statements/1`.
 - Nesting beyond four levels: the expression that is the fifth level.
 - A repeated key: the second value.
@@ -594,9 +628,11 @@ pattern's fault first. Each `pattern` and `accent` is an expression read at leve
 **Schema.** `schema/groove-spec.schema.json` checks every rule of this section
 except these, which a reader checks: duplicate keys; integers written as `4.0`; a
 `play` naming an undeclared lane; two `play`s for one lane; a pulse whose parts
-exceed 64 bits; nesting beyond 64 levels and integers beyond 64 bits inside
-reserved content, which the schema accepts whole; and the byte order mark and
-lone surrogate rules of *JSON text*. It accepts reserved constructs with any
+exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
+unconstrained lane; nesting beyond 64 levels and integers beyond 64 bits inside
+reserved content, which the schema accepts whole; and the JSON text rules,
+including those inside a document whose `schemaVersion` is above 1: the byte
+order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
 content, and any document whose `schemaVersion` is above 1. The declaration of
 §4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
 JSON block in this document carries a label, and `tools/check_schema.py` validates

@@ -44,7 +44,7 @@ struct Missing {
   std::string lane;                      // empty for the lane count
   std::string unsupported;               // "operator", "accent", "lanes", "period", "pulse"
   std::string name;                      // the operator, or the pulse as "p/q"
-  std::int64_t needs = 0, limit = 0;     // "lanes" and "period"; needs is 0 if it overflows
+  std::int64_t needs = 0, limit = 0;     // "lanes" and "period"; 0 otherwise
 };
 
 inline bool operator==(const Missing& a, const Missing& b) {

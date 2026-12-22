@@ -192,6 +192,29 @@ TEST(Capabilities, UnusedNamesInWrittenOrder) {
   EXPECT_EQ(e->kind, Error::Kind::InvalidArgument);
 }
 
+TEST(Capabilities, RefUsedTwiceInOneStatementIsReportedOnce) {
+  Capabilities c = readCaps(caps(R"(["union"])"));
+  Document d = readDoc(docText(
+      kLaneA, R"("x": {"euclid": [3, 8]})",
+      play("a", R"({"union": [{"ref": "x"}, {"ref": "x"}]})")));
+  EXPECT_EQ(expectList(groovespec::check(d, c)),
+            (std::vector<Missing>{op(0, "a", "ref"), op(0, "a", "euclid")}));
+}
+
+TEST(Capabilities, UnusedNamedPatternOperatorsAreNotReported) {
+  Capabilities c = readCaps(caps(R"(["euclid"])"));
+  Document d = readDoc(docText(kLaneA, R"("spare": {"cells": [3, 3, 2]})",
+                               play("a", R"({"euclid": [3, 8]})")));
+  EXPECT_TRUE(expectList(groovespec::check(d, c)).empty());
+}
+
+TEST(Capabilities, UnusedNamedPatternBeyondMaxPeriodIsNotReported) {
+  Capabilities c = readCaps(documentText("capabilities/sixty-four.json"));
+  Document d = readDoc(docText(kLaneA, R"("long": {"fixed": [0], "steps": 77})",
+                               play("a", R"({"euclid": [3, 8]})")));
+  EXPECT_TRUE(expectList(groovespec::check(d, c)).empty());
+}
+
 TEST(Capabilities, ReadsDeclaration) {
   Capabilities c = readCaps(documentText("capabilities/design-example.json"));
   EXPECT_EQ(c.operators, (std::set<std::string>{"euclid", "fixed", "rotate"}));

@@ -10,7 +10,8 @@ import re
 import sys
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
+from jsonschema.exceptions import ValidationError
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_DIR = ROOT / "schema"
@@ -19,6 +20,17 @@ DOCUMENTS = ROOT / "tests" / "documents"
 
 KINDS = ("document", "statement", "pattern", "capabilities", "refusal", "later")
 LABEL = re.compile(r"^<!-- example: (\S+) -->$")
+
+
+
+def _pattern(validator, pattern, instance, schema):
+    """`pattern` as ECMA-262 reads it: `$` ends the text. Python's `$` also matches
+    before a final newline, so match the whole string instead."""
+    if validator.is_type(instance, "string") and not re.fullmatch(pattern, instance):
+        yield ValidationError(f"{instance!r} does not match {pattern!r}")
+
+
+Validator = validators.extend(Draft202012Validator, {"pattern": _pattern})
 
 # Which definition each kind of example is validated against.
 TARGETS = {
@@ -46,8 +58,8 @@ def load_schema(name):
 def validator_for(schemas, name, definition):
     schema = schemas[name]
     if definition is None:
-        return Draft202012Validator(schema)
-    return Draft202012Validator(
+        return Validator(schema)
+    return Validator(
         {
             "$schema": schema["$schema"],
             "$defs": schema["$defs"],

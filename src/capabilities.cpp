@@ -16,14 +16,6 @@
 namespace groovespec {
 namespace {
 
-// The least common multiple, or 0 when it does not fit in 64 bits.
-std::int64_t lcmOrZero(std::int64_t a, std::int64_t b) {
-  std::int64_t g = std::gcd(a, b);
-  std::int64_t q = a / g;
-  if (q > INT64_MAX / b) return 0;
-  return q * b;
-}
-
 // The operators of `root` that `caps` lacks, once each, in the order first met
 // depth-first and left to right, following references. Iterative, so a long
 // chain of names does not deepen the stack.
@@ -76,6 +68,7 @@ Result<std::vector<Missing>> check(const Document& doc, const Capabilities& caps
       missing.push_back(Missing{p.statement, p.lane, "accent", "", 0, 0});
 
     if (caps.pulses) {
+      // A play on an undeclared lane cannot come from `read`, so the lane is found.
       auto lane = std::find_if(doc.lanes.begin(), doc.lanes.end(),
                                [&](const Lane& l) { return l.name == p.lane; });
       if (lane != doc.lanes.end() &&
@@ -88,26 +81,20 @@ Result<std::vector<Missing>> check(const Document& doc, const Capabilities& caps
     }
 
     if (caps.maxPeriod) {
+      // evaluateLane has limited the lcm of the written periods, and the lcm of
+      // the reduced periods is no larger, so this cannot overflow.
       std::int64_t period = 1;
-      bool fits = true;
       auto fold = [&](const Pattern& pat) {
         auto r = evaluate(pat, doc.patterns, limits);
-        const auto* on = std::get_if<Onsets>(&r);
-        if (!on || !fits) return;
-        std::int64_t l = lcmOrZero(period, reduce(*on).period);
-        if (l == 0) {
-          fits = false;
-        } else {
-          period = l;
+        if (const auto* on = std::get_if<Onsets>(&r)) {
+          const std::int64_t q = reduce(*on).period;
+          period = period / std::gcd(period, q) * q;
         }
       };
       fold(p.pattern);
       if (p.accent) fold(*p.accent);
-      if (!fits) {
-        missing.push_back(Missing{p.statement, p.lane, "period", "", 0, *caps.maxPeriod});
-      } else if (period > *caps.maxPeriod) {
+      if (period > *caps.maxPeriod)
         missing.push_back(Missing{p.statement, p.lane, "period", "", period, *caps.maxPeriod});
-      }
     }
   }
   return missing;
