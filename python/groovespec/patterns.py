@@ -1,0 +1,246 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The pattern stratum, section 3.1 of the language design.
+
+A pattern is a periodic set of integers. It is held here as its period as written
+and the onsets in [0, period). Equality of patterns is equality of the sets they
+denote; the period is carried for display and for the lane's period (section 3.5).
+"""
+
+
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return a
+
+
+def lcm(a, b):
+    return a // gcd(a, b) * b
+
+
+class Pattern:
+    __slots__ = ("period", "onsets")
+
+    def __init__(self, period, onsets):
+        self.period = period
+        self.onsets = frozenset(onsets)
+
+    def over(self, length):
+        """The onsets in [0, length), length a multiple of the period."""
+        return {onset + start for start in range(0, length, self.period) for onset in self.onsets}
+
+    def reduced_period(self):
+        """The shortest period that repeats: the least d dividing the period
+        for which shifting by d gives the same set."""
+        for d in range(1, self.period + 1):
+            if self.period % d == 0 and all(
+                (onset + d) % self.period in self.onsets for onset in self.onsets
+            ):
+                return d
+        return self.period
+
+
+class EvaluationFault(Exception):
+    """kind is invalid-argument, unknown-name or circular-name; name is set for
+    the last two."""
+
+    def __init__(self, kind, name=None):
+        super().__init__(kind if name is None else "%s %s" % (kind, name))
+        self.kind = kind
+        self.name = name
+
+
+def _invalid():
+    return EvaluationFault("invalid-argument")
+
+
+def bjorklund(k, n):
+    """euclid [k, n] as a string of 1 and 0, by the sequence pairing that
+    Toussaint (2005) describes for Bjorklund's algorithm."""
+    if k == 0:
+        return [0] * n
+    leading = [[1] for _ in range(k)]
+    remainder = [[0] for _ in range(n - k)]
+    while len(remainder) > 1:
+        paired = min(len(leading), len(remainder))
+        new_leading = [leading[i] + remainder[i] for i in range(paired)]
+        if len(leading) > paired:
+            new_remainder = leading[paired:]
+        else:
+            new_remainder = remainder[paired:]
+        leading, remainder = new_leading, new_remainder
+    return [pulse for sequence in leading + remainder for pulse in sequence]
+
+
+def _euclid(k, n):
+    if n <= 0 or k < 0 or k > n:
+        raise _invalid()
+    pulses = bjorklund(k, n)
+    return Pattern(n, [i for i, pulse in enumerate(pulses) if pulse])
+
+
+def _residue(m, remainders):
+    if m <= 0 or not remainders:
+        raise _invalid()
+    if len(set(remainders)) != len(remainders):
+        raise _invalid()
+    if any(not 0 <= r < m for r in remainders):
+        raise _invalid()
+    return Pattern(m, remainders)
+
+
+def _cells(sizes):
+    if not sizes or any(size <= 0 for size in sizes):
+        raise _invalid()
+    onsets, start = [], 0
+    for size in sizes:
+        onsets.append(start)
+        start += size
+    return Pattern(start, onsets)
+
+
+def _fixed(onsets, steps):
+    if steps <= 0:
+        raise _invalid()
+    if len(set(onsets)) != len(onsets):
+        raise _invalid()
+    if any(not 0 <= onset < steps for onset in onsets):
+        raise _invalid()
+    return Pattern(steps, onsets)
+
+
+def _combine(parts, keep_all):
+    period = 1
+    for part in parts:
+        period = lcm(period, part.period)
+    sets = [part.over(period) for part in parts]
+    combined = set.intersection(*sets) if keep_all else set.union(*sets)
+    return Pattern(period, combined)
+
+
+def _children(expr):
+    """The sub-expressions an expression reads, in order; a ref has none here."""
+    if expr.op in ("union", "intersect"):
+        return expr.args
+    if expr.op == "complement":
+        return [expr.args]
+    if expr.op == "rotate":
+        return [expr.args[0]]
+    return []
+
+
+def _apply(expr, parts):
+    """An expression's pattern from its arguments and its parts' patterns."""
+    op, args = expr.op, expr.args
+    if op == "euclid":
+        return _euclid(*args)
+    if op == "residue":
+        return _residue(*args)
+    if op == "cells":
+        return _cells(args)
+    if op == "fixed":
+        return _fixed(*args)
+    if op in ("union", "intersect"):
+        if not parts:
+            raise _invalid()
+        return _combine(parts, keep_all=(op == "intersect"))
+    if op == "complement":
+        inner = parts[0]
+        return Pattern(inner.period, set(range(inner.period)) - inner.onsets)
+    if op == "rotate":
+        inner, by = parts[0], args[1]
+        return Pattern(inner.period, {(onset + by) % inner.period for onset in inner.onsets})
+    raise ValueError("cannot evaluate %r" % op)
+
+
+class _Frame:
+    __slots__ = ("expr", "parts", "next", "name")
+
+    def __init__(self, expr):
+        self.expr = expr
+        self.parts = []
+        self.next = 0
+        self.name = None
+
+
+class Evaluator:
+    """Evaluates expressions against a document's named patterns.
+
+    The path is the set of names whose ref has been read and whose pattern is
+    still being read; a ref to a name already on it is the cycle (section 3.1).
+
+    The language bounds no chain of refs and a named pattern has one value however
+    often it is referred to (section 3.1), so expressions are read with an explicit
+    stack rather than recursion, and each name's value is kept once it is read. A
+    name whose pattern was read whole met no cycle and no fault, so reading it
+    again would give the same value and could meet neither.
+    """
+
+    def __init__(self, patterns):
+        self.patterns = patterns
+        self.values = {}
+
+    def evaluate(self, expr):
+        path = set()
+        stack = [_Frame(expr)]
+        while True:
+            frame = stack[-1]
+            value = None
+            if frame.expr.op == "ref":
+                name = frame.expr.args
+                if frame.name is None:
+                    if name not in self.patterns:
+                        raise EvaluationFault("unknown-name", name)
+                    if name in self.values:
+                        value = self.values[name]
+                    elif name in path:
+                        raise EvaluationFault("circular-name", name)
+                    else:
+                        path.add(name)
+                        frame.name = name
+                        stack.append(_Frame(self.patterns[name]))
+                        continue
+                else:
+                    value = frame.parts[0]
+                    path.discard(name)
+                    self.values[name] = value
+            else:
+                children = _children(frame.expr)
+                if frame.next < len(children):
+                    frame.next += 1
+                    stack.append(_Frame(children[frame.next - 1]))
+                    continue
+                value = _apply(frame.expr, frame.parts)
+            stack.pop()
+            if not stack:
+                return value
+            stack[-1].parts.append(value)
+
+    def _walk(self, expr, visit):
+        """Read expr depth first and left to right, calling visit(e) on each
+        expression met and reading a ref as its target, each name once. Only for
+        a document that evaluated, so every name exists and there is no cycle."""
+        seen = set()
+        stack = [expr]
+        while stack:
+            current = stack.pop()
+            visit(current)
+            if current.op == "ref":
+                if current.args not in seen:
+                    seen.add(current.args)
+                    stack.append(self.patterns[current.args])
+            else:
+                stack.extend(reversed(_children(current)))
+
+    def operators(self, expr):
+        """The operators an expression uses, in the order first met, depth first
+        and left to right, a ref counting as ref and then read as its target.
+
+        A name read a second time adds no operator not already met, so it is not
+        read again."""
+        found = []
+        self._walk(expr, lambda e: found.append(e.op))
+        return found
+
+    def names_reached(self, expr, reached):
+        """Add to reached every named pattern expr refers to, directly or not."""
+        self._walk(expr, lambda e: reached.add(e.args) if e.op == "ref" else None)

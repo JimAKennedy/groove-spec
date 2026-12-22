@@ -1,0 +1,8 @@
+{
+  "case": "text-utf8-range-limited",
+  "description": "The second byte after E0 is range-limited, so 80 there is faulted at itself.",
+  "documentHex": "5b22e08080225d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 4}]
+  }
+}

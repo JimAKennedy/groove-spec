@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: Apache-2.0
+#include <gtest/gtest.h>
+
+#include <groovespec/capabilities.h>
+#include <groovespec/document.h>
+
+#include <string>
+#include <variant>
+#include <vector>
+
+#include "documents.h"
+
+namespace {
+
+using groovespec::Capabilities;
+using groovespec::Document;
+using groovespec::Error;
+using groovespec::Missing;
+using groovespec::Problem;
+using groovespec::Pulse;
+using groovespec::testing::documentText;
+
+Document readDoc(const std::string& text) {
+  auto r = groovespec::read(text);
+  const auto* doc = std::get_if<Document>(&r);
+  if (!doc) {
+    ADD_FAILURE() << "document refused: " << std::get<std::vector<Problem>>(r).front().reason;
+    return {};
+  }
+  return *doc;
+}
+
+Capabilities readCaps(const std::string& text) {
+  auto r = groovespec::readCapabilities(text);
+  const auto* caps = std::get_if<Capabilities>(&r);
+  if (!caps) {
+    ADD_FAILURE() << "declaration refused: " << std::get<Error>(r).message;
+    return {};
+  }
+  return *caps;
+}
+
+// A document with the given lanes (name, pulse), named patterns, and statements.
+std::string docText(const std::string& lanes, const std::string& patterns,
+                    const std::string& statements) {
+  return "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {" + lanes + "}}, \"patterns\": {" +
+         patterns + "}, \"statements\": [" + statements + "]}";
+}
+
+std::string play(const std::string& lane, const std::string& pattern,
+                 const std::string& accent = "") {
+  return "{\"play\": {\"lane\": \"" + lane + "\", \"pattern\": " + pattern +
+         (accent.empty() ? "" : ", \"accent\": " + accent) + "}}";
+}
+
+const char* kAllOperators =
+    R"(["euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref"])";
+
+std::string caps(const std::string& operators, const std::string& rest = "") {
+  return "{\"capabilitiesVersion\": 1, \"operators\": " + operators +
+         (rest.empty() ? "" : ", " + rest) + "}";
+}
+
+std::vector<Missing> expectList(const groovespec::Result<std::vector<Missing>>& r) {
+  const auto* list = std::get_if<std::vector<Missing>>(&r);
+  if (!list) {
+    ADD_FAILURE() << "evaluation error: " << std::get<Error>(r).message;
+    return {};
+  }
+  return *list;
+}
+
+Missing op(std::size_t statement, const std::string& lane, const std::string& name) {
+  return Missing{statement, lane, "operator", name, 0, 0};
+}
+
+const std::string kLaneA = R"("a": {"pulse": "1/16"})";
+
+TEST(Capabilities, RefusesSeventySevenPulses) {
+  Capabilities c = readCaps(documentText("capabilities/sixty-four.json"));
+  Document d = readDoc(docText(
+      R"("b2": {"pulse": "1/16"})", "",
+      play("b2", R"({"intersect": [{"residue": [11, [0]]}, {"residue": [7, [0]]}]})")));
+  auto list = expectList(groovespec::check(d, c));
+  ASSERT_EQ(list.size(), 1u);
+  EXPECT_EQ(list[0], (Missing{0, "b2", "period", "", 77, 64}));
+}
+
+TEST(Capabilities, ReportsEveryMissingInOrder) {
+  Capabilities c = readCaps(
+      R"({"capabilitiesVersion": 1, "operators": ["euclid"], "accent": false, "maxLanes": 1, "maxPeriod": 16, "pulses": ["1/16"]})");
+  Document d = readDoc(R"({"schemaVersion": 1,
+      "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "b": {"pulse": "1/12"}}},
+      "patterns": {"x": {"rotate": [{"cells": [3, 3, 2]}, 2]}},
+      "statements": [
+        {"play": {"lane": "b", "pattern": {"rotate": [{"euclid": [3, 8]}, 1]},
+                  "accent": {"residue": [3, [0]]}}},
+        {"play": {"lane": "a", "pattern": {"union": [{"ref": "x"}, {"euclid": [1, 4]}]}}}]})");
+  auto list = expectList(groovespec::check(d, c));
+  std::vector<Missing> want = {
+      Missing{std::nullopt, "", "lanes", "", 2, 1},
+      op(0, "b", "rotate"),
+      op(0, "b", "residue"),
+      Missing{0, "b", "accent", "", 0, 0},
+      Missing{0, "b", "pulse", "1/12", 0, 0},
+      Missing{0, "b", "period", "", 24, 16},
+      op(1, "a", "union"),
+      op(1, "a", "ref"),
+      op(1, "a", "rotate"),
+      op(1, "a", "cells"),
+  };
+  EXPECT_EQ(list, want);
+}
+
+TEST(Capabilities, FollowsReferencesIntoEachStatement) {
+  Capabilities c = readCaps(caps(R"(["ref", "complement"])"));
+  Document d = readDoc(docText(R"("p": {"pulse": "1/16"}, "q": {"pulse": "1/16"})",
+                               R"("x": {"cells": [3, 3, 2]})",
+                               play("p", R"({"ref": "x"})") + "," +
+                                   play("q", R"({"complement": {"ref": "x"}})")));
+  auto list = expectList(groovespec::check(d, c));
+  EXPECT_EQ(list, (std::vector<Missing>{op(0, "p", "cells"), op(1, "q", "cells")}));
+}
+
+TEST(Capabilities, OperatorOncePerStatement) {
+  Capabilities c = readCaps(caps(R"(["union"])"));
+  Document d = readDoc(docText(kLaneA, "",
+                               play("a", R"({"union": [{"euclid": [3, 8]}, {"euclid": [5, 8]}]})")));
+  EXPECT_EQ(expectList(groovespec::check(d, c)), (std::vector<Missing>{op(0, "a", "euclid")}));
+}
+
+TEST(Capabilities, PeriodIsTheShortestThatRepeats) {
+  Capabilities c = readCaps(documentText("capabilities/sixty-four.json"));
+  Document d = readDoc(docText(
+      R"("a": {"pulse": "1/16"}, "b": {"pulse": "1/16"})", "",
+      play("a", R"({"fixed": [0, 40], "steps": 80})") + "," +
+          play("b", R"({"fixed": [0, 40], "steps": 80})", R"({"residue": [3, [0]]})")));
+  EXPECT_EQ(expectList(groovespec::check(d, c)),
+            (std::vector<Missing>{Missing{1, "b", "period", "", 120, 64}}));
+}
+
+TEST(Capabilities, PulseIsComparedReduced) {
+  Capabilities c = readCaps(caps(kAllOperators, R"("pulses": ["2/32"])"));
+  Document d = readDoc(docText(kLaneA, "", play("a", R"({"euclid": [3, 8]})")));
+  EXPECT_TRUE(expectList(groovespec::check(d, c)).empty());
+}
+
+TEST(Capabilities, EverythingSupportedIsEmpty) {
+  Capabilities c = readCaps(documentText("capabilities/sixty-four.json"));
+  Document d = readDoc(documentText("valid/psappha.json"));
+  EXPECT_TRUE(expectList(groovespec::check(d, c)).empty());
+}
+
+const std::string kBad = R"("bad": {"euclid": [5, 4]})";
+
+TEST(Capabilities, EvaluationErrorsComeFirst) {
+  Capabilities c = readCaps(caps("[]"));
+  Document d = readDoc(docText(kLaneA, "", play("a", R"({"euclid": [5, 4]})")));
+  auto r = groovespec::check(d, c);
+  const auto* e = std::get_if<Error>(&r);
+  ASSERT_NE(e, nullptr);
+  EXPECT_EQ(e->kind, Error::Kind::InvalidArgument);
+}
+
+TEST(Capabilities, UnusedNamedPatternsAreChecked) {
+  Capabilities c = readCaps(documentText("capabilities/sixty-four.json"));
+  Document d = readDoc(docText(kLaneA, kBad, play("a", R"({"euclid": [3, 8]})")));
+  auto r = groovespec::check(d, c);
+  const auto* e = std::get_if<Error>(&r);
+  ASSERT_NE(e, nullptr);
+  EXPECT_EQ(e->kind, Error::Kind::InvalidArgument);
+}
+
+TEST(Capabilities, StatementsBeforeUnusedNames) {
+  Capabilities c = readCaps(documentText("capabilities/sixty-four.json"));
+  Document d = readDoc(docText(kLaneA, kBad, play("a", R"({"ref": "nowhere"})")));
+  auto r = groovespec::check(d, c);
+  const auto* e = std::get_if<Error>(&r);
+  ASSERT_NE(e, nullptr);
+  EXPECT_EQ(e->kind, Error::Kind::UnknownName);
+  EXPECT_EQ(e->name, "nowhere");
+}
+
+TEST(Capabilities, UnusedNamesInWrittenOrder) {
+  Capabilities c = readCaps(documentText("capabilities/sixty-four.json"));
+  Document d = readDoc(docText(
+      kLaneA, R"("zeta": {"euclid": [5, 4]}, "alpha": {"ref": "missing"})",
+      play("a", R"({"euclid": [3, 8]})")));
+  auto r = groovespec::check(d, c);
+  const auto* e = std::get_if<Error>(&r);
+  ASSERT_NE(e, nullptr);
+  EXPECT_EQ(e->kind, Error::Kind::InvalidArgument);
+}
+
+TEST(Capabilities, RefUsedTwiceInOneStatementIsReportedOnce) {
+  Capabilities c = readCaps(caps(R"(["union"])"));
+  Document d = readDoc(docText(
+      kLaneA, R"("x": {"euclid": [3, 8]})",
+      play("a", R"({"union": [{"ref": "x"}, {"ref": "x"}]})")));
+  EXPECT_EQ(expectList(groovespec::check(d, c)),
+            (std::vector<Missing>{op(0, "a", "ref"), op(0, "a", "euclid")}));
+}
+
+TEST(Capabilities, UnusedNamedPatternOperatorsAreNotReported) {
+  Capabilities c = readCaps(caps(R"(["euclid"])"));
+  Document d = readDoc(docText(kLaneA, R"("spare": {"cells": [3, 3, 2]})",
+                               play("a", R"({"euclid": [3, 8]})")));
+  EXPECT_TRUE(expectList(groovespec::check(d, c)).empty());
+}
+
+TEST(Capabilities, UnusedNamedPatternBeyondMaxPeriodIsNotReported) {
+  Capabilities c = readCaps(documentText("capabilities/sixty-four.json"));
+  Document d = readDoc(docText(kLaneA, R"("long": {"fixed": [0], "steps": 77})",
+                               play("a", R"({"euclid": [3, 8]})")));
+  EXPECT_TRUE(expectList(groovespec::check(d, c)).empty());
+}
+
+TEST(Capabilities, UnusedCycleNamesTheNameMetAgainNotThePatternEvaluated) {
+  // Design 3.1: the pattern being evaluated is on the path only when a ref to it
+  // is read, so for an unused p -> q -> p the name is q, as perform reports it.
+  Capabilities c = readCaps(caps(kAllOperators));
+  Document d = readDoc(docText(kLaneA, R"("p": {"ref": "q"}, "q": {"ref": "p"})",
+                               play("a", R"({"euclid": [3, 8]})")));
+  const auto r = groovespec::check(d, c);
+  const auto* e = std::get_if<Error>(&r);
+  ASSERT_NE(e, nullptr);
+  EXPECT_EQ(e->kind, Error::Kind::CircularName);
+  EXPECT_EQ(e->name, "q");
+}
+
+TEST(Capabilities, ReadsDeclaration) {
+  Capabilities c = readCaps(documentText("capabilities/design-example.json"));
+  EXPECT_EQ(c.operators, (std::set<std::string>{"euclid", "fixed", "rotate"}));
+  EXPECT_TRUE(c.accent);
+  EXPECT_EQ(c.maxLanes, std::optional<std::size_t>(8));
+  EXPECT_EQ(c.maxPeriod, std::optional<std::int64_t>(64));
+  ASSERT_TRUE(c.pulses.has_value());
+  EXPECT_EQ(*c.pulses, (std::vector<Pulse>{Pulse{1, 16}, Pulse{1, 8}}));
+
+  Capabilities bare = readCaps(R"({"capabilitiesVersion": 1, "operators": []})");
+  EXPECT_TRUE(bare.operators.empty());
+  EXPECT_TRUE(bare.accent);
+  EXPECT_FALSE(bare.maxLanes.has_value());
+  EXPECT_FALSE(bare.maxPeriod.has_value());
+  EXPECT_FALSE(bare.pulses.has_value());
+
+  Capabilities reduced = readCaps(caps("[]", R"("pulses": ["2/32"])"));
+  EXPECT_EQ(*reduced.pulses, (std::vector<Pulse>{Pulse{1, 16}}));
+}
+
+TEST(Capabilities, DeclarationRefusals) {
+  const std::vector<std::string> refused = {
+      "not json",
+      "[]",
+      R"({"operators": []})",
+      R"({"capabilitiesVersion": 2, "operators": []})",
+      R"({"capabilitiesVersion": "1", "operators": []})",
+      R"({"capabilitiesVersion": 1})",
+      R"({"capabilitiesVersion": 1, "operators": "euclid"})",
+      R"({"capabilitiesVersion": 1, "operators": ["spin"]})",
+      R"({"capabilitiesVersion": 1, "operators": ["euclid", "euclid"]})",
+      R"({"capabilitiesVersion": 1, "operators": [], "accent": "yes"})",
+      R"({"capabilitiesVersion": 1, "operators": [], "maxLanes": 0})",
+      R"({"capabilitiesVersion": 1, "operators": [], "maxLanes": -1})",
+      R"({"capabilitiesVersion": 1, "operators": [], "maxPeriod": 0})",
+      R"({"capabilitiesVersion": 1, "operators": [], "maxPeriod": 1.5})",
+      R"({"capabilitiesVersion": 1, "operators": [], "pulses": ["1/0"]})",
+      R"({"capabilitiesVersion": 1, "operators": [], "pulses": "1/16"})",
+      R"({"capabilitiesVersion": 1, "operators": [], "colour": "red"})",
+  };
+  for (const auto& text : refused) {
+    auto r = groovespec::readCapabilities(text);
+    const auto* e = std::get_if<Error>(&r);
+    ASSERT_NE(e, nullptr) << text;
+    EXPECT_EQ(e->kind, Error::Kind::InvalidArgument) << text;
+  }
+}
+
+}  // namespace

@@ -1,0 +1,13 @@
+{
+  "case": "json-nesting-sixty-five",
+  "description": "A sixty-fifth level of nesting is malformed, faulted at its bracket.",
+  "documentText": "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {}}, \"statements\": [], \"hints\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+  "expect": {
+    "refused": [
+      {
+        "kind": "malformed",
+        "pointer": "/hints/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/0"
+      }
+    ]
+  }
+}

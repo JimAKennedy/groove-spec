@@ -1,0 +1,20 @@
+{
+  "case": "op-intersect",
+  "description": "intersect has a hit only where both arguments have one.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"intersect": [{"euclid": [5, 8]}, {"residue": [4, [0, 2]]}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 2, 6], "accented": []}
+    }
+  }
+}

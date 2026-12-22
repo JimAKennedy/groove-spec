@@ -1,0 +1,15 @@
+{
+  "case": "reserved-require",
+  "description": "The reserved statement require is reported as unsupported, by name, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"require": {"descriptor": "supercycle.bars", "in": [12, 36]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/require", "construct": "require"}]
+  }
+}

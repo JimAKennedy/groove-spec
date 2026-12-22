@@ -1,0 +1,23 @@
+{
+  "case": "missing-capability-one-play-order",
+  "description": "One play lacking accent, pulse and period is reported in that order.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [3, 8]}, "accent": {"residue": [3, [0]]}}}]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 1,
+    "operators": ["euclid", "residue"],
+    "accent": false,
+    "maxPeriod": 8,
+    "pulses": ["1/8"]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent", "name": "", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "pulse", "name": "1/16", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 24, "limit": 8}
+    ]
+  }
+}

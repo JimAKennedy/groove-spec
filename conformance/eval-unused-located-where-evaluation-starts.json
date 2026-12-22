@@ -1,0 +1,13 @@
+{
+  "case": "eval-unused-located-where-evaluation-starts",
+  "description": "An unused named pattern's fault is located at the pattern evaluation started from, even when the fault lies in a pattern it refers to.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"p": {"complement": {"ref": "q"}}, "q": {"euclid": [5, 4]}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/patterns/p"}]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "case": "malformed-pattern-before-lane",
+  "description": "A play's values are read in the order written, so a pattern written first reports its own fault before an undeclared lane.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"pattern": {"euclid": ["a"]}, "lane": "cowbell"}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/euclid"}]
+  }
+}

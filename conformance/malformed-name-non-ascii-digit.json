@@ -1,0 +1,12 @@
+{
+  "case": "malformed-name-non-ascii-digit",
+  "description": "A name holds ASCII digits only, so an Arabic-Indic digit is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick١": {"pulse": "1/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick١"}]
+  }
+}

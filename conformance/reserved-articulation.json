@@ -1,0 +1,14 @@
+{
+  "case": "reserved-articulation",
+  "description": "The reserved lane articulation is reported as unsupported, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "articulation": {"open": true}}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "unsupported", "pointer": "/ensemble/lanes/kick/articulation", "construct": "lanes.*.articulation"}
+    ]
+  }
+}

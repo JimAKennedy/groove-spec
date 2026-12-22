@@ -1,0 +1,255 @@
+{
+  "case": "psappha",
+  "description": "The opening of Xenakis's Psappha: a 40-pulse sieve, its complement, and that complement one pulse earlier",
+  "source": "Besada, J. L., Barthel-Calvet, A.-S., & Pagán Cánovas, C. (2021). Gearing Time Toward Musical Creativity: Conceptual Integration and Material Anchoring in Xenakis' Psappha. Frontiers in Psychology, 11, 611316. doi:10.3389/fpsyg.2020.611316. The sieve's onsets are the paper's list, after Flint (1993), p. 232, with 22 restored; the paper's lower layer, B3 (\"replicates the beat pattern of the upper one, but preceding it by one pulse\"), and its upper layer, B1, are lanes b3 and b1 here.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "b1": {
+          "pulse": "1/16"
+        },
+        "b2": {
+          "pulse": "1/16"
+        },
+        "b3": {
+          "pulse": "1/16"
+        }
+      }
+    },
+    "patterns": {
+      "sieve": {
+        "union": [
+          {
+            "intersect": [
+              {
+                "residue": [
+                  8,
+                  [
+                    0,
+                    1,
+                    7
+                  ]
+                ]
+              },
+              {
+                "residue": [
+                  5,
+                  [
+                    1,
+                    3
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "intersect": [
+              {
+                "residue": [
+                  8,
+                  [
+                    0,
+                    1,
+                    2
+                  ]
+                ]
+              },
+              {
+                "residue": [
+                  5,
+                  [
+                    0
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "residue": [
+              8,
+              [
+                3,
+                4
+              ]
+            ]
+          },
+          {
+            "intersect": [
+              {
+                "residue": [
+                  8,
+                  [
+                    5,
+                    6
+                  ]
+                ]
+              },
+              {
+                "residue": [
+                  5,
+                  [
+                    2,
+                    3,
+                    4
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "intersect": [
+              {
+                "residue": [
+                  8,
+                  [
+                    1
+                  ]
+                ]
+              },
+              {
+                "residue": [
+                  5,
+                  [
+                    2
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "intersect": [
+              {
+                "residue": [
+                  8,
+                  [
+                    6
+                  ]
+                ]
+              },
+              {
+                "residue": [
+                  5,
+                  [
+                    1
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "gap": {
+        "complement": {
+          "ref": "sieve"
+        }
+      }
+    },
+    "statements": [
+      {
+        "play": {
+          "lane": "b2",
+          "pattern": {
+            "ref": "sieve"
+          }
+        }
+      },
+      {
+        "play": {
+          "lane": "b1",
+          "pattern": {
+            "ref": "gap"
+          }
+        }
+      },
+      {
+        "play": {
+          "lane": "b3",
+          "pattern": {
+            "rotate": [
+              {
+                "ref": "gap"
+              },
+              -1
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "b2": {
+        "period": 40,
+        "onsets": [
+          0,
+          1,
+          3,
+          4,
+          6,
+          8,
+          10,
+          11,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          22,
+          23,
+          25,
+          27,
+          28,
+          29,
+          31,
+          33,
+          35,
+          36,
+          37,
+          38
+        ],
+        "accented": []
+      },
+      "b1": {
+        "period": 40,
+        "onsets": [
+          2,
+          5,
+          7,
+          9,
+          15,
+          18,
+          21,
+          24,
+          26,
+          30,
+          32,
+          34,
+          39
+        ],
+        "accented": []
+      },
+      "b3": {
+        "period": 40,
+        "onsets": [
+          1,
+          4,
+          6,
+          8,
+          14,
+          17,
+          20,
+          23,
+          25,
+          29,
+          31,
+          33,
+          38
+        ],
+        "accented": []
+      }
+    }
+  }
+}

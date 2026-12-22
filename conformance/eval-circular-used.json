@@ -1,0 +1,13 @@
+{
+  "case": "eval-circular-used",
+  "description": "For a used cycle the pattern's own name is met when the statement's ref to it is read, so the cycle is named for it.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"p": {"ref": "q"}, "q": {"ref": "p"}},
+    "statements": [{"play": {"lane": "a", "pattern": {"ref": "p"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/0/play/pattern", "name": "p"}]
+  }
+}

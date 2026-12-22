@@ -1,0 +1,21 @@
+{
+  "case": "malformed-lanes-names-before-values",
+  "description": "A lanes object checks every name before it reads any value, so a bad name written second is reported before a bad value written first.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "kick": {
+          "colour": "red"
+        },
+        "1snare": {
+          "pulse": "1/16"
+        }
+      }
+    },
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/1snare"}]
+  }
+}

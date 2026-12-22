@@ -1,0 +1,12 @@
+{
+  "case": "integer-smallest",
+  "description": "The smallest 64-bit integer is accepted as a rotation, taken modulo the period.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"rotate": [{"euclid": [1, 4]}, -9223372036854775808]}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"period": 4, "onsets": [0], "accented": []}}
+  }
+}

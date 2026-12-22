@@ -1,0 +1,12 @@
+{
+  "case": "malformed-stratum-unknown",
+  "description": "A stratum other than low, mid or high is malformed at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "stratum": "loud"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/stratum"}]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "case": "op-ref",
+  "description": "ref stands for the named pattern, and a named pattern may itself be a ref.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"}
+      }
+    },
+    "patterns": {
+      "tresillo": {"euclid": [3, 8]},
+      "again": {"ref": "tresillo"}
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"ref": "tresillo"}}},
+      {"play": {"lane": "b", "pattern": {"ref": "again"}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 3, 6], "accented": []},
+      "b": {"period": 8, "onsets": [0, 3, 6], "accented": []}
+    }
+  }
+}

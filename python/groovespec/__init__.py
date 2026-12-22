@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+"""A second evaluator of the Groove spec language, written from
+docs/language-design.md alone, using the standard library only."""
+
+from .perform import perform
+
+__all__ = ["perform"]

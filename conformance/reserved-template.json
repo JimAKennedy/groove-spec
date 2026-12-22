@@ -1,0 +1,12 @@
+{
+  "case": "reserved-template",
+  "description": "The reserved ensemble template is reported as unsupported, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"template": "four-piece", "lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/ensemble/template", "construct": "ensemble.template"}]
+  }
+}

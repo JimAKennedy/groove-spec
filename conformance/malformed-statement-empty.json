@@ -1,0 +1,12 @@
+{
+  "case": "malformed-statement-empty",
+  "description": "A statement with no key is malformed at the statement.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0"}]
+  }
+}

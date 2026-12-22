@@ -1,0 +1,13 @@
+{
+  "case": "eval-unused-in-written-order",
+  "description": "Named patterns no statement reaches are evaluated in the order the names are written, not sorted.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"zeta": {"ref": "nope"}, "alpha": {"euclid": [5, 4]}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/patterns/zeta", "name": "nope"}]
+  }
+}

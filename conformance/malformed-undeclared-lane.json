@@ -1,0 +1,12 @@
+{
+  "case": "malformed-undeclared-lane",
+  "description": "A play naming a lane that is not declared is malformed at the lane's value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "cowbell", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/lane"}]
+  }
+}

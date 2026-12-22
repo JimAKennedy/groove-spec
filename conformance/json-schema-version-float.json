@@ -1,0 +1,8 @@
+{
+  "case": "json-schema-version-float",
+  "description": "A schemaVersion written 1.0 is not an integer, so it is faulted at its value.",
+  "documentText": "{\"schemaVersion\": 1.0, \"ensemble\": {\"lanes\": {\"kick\": {\"pulse\": \"1/16\"}}}, \"statements\": [{\"play\": {\"lane\": \"kick\", \"pattern\": {\"euclid\": [4, 16]}}}]}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/schemaVersion"}]
+  }
+}

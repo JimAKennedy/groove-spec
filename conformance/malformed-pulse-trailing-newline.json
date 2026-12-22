@@ -1,0 +1,12 @@
+{
+  "case": "malformed-pulse-trailing-newline",
+  "description": "A pulse matches its form in full, so one ending in a newline is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16\n"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/pulse"}]
+  }
+}

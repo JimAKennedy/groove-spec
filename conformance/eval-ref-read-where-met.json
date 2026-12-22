@@ -1,0 +1,13 @@
+{
+  "case": "eval-ref-read-where-met",
+  "description": "A ref is read as its target at the point it is met, so a fault in the target comes before a later fault in the expression.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"later": {"ref": "missing"}},
+    "statements": [{"play": {"lane": "a", "pattern": {"union": [{"ref": "later"}, {"euclid": [9, 8]}]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/pattern", "name": "missing"}]
+  }
+}

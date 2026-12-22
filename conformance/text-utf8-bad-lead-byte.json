@@ -1,0 +1,8 @@
+{
+  "case": "text-utf8-bad-lead-byte",
+  "description": "A byte that cannot start a UTF-8 sequence is faulted at itself.",
+  "documentHex": "5b2280225d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 3}]
+  }
+}

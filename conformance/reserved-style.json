@@ -1,0 +1,13 @@
+{
+  "case": "reserved-style",
+  "description": "The reserved style key is reported as unsupported, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "style": {"space": "house-techno"},
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/style", "construct": "style"}]
+  }
+}

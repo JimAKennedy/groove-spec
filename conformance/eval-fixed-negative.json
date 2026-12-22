@@ -1,0 +1,12 @@
+{
+  "case": "eval-fixed-negative",
+  "description": "An onset in fixed is not negative, so -1 is refused.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"fixed": [-1], "steps": 4}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

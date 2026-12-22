@@ -1,0 +1,10 @@
+{
+  "case": "malformed-schema-version-missing",
+  "description": "A document with no schemaVersion is malformed at the root, before its stray key is looked at.",
+  "document": {
+    "colour": "red",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": []
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": ""}]}
+}

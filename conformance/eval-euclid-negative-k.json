@@ -1,0 +1,12 @@
+{
+  "case": "eval-euclid-negative-k",
+  "description": "A euclid with a negative k is refused as an invalid argument.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [-1, 4]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

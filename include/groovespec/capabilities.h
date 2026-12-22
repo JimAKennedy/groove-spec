@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// An engine's capability declaration, and the check of a read document against
+// it (design §4.1). Reading and checking allocate, and must not run on an audio
+// thread. Defined in the groovespec_json library.
+//
+// `check` does its work in this order. First it evaluates every `play`, hits
+// and then accent, in statement order, then every named pattern in
+// `Document::patternOrder`, and returns the first evaluation error unchanged:
+// a document that does not evaluate is not a capability problem. The
+// evaluator's `Limits` are not the engine's `maxPeriod`, which applies only to
+// played lanes. Then it lists everything missing: first `lanes`, when the
+// document declares more lanes than `maxLanes`; then, for each `play` in
+// statement order, each operator the statement uses that `operators` lacks,
+// once, in the order first met reading depth-first and left to right through
+// the pattern and then the accent (a `ref` counts as the operator `ref` and is
+// then read as its target); then `accent`, `pulse`, and `period`. The period
+// is the lcm of the reduced periods of the pattern and the accent.
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "groovespec/document.h"
+#include "groovespec/evaluate.h"
+
+namespace groovespec {
+
+struct Capabilities {
+  std::set<std::string> operators;           // the §3.1 names it performs
+  bool accent = true;
+  std::optional<std::size_t> maxLanes;
+  std::optional<std::int64_t> maxPeriod;     // pulses per cycle
+  std::optional<std::vector<Pulse>> pulses;  // absent: any
+};
+
+struct Missing {
+  std::optional<std::size_t> statement;  // absent for the lane count
+  std::string lane;                      // empty for the lane count
+  std::string unsupported;               // "operator", "accent", "lanes", "period", "pulse"
+  std::string name;                      // the operator, or the pulse as "p/q"
+  std::int64_t needs = 0, limit = 0;     // "lanes" and "period"; 0 otherwise
+};
+
+inline bool operator==(const Missing& a, const Missing& b) {
+  return a.statement == b.statement && a.lane == b.lane && a.unsupported == b.unsupported &&
+         a.name == b.name && a.needs == b.needs && a.limit == b.limit;
+}
+inline bool operator!=(const Missing& a, const Missing& b) { return !(a == b); }
+
+Result<std::vector<Missing>> check(const Document&, const Capabilities&, Limits = {});
+
+// Reads a declaration from JSON. Refusals are InvalidArgument, with the JSON
+// Pointer of the fault in the message.
+Result<Capabilities> readCapabilities(std::string_view json);
+
+}  // namespace groovespec

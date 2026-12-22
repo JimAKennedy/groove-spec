@@ -1,0 +1,20 @@
+{
+  "case": "op-union",
+  "description": "union has a hit where either argument has one, over the least common multiple of the periods.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"union": [{"euclid": [3, 8]}, {"residue": [3, [0]]}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 24, "onsets": [0, 3, 6, 8, 9, 11, 12, 14, 15, 16, 18, 19, 21, 22], "accented": []}
+    }
+  }
+}

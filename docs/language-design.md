@@ -4,12 +4,13 @@ class: gated
 
 # Groove Spec — Language Design
 
-Status: current (2026-12-21)
+Status: current (2026-12-22)
 
 Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
 which stays unchanged as the dated record. This document fixes the language's
 semantics, strata and method *before* the schema is frozen;
-`groove-spec.schema.json` is generated from the kernel defined here. Why the
+`groove-spec.schema.json` is written by hand from the kernel defined here, in
+`schema/groove-spec.schema.json`, since nothing exists yet to generate it from. Why the
 language exists and in what order it is built is in
 `docs/plans/language-v1/vision.md`.
 
@@ -164,11 +165,61 @@ not part of it.
 | `{"ref": "name"}` | a pattern from the spec's `patterns` block | that of the target |
 
 `residue`, `union`, `intersect` and `complement` together express Xenakis's
-sieves. References must not form a cycle.
+sieves.
+
+**References.** A `ref` names a pattern in the `patterns` block, and references
+must not form a cycle. A cycle is a name met again while it is still being read:
+reading a `ref` puts its name on the path of refs from the pattern evaluated,
+until that name's pattern has been read, and a `ref` to a name already on the path
+is the cycle. The name reported is the first such, reading depth-first and left to
+right. A name read twice without being on the path the second time is no cycle:
+in `union [ref a, ref a, ref c]` with `c` referring to `c`, the name reported is
+`c`. The pattern being evaluated is on the path only when a `ref` to it is read,
+so for an unused `p` that refers to `q` that refers to `p` the name reported is
+`q`, while for a statement that reads `{"ref": "p"}` it is `p`.
+
+The language bounds no chain of refs, and a named pattern has one value however
+often it is referred to, so a chain of two thousand names, or a name used twice by
+each of sixty-four levels, is read and performed like any other; a document is
+refused only for §4.3's reasons.
+
+**Which problem is reported.** When an expression has several problems, the one
+reported is the first met reading depth-first and left to right, a reference being
+read as its target at the point it is met.
+
+**Definition of `euclid`.** `euclid [k, n]` follows the sequence-pairing
+procedure Toussaint (2005) describes for Bjorklund's algorithm. Start with *k*
+sequences `[1]` and *n* − *k* sequences `[0]`. While more than one remainder
+sequence is left, pair the remainders onto the leading sequences: the first
+*min(leading, remainder)* leading sequences each take the matching remainder
+sequence on the end. These paired sequences become the new leading sequences, and
+the sequences left unpaired, from whichever side had more, become the new
+remainder. The pattern is the leading sequences followed by
+the remainder, read as one string of pulses. `euclid [5, 8]` is `x.xx.xx.`, so
+its onsets are 0, 2, 3, 5 and 6. `euclid [0, n]` is silent and does not run the
+procedure.
+
+**Arguments.** These rules apply to the four leaf expressions and to `union`,
+`intersect` and `rotate`:
+
+- A remainder in `residue` runs from 0 to *m* − 1. `residue [8, [9]]` is refused,
+  because 9 and 1 would be one class written two ways. A remainder appears at most
+  once: `residue [8, [1, 1, 3]]` is refused, as a repeated onset is in `fixed`.
+- `euclid [0, n]` is legal and silent. *k* greater than *n* is refused, and so is a
+  negative *k*.
+- An empty `residue` or `cells` list is refused.
+- An onset in `fixed` is unique and less than `steps`, and not negative. An empty
+  `fixed` list is legal and silent, so a rest bar can be written.
+- Every period is positive: *n* in `euclid`, *m* in `residue`, `steps` in `fixed`,
+  and every cell size in `cells`.
+- An empty `union` or `intersect` is refused, since an empty intersection would
+  have to mean every pulse, and no period says how many that is.
+- `rotate` takes any integer, negative or larger than the period; the rotation is
+  taken modulo the period.
 
 **`euclid` must fix the rotation, not only the spacing.** Two common formulas,
 rounding *i·n/k* down or up, give the same rhythms and also start on an onset, yet
-begin on a different one. Against Bjorklund's algorithm over all 2080 pairs with
+begin on a different one. Against the procedure above, over all 2080 pairs with
 1 ≤ *k* ≤ *n* ≤ 64, rounding down matches 490 exactly and rounding up 869; all
 match once rotated. For (5,8) Bjorklund gives `x.xx.xx.` and rounding down gives
 `xx.xx.x.`. Poly's generator matches Bjorklund on all 2080, so the full table is a
@@ -201,6 +252,7 @@ Pattern expressions appear only in *pattern positions* of statements and in the
 
 A typed graph over lanes. Facts, not functions:
 
+<!-- example: statement -->
 ```json
 {"role": {"lane": "kick", "is": "anchor"}}
 {"relation": {"type": "answer", "from": "toms", "to": "kick"}}
@@ -228,6 +280,7 @@ specs survive lane reordering.
 Comparisons over named descriptors, in `require` (→ H) or `prefer` (→ S)
 position:
 
+<!-- example: statement -->
 ```json
 {"require": {"descriptor": "supercycle.bars", "in": [12, 36]}}
 {"require": {"descriptor": "lane.kick.pattern", "is": {"archetype": "four-on-floor"}}}
@@ -253,6 +306,7 @@ spec.
 Time-directed change as a closed enum of record types over bar spans (M-G's
 process objects, referenced — not redefined — here):
 
+<!-- example: statement -->
 ```json
 {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}}
 {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [8, 24], "targetOffsetSteps": 1}}
@@ -282,6 +336,7 @@ The spec is stable; the compilation target improves.
 
 ### 3.5 The `play` statement
 
+<!-- example: statement -->
 ```json
 {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
 ```
@@ -292,6 +347,7 @@ statement.
 
 **Accents.** `accent` is optional and is any pattern expression:
 
+<!-- example: statement -->
 ```json
 {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}, "accent": {"residue": [8, [4]]}}}
 ```
@@ -299,7 +355,11 @@ statement.
 - A hit is accented when its pulse is in both patterns. The accent pattern never
   adds a hit, so an accent on a rest has no effect and is not an error.
 - Its pulse is the lane's. Its period may differ from the pattern's, and accents
-  then move against the hits.
+  then move against the hits. When it differs, the lane's period is the lcm of the
+  two, which is how long it takes for the accents to line up with the hits again.
+  The periods are those as written, so against an accent of period 3, `euclid [2, 4]`
+  gives a lane of period 12 and `residue [2, [0]]` one of period 6. When both patterns are invalid,
+  the problem reported is the hit pattern's.
 - Without `accent`, no hit is accented.
 - How much an accent changes the sound belongs to the engine. An engine that
   cannot stress a hit reports `accent` as unsupported.
@@ -312,6 +372,7 @@ to exist before a spec could name a rhythm.
 
 ## 4. Top-level spec shape
 
+<!-- example: document -->
 ```json
 {
   "schemaVersion": 1,
@@ -338,10 +399,21 @@ to exist before a spec could name a rhythm.
 | `statements`: `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock` | reserved |
 | `statements`: `law`; process type `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
+| pattern expressions: `archetype` | reserved |
 
 - `pulse` is the length of one pattern pulse as a fraction of a whole note, so
   `"1/16"` is a sixteenth. It is required, and it may differ between lanes. Pulse
   0 of every pattern falls at the start of the spec.
+
+- `patterns` holds named pattern expressions, which statements and other named
+  patterns refer to with `ref` (§3.1). Reading a document does not evaluate it.
+  When a document is checked or performed, every named pattern is evaluated, used
+  or not: the document is refused when any named pattern is invalid, whether or
+  not a statement uses it. One problem is reported, the first met: each
+  statement's `play` is evaluated in statement order, its pattern and then its
+  accent, and then each named pattern that no statement reaches, in the order the
+  names are written. The problem's kind is reported and, for an unknown or
+  circular name, the name; it is located as §4.3 says.
 
 - `ensemble` declares symbolic lane names (+ optional stratum, and later
   articulation and an M-B ensemble template to start from).
@@ -357,15 +429,296 @@ to exist before a spec could name a rhythm.
 
 An engine publishes what it can perform, in the language's own terms: the
 constructs it supports, and its limits on lanes, period and pulse. Given a spec it
-returns either a performance or a list of reasons, each naming the statement and
-the capability that is missing.
+returns either a performance or a list of reasons. Each names the capability that
+is missing and, for a statement's capability, the statement; a lane count beyond
+`maxLanes` belongs to the document, not to a statement, so it names none.
 
+<!-- example: refusal -->
 ```json
-{"statement": 0, "unsupported": "period", "needs": 77, "limit": 64}
+{"statement": 0, "lane": "b2", "unsupported": "period", "name": "", "needs": 77, "limit": 64}
 ```
+
+A refusal has up to six fields, and an engine sets all that apply:
+
+- `statement` and `lane` name the statement (its index in `statements`) and its
+  lane. For `lanes` both are absent, or empty in a reader that has no absent: the
+  lane count belongs to no statement.
+- `unsupported` is one of `operator`, `accent`, `lanes`, `period` and `pulse`.
+- `name` is the operator's name for `operator`, the lane's pulse reduced and
+  written `p/q` for `pulse`, and empty otherwise.
+- `needs` and `limit` are set for `lanes`, the document's lane count and
+  `maxLanes`, and for `period`, the period needed and `maxPeriod`; they are 0
+  otherwise.
+
+A declared pulse is compared with a lane's pulse reduced, so a declaration of
+`"2/32"` matches a lane of `"1/16"`.
+
+An engine's declaration is a JSON object:
+
+<!-- example: capabilities -->
+```json
+{"capabilitiesVersion": 1, "operators": ["euclid", "fixed", "rotate"],
+ "accent": true, "maxLanes": 8, "maxPeriod": 64, "pulses": ["1/16", "1/8"]}
+```
+
+`capabilitiesVersion` is the integer 1 and `operators` is required; the other keys
+are optional and no key beyond these six is allowed.
+
+- `operators` lists the §3.1 names an engine performs, `ref` included.
+- `accent` defaults to true.
+- `maxLanes`, `maxPeriod` and `pulses`, when absent, mean no limit.
+- The check reports every missing capability, not the first. `lanes` comes
+  first. Then, for each `play` in statement order, that play's refusals
+  together: each operator it uses that is not listed, once, in the order first
+  met reading depth-first and left to right through the pattern and then the
+  accent, a `ref` counting as the operator `ref` and then read as its target;
+  then that play's `accent`, then its `pulse`, then its `period`. Then the next
+  `play`. So two plays that each lack an operator and `accent` are reported as
+  the first play's operator and accent, then the second's, never all operators
+  first.
+- The period checked is the shortest one that repeats: the least common multiple
+  of the reduced periods of the pattern and of the accent, never the period as
+  written.
+- References are followed, so an operator in a named pattern counts against each
+  statement that uses it.
+- A document that fails to evaluate, including through a named pattern no
+  statement uses, is refused for that, before any capability is checked.
 
 Poly's current limits are 8 lanes and 64 steps per cycle. They belong in Poly's
 declaration and nowhere in the schema.
+
+### 4.2 Reading a document
+
+A reader either returns the document or refuses it, with the location of each
+problem as a JSON Pointer.
+
+**JSON text.** The text is JSON as RFC 8259 defines it, with no byte order mark.
+It must be well-formed UTF-8 as RFC 3629 defines it (Unicode Table 3-7), so the
+second byte after `E0`, `ED`, `F0` and `F4` is range-limited, and a string holds
+no raw control character (below U+0020). No key appears twice in one object, keys being
+compared after escapes are read. An integer is written without a fraction or
+exponent, so `4.0` and `4e0` are not integers, and every integer in the text,
+inside a reserved construct too, fits in 64 bits, as a signed integer: from
+-9223372036854775808 to 9223372036854775807. Arrays and objects nest at most
+64 deep, counting the root, which no version 1 document approaches. A `\u`
+escape of a surrogate that is not paired with the other half is not JSON text: a
+low surrogate with no high one before it, a high surrogate not followed by a `\u`
+escape, and a high surrogate followed by a `\u` escape that is not a low
+surrogate.
+
+**Where a fault is.** Lines and columns count from 1. Only `\n` ends a line; `\r`
+is an ordinary character. Columns count Unicode code points, so `é` is one
+column. A value's position is that of its first character. Syntax faults come
+first: text that is not JSON is reported with no pointer, at the first character
+that cannot continue a JSON text, or one past the last character when the text
+ends too soon; an unpaired surrogate
+escape is reported with no pointer, at the backslash of the unpaired escape, or
+for a high surrogate followed by a `\u` that is not a low one, at the backslash
+of the first. A surrogate's pairing is judged only once the escape after it is
+complete, so `"\ud800\uZZZZ"` is a syntax fault at the first `Z`, the first
+character that is not a hex digit, and not an unpaired surrogate; a `\` after a
+high surrogate that begins no escape is a syntax fault at the character after it,
+so `["\ud800\x"]` is faulted at the `x`, column 10, while a complete simple
+escape such as `\n` after it leaves the surrogate unpaired, faulted at the
+surrogate's backslash; a high surrogate
+that ends the text, as in `["\ud800`, is a text that ends too soon, one past the
+last character. A byte of 0x80 or more outside a string cannot continue a JSON
+text: it is a syntax fault at that byte, and its sequence is not decoded, so the
+bytes `[1,` `E2 28` `]` are reported at the `E2`, column 4. UTF-8 is checked as the text is scanned, so a syntax fault earlier
+in the text wins over a bad byte later in it. A byte that cannot start a sequence
+is reported at itself; otherwise the fault is at the first byte that cannot
+continue the sequence, one column per byte read, or one past the end of the text
+when it is cut short. So `["\xE2\x82` is reported at 1:5, one past its last byte,
+and `["\x80"]` at 1:3. Only when the whole text is known to be
+JSON are the value rules checked, and the first fault in text order is reported,
+each with its JSON Pointer: a repeated key at its second value, an integer beyond
+64 bits at its first character, a sixty-fifth level at its bracket. That the root
+is an object is not a rule of the JSON text but of the document reader, which
+enforces it after the text has been read.
+
+**Expressions.** An expression is an object with exactly one operator key, except
+`fixed`, which has `steps` beside it. `euclid` holds an array of two integers;
+`residue` an array of an integer and an array of integers; `cells` and `fixed`
+arrays of integers; `steps` an integer; `union` and `intersect` arrays of
+expressions; `complement` an expression; `rotate` an array of an expression and
+an integer. `ref` holds a name: a letter followed by letters, digits, `_` and
+`-`, in ASCII. An expression nests at most four levels, counting the leaf, a
+`ref` being a leaf; an expression at the fifth level is the fault. Reading checks
+shape only: argument values, and whether a named pattern exists, are refused when
+the pattern is evaluated (§3.1), not when it is read. A `ref` whose value is not a
+name is malformed at read time.
+
+**Malformed.** A document is refused as malformed, with one problem, when any of
+these holds, each a case in the test suite `Malformed`:
+
+| Rule | Example |
+|---|---|
+| The text is JSON, and the root is an object | `[]` |
+| No key appears twice in one object | two `"kick"` lanes |
+| Integers are written as integers within 64 bits | `{"euclid": [4.0, 16]}` |
+| `schemaVersion` is present, and is the integer 1 or greater | `"schemaVersion": "1"` |
+| `ensemble.lanes` is present and is an object | `"ensemble": {}` |
+| A lane or pattern name starts with a letter and contains only letters, digits, `_` and `-` | `"kick.low"` |
+| A lane has a `pulse`, written as `"p/q"` with positive integers | `"pulse": "1/0"` |
+| `stratum`, when present, is `low`, `mid` or `high` | `"stratum": "loud"` |
+| `patterns`, when present, is an object of named expressions | `"patterns": []` |
+| An expression is an object with exactly one operator, except `fixed`, which has `steps` beside it | `{"euclid": [4, 16], "rotate": 1}` |
+| Each operator's arguments have the shape above | `{"residue": [8, 3]}` |
+| An expression nests at most four levels, counting the leaf; a `ref` is a leaf | five nested `complement`s |
+| `statements` is present and is an array of objects with exactly one key | `[{}]` |
+| A `play` names a declared lane and has a `pattern` | `"lane": "cowbell"` |
+| A lane has at most one `play` | two `play`s for `kick` |
+| No other key appears anywhere | `"colour": "red"` |
+
+Lane and pattern names exclude `.` because descriptor paths (§3.3) use it as their
+separator. A name or a pulse matches its form in full, with nothing after it, not
+even a newline. A pulse is `p/q`: two decimal integers, each without sign, leading zero
+or fraction, each at least 1 and within 64 bits (at most 9223372036854775807), with nothing around them; it is
+read reduced, so `"2/32"` is the pulse 1/16. `stratum` is `low`, `mid` or `high`.
+`statements` and `ensemble.lanes` may be empty, since silence is a rhythm. A lane
+is played when a `play` names it, whatever its pattern or accent yields, and it
+has at most one `play`. Keys the design reserves for later versions are not
+malformed; they are reported as unsupported, by name.
+
+**Unsupported.** A reserved construct is reported by its name in the §4 table,
+located at its value, and its content is not read, since a later version defines
+it. A reserved key is allowed where the table places it: at the root, in
+`ensemble`, in a lane, in a statement, and in an expression, where `archetype`
+counts as the expression's one operator, so it stands alone. `process` with type
+`transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
+of any other type, or of any other shape, is reported as `process`. A `schemaVersion` above 1 stops reading
+with the one problem `schemaVersion N`, located at `/schemaVersion`, because a reader cannot know what else a
+newer version changed. A lane with no `play` is unsupported as `unconstrained
+lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
+a search version 1 does not have); a lane that a `play` names is played even when
+that `play` holds an unsupported construct, whatever the order of its values. A
+document with no malformed fault is refused with every unsupported construct, in
+the order they appear in the text; reading continues so that every reserved
+construct is reported. Any malformed fault is reported alone, so a document
+that holds both reports only the malformed one.
+
+**Where a malformed fault is.**
+
+- A value of the wrong type or out of range: that value.
+- A key that is not allowed: that key's value, `/ensemble/lanes/kick/colour`.
+- A key that is missing: the object that lacks it.
+- A lane or pattern name that is not a name: that key's value, such as
+  `/ensemble/lanes/kick.low`.
+- Two `play` statements for one lane: the second statement, `/statements/1`.
+- Nesting beyond four levels: the expression that is the fifth level.
+- A repeated key: the second value.
+- Text that is not JSON: no pointer; the line and column where parsing failed.
+
+**Which fault is reported.** Reading stops at the first malformed fault, so the
+order of checks decides which one, and each fault has a place. In an expression
+the checks run in this order. First, the level: an expression at the fifth level
+is the fault, at that expression, whatever it holds. Second, the value must be an
+object, else the fault is at it. Third, the keys, in the order written: a key
+that is neither an operator nor the reserved `archetype`, which counts as an
+operator, is the fault at its value, and `steps` is a key only
+beside `fixed`, so anywhere else it is such an unknown key. Fourth, the count of
+operators, `archetype` included: other than one is the fault at the expression, and so is `fixed`
+without `steps`, checked after the count. Last, the arguments in the order
+written: an argument of the wrong type is the fault at that value; an array of
+the wrong length is the fault at the array, checked before any of its elements,
+so `{"euclid": [4.0]}` is reported at the `euclid` value and not at its first
+element; an element of the wrong type is the fault at that element.
+
+In a whole document the order is this. The text as JSON, then that the root is an
+object. Then `schemaVersion`: absent is the fault at the root, and not an integer
+of at least 1 is the fault at its value; it comes before any other check of the
+root, so a document with no `schemaVersion` and a stray key reports the missing
+version. Then a `schemaVersion` above 1 ends reading with the one unsupported
+problem `schemaVersion N`; it comes after the integer check and before the root's
+keys, so nothing else in a newer document is reported. Then the root's keys in the
+order written, each one of `schemaVersion`, `ensemble`, `patterns` or
+`statements`, or the reserved `style` or `hints`; then `ensemble` and `statements`, in that
+order, must be present. Then `ensemble`, `patterns` and `statements` are read in
+that order, whatever order they are written in, so a fault in `ensemble` is
+reported before one in an earlier-written `statements`. Within every object
+below the root, its keys in the order written come first, each of them allowed
+there; then the keys it requires and lacks; then its values, in the order
+written. So a lane `{"stratum": "loud", "colour": "red", "pulse": "1/16"}` is
+refused at `colour`, and a lane `{"colour": "red"}` too, not for its missing
+`pulse`. A `lanes` or `patterns` object checks every name before it reads any
+value. In a statement the keys are checked first, each `play` or a reserved statement key,
+and then the statement must have exactly one key, else the fault is at the
+statement, so `play` beside `role` is refused. A statement whose one key is
+reserved is reported as unsupported and is not read further. A `play` requires `lane` and
+`pattern`, and allows `accent`. The `lane` value must name a declared lane, else
+the fault is at that value, and a lane that already has a `play` makes this
+statement the fault. A play's `lane`, `pattern` and `accent` are its values and are read in the
+order written, so a `pattern` written before an undeclared `lane` reports the
+pattern's fault first. Each `pattern` and `accent` is an expression read at level 1.
+
+**Schema.** `schema/groove-spec.schema.json` checks every rule of this section
+except these, which a reader checks: duplicate keys; integers written as `4.0`; a
+`play` naming an undeclared lane; two `play`s for one lane; a pulse whose parts
+exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
+unconstrained lane; nesting beyond 64 levels and integers beyond 64 bits inside
+reserved content, which the schema accepts whole; and the JSON text rules,
+including those inside a document whose `schemaVersion` is above 1: the byte
+order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
+content, and any document whose `schemaVersion` is above 1. The declaration of
+§4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
+JSON block in this document carries a label, and `tools/check_schema.py` validates
+each against the schema for its kind. `schema/case.schema.json` describes a
+conformance case (§4.3), and `tools/check_schema.py` validates every case, and each
+case's document and declaration against their schemas.
+
+### 4.3 Performing a document
+
+Performing a document reads it (§4.2), then evaluates it (§4), then, when an
+engine's declaration is given, checks it (§4.1). Each stage runs only when the
+one before refused nothing, so a document that fails to read is never evaluated,
+and one that fails to evaluate is never checked.
+
+A refusal of reading is final: a `malformed` refusal stands alone, and
+`unsupported` refusals come together, every reserved construct the document holds,
+in text order as §4.2 gives them, except that a document whose `schemaVersion` is
+above 1 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
+reports every missing capability, in §4.1's order.
+
+A refusal has a kind. Six kinds are part of the language, not of one evaluator:
+
+| Kind | Meaning | Fields |
+| --- | --- | --- |
+| `malformed` | the document is not well formed (§4.2) | `pointer` (absent when the text is not JSON), `line`, `column` |
+| `unsupported` | the document uses a reserved or newer construct (§4, §4.2) | `pointer`, `construct`, `line`, `column` |
+| `invalid-argument` | a pattern's operator is given arguments it does not accept (§3.1) | `pointer` |
+| `unknown-name` | a `ref` names a pattern that is not declared | `pointer`, `name` |
+| `circular-name` | named patterns refer to each other in a cycle | `pointer`, `name` |
+| `missing-capability` | the engine lacks something the document needs (§4.1) | the six fields of §4.1; no `pointer`, since §4.1's refusal names its statement by index |
+
+An evaluator that refuses a period beyond its own limit (§3.1) reports
+`period-too-long` with the `pointer`, `needs` and `limit`. That refusal is the
+evaluator's own, not a rule of the language, and no conformance case expects it.
+An evaluator's own limit is outside conformance: it may report the limit wherever
+it meets it, even before a language refusal later in the expression, and no case
+depends on an evaluator's limit.
+
+A refusal located by a pointer may also carry a line and a column. They are
+informative: the pointer locates the refusal, and cases compare the pointer. Line
+and column locate only a refusal that has no pointer.
+
+**Where an evaluation refusal is.** Evaluation reports one refusal, the first met
+in §4's order, located where its evaluation started: a statement's pattern at
+`/statements/<i>/play/pattern`, its accent at `/statements/<i>/play/accent`, and a
+named pattern no statement reaches at `/patterns/<name>`, even when the fault lies
+in a pattern it refers to. A lane whose combined period exceeds the evaluator's
+limit is located at `/statements/<i>/play`. Within that expression, which fault is
+reported is §3.1's rule, and for a cycle the name reported is §3.1's too: the first
+name met again while still being read (§3.1), reading depth-first and left to right from the pattern evaluated,
+which is the statement's pattern or accent, or the named pattern no statement
+reaches. Why: the expression where evaluation started is the one a
+person or a tool reading the refusal edits or replaces; S01's evaluation reports
+what failed and not where, and locating a fault inside a chain of names would
+require every implementation to track a path through them, which no case needs to
+tell two right implementations apart.
+
+**Conformance cases.** The cases in `conformance/`, whose format
+`conformance/README.md` defines, hold documents with their expected performances
+or refusals. An implementation conforms when it passes every one.
 
 ---
 
@@ -373,8 +726,9 @@ declaration and nowhere in the schema.
 
 ### 5.1 Version 1: the opening of *Psappha*
 
-A 40-pulse sieve, its complement, and that complement one pulse later.
+A 40-pulse sieve, its complement, and that complement one pulse earlier.
 
+<!-- example: document -->
 ```json
 {
   "schemaVersion": 1,
@@ -399,7 +753,7 @@ A 40-pulse sieve, its complement, and that complement one pulse later.
   "statements": [
     {"play": {"lane": "b2", "pattern": {"ref": "sieve"}}},
     {"play": {"lane": "b1", "pattern": {"ref": "gap"}}},
-    {"play": {"lane": "b3", "pattern": {"rotate": [{"ref": "gap"}, 1]}}}
+    {"play": {"lane": "b3", "pattern": {"rotate": [{"ref": "gap"}, -1]}}}
   ]
 }
 ```
@@ -407,9 +761,15 @@ A 40-pulse sieve, its complement, and that complement one pulse later.
 It evaluates to 27 onsets per 40 pulses for the sieve and 13 for each other layer.
 The layer structure, period, moduli and onset count agree with Besada,
 Barthel-Calvet and Pagán Cánovas (2021), doi:10.3389/fpsyg.2020.611316.
-**The formula's exact terms have not been checked against that paper's equations
-or the score, and must be before this becomes a conformance case.** The `pulse`
-value is a choice made here, not Xenakis's.
+**The formula was checked against that paper,** which gives Flint's transcription
+of Xenakis's sieve (Flint 1993, p. 232) and lists its 27 onsets. The six terms
+expand to exactly that list, with the 22 the paper restores. The paper's account
+of the lower layer, its instrument B3, which "replicates the beat pattern of the
+upper one, but preceding it by one pulse", the upper one being its instrument B1,
+fixes the rotation at −1. B1 and B3 are the paper's names; here `b1` is the
+complement and `b3` is the complement rotated. The document and the
+paper's onsets are case `conformance/psappha.json`. The `pulse` value is a choice
+made here, not Xenakis's.
 
 ### 5.2 Later: a groove described by its goals
 
@@ -424,6 +784,7 @@ cycles to create interest and variety."*
 
 Kernel transcription (post-desugar):
 
+<!-- example: later -->
 ```json
 {
   "schemaVersion": 1,

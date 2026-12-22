@@ -1,0 +1,27 @@
+{
+  "case": "law-de-morgan",
+  "description": "The complement of a union is the intersection of the complements.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"}
+      }
+    },
+    "patterns": {
+      "p": {"euclid": [3, 8]},
+      "q": {"residue": [3, [0]]}
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"complement": {"union": [{"ref": "p"}, {"ref": "q"}]}}}},
+      {"play": {"lane": "b", "pattern": {"intersect": [{"complement": {"ref": "p"}}, {"complement": {"ref": "q"}}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 24, "onsets": [1, 2, 4, 5, 7, 10, 13, 17, 20, 23], "accented": []},
+      "b": {"period": 24, "onsets": [1, 2, 4, 5, 7, 10, 13, 17, 20, 23], "accented": []}
+    }
+  }
+}

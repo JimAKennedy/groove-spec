@@ -1,0 +1,12 @@
+{
+  "case": "malformed-play-without-pattern",
+  "description": "A play with no pattern is malformed at the play.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick"}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play"}]
+  }
+}

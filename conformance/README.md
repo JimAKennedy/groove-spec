@@ -1,0 +1,141 @@
+# Conformance cases
+
+A conformance case is a JSON file that pairs a document of the language with what
+performing it gives: each lane's hits and accents, or the reasons it is refused.
+An implementation conforms when it passes every case here. The cases need no
+particular language to use: read a case, perform its document, compare, and
+report the first difference.
+
+The language is defined in `docs/language-design.md`. This file defines the case
+format only, and what a runner must check.
+
+## A case
+
+A case is one file, `conformance/<name>.json`, holding one JSON object. `conformance/` has no subdirectories, and `README.md` is the only file in it that is not a case (the top-level `README.md` holds more cases, below): a runner fails on any other file, by name, and on a case name used twice. A case
+file is itself strict JSON as §4.2's *JSON text* defines it: no duplicate keys,
+no lone surrogates, every integer within 64 bits, and arrays and objects nested at
+most 64 deep, counting the root. A runner refuses a case file that breaks this.
+
+| Key | |
+| --- | --- |
+| `case` | Required. The file's name without `.json`: lowercase ASCII letters, digits and `-`. |
+| `description` | Required. One sentence, for a person. |
+| `document` | The document, a JSON object. |
+| `documentText` | The text of the document, a string, encoded as UTF-8. |
+| `documentHex` | The document's bytes as lowercase hexadecimal pairs with no spaces, for text that is not UTF-8. |
+| `capabilities` | Optional. An engine's declaration in §4.1's JSON form. When present, the document is checked against it as well. |
+| `expect` | Required. An object with exactly one of `lanes` and `refused`. |
+| `source` | Optional. A string naming where an expected result was checked from. |
+
+Exactly one of `document`, `documentText` and `documentHex` is present. No other
+key is allowed. `schema/case.schema.json` states all of this, and the repository
+checks every case against it, so a runner need not check a case's shape again.
+A runner does check what the schema cannot see, and refuses a case file that fails:
+
+- the file is strict JSON, as above;
+- `case` equals the file's name;
+- a `document` holds no number with a fraction or an exponent;
+- a `document` case does not expect a `malformed` refusal with no `pointer`.
+
+**`document` is given to the reader as text** that holds the same values with every
+object's members in the order written. Whitespace and the positions of values are
+not part of the case. Text that breaks a JSON text rule cannot be written as a
+`document`, so it is written as `documentText` or `documentHex`.
+
+## What a case expects
+
+**`lanes`** maps every declared lane to an object with exactly:
+
+- `period`: the lane's period as written (§3.5);
+- `onsets`: the hits in `[0, period)`, ascending;
+- `accented`: the accented hits, ascending, a subset of `onsets`.
+
+**`refused`** is the list of refusals, in order. Each is an object with `kind` and
+exactly the fields its kind carries in a case. §4.3 gives each kind's meaning and
+where it is located.
+
+| Kind | Fields in a case |
+| --- | --- |
+| `malformed` | `pointer`; or, for text that is not JSON, `line` and `column` and no `pointer` |
+| `unsupported` | `pointer`, `construct` |
+| `invalid-argument` | `pointer` |
+| `unknown-name` | `pointer`, `name` |
+| `circular-name` | `pointer`, `name` |
+| `missing-capability` | `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes`, no `statement` and no `lane` |
+
+`period-too-long` is not a kind of the language, so no case expects it.
+
+## Size
+
+No case needs more than 4,096 pulses at any step of evaluation. An
+implementation's own period limit is tested in its own tests, not by a case.
+
+## Comparing
+
+A runner compares in this order and reports the first difference only, as
+
+```
+<file>: <path>: expected <value>, got <value>
+```
+
+with `<value>` written as compact JSON.
+
+1. Whether the result is `lanes` or `refused`: path `/expect`. The values are
+   `"lanes"` or `"refused"`, and for a result of `refused` its first refusal.
+2. For `lanes`: the lane names, sorted, at path `/expect/lanes`; then each lane in
+   name order, its `period`, `onsets` and `accented`, at path
+   `/expect/lanes/<lane>/<field>`.
+3. For `refused`: for each index `i` below both lengths, `kind`, then the case's
+   fields in the table's order, at path `/expect/refused/<i>/<field>`. Every field
+   the case gives must be equal. A field the case leaves out must be absent in the
+   result; its path is that field's and the expected value is written `absent`.
+   For `pointer`, absent means no pointer at all, so a refusal at the root, whose
+   pointer is `""`, is written with `"pointer": ""`. Of `construct`, `name`,
+   `statement` and `lane`, a field the case leaves out must be absent from the
+   result or empty where the result's field is a string. Any other field the case leaves out
+   (`line`, `column`, `needs`, `limit`, `unsupported`) is not compared. Then the
+   count, at path `/expect/refused`, with the two counts as the values.
+
+A refusal's explanation for a person (`reason`) is never compared, nor are `line`
+and `column` where the case gives a `pointer`.
+
+## The README's cases
+
+Every complete document the top-level `README.md` shows is a case, so that the
+README cannot disagree with the language. They are not files. A runner reads the
+README as lines split at `\n`, each with one trailing `\r` removed.
+
+A case `<name>` is two markers, each a line that is exactly
+`<!-- case: <name> document -->` or `<!-- case: <name> expect -->`, starting in
+column 0. `<name>` is `readme`, or `readme-` followed by digits. After each marker
+come blank lines only, then a line that is exactly ` ```json `, then the block's
+content, which ends before the next line that is exactly ` ``` `. The `document`
+block is the case's `document`, the `expect` block its `expect`.
+
+A runner builds `{"case": "<name>", "description": "The README's document <name>",
+"document": …, "expect": …}` for each name and runs it like any other, reported as
+`README.md#<name>`. The run fails when a name has no `document` marker or no
+`expect` marker, or has either twice; when a marker is not followed by a `json`
+block; or when no case is named `readme`. `readme` is the README's final document;
+`readme-1`, `readme-2` and so on are the steps before it. The schema check
+builds the same cases, through the same extraction in `tools/readme_cases.py`,
+and checks each against `schema/case.schema.json`.
+
+## Running the cases
+
+In this repository the C++ library runs every case:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel
+ctest --test-dir build -R Conformance --output-on-failure
+```
+
+A second evaluator, in Python and written from the language design alone, runs
+every case too. It needs Python 3.10 or later and nothing installed:
+
+```bash
+python3 tools/run_conformance.py
+```
+
+`tools/check_schema.py` checks the shape of every case, the README's included, with the project's `.venv`
+active.

@@ -1,0 +1,12 @@
+{
+  "case": "malformed-argument-boolean",
+  "description": "A boolean is not an integer, so it is malformed as an argument of euclid.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [true, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/euclid/0"}]
+  }
+}

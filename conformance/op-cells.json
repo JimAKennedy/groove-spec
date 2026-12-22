@@ -1,0 +1,20 @@
+{
+  "case": "op-cells",
+  "description": "cells lays out hits at the start of each cell, and the cells' sum is the period.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"cells": [3, 3, 2]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 3, 6], "accented": []}
+    }
+  }
+}

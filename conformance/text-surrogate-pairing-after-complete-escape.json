@@ -1,0 +1,8 @@
+{
+  "case": "text-surrogate-pairing-after-complete-escape",
+  "description": "A high surrogate's pairing is judged once the escape after it is complete, so a non-hex digit in that escape is the syntax fault.",
+  "documentText": "[\"\\ud800\\uZZZZ\"]",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 11}]
+  }
+}

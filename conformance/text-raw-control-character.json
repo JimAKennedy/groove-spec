@@ -1,0 +1,8 @@
+{
+  "case": "text-raw-control-character",
+  "description": "A string holds no raw control character, so one below U+0020 is faulted at itself.",
+  "documentHex": "220122",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 2}]
+  }
+}

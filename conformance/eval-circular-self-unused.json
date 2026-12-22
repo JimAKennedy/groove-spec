@@ -1,0 +1,13 @@
+{
+  "case": "eval-circular-self-unused",
+  "description": "An unused pattern that refers to itself is refused for its own name, met when its ref is read and again within it.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"p": {"ref": "p"}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/patterns/p", "name": "p"}]
+  }
+}

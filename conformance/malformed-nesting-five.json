@@ -1,0 +1,21 @@
+{
+  "case": "malformed-nesting-five",
+  "description": "An expression at the fifth level is the fault, at that expression.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {
+        "play": {
+          "lane": "kick",
+          "pattern": {"complement": {"complement": {"complement": {"complement": {"euclid": [4, 16]}}}}}
+        }
+      }
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/statements/0/play/pattern/complement/complement/complement/complement"}
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "case": "equality-written-period",
+  "description": "A pattern's period is the one written, so the same hits over two periods are two patterns.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [2, 4]}}},
+      {"play": {"lane": "b", "pattern": {"residue": [2, [0]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 4, "onsets": [0, 2], "accented": []},
+      "b": {"period": 2, "onsets": [0], "accented": []}
+    }
+  }
+}

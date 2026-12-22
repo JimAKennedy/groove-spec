@@ -1,0 +1,15 @@
+{
+  "case": "eval-statement-order",
+  "description": "Each play is evaluated in statement order, so the first statement's accent is reported before the second statement's pattern.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "b": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [4, 16]}, "accent": {"euclid": [5, 4]}}},
+      {"play": {"lane": "b", "pattern": {"ref": "nope"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/accent"}]
+  }
+}

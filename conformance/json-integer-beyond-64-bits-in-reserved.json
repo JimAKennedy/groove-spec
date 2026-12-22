@@ -1,0 +1,8 @@
+{
+  "case": "json-integer-beyond-64-bits-in-reserved",
+  "description": "Every integer in the text fits in 64 bits, a reserved construct's content included.",
+  "documentText": "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {\"kick\": {\"pulse\": \"1/16\"}}}, \"statements\": [{\"play\": {\"lane\": \"kick\", \"pattern\": {\"euclid\": [4, 16]}}}], \"hints\": [9223372036854775808]}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/hints/0"}]
+  }
+}

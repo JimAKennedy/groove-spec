@@ -1,0 +1,15 @@
+{
+  "case": "malformed-two-plays",
+  "description": "A lane has at most one play, so the second play for it is malformed at its statement.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"play": {"lane": "kick", "pattern": {"euclid": [3, 8]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1"}]
+  }
+}

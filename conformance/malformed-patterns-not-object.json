@@ -1,0 +1,13 @@
+{
+  "case": "malformed-patterns-not-object",
+  "description": "A patterns member that is an array is malformed at patterns.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {}},
+    "patterns": [],
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/patterns"}]
+  }
+}

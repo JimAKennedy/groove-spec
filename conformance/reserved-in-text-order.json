@@ -1,0 +1,30 @@
+{
+  "case": "reserved-in-text-order",
+  "description": "Every reserved construct in a document is reported, in the order they appear in the text.",
+  "document": {
+    "schemaVersion": 1,
+    "style": {"space": "house-techno"},
+    "ensemble": {
+      "template": "four-piece",
+      "lanes": {"kick": {"pulse": "1/16", "articulation": {"open": true}}, "hat": {"pulse": "1/16"}}
+    },
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"archetype": "four-on-floor"}}},
+      {"role": {"lane": "kick", "is": "anchor"}},
+      {"process": {"type": "transition", "from": "verse", "to": "chorus"}}
+    ],
+    "hints": {"batchSeed": 41}
+  },
+  "expect": {
+    "refused": [
+      {"kind": "unsupported", "pointer": "/style", "construct": "style"},
+      {"kind": "unsupported", "pointer": "/ensemble/template", "construct": "ensemble.template"},
+      {"kind": "unsupported", "pointer": "/ensemble/lanes/kick/articulation", "construct": "lanes.*.articulation"},
+      {"kind": "unsupported", "pointer": "/ensemble/lanes/hat", "construct": "unconstrained lane"},
+      {"kind": "unsupported", "pointer": "/statements/0/play/pattern/archetype", "construct": "archetype"},
+      {"kind": "unsupported", "pointer": "/statements/1/role", "construct": "role"},
+      {"kind": "unsupported", "pointer": "/statements/2/process", "construct": "transition"},
+      {"kind": "unsupported", "pointer": "/hints", "construct": "hints"}
+    ]
+  }
+}

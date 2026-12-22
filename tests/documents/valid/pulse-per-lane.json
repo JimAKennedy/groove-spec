@@ -1,0 +1,9 @@
+{"schemaVersion": 1,
+ "ensemble": {"lanes": {
+   "kick": {"pulse": "1/16"},
+   "clave": {"pulse": "1/12"},
+   "hat": {"pulse": "2/32"}}},
+ "statements": [
+   {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+   {"play": {"lane": "clave", "pattern": {"cells": [3, 3, 2, 2, 2]}}},
+   {"play": {"lane": "hat", "pattern": {"residue": [2, [1]]}}}]}

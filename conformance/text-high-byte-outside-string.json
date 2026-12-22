@@ -1,0 +1,8 @@
+{
+  "case": "text-high-byte-outside-string",
+  "description": "A byte of 0x80 or more outside a string cannot continue a JSON text, so it is the fault at itself and its sequence is not decoded.",
+  "documentHex": "5b312ce2285d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 4}]
+  }
+}

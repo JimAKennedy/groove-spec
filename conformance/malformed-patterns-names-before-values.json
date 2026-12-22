@@ -1,0 +1,27 @@
+{
+  "case": "malformed-patterns-names-before-values",
+  "description": "A patterns object checks every name before it reads any value, so a bad name written second is reported before a bad value written first.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {}
+    },
+    "patterns": {
+      "a": {
+        "euclid": [
+          "x"
+        ]
+      },
+      "b.c": {
+        "euclid": [
+          4,
+          16
+        ]
+      }
+    },
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/patterns/b.c"}]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "case": "text-high-surrogate-then-bad-escape",
+  "description": "A backslash after a high surrogate that begins no escape is a syntax fault at the character after it, not an unpaired surrogate.",
+  "documentText": "[\"\\ud800\\x\"]",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 10}]
+  }
+}

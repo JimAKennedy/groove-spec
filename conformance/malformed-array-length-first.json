@@ -1,0 +1,12 @@
+{
+  "case": "malformed-array-length-first",
+  "description": "An array of the wrong length is the fault at the array, before any element is checked.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": ["a"]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/euclid"}]
+  }
+}

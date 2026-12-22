@@ -1,0 +1,12 @@
+{
+  "case": "malformed-pulse-underscore",
+  "description": "A pulse part is decimal digits only, so an underscore is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/1_6"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/pulse"}]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "case": "text-high-surrogate-then-non-low-escape",
+  "description": "A high surrogate followed by a \\u escape that is not a low surrogate is faulted at the high surrogate's backslash.",
+  "documentText": "[\"\\ud800\\u0041\"]",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 3}]
+  }
+}

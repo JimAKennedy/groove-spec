@@ -1,0 +1,25 @@
+{
+  "case": "missing-capability-grouped-per-play",
+  "description": "Each play's operators and then its accent are reported before the next play's, never all operators first.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "b": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"cells": [2, 2]}, "accent": {"residue": [4, [0]]}}},
+      {"play": {"lane": "b", "pattern": {"rotate": [{"euclid": [1, 4]}, 1]}, "accent": {"residue": [4, [0]]}}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 1,
+    "operators": ["euclid", "residue"],
+    "accent": false
+  },
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent", "name": "", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 1, "lane": "b", "unsupported": "operator", "name": "rotate", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 1, "lane": "b", "unsupported": "accent", "name": "", "needs": 0, "limit": 0}
+    ]
+  }
+}

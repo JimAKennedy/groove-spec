@@ -1,0 +1,13 @@
+{
+  "case": "eval-used-name-located-at-statement",
+  "description": "A fault in a named pattern a statement uses is located at the statement's pattern, not in the patterns block.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"bad": {"euclid": [5, 4]}},
+    "statements": [{"play": {"lane": "a", "pattern": {"ref": "bad"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

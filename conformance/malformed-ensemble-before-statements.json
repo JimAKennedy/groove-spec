@@ -1,0 +1,8 @@
+{
+  "case": "malformed-ensemble-before-statements",
+  "description": "Ensemble is read before statements whatever the order written, so its fault is reported first.",
+  "document": {"schemaVersion": 1, "statements": [{}], "ensemble": {}},
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble"}]
+  }
+}

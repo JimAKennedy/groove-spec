@@ -1,0 +1,12 @@
+{
+  "case": "malformed-argument-null",
+  "description": "A null steps is not an integer and is malformed at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"fixed": [0], "steps": null}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/steps"}]
+  }
+}

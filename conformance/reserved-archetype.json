@@ -1,0 +1,12 @@
+{
+  "case": "reserved-archetype",
+  "description": "The reserved archetype expression counts as the expression's one operator and is reported as unsupported.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"archetype": "four-on-floor"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/0/play/pattern/archetype", "construct": "archetype"}]
+  }
+}

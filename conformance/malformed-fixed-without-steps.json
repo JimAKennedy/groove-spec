@@ -1,0 +1,12 @@
+{
+  "case": "malformed-fixed-without-steps",
+  "description": "A fixed expression without steps is malformed at the expression.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"fixed": [0]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern"}]
+  }
+}

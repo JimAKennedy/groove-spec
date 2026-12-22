@@ -1,0 +1,12 @@
+{
+  "case": "malformed-schema-version-boolean",
+  "description": "A boolean is not an integer, so it is malformed as a schemaVersion.",
+  "document": {
+    "schemaVersion": true,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/schemaVersion"}]
+  }
+}

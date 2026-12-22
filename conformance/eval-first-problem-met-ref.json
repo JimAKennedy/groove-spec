@@ -1,0 +1,12 @@
+{
+  "case": "eval-first-problem-met-ref",
+  "description": "Within one expression the first problem met reading left to right is reported, here an unknown name before an invalid argument.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"union": [{"ref": "nope"}, {"euclid": [5, 4]}]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/pattern", "name": "nope"}]
+  }
+}

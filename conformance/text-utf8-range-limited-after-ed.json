@@ -1,0 +1,8 @@
+{
+  "case": "text-utf8-range-limited-after-ed",
+  "description": "The second byte after ED is range-limited to 80 through 9F, so A0 there, which would encode a surrogate, is faulted at itself.",
+  "documentHex": "5b22eda080225d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 4}]
+  }
+}

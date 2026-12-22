@@ -1,0 +1,26 @@
+{
+  "case": "op-rotate",
+  "description": "rotate moves every hit later by n pulses around the period, and a negative n moves it earlier.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"},
+        "c": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"rotate": [{"euclid": [3, 8]}, 2]}}},
+      {"play": {"lane": "b", "pattern": {"rotate": [{"euclid": [3, 8]}, -1]}}},
+      {"play": {"lane": "c", "pattern": {"rotate": [{"euclid": [3, 8]}, 19]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 2, 5], "accented": []},
+      "b": {"period": 8, "onsets": [2, 5, 7], "accented": []},
+      "c": {"period": 8, "onsets": [1, 3, 6], "accented": []}
+    }
+  }
+}

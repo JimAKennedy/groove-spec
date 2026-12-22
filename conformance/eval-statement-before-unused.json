@@ -1,0 +1,13 @@
+{
+  "case": "eval-statement-before-unused",
+  "description": "Statements are evaluated before the named patterns no statement reaches, so a statement's fault is reported first.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"bad": {"euclid": [5, 4]}},
+    "statements": [{"play": {"lane": "a", "pattern": {"ref": "nope"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/pattern", "name": "nope"}]
+  }
+}

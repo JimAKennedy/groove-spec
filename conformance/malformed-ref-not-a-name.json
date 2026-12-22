@@ -1,0 +1,12 @@
+{
+  "case": "malformed-ref-not-a-name",
+  "description": "A ref whose value is not a name is malformed at read time, at the value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"ref": "a.b"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/ref"}]
+  }
+}

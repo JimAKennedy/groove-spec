@@ -1,0 +1,8 @@
+{
+  "case": "text-utf8-fault-at-continuation",
+  "description": "A UTF-8 fault is at the first byte that cannot continue the sequence, here the byte after the lead.",
+  "documentHex": "5b22e228225d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 4}]
+  }
+}

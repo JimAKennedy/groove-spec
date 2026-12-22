@@ -1,0 +1,10 @@
+{"schemaVersion": 1,
+ "style": {"space": "house-techno"},
+ "ensemble": {"template": "four-piece",
+   "lanes": {"kick": {"pulse": "1/16", "articulation": {"open": true}},
+             "hat": {"pulse": "1/16"}}},
+ "statements": [
+   {"play": {"lane": "kick", "pattern": {"archetype": "four-on-floor"}}},
+   {"role": {"lane": "kick", "is": "anchor"}},
+   {"process": {"type": "transition", "from": "verse", "to": "chorus"}}],
+ "hints": {"batchSeed": 41}}

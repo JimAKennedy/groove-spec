@@ -1,0 +1,699 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Runs every conformance case in conformance/ (format: conformance/README.md).
+// The shape of a case is checked by schema/case.schema.json under the `schema`
+// token; this runner checks only what the schema cannot see.
+#include <gtest/gtest.h>
+
+#include <groovespec/capabilities.h>
+#include <groovespec/perform.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <optional>
+#include <set>
+#include <sstream>
+#include <exception>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
+
+#include "json.h"
+
+namespace {
+
+namespace json = groovespec::json;
+using groovespec::Capabilities;
+using groovespec::Error;
+using groovespec::Performance;
+using groovespec::Refusal;
+
+// A case file that is itself wrong: reported as a failure of that case.
+struct CaseFileError : std::runtime_error {
+  using std::runtime_error::runtime_error;
+};
+
+std::filesystem::path conformanceDir() {
+  return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
+}
+
+// Every entry under conformance/, at any depth, sorted: files, directories, symlinks
+// (not followed), and anything else.
+std::vector<std::filesystem::path> allEntries() {
+  std::vector<std::filesystem::path> entries;
+  const std::filesystem::path dir = conformanceDir();
+  if (!std::filesystem::is_directory(dir)) {
+    return entries;
+  }
+  // The default options do not follow a symlink to a directory.
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(dir)) {
+    entries.push_back(entry.path());
+  }
+  std::sort(entries.begin(), entries.end());
+  return entries;
+}
+
+// A regular file itself, not a link to one.
+bool isPlainFile(const std::filesystem::path& p) {
+  return std::filesystem::symlink_status(p).type() == std::filesystem::file_type::regular;
+}
+
+// A case file: a plain lower-case `.json` file directly in conformance/.
+bool isCaseFile(const std::filesystem::path& p) {
+  return isPlainFile(p) && p.parent_path() == conformanceDir() && p.extension() == ".json";
+}
+
+bool isReadme(const std::filesystem::path& p) {
+  return isPlainFile(p) && p.parent_path() == conformanceDir() && p.filename() == "README.md";
+}
+
+// The case files, sorted.
+std::vector<std::filesystem::path> caseFiles() {
+  std::vector<std::filesystem::path> files;
+  for (const auto& p : allEntries()) {
+    if (isCaseFile(p)) {
+      files.push_back(p);
+    }
+  }
+  return files;
+}
+
+// Entries that are neither a case nor the top-level README.md (a subdirectory, a
+// file in one, a link, a fifo, ...), named relative to conformance/.
+std::vector<std::string> strayFiles() {
+  std::vector<std::string> stray;
+  for (const auto& p : allEntries()) {
+    if (!isCaseFile(p) && !isReadme(p)) {
+      stray.push_back(p.lexically_relative(conformanceDir()).generic_string());
+    }
+  }
+  return stray;
+}
+
+void writeString(std::string& out, const std::string& s) {
+  static const char* kHex = "0123456789abcdef";
+  out += '"';
+  for (const char ch : s) {
+    const auto c = static_cast<unsigned char>(ch);
+    if (ch == '"') {
+      out += "\\\"";
+    } else if (ch == '\\') {
+      out += "\\\\";
+    } else if (c < 0x20) {
+      out += "\\u00";
+      out += kHex[c >> 4];
+      out += kHex[c & 15];
+    } else {
+      out += ch;
+    }
+  }
+  out += '"';
+}
+
+void writeValue(std::string& out, const json::Value& v) {
+  switch (v.type) {
+    case json::Value::Type::Null:
+      out += "null";
+      break;
+    case json::Value::Type::Bool:
+      out += v.boolean ? "true" : "false";
+      break;
+    case json::Value::Type::Integer:
+      out += std::to_string(v.integer);
+      break;
+    case json::Value::Type::Number:
+      throw CaseFileError("`document` holds a number that is not an integer");
+    case json::Value::Type::String:
+      writeString(out, v.text);
+      break;
+    case json::Value::Type::Array: {
+      out += '[';
+      for (std::size_t i = 0; i < v.items.size(); ++i) {
+        if (i > 0) {
+          out += ", ";
+        }
+        writeValue(out, v.items[i]);
+      }
+      out += ']';
+      break;
+    }
+    case json::Value::Type::Object: {
+      out += '{';
+      for (std::size_t i = 0; i < v.members.size(); ++i) {
+        if (i > 0) {
+          out += ", ";
+        }
+        writeString(out, v.members[i].key);
+        out += ": ";
+        writeValue(out, v.members[i].value);
+      }
+      out += '}';
+      break;
+    }
+  }
+}
+
+std::string toText(const json::Value& v) {
+  std::string out;
+  writeValue(out, v);
+  return out;
+}
+
+std::string fromHex(std::string_view hex) {
+  if (hex.size() % 2 != 0) {
+    throw CaseFileError("`documentHex` has an odd length");
+  }
+  const auto digit = [](char c) -> int {
+    if (c >= '0' && c <= '9') {
+      return c - '0';
+    }
+    if (c >= 'a' && c <= 'f') {
+      return c - 'a' + 10;
+    }
+    throw CaseFileError("`documentHex` holds a character outside 0-9a-f");
+  };
+  std::string bytes;
+  for (std::size_t i = 0; i < hex.size(); i += 2) {
+    bytes += static_cast<char>(digit(hex[i]) * 16 + digit(hex[i + 1]));
+  }
+  return bytes;
+}
+
+const json::Value* member(const json::Value& object, std::string_view key) {
+  if (object.type != json::Value::Type::Object) {
+    return nullptr;
+  }
+  for (const auto& m : object.members) {
+    if (m.key == key) {
+      return &m.value;
+    }
+  }
+  return nullptr;
+}
+
+// A member the case file must have, of the given type; else a case-file error.
+const json::Value& required(const json::Value& object, std::string_view key,
+                            json::Value::Type type) {
+  const json::Value* v = member(object, key);
+  if (v == nullptr) {
+    throw CaseFileError("`" + std::string(key) + "` is missing");
+  }
+  if (v->type != type) {
+    throw CaseFileError("`" + std::string(key) + "` has the wrong type");
+  }
+  return *v;
+}
+
+// Compact JSON for a failure line, as toText writes it but total.
+std::string show(const json::Value& v) {
+  try {
+    return toText(v);
+  } catch (const CaseFileError&) {
+    return "<number>";
+  }
+}
+
+std::string showInts(const std::vector<std::int64_t>& values) {
+  std::string out = "[";
+  for (std::size_t i = 0; i < values.size(); ++i) {
+    out += (i > 0 ? ", " : "") + std::to_string(values[i]);
+  }
+  return out + "]";
+}
+
+std::vector<std::int64_t> intsOf(const json::Value& v) {
+  std::vector<std::int64_t> out;
+  for (const auto& item : v.items) {
+    out.push_back(item.integer);
+  }
+  return out;
+}
+
+std::string quoted(const std::string& s) {
+  std::string out;
+  writeString(out, s);
+  return out;
+}
+
+std::string line(const std::string& file, const std::string& path, const std::string& expected,
+                 const std::string& got) {
+  return file + ": " + path + ": expected " + expected + ", got " + got;
+}
+
+// The first difference between a case's expectation and what perform returned.
+std::string compareLanes(const std::string& file, const json::Value& lanes, const Performance& p) {
+  std::vector<std::string> expected;
+  for (const auto& m : lanes.members) {
+    expected.push_back(m.key);
+  }
+  std::sort(expected.begin(), expected.end());
+  std::vector<std::string> got;
+  for (const auto& kv : p.lanes) {
+    got.push_back(kv.first);
+  }
+  if (expected != got) {
+    const auto names = [](const std::vector<std::string>& v) {
+      std::string out = "[";
+      for (std::size_t i = 0; i < v.size(); ++i) {
+        out += (i > 0 ? ", " : "") + quoted(v[i]);
+      }
+      return out + "]";
+    };
+    return line(file, "/expect/lanes", names(expected), names(got));
+  }
+  for (const auto& kv : p.lanes) {
+    const json::Value* want = member(lanes, kv.first);
+    if (want == nullptr || want->type != json::Value::Type::Object) {
+      throw CaseFileError("lane `" + kv.first + "` is not an object");
+    }
+    const std::string base = "/expect/lanes/" + kv.first + "/";
+    const auto& hits = kv.second;
+    std::vector<std::int64_t> accented;
+    for (std::size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
+      if (hits.accented[i]) {
+        accented.push_back(hits.onsets.pulses[i]);
+      }
+    }
+    const json::Value* period = &required(*want, "period", json::Value::Type::Integer);
+    if (period->integer != hits.onsets.period) {
+      return line(file, base + "period", std::to_string(period->integer),
+                  std::to_string(hits.onsets.period));
+    }
+    const json::Value* onsets = &required(*want, "onsets", json::Value::Type::Array);
+    if (intsOf(*onsets) != hits.onsets.pulses) {
+      return line(file, base + "onsets", showInts(intsOf(*onsets)), showInts(hits.onsets.pulses));
+    }
+    const json::Value* acc = &required(*want, "accented", json::Value::Type::Array);
+    if (intsOf(*acc) != accented) {
+      return line(file, base + "accented", showInts(intsOf(*acc)), showInts(accented));
+    }
+  }
+  return "";
+}
+
+std::string compareRefusals(const std::string& file, const json::Value& refused,
+                            const std::vector<Refusal>& got) {
+  const std::size_t shared = std::min(refused.items.size(), got.size());
+  for (std::size_t i = 0; i < shared; ++i) {
+    const json::Value& want = refused.items[i];
+    const Refusal& r = got[i];
+    const std::string base = "/expect/refused/" + std::to_string(i) + "/";
+    const auto text = [&](std::string_view key) {
+      const json::Value* v = member(want, key);
+      return v == nullptr ? std::optional<std::string>() : std::optional<std::string>(v->text);
+    };
+    const auto number = [&](std::string_view key) {
+      const json::Value* v = member(want, key);
+      return v == nullptr ? std::optional<std::int64_t>() : std::optional<std::int64_t>(v->integer);
+    };
+    const auto quote = [](const std::optional<std::string>& s) {
+      return s ? quoted(*s) : std::string("absent");
+    };
+    const auto optNum = [](const std::optional<std::int64_t>& n) {
+      return n ? std::to_string(*n) : std::string("absent");
+    };
+    const auto cmpString = [&](const char* key, const std::optional<std::string>& have) {
+      const std::optional<std::string> expect = text(key);
+      if (expect != have) {
+        return line(file, base + key, quote(expect), quote(have));
+      }
+      return std::string();
+    };
+    // A string field the case gives must equal the result's, even when both are
+    // empty; one the case leaves out must be empty in the result.
+    const auto cmpEmptyable = [&](const char* key, const std::string& have) {
+      const std::optional<std::string> expect = text(key);
+      if (expect) {
+        if (*expect != have) {
+          return line(file, base + key, quoted(*expect), quoted(have));
+        }
+      } else if (!have.empty()) {
+        return line(file, base + key, "absent", quoted(have));
+      }
+      return std::string();
+    };
+
+    const std::string& wantKind = required(want, "kind", json::Value::Type::String).text;
+    if (wantKind != r.kind) {
+      return line(file, base + "kind", quoted(wantKind), quoted(r.kind));
+    }
+    std::string d = cmpString("pointer", r.pointer);
+    if (d.empty()) {
+      d = cmpEmptyable("construct", r.construct);
+    }
+    if (d.empty()) {
+      d = cmpEmptyable("name", r.name);
+    }
+    if (d.empty()) {
+      const auto have = r.statement ? std::optional<std::int64_t>(
+                                          static_cast<std::int64_t>(*r.statement))
+                                    : std::optional<std::int64_t>();
+      if (number("statement") != have) {
+        d = line(file, base + "statement", optNum(number("statement")), optNum(have));
+      }
+    }
+    if (d.empty()) {
+      d = cmpEmptyable("lane", r.lane);
+    }
+    if (d.empty()) {
+      d = cmpString("unsupported", member(want, "unsupported") != nullptr
+                                       ? std::optional<std::string>(r.unsupported)
+                                       : std::optional<std::string>());
+    }
+    const auto cmpNumber = [&](const char* key, std::int64_t have) {
+      const std::optional<std::int64_t> expect = number(key);
+      if (expect && *expect != have) {
+        return line(file, base + key, std::to_string(*expect), std::to_string(have));
+      }
+      return std::string();
+    };
+    if (d.empty()) {
+      d = cmpNumber("needs", r.needs);
+    }
+    if (d.empty()) {
+      d = cmpNumber("limit", r.limit);
+    }
+    if (d.empty()) {
+      d = cmpNumber("line", static_cast<std::int64_t>(r.line));
+    }
+    if (d.empty()) {
+      d = cmpNumber("column", static_cast<std::int64_t>(r.column));
+    }
+    if (!d.empty()) {
+      return d;
+    }
+  }
+  if (refused.items.size() != got.size()) {
+    return line(file, "/expect/refused", std::to_string(refused.items.size()),
+                std::to_string(got.size()));
+  }
+  return "";
+}
+
+// The first difference as one string, or empty. Throws CaseFileError for a case
+// file that is itself wrong.
+std::string runCase(const std::string& file, const json::Value& c, const std::string& prefix,
+                    const std::string& suffix) {
+  if (c.type != json::Value::Type::Object) {
+    throw CaseFileError("the case is not a JSON object");
+  }
+  const json::Value& name = required(c, "case", json::Value::Type::String);
+  if (file != prefix + name.text + suffix) {
+    throw CaseFileError("`case` is not the file's name");
+  }
+  const json::Value& expect = required(c, "expect", json::Value::Type::Object);
+  const json::Value* expectLanes = member(expect, "lanes");
+  const json::Value* expectRefused = member(expect, "refused");
+  if ((expectLanes == nullptr) == (expectRefused == nullptr)) {
+    throw CaseFileError("`expect` must hold exactly one of `lanes` and `refused`");
+  }
+  if (expectLanes != nullptr) {
+    required(expect, "lanes", json::Value::Type::Object);
+  } else {
+    for (const auto& item : required(expect, "refused", json::Value::Type::Array).items) {
+      required(item, "kind", json::Value::Type::String);
+    }
+  }
+
+  std::string text;
+  if (const json::Value* d = member(c, "document")) {
+    if (d->type != json::Value::Type::Object) {
+      throw CaseFileError("`document` is not an object");
+    }
+    text = toText(*d);
+    if (expectRefused != nullptr && !expectRefused->items.empty()) {
+      const json::Value& first = expectRefused->items.front();
+      if (required(first, "kind", json::Value::Type::String).text == "malformed" && member(first, "pointer") == nullptr) {
+        throw CaseFileError("a `document` case expects `malformed` with no pointer");
+      }
+    }
+  } else if (member(c, "documentText") != nullptr) {
+    text = required(c, "documentText", json::Value::Type::String).text;
+  } else if (member(c, "documentHex") != nullptr) {
+    text = fromHex(required(c, "documentHex", json::Value::Type::String).text);
+  } else {
+    throw CaseFileError("no document key");
+  }
+
+  std::optional<Capabilities> caps;
+  if (const json::Value* declared = member(c, "capabilities")) {
+    auto read = groovespec::readCapabilities(toText(*declared));
+    if (std::holds_alternative<Error>(read)) {
+      throw CaseFileError("`capabilities` is refused");
+    }
+    caps = std::get<Capabilities>(read);
+  }
+
+  const auto result = groovespec::perform(text, caps);
+  if (const auto* performance = std::get_if<Performance>(&result)) {
+    if (expectLanes == nullptr) {
+      std::string first = "refused";
+      if (expectRefused != nullptr && !expectRefused->items.empty()) {
+        first = "refused, first " + show(expectRefused->items.front());
+      }
+      return line(file, "/expect", first, "\"lanes\"");
+    }
+    return compareLanes(file, *expectLanes, *performance);
+  }
+  const auto& refusals = std::get<std::vector<Refusal>>(result);
+  if (expectRefused == nullptr) {
+    return line(file, "/expect", "\"lanes\"",
+                refusals.empty() ? std::string("\"refused\", with no refusals")
+                                 : "\"refused\", first kind " + quoted(refusals.front().kind));
+  }
+  return compareRefusals(file, *expectRefused, refusals);
+}
+
+// A marker line: exactly `<!-- case: <name> document -->` or `... expect -->`, where
+// <name> is `readme` or `readme-` and digits. Sets name and part when it is one.
+bool parseMarker(const std::string& line, std::string& name, std::string& part) {
+  const std::string head = "<!-- case: ";
+  const std::string tail = " -->";
+  if (line.size() < head.size() + tail.size() || line.compare(0, head.size(), head) != 0 ||
+      line.compare(line.size() - tail.size(), tail.size(), tail) != 0) {
+    return false;
+  }
+  const std::string inner = line.substr(head.size(), line.size() - head.size() - tail.size());
+  const std::size_t space = inner.find(' ');
+  if (space == std::string::npos) {
+    return false;
+  }
+  const std::string n = inner.substr(0, space);
+  const std::string p = inner.substr(space + 1);
+  if (p != "document" && p != "expect") {
+    return false;
+  }
+  if (n != "readme") {
+    if (n.compare(0, 7, "readme-") != 0 || n.size() == 7) {
+      return false;
+    }
+    for (std::size_t i = 7; i < n.size(); ++i) {
+      if (n[i] < '0' || n[i] > '9') {
+        return false;
+      }
+    }
+  }
+  name = n;
+  part = p;
+  return true;
+}
+
+bool isDocumentMarker(const std::string& line) {
+  std::string name;
+  std::string part;
+  return parseMarker(line, name, part) && part == "document";
+}
+
+// The README's lines: split at `\n`, one trailing `\r` removed from each.
+std::vector<std::string> readmeLines() {
+  std::ifstream in(std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "README.md", std::ios::binary);
+  std::stringstream buffer;
+  buffer << in.rdbuf();
+  const std::string text = buffer.str();
+  std::vector<std::string> lines;
+  std::size_t start = 0;
+  while (true) {
+    const std::size_t end = text.find('\n', start);
+    std::string l = text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+    if (!l.empty() && l.back() == '\r') {
+      l.pop_back();
+    }
+    lines.push_back(l);
+    if (end == std::string::npos) {
+      break;
+    }
+    start = end + 1;
+  }
+  return lines;
+}
+
+std::string runFile(const std::filesystem::path& path) {
+  const std::string file = path.filename().string();
+  std::ifstream in(path, std::ios::binary);
+  std::stringstream buffer;
+  buffer << in.rdbuf();
+  const auto parsed = json::parse(buffer.str());
+  if (const auto* err = std::get_if<json::ParseError>(&parsed)) {
+    return file + ": the case file is not JSON at " + std::to_string(err->line) + ":" +
+           std::to_string(err->column) + ": " + err->reason;
+  }
+  try {
+    return runCase(file, std::get<json::Value>(parsed), "", ".json");
+  } catch (const CaseFileError& e) {
+    return file + ": case file error: " + e.what();
+  } catch (const std::exception& e) {
+    return file + ": the runner failed on this file: " + e.what();
+  }
+}
+
+// The block after a marker at lines[index]: blank lines, a ```json line, then lines up
+// to the next ``` line. Returns false when there is no such block.
+bool blockAfter(const std::vector<std::string>& lines, std::size_t index, std::string& block) {
+  std::size_t i = index + 1;
+  while (i < lines.size() && lines[i].find_first_not_of(" \t\v\f") == std::string::npos) {
+    ++i;
+  }
+  if (i >= lines.size() || lines[i] != "```json") {
+    return false;
+  }
+  ++i;
+  block.clear();
+  bool first = true;
+  while (i < lines.size() && lines[i] != "```") {
+    if (!first) {
+      block += '\n';
+    }
+    block += lines[i];
+    first = false;
+    ++i;
+  }
+  return i < lines.size();
+}
+
+// Runs every case in the README. Each fault is an ADD_FAILURE; returns the cases run.
+std::size_t runReadmeCases() {
+  const std::vector<std::string> lines = readmeLines();
+  std::map<std::pair<std::string, std::string>, std::string> blocks;
+  std::set<std::string> names;
+  bool found = false;
+  for (std::size_t n = 0; n < lines.size(); ++n) {
+    std::string name;
+    std::string part;
+    if (!parseMarker(lines[n], name, part)) {
+      continue;
+    }
+    found = true;
+    names.insert(name);
+    if (blocks.count({name, part}) != 0) {
+      ADD_FAILURE() << "README.md: " << name << " has two " << part << " markers";
+      continue;
+    }
+    std::string block;
+    if (!blockAfter(lines, n, block)) {
+      ADD_FAILURE() << "README.md: the " << name << " " << part
+                    << " marker is not followed by a json block";
+      continue;
+    }
+    blocks[{name, part}] = block;
+  }
+  if (!found) {
+    ADD_FAILURE() << "README.md: no case markers";
+  }
+  std::size_t ran = 0;
+  for (const std::string& name : names) {
+    const std::string file = "README.md#" + name;
+    const auto doc = blocks.find({name, "document"});
+    const auto exp = blocks.find({name, "expect"});
+    if (doc == blocks.end() || exp == blocks.end()) {
+      // A marker that has a block is reported above only when its partner is gone.
+      const bool lacksDocument = doc == blocks.end();
+      ADD_FAILURE() << "README.md: " << name << " has no "
+                    << (lacksDocument ? "document" : "expect") << " marker";
+      continue;
+    }
+    bool parsedBoth = true;
+    for (const std::string* text : {&doc->second, &exp->second}) {
+      const auto parsed = json::parse(*text);
+      if (const auto* err = std::get_if<json::ParseError>(&parsed)) {
+        ADD_FAILURE() << file << ": a block is not JSON at " << err->line << ":" << err->column
+                      << ": " << err->reason;
+        parsedBoth = false;
+        break;
+      }
+    }
+    if (!parsedBoth) {
+      continue;
+    }
+    std::string caseText = "{\"case\": ";
+    writeString(caseText, name);
+    caseText += ", \"description\": ";
+    writeString(caseText, "The README's document " + name);
+    caseText += ", \"document\": " + doc->second + ", \"expect\": " + exp->second + "}";
+    const auto built = json::parse(caseText);
+    if (std::holds_alternative<json::ParseError>(built)) {
+      ADD_FAILURE() << file << ": the case could not be built";
+      continue;
+    }
+    ++ran;
+    std::string difference;
+    try {
+      difference = runCase(file, std::get<json::Value>(built), "README.md#", "");
+    } catch (const CaseFileError& e) {
+      difference = file + ": case file error: " + e.what();
+    } catch (const std::exception& e) {
+      difference = file + ": the runner failed on this case: " + e.what();
+    }
+    if (!difference.empty()) {
+      ADD_FAILURE() << difference;
+    }
+  }
+  if (names.count("readme") == 0) {
+    ADD_FAILURE() << "README.md: there is no case named readme";
+  }
+  return ran;
+}
+
+}  // namespace
+
+TEST(Conformance, AllCases) {
+  // Independent of the extraction below: one `document` marker line per README case.
+  std::size_t readmeCases = 0;
+  for (const auto& l : readmeLines()) {
+    if (isDocumentMarker(l)) {
+      ++readmeCases;
+    }
+  }
+  for (const auto& stray : strayFiles()) {
+    ADD_FAILURE() << "conformance/" << stray
+                  << ": not a case (a case is a lower-case .json directly in conformance/; "
+                     "README.md is the only other file)";
+  }
+  std::size_t ran = 0;
+  std::set<std::string> names;
+  for (const auto& path : caseFiles()) {
+    const std::string difference = runFile(path);
+    ++ran;
+    if (!difference.empty()) {
+      ADD_FAILURE() << difference;
+    }
+    if (!names.insert(path.stem().string()).second) {
+      ADD_FAILURE() << path.filename().string() << ": the case name is not unique";
+    }
+  }
+  // Independent of the loop above: every entry is a case that ran, a stray reported
+  // above, or the README.
+  std::size_t readmeFiles = 0;
+  for (const auto& p : allEntries()) {
+    readmeFiles += isReadme(p) ? 1 : 0;
+  }
+  ran += runReadmeCases();
+  EXPECT_EQ(ran, allEntries().size() - strayFiles().size() - readmeFiles + readmeCases);
+  EXPECT_GT(ran, 0u);
+}

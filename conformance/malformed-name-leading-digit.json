@@ -1,0 +1,12 @@
+{
+  "case": "malformed-name-leading-digit",
+  "description": "A name starts with a letter, so a leading digit is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"1kick": {"pulse": "1/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/1kick"}]
+  }
+}

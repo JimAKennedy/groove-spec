@@ -1,0 +1,12 @@
+{
+  "case": "eval-accent-invalid",
+  "description": "An invalid accent is refused as an invalid argument, located at the play's accent.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [4, 16]}, "accent": {"euclid": [5, 4]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/accent"}]
+  }
+}

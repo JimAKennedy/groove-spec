@@ -1,0 +1,23 @@
+{
+  "case": "op-fixed",
+  "description": "fixed lists its hits and steps gives the period, whatever order the keys are written in.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"fixed": [0, 3, 6, 10, 12], "steps": 16}}},
+      {"play": {"lane": "b", "pattern": {"steps": 4, "fixed": []}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 16, "onsets": [0, 3, 6, 10, 12], "accented": []},
+      "b": {"period": 4, "onsets": [], "accented": []}
+    }
+  }
+}

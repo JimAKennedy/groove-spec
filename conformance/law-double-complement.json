@@ -1,0 +1,23 @@
+{
+  "case": "law-double-complement",
+  "description": "The complement of a complement is the pattern itself.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"complement": {"complement": {"cells": [3, 3, 2]}}}}},
+      {"play": {"lane": "b", "pattern": {"cells": [3, 3, 2]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [0, 3, 6], "accented": []},
+      "b": {"period": 8, "onsets": [0, 3, 6], "accented": []}
+    }
+  }
+}

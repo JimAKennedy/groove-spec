@@ -1,0 +1,8 @@
+{
+  "case": "text-utf8-overlong-lead-c0",
+  "description": "C0 can never start a well-formed sequence, so an overlong slash is faulted at the C0 itself.",
+  "documentHex": "5b22c0af225d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 3}]
+  }
+}

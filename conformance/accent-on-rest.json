@@ -1,0 +1,20 @@
+{
+  "case": "accent-on-rest",
+  "description": "An accent on a rest adds nothing.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [4, 16]}, "accent": {"residue": [16, [2, 4]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 16, "onsets": [0, 4, 8, 12], "accented": [4]}
+    }
+  }
+}

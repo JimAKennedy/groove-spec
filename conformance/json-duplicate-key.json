@@ -1,0 +1,8 @@
+{
+  "case": "json-duplicate-key",
+  "description": "No key appears twice in one object, and a repeated key is faulted at its second value.",
+  "documentText": "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {\"kick\": {\"pulse\": \"1/16\"}, \"kick\": {\"pulse\": \"1/16\"}}}, \"statements\": []}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick"}]
+  }
+}

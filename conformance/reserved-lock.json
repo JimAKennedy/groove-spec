@@ -1,0 +1,12 @@
+{
+  "case": "reserved-lock",
+  "description": "The reserved statement lock is reported as unsupported, by name, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}, {"lock": {"lane": "kick"}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/lock", "construct": "lock"}]
+  }
+}

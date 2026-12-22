@@ -1,0 +1,12 @@
+{
+  "case": "malformed-key-before-missing",
+  "description": "A key that is not allowed is reported before a required key that is missing.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"colour": "red"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/colour"}]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "case": "op-complement",
+  "description": "complement has a hit exactly where its argument has a rest.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"complement": {"euclid": [5, 8]}}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"period": 8, "onsets": [1, 4, 7], "accented": []}
+    }
+  }
+}

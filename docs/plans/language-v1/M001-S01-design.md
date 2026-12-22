@@ -7,7 +7,7 @@ class: gated
 **Slice:** `M001/S01` in `docs/plans/language-v1/ledger.md`
 **Classification:** architectural. It creates the library's public interface, which
 the other slices and Poly will build on.
-**Review:** awaiting approval. The task plan is written after it.
+**Review:** approved 2026-12-21. See `M001-decisions.md`.
 
 `docs/language-design.md` says what each construct means. This document says how
 the library is shaped, and settles cases the language design leaves open.

@@ -1,0 +1,20 @@
+{
+  "case": "accent-marks-hits",
+  "description": "An accent marks the hits of a lane that fall on its pulses.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "hat": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}, "accent": {"residue": [8, [4]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [4, 12]}
+    }
+  }
+}

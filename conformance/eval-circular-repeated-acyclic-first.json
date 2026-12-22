@@ -1,0 +1,13 @@
+{
+  "case": "eval-circular-repeated-acyclic-first",
+  "description": "A name read twice off the path is no cycle, so the name reported is the one whose own ref comes back to it.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"r": {"euclid": [3, 8]}, "c": {"ref": "c"}},
+    "statements": [{"play": {"lane": "a", "pattern": {"union": [{"ref": "r"}, {"ref": "r"}, {"ref": "c"}]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/0/play/pattern", "name": "c"}]
+  }
+}
