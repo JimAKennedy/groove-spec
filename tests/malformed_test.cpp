@@ -211,6 +211,10 @@ TEST(Malformed, Statements) {
   expectAt(withStatements("[5]"), Pointer("/statements/0"));
   expectAt(withStatements(R"([{"dance": {}}])"), Pointer("/statements/0/dance"));
   expectAt(withStatements(R"([{"play": 5}])"), Pointer(kPlay));
+  // Both keys are allowed, and a statement has one.
+  expectAt(withStatements(
+               R"([{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}, "role": {}}])"),
+           Pointer("/statements/0"));
 }
 
 TEST(Malformed, PlayNamesDeclaredLane) {

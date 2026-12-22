@@ -169,4 +169,17 @@ TEST(Corpus, MalformedDocumentsAreRefused) {
   }
 }
 
+TEST(Corpus, UnsupportedDocumentsAreUnsupported) {
+  auto names = documentsIn("unsupported");
+  EXPECT_GE(names.size(), 2u);
+  for (const auto& name : names) {
+    SCOPED_TRACE(name);
+    auto r = groovespec::read(documentText(name));
+    const auto* problems = std::get_if<std::vector<Problem>>(&r);
+    ASSERT_NE(problems, nullptr);
+    EXPECT_FALSE(problems->empty());
+    for (const Problem& p : *problems) EXPECT_EQ(p.kind, Problem::Kind::Unsupported);
+  }
+}
+
 }  // namespace

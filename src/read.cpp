@@ -3,9 +3,11 @@
 // Reading a whole document. Reading checks shape only; it never evaluates, so
 // an invalid pattern nothing uses still reads. The order of checks is the one
 // documented in groovespec/document.h and in the language design §4.2.
+#include <algorithm>
 #include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "expression.h"
 #include "groovespec/document.h"
@@ -18,9 +20,28 @@ using detail::isName;
 using json::Member;
 using json::Value;
 
+// A key the design reserves (§4), and the name it is reported by.
+struct Reserved {
+  const char* key;
+  const char* construct;
+};
+
 struct Reader {
-  Problem problem;
+  Problem problem;  // the malformed fault, when `failed`
   bool failed = false;
+  std::vector<Problem> unsupported;  // collected across the whole document
+  std::set<std::string> played;      // lanes some play names, whatever its pattern yields
+
+  void unsupport(const Value& at, const std::string& pointer, std::string construct) {
+    Problem p;
+    p.kind = Problem::Kind::Unsupported;
+    p.pointer = pointer;
+    p.line = at.line;
+    p.column = at.column;
+    p.reason = "reserved for a later version: " + construct;
+    p.construct = std::move(construct);
+    unsupported.push_back(std::move(p));
+  }
 
   bool fail(const Value& at, const std::string& pointer, std::string reason) {
     problem = Problem{};
@@ -37,15 +58,46 @@ struct Reader {
     return pointer + "/" + json::pointerToken(key);
   }
 
-  // `v` is an object at `pointer`, whose keys are all among `allowed`.
+  // `v` is an object at `pointer`, whose keys are all among `allowed` or
+  // `reserved`. A reserved key is allowed and reported by name at its value;
+  // its value is not read. A malformed fault later wins over it.
   bool keys(const Value& v, const std::string& pointer, std::initializer_list<const char*> allowed,
-            const char* what) {
+            const char* what, std::initializer_list<Reserved> reserved = {}) {
     if (v.type != Value::Type::Object) return fail(v, pointer, std::string(what) + " is an object");
     for (const Member& m : v.members) {
       bool ok = false;
       for (const char* a : allowed) ok = ok || m.key == a;
-      if (!ok) return fail(m.value, child(pointer, m.key), "key not allowed: " + m.key);
+      if (ok) continue;
+      bool isReservedKey = false;
+      for (const Reserved& r : reserved) {
+        if (m.key != r.key) continue;
+        isReservedKey = true;
+        std::string construct = r.construct;
+        // A `process` of type `transition` is reported as `transition` (§4).
+        if (m.key == "process" && m.value.type == Value::Type::Object) {
+          const Value* type = find(m.value, "type");
+          if (type && type->type == Value::Type::String && type->text == "transition")
+            construct = "transition";
+        }
+        unsupport(m.value, child(pointer, m.key), std::move(construct));
+        break;
+      }
+      if (!isReservedKey) return fail(m.value, child(pointer, m.key), "key not allowed: " + m.key);
     }
+    return true;
+  }
+
+  // An expression returned nothing: a malformed fault stops reading; otherwise
+  // it recorded unsupported problems, which are collected. Never silent.
+  bool absorb(const detail::Reading& reading, const Value& at, const std::string& pointer) {
+    if (reading.malformed) {
+      problem = *reading.malformed;
+      failed = true;
+      return false;
+    }
+    if (reading.unsupported.empty())
+      return fail(at, pointer, "an expression could not be read");
+    unsupported.insert(unsupported.end(), reading.unsupported.begin(), reading.unsupported.end());
     return true;
   }
 
@@ -68,14 +120,18 @@ struct Reader {
 
   bool lane(const Member& m, const std::string& pointer, Document& doc) {
     const Value& v = m.value;
-    if (!keys(v, pointer, {"pulse", "stratum"}, "a lane")) return false;
+    if (!keys(v, pointer, {"pulse", "stratum"}, "a lane",
+              {{"articulation", "lanes.*.articulation"}}))
+      return false;
     const Value* pulse = find(v, "pulse");
     if (!pulse) return fail(v, pointer, "a lane needs a pulse");
     Lane l;
     l.name = m.key;
     for (const Member& f : v.members) {
       const std::string at = child(pointer, f.key);
-      if (f.key == "pulse") {
+      if (f.key == "articulation") {
+        continue;  // reserved: reported by keys(), not read
+      } else if (f.key == "pulse") {
         std::optional<Pulse> p;
         if (f.value.type == Value::Type::String) p = detail::parsePulse(f.value.text);
         if (!p) return fail(f.value, at, "a pulse is a string \"p/q\" of positive integers");
@@ -92,7 +148,8 @@ struct Reader {
   }
 
   bool ensemble(const Value& v, Document& doc) {
-    if (!keys(v, "/ensemble", {"lanes"}, "ensemble")) return false;
+    if (!keys(v, "/ensemble", {"lanes"}, "ensemble", {{"template", "ensemble.template"}}))
+      return false;
     const Value* lanes = find(v, "lanes");
     if (!lanes) return fail(v, "/ensemble", "ensemble needs lanes");
     const std::string at = "/ensemble/lanes";
@@ -108,10 +165,8 @@ struct Reader {
       detail::Reading reading;
       auto p = detail::readExpression(m.value, child("/patterns", m.key), 1, reading);
       if (!p) {
-        if (!reading.malformed) continue;  // Task 4 collects reserved constructs here
-        problem = *reading.malformed;
-        failed = true;
-        return false;
+        if (!absorb(reading, m.value, child("/patterns", m.key))) return false;
+        continue;  // reported as unsupported: the document will be refused
       }
       doc.patterns.emplace(m.key, std::move(*p));
       doc.patternOrder.push_back(m.key);
@@ -122,19 +177,23 @@ struct Reader {
   bool expression(const Value& v, const std::string& pointer, std::optional<Pattern>& out) {
     detail::Reading reading;
     out = detail::readExpression(v, pointer, 1, reading);
-    if (!out) {
-      if (!reading.malformed) return true;  // Task 4 collects reserved constructs here
-      problem = *reading.malformed;
-      failed = true;
-      return false;
-    }
+    if (!out) return absorb(reading, v, pointer);
     return true;
   }
 
-  bool play(const Value& statement, std::size_t index, const std::string& at, Document& doc,
-            std::set<std::string>& played) {
-    if (!keys(statement, at, {"play"}, "a statement")) return false;
-    if (statement.members.empty()) return fail(statement, at, "a statement has exactly one key");
+  bool play(const Value& statement, std::size_t index, const std::string& at, Document& doc) {
+    if (!keys(statement, at, {"play"}, "a statement",
+              {{"role", "role"},
+               {"relation", "relation"},
+               {"process", "process"},
+               {"section", "section"},
+               {"require", "require"},
+               {"prefer", "prefer"},
+               {"lock", "lock"},
+               {"law", "law"}}))
+      return false;
+    if (statement.members.size() != 1) return fail(statement, at, "a statement has exactly one key");
+    if (statement.members[0].key != "play") return true;  // reserved: reported by keys()
     const std::string pointer = at + "/play";
     const Value& v = statement.members[0].value;
     if (!keys(v, pointer, {"lane", "pattern", "accent"}, "play")) return false;
@@ -142,6 +201,7 @@ struct Reader {
       return fail(v, pointer, "a play needs a lane and a pattern");
     Play p{index, "", Pattern::ref("x"), std::nullopt};
     std::optional<Pattern> pattern, accent;
+    const std::size_t reportedBefore = unsupported.size();
     for (const Member& m : v.members) {
       const std::string where = child(pointer, m.key);
       if (m.key == "lane") {
@@ -159,7 +219,9 @@ struct Reader {
         return false;
       }
     }
-    if (!pattern) return true;  // Task 4: reserved construct, nothing to record yet
+    // A reserved construct in this play: the lane is played, but there is no
+    // play to record, and the document is refused.
+    if (unsupported.size() != reportedBefore) return true;
     p.pattern = std::move(*pattern);
     p.accent = std::move(accent);
     doc.plays.push_back(std::move(p));
@@ -168,9 +230,8 @@ struct Reader {
 
   bool statements(const Value& v, Document& doc) {
     if (v.type != Value::Type::Array) return fail(v, "/statements", "statements is an array");
-    std::set<std::string> played;
     for (std::size_t i = 0; i < v.items.size(); ++i)
-      if (!play(v.items[i], i, "/statements/" + std::to_string(i), doc, played)) return false;
+      if (!play(v.items[i], i, "/statements/" + std::to_string(i), doc)) return false;
     return true;
   }
 
@@ -180,7 +241,12 @@ struct Reader {
     if (!version) return fail(root, "", "schemaVersion is required");
     if (version->type != Value::Type::Integer || version->integer < 1)
       return fail(*version, "/schemaVersion", "schemaVersion is an integer, 1 or greater");
-    if (!keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"}, "the document"))
+    if (version->integer > 1) {  // a newer version: nothing else is known about it
+      unsupport(*version, "/schemaVersion", "schemaVersion " + std::to_string(version->integer));
+      return false;
+    }
+    if (!keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"}, "the document",
+              {{"style", "style"}, {"hints", "hints"}}))
       return false;
     const Value* ens = find(root, "ensemble");
     if (!ens) return fail(root, "", "ensemble is required");
@@ -189,7 +255,12 @@ struct Reader {
     if (!ensemble(*ens, doc)) return false;
     if (const Value* pats = find(root, "patterns"))
       if (!patterns(*pats, doc)) return false;
-    return statements(*stmts, doc);
+    if (!statements(*stmts, doc)) return false;
+    // A lane no play names accepts any performance (§1); version 1 cannot choose one.
+    for (const Member& m : find(*ens, "lanes")->members)
+      if (!played.count(m.key))
+        unsupport(m.value, child("/ensemble/lanes", m.key), "unconstrained lane");
+    return true;
   }
 };
 
@@ -208,8 +279,16 @@ std::variant<Document, std::vector<Problem>> read(std::string_view text) {
   }
   Reader reader;
   Document doc;
-  if (!reader.document(std::get<Value>(parsed), doc))
-    return std::vector<Problem>{std::move(reader.problem)};
+  const bool ok = reader.document(std::get<Value>(parsed), doc);
+  if (reader.failed) return std::vector<Problem>{std::move(reader.problem)};
+  if (!ok || !reader.unsupported.empty()) {
+    // Reserved constructs, in the order they appear in the text.
+    std::stable_sort(reader.unsupported.begin(), reader.unsupported.end(),
+                     [](const Problem& a, const Problem& b) {
+                       return a.line != b.line ? a.line < b.line : a.column < b.column;
+                     });
+    return std::move(reader.unsupported);
+  }
   return doc;
 }
 

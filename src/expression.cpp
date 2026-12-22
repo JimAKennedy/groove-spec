@@ -69,6 +69,18 @@ std::optional<Pattern> fail(Reading& r, const Value& v, const std::string& point
   return std::nullopt;
 }
 
+// A reserved construct at `v`: reported by name, its content not read.
+void unsupported(Reading& r, const Value& v, const std::string& pointer, std::string construct) {
+  Problem p;
+  p.kind = Problem::Kind::Unsupported;
+  p.pointer = pointer;
+  p.line = v.line;
+  p.column = v.column;
+  p.reason = "reserved for a later version: " + construct;
+  p.construct = std::move(construct);
+  r.unsupported.push_back(std::move(p));
+}
+
 std::string child(const std::string& pointer, std::string_view key) {
   return pointer + "/" + json::pointerToken(key);
 }
@@ -126,6 +138,11 @@ std::optional<Pattern> readExpression(const Value& value, const std::string& poi
   for (const auto& m : value.members) {
     if (m.key == "steps" && hasFixed) {
       steps = &m;
+    } else if (m.key == "archetype") {
+      // Reserved (§3.1); it counts as the expression's operator, so it stands alone.
+      unsupported(reading, m.value, child(pointer, m.key), "archetype");
+      if (!op) op = &m;
+      ++operators;
     } else if (isOperator(m.key)) {
       if (!op) op = &m;
       ++operators;
@@ -135,6 +152,7 @@ std::optional<Pattern> readExpression(const Value& value, const std::string& poi
   }
   if (operators != 1)
     return fail(reading, value, pointer, "an expression has exactly one operator");
+  if (op->key == "archetype") return std::nullopt;  // reported; its content is not read
   if (op->key == "fixed" && !steps)
     return fail(reading, value, pointer, "fixed needs steps");
 
@@ -142,6 +160,7 @@ std::optional<Pattern> readExpression(const Value& value, const std::string& poi
   std::optional<Pattern> result;
   std::vector<std::int64_t> fixedPulses;
   std::int64_t period = 0;
+  bool dropped = false;  // a nested expression was reserved: keep reading, yield nothing
   for (const auto& m : value.members) {
     const std::string at = child(pointer, m.key);
     const Value& a = m.value;
@@ -177,29 +196,39 @@ std::optional<Pattern> readExpression(const Value& value, const std::string& poi
       std::vector<Pattern> operands;
       for (std::size_t i = 0; i < a.items.size(); ++i) {
         auto p = readExpression(a.items[i], child(at, i), level + 1, reading);
-        if (!p) return std::nullopt;
+        if (!p) {
+          if (reading.malformed) return std::nullopt;
+          dropped = true;
+          continue;
+        }
         operands.push_back(std::move(*p));
       }
       result = k == "union" ? Pattern::unite(std::move(operands))
                             : Pattern::intersect(std::move(operands));
     } else if (k == "complement") {
       auto p = readExpression(a, at, level + 1, reading);
-      if (!p) return std::nullopt;
-      result = Pattern::complement(std::move(*p));
+      if (!p) {
+        if (reading.malformed) return std::nullopt;
+        dropped = true;
+      } else {
+        result = Pattern::complement(std::move(*p));
+      }
     } else if (k == "rotate") {
       if (a.type != Value::Type::Array || a.items.size() != 2)
         return fail(reading, a, at, "rotate takes an expression and an integer");
       auto p = readExpression(a.items[0], child(at, std::size_t{0}), level + 1, reading);
-      if (!p) return std::nullopt;
+      if (!p && reading.malformed) return std::nullopt;
       std::int64_t by = 0;
       if (!readInt(a.items[1], child(at, std::size_t{1}), reading, by)) return std::nullopt;
-      result = Pattern::rotate(std::move(*p), by);
+      if (!p) dropped = true;
+      else result = Pattern::rotate(std::move(*p), by);
     } else if (k == "ref") {
       if (a.type != Value::Type::String || !isName(a.text))
         return fail(reading, a, at, "ref takes a name: a letter, then letters, digits, _ and -");
       result = Pattern::ref(a.text);
     }
   }
+  if (dropped) return std::nullopt;
   if (op->key == "fixed") return Pattern::fixed(std::move(fixedPulses), period);
   return result;
 }

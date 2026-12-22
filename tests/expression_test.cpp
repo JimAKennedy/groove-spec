@@ -144,6 +144,7 @@ TEST(Expression, ShapeFaultsPointAtTheValue) {
       {R"({"rotate": [{"euclid": [1, 4]}, 1.5]})", "/p/rotate/1"},
       {R"({"ref": 5})", "/p/ref"},
       {R"({"ref": "kick.low"})", "/p/ref"},
+      {R"({"archetype": "x", "euclid": [1, 4]})", "/p"},
   };
   for (const auto& c : cases) expectRefusedAt(c.text, c.pointer);
 }

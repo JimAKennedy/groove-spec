@@ -380,6 +380,7 @@ to exist before a spec could name a rhythm.
 | `statements`: `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock` | reserved |
 | `statements`: `law`; process type `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
+| pattern expressions: `archetype` | reserved |
 
 - `pulse` is the length of one pattern pulse as a fraction of a whole note, so
   `"1/16"` is a sixteenth. It is required, and it may differ between lanes. Pulse
@@ -484,6 +485,22 @@ read reduced, so `"2/32"` is the pulse 1/16. `stratum` is `low`, `mid` or `high`
 is played when a `play` names it, whatever its pattern or accent yields, and it
 has at most one `play`. Keys the design reserves for later versions are not
 malformed; they are reported as unsupported, by name.
+
+**Unsupported.** A reserved construct is reported by its name in the §4 table,
+located at its value, and its content is not read, since a later version defines
+it. A reserved key is allowed where the table places it: at the root, in
+`ensemble`, in a lane, in a statement, and in an expression, where `archetype`
+counts as the expression's one operator, so it stands alone. `process` with type
+`transition` is reported as `transition`. A `schemaVersion` above 1 stops reading
+with the one problem `schemaVersion N`, because a reader cannot know what else a
+newer version changed. A lane with no `play` is unsupported as `unconstrained
+lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
+a search version 1 does not have); a lane that a `play` names is played even when
+that `play` holds an unsupported construct, whatever the order of its values. A
+document with no malformed fault is refused with every unsupported construct, in
+the order they appear in the text; reading goes on past one, since it does not
+stop the rest being read. Any malformed fault is reported alone, so a document
+that holds both reports only the malformed one.
 
 **Where a malformed fault is.**
 
