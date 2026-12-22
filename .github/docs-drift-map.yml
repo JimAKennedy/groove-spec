@@ -28,6 +28,8 @@ cannot_drift:
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/language-v1/M001-S02-plan.md"
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/language-v1/M001-S03-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/language-v1/M001-decisions.md"
     reason: "Append-only record of decisions taken on a date; nothing later can make an entry stale."
   - doc: "docs/plans/language-v1/evidence/M001-S01.md"

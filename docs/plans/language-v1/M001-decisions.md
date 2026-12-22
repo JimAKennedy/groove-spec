@@ -225,3 +225,98 @@ and every choice made on the user's behalf.
   because it belongs to the document, not to one statement, and §4.1 says so.
   — **Why:** a Definition of Done is the acceptance a human reviews; it is
   flagged at the review gate rather than rewritten during execution.
+
+## 2026-12-22 — planning M001/S03
+
+- **Decision:** an evaluation refusal is located where its evaluation started:
+  `/statements/<i>/play/pattern`, `/statements/<i>/play/accent`, or, for a named
+  pattern no statement reaches, `/patterns/<name>`, even when the fault lies in a
+  pattern it refers to; a lane whose combined period exceeds the evaluator's limit
+  is located at `/statements/<i>/play`. §4.3 states it. — **Why:** that expression
+  is the one a reader of the refusal edits; S01's evaluation reports what failed
+  and not where, and a path through a chain of names would be one more thing two
+  correct implementations could disagree on without either being wrong.
+- **Decision:** `perform` evaluates each play's pattern and accent separately with
+  `evaluate`, then calls `evaluateLane` only for the lane's period, then evaluates
+  every name in `patternOrder`. — **Why:** it meets the S01 decision that
+  `evaluateLane` keeps returning a bare `Error`; and a name a statement reaches has
+  already evaluated, so the first error among the names is always one no statement
+  reaches, which is §4's rule without computing reachability.
+- **Decision:** `perform` reads, then evaluates, then checks capabilities. — **Why:**
+  the S03 design's prose names capabilities before evaluation, but §4.1 and `check`
+  refuse a document that fails to evaluate before any capability is checked; the
+  design's rule governs, not the order of its sentence.
+- **Decision:** `Refusal` gains `statement`, `lane`, `line`, `column` and `reason`
+  beyond the design's struct. — **Why:** the design's own case table compares
+  `statement` and `lane` for `missing-capability`, which its struct cannot carry,
+  and a case compares `line` and `column` for text that is not JSON (next
+  decision).
+- **Decision:** a `malformed` refusal with no pointer compares `line` and `column`.
+  — **Why:** §4.2 makes those positions rules of the language, and without them no
+  case could tell a reader that reports a UTF-8 fault at its lead byte, or decodes
+  before parsing, from one that follows §4.2.
+- **Decision:** a case may give its document as `documentHex`, lowercase hex byte
+  pairs, besides `document` and `documentText`. — **Why:** a JSON string cannot
+  hold a byte that is not UTF-8, and §4.2's UTF-8 rules are rules of the language
+  that a second implementation must be held to.
+- **Decision:** the evaluator's own period refusal is the kind `period-too-long`,
+  with `needs` and `limit`; no case expects it, and the Python evaluator declares
+  no period limit, so it never reports it. — **Why:** the design has a kind for
+  every other refusal and none for this one, and a limit is not a rule of the
+  language; the C++ tests it in suite `Perform`.
+- **Decision:** a `missing-capability` refusal has no pointer. — **Why:** §4.1's
+  refusal names its statement by index, and a pointer no case compares would be
+  behaviour no case holds an implementation to.
+- **Decision:** a case file is strict JSON as §4.2 defines it, its `case` equals
+  its file name, and it allows no key the format does not define; a `document` is
+  given to the reader as JSON text with members in the order written, holds no
+  number with a fraction or exponent, and never expects a malformed refusal with no
+  pointer. `schema/case.schema.json` describes a case, and `tools/check_schema.py`
+  validates every case, its document and its declaration. — **Why:** each runner
+  turns `document` back into text, so only what survives that unchanged may be
+  compared; key order decides which fault is first.
+- **Decision:** both runners report the first difference only, as
+  `<file>: <path>: expected <x>, got <y>`, comparing the result's form, then lane
+  names, then each lane's period, onsets and accented; or each refusal's kind and
+  fields in table order, then the count. — **Why:** the design asks for "the first
+  field that differs", which needs one order both runners share.
+- **Decision:** the README's case is two fenced `json` blocks after the markers
+  `<!-- case: readme document -->` and `<!-- case: readme expect -->`, and both
+  runners extract it, the C++ inside `Conformance.AllCases`. — **Why:** the Definition
+  of Done says the C++ passes every case, and `readme` is a case.
+- **Decision:** `tools/run_conformance.py` reads case files with Python's `json`
+  module and hooks that refuse repeated keys and `NaN`; the evaluator in
+  `python/groovespec/` has its own reader and never imports `json`. — **Why:** the
+  harness reads trusted input it checks; the evaluator is what is under test.
+- **Decision:** `run_conformance.py` fails when some refusal kind other than
+  `period-too-long`, some §3.1 operator in a case expecting `lanes`, or some
+  reserved construct, `unconstrained lane` or `schemaVersion N`, is in no case.
+  — **Why:** the design asks for at least one case per operator, refusal kind and
+  reserved name, and a check keeps that from eroding silently.
+- **Decision:** the Python evaluator is written by an agent dispatched fresh, told
+  not to open `src/`, `include/`, `tests/` or the other tools, and the task's
+  review checks it is not a port. — **Why:** sharing no code means sharing no
+  reading of the code either; an agent that has the C++ in context would carry its
+  choices across.
+- **Decision:** `tests/documents/valid/psappha.json` takes the rotation `-1` in the
+  same commit as §5.1. — **Why:** it is §5.1's example verbatim, and S02 kept it so.
+- **Decision:** `vision.md` keeps "one pulse later" and its note that the formula
+  is unchecked. — **Why:** it is in `cannot_drift` as dated input to assessment;
+  §5.1 and case `psappha` are the record of what was checked.
+- **Decision:** the CI job `conformance` runs on Python 3.12 after
+  `pip install -r tools/requirements.txt`, though the evaluator needs only the
+  standard library; `run_conformance.py` refuses Python older than 3.10. — **Why:**
+  the S03 planning brief settles the install; 3.10 is the design's floor.
+- **Judgment:** the 27 onsets of the sieve are not written in this file, though
+  the S03 planning brief said they were. The plan gives them as expanded by hand
+  from §5.1's six terms (27 onsets, 22 among them) and has Task 5 check them
+  against the paper's list before the case is written. — **Why:** the design
+  records the paper's list as agreeing with the formula on 2026-12-21; the case's
+  onsets must be the paper's, not an evaluator's, so the executor checks them at
+  the source.
+- **Record:** the *Psappha* sieve's 27 onsets in a 40-pulse cycle, as the paper
+  lists them (Besada, Barthel-Calvet & Pagán Cánovas 2021, after Flint 1993,
+  p. 232), checked on 2026-12-21 against §5.1's formula: 0, 1, 3, 4, 6, 8, 10,
+  11, 12, 13, 14, 16, 17, 19, 20, 22, 23, 25, 27, 28, 29, 31, 33, 35, 36, 37, 38.
+  — **Why:** the S03 plan's case expands the formula by hand and must be
+  compared with the publication's list, not with an evaluator.
