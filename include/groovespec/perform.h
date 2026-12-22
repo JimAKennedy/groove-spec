@@ -32,7 +32,10 @@
 namespace groovespec {
 
 struct Performance {
-  std::map<std::string, Hits> lanes;  // every declared lane
+  // Every declared lane, each with the hits of its one `play`: the reader
+  // refuses a lane no `play` names (unsupported) and two `play`s for one lane
+  // (malformed), so no declared lane is missing and none appears twice.
+  std::map<std::string, Hits> lanes;
 };
 
 struct Refusal {

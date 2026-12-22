@@ -648,6 +648,11 @@ engine's declaration is given, checks it (§4.1). Each stage runs only when the
 one before refused nothing, so a document that fails to read is never evaluated,
 and one that fails to evaluate is never checked.
 
+A refusal of reading is final: a `malformed` refusal stands alone, and
+`unsupported` refusals come together, every reserved construct the document holds,
+in text order as §4.2 gives them. Evaluation reports one refusal; the check
+reports every missing capability, in §4.1's order.
+
 A refusal has a kind. Six kinds are part of the language, not of one evaluator:
 
 | Kind | Meaning | Fields |
@@ -669,7 +674,10 @@ in §4's order, located where its evaluation started: a statement's pattern at
 named pattern no statement reaches at `/patterns/<name>`, even when the fault lies
 in a pattern it refers to. A lane whose combined period exceeds the evaluator's
 limit is located at `/statements/<i>/play`. Within that expression, which fault is
-reported is §3.1's rule. Why: the expression where evaluation started is the one a
+reported is §3.1's rule, and for a cycle the name reported is §3.1's too: the first
+name met twice, reading depth-first and left to right from the pattern evaluated,
+which is the statement's pattern or accent, or the named pattern no statement
+reaches. Why: the expression where evaluation started is the one a
 person or a tool reading the refusal edits or replaces; S01's evaluation reports
 what failed and not where, and locating a fault inside a chain of names would
 require every implementation to track a path through them, which no case needs to

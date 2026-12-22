@@ -235,3 +235,66 @@ TEST(Perform, CapabilitiesSatisfied) {
   EXPECT_EQ(p->lanes.count("kick"), 1u);
   EXPECT_EQ(p->lanes.count("snare"), 1u);
 }
+
+TEST(Perform, CapabilitiesGroupedPerPlay) {
+  // Each play lacks an operator and the accent: the first play's two, then the
+  // second's, never both operators first.
+  const std::string statements =
+      R"([{"play": {"lane": "a", "pattern": {"complement": {"euclid": [4, 16]}}, "accent": {"euclid": [4, 16]}}},)"
+      R"( {"play": {"lane": "b", "pattern": {"rotate": [{"euclid": [4, 16]}, 1]}, "accent": {"euclid": [4, 16]}}}])";
+  auto r = refusals(doc("{}", statements, kLanesAB),
+                    caps(R"({"capabilitiesVersion": 1, "operators": ["euclid"], "accent": false})"));
+  ASSERT_EQ(r.size(), 4u);
+  EXPECT_EQ(r[0].statement, std::optional<std::size_t>(0));
+  EXPECT_EQ(r[0].unsupported, "operator");
+  EXPECT_EQ(r[0].name, "complement");
+  EXPECT_EQ(r[1].statement, std::optional<std::size_t>(0));
+  EXPECT_EQ(r[1].unsupported, "accent");
+  EXPECT_EQ(r[2].statement, std::optional<std::size_t>(1));
+  EXPECT_EQ(r[2].unsupported, "operator");
+  EXPECT_EQ(r[2].name, "rotate");
+  EXPECT_EQ(r[3].statement, std::optional<std::size_t>(1));
+  EXPECT_EQ(r[3].unsupported, "accent");
+}
+
+TEST(Perform, OperatorAccentPulsePeriodInOrder) {
+  // The pattern's period is 4 as written and 2 reduced, the accent's 6 and 3:
+  // the lcm as written is 12, of the reduced periods 6, which exceeds 5.
+  const std::string statements =
+      R"([{"play": {"lane": "a", "pattern": {"complement": {"euclid": [2, 4]}}, "accent": {"euclid": [2, 6]}}}])";
+  auto r = refusals(doc("{}", statements),
+                    caps(R"({"capabilitiesVersion": 1, "operators": ["euclid"], "accent": false,
+                             "maxPeriod": 5, "pulses": ["1/8"]})"));
+  ASSERT_EQ(r.size(), 4u);
+  EXPECT_EQ(r[0].unsupported, "operator");
+  EXPECT_EQ(r[0].name, "complement");
+  EXPECT_EQ(r[1].unsupported, "accent");
+  EXPECT_EQ(r[2].unsupported, "pulse");
+  EXPECT_EQ(r[2].name, "1/16");
+  EXPECT_EQ(r[2].statement, std::optional<std::size_t>(0));
+  EXPECT_EQ(r[2].lane, "a");
+  EXPECT_EQ(r[3].unsupported, "period");
+  EXPECT_EQ(r[3].needs, 6);
+  EXPECT_EQ(r[3].limit, 5);
+  for (const auto& m : r) {
+    EXPECT_EQ(m.kind, "missing-capability");
+  }
+}
+
+TEST(Perform, UsedCycleLocatedAtStatement) {
+  auto r = refusals(doc(R"({"p": {"ref": "q"}, "q": {"ref": "p"}})",
+                        "[" + playA(R"({"ref": "p"})") + "]"));
+  ASSERT_EQ(r.size(), 1u);
+  EXPECT_EQ(r[0].kind, "circular-name");
+  EXPECT_EQ(r[0].pointer, std::optional<std::string>("/statements/0/play/pattern"));
+  EXPECT_EQ(r[0].name, "p");  // p, q, then p again
+}
+
+TEST(Perform, UnusedCycleLocatedAtName) {
+  auto r = refusals(doc(R"({"p": {"ref": "q"}, "q": {"ref": "p"}})",
+                        "[" + playA(R"({"euclid": [4, 16]})") + "]"));
+  ASSERT_EQ(r.size(), 1u);
+  EXPECT_EQ(r[0].kind, "circular-name");
+  EXPECT_EQ(r[0].pointer, std::optional<std::string>("/patterns/p"));
+  EXPECT_EQ(r[0].name, "q");  // from p's expression: q, p, then q again
+}
