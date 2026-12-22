@@ -5,7 +5,7 @@
 // The formula is the pattern (design principle 9). A Pattern records how a
 // rhythm was written, such as euclid(5, 16) or the complement of a named
 // pattern, and never the onsets computed from it. Two patterns that produce the
-// same onsets but are written differently are different values.
+// same onsets but are written differently are different formulas.
 //
 // Evaluating a pattern allocates and may take time proportional to its period.
 // Evaluation must not run on an audio thread: evaluate on a control thread and
@@ -23,6 +23,7 @@
 
 namespace groovespec {
 
+// A moved-from Pattern may only be assigned to or destroyed.
 class Pattern {
 public:
     enum class Op { Euclid, Residue, Cells, Fixed, Union, Intersect, Complement, Rotate, Ref };
@@ -63,7 +64,10 @@ private:
     std::shared_ptr<const Node> node_;
 };
 
-// Structural equality: the same operator written with the same arguments.
+// Structural equality: the same operator written with the same arguments. It
+// compares formulas, not rhythms; equality in the language (design §3.1) is
+// sameRhythm on the evaluated onsets, so euclid(2, 4) and residue(2, {0}) differ
+// here and are the same rhythm there.
 bool operator==(const Pattern& a, const Pattern& b);
 bool operator!=(const Pattern& a, const Pattern& b);
 

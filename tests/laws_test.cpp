@@ -47,10 +47,17 @@ public:
         }
         case 1: {
             const auto m = between(1, kMaxLeafPeriod);
+            // Distinct remainders, drawn from those not yet taken: one draw each.
+            V left;
+            for (std::int64_t r = 0; r < m; ++r) {
+                left.push_back(r);
+            }
             V rs;
-            const auto count = between(1, 4);
+            const auto count = between(1, std::min<std::int64_t>(4, m));
             for (std::int64_t i = 0; i < count; ++i) {
-                rs.push_back(between(0, m - 1));
+                const auto at = between(0, static_cast<std::int64_t>(left.size()) - 1);
+                rs.push_back(left[static_cast<std::size_t>(at)]);
+                left.erase(left.begin() + at);
             }
             return Pattern::residue(m, rs);
         }

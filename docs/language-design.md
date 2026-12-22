@@ -4,7 +4,7 @@ class: gated
 
 # Groove Spec — Language Design
 
-Status: current (2026-12-21)
+Status: current (2026-12-22)
 
 Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
 which stays unchanged as the dated record. This document fixes the language's
@@ -164,23 +164,34 @@ not part of it.
 | `{"ref": "name"}` | a pattern from the spec's `patterns` block | that of the target |
 
 `residue`, `union`, `intersect` and `complement` together express Xenakis's
-sieves. References must not form a cycle.
+sieves.
+
+**References.** A `ref` names a pattern in the `patterns` block, and references
+must not form a cycle. When a cycle is refused, the name reported is the first
+name met twice, reading depth-first and left to right from the pattern evaluated.
+
+**Which problem is reported.** When an expression has several problems, the one
+reported is the first met reading depth-first and left to right, a reference being
+read as its target at the point it is met.
 
 **Definition of `euclid`.** `euclid [k, n]` follows the sequence-pairing
 procedure Toussaint (2005) describes for Bjorklund's algorithm. Start with *k*
 sequences `[1]` and *n* − *k* sequences `[0]`. While more than one remainder
 sequence is left, pair the remainders onto the leading sequences: the first
 *min(leading, remainder)* leading sequences each take the matching remainder
-sequence on the end, and the sequences left unpaired, from whichever side had
-more, become the new remainder. The pattern is the leading sequences followed by
+sequence on the end. These paired sequences become the new leading sequences, and
+the sequences left unpaired, from whichever side had more, become the new
+remainder. The pattern is the leading sequences followed by
 the remainder, read as one string of pulses. `euclid [5, 8]` is `x.xx.xx.`, so
 its onsets are 0, 2, 3, 5 and 6. `euclid [0, n]` is silent and does not run the
 procedure.
 
-**Arguments.** These rules apply to the four leaf expressions and to `union`, `intersect` and `rotate`:
+**Arguments.** These rules apply to the four leaf expressions and to `union`,
+`intersect` and `rotate`:
 
 - A remainder in `residue` runs from 0 to *m* − 1. `residue [8, [9]]` is refused,
-  because 9 and 1 would be one class written two ways.
+  because 9 and 1 would be one class written two ways. A remainder appears at most
+  once: `residue [8, [1, 1, 3]]` is refused, as a repeated onset is in `fixed`.
 - `euclid [0, n]` is legal and silent. *k* greater than *n* is refused, and so is a
   negative *k*.
 - An empty `residue` or `cells` list is refused.
@@ -195,7 +206,7 @@ procedure.
 
 **`euclid` must fix the rotation, not only the spacing.** Two common formulas,
 rounding *i·n/k* down or up, give the same rhythms and also start on an onset, yet
-begin on a different one. Against Bjorklund's algorithm over all 2080 pairs with
+begin on a different one. Against the procedure above, over all 2080 pairs with
 1 ≤ *k* ≤ *n* ≤ 64, rounding down matches 490 exactly and rounding up 869; all
 match once rotated. For (5,8) Bjorklund gives `x.xx.xx.` and rounding down gives
 `xx.xx.x.`. Poly's generator matches Bjorklund on all 2080, so the full table is a
@@ -328,6 +339,9 @@ statement.
 - Its pulse is the lane's. Its period may differ from the pattern's, and accents
   then move against the hits. When it differs, the lane's period is the lcm of the
   two, which is how long it takes for the accents to line up with the hits again.
+  The periods are those as written, so against an accent of period 3, `euclid [2, 4]`
+  gives a lane of period 12 and `residue [2, [0]]` one of period 6. When both patterns are invalid,
+  the problem reported is the hit pattern's.
 - Without `accent`, no hit is accented.
 - How much an accent changes the sound belongs to the engine. An engine that
   cannot stress a hit reports `accent` as unsupported.

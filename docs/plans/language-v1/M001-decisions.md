@@ -73,3 +73,25 @@ and every choice made on the user's behalf.
   corrected. — **Why:** rotating by nothing satisfies `rotate(rotate(P,a),b) =
   rotate(P,a+b)`, so the planned check could not fail. The check is manual and
   leaves no change in the code.
+- **Decision:** a repeated remainder in `residue` is refused, as a repeated onset in
+  `fixed` is. — **Why:** the S01 design refuses a repeated `fixed` onset by "the
+  same reasoning as remainders": one class written twice is more likely a mistake.
+  The final review of S01 found the code accepted and merged them, and the
+  language design said nothing.
+- **Decision:** the language design states the rules S01's code already follows:
+  `circular-name` names the first name met twice, reading depth-first and left to
+  right from the pattern evaluated; when an expression has several problems, the
+  one reported is the first met in that reading, with a reference read as its
+  target at the point it is met; a lane's period is the lcm of the periods as
+  written. — **Why:** a conformance case compares these, and a second
+  implementation written from the design must be able to agree.
+- **Deferred to the S02 boundary — Q:** is a document refused when a named pattern
+  that no statement uses is invalid (for example `"bad": {"euclid": [5, 4]}`)? The
+  S01 library checks only patterns reached from the one evaluated, which is right
+  for a library; whether a document's reader checks every named pattern is a rule
+  of the language. Asked before S02 is planned.
+- **Decision:** `evaluateLane` keeps returning a bare `Error`, checking hits
+  before accent. S03's `perform` locates an evaluation refusal by evaluating the
+  hit and accent patterns separately, and the S03 plan must say so. — **Why:**
+  the location is a document concept S01 does not have; adding it here would
+  shape the library around S03 before S03 is planned.

@@ -109,6 +109,11 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, Names& names) {
                 return invalid("residue: a remainder is outside 0 to modulus - 1");
             }
         }
+        std::vector<std::int64_t> sorted(p.list());
+        std::sort(sorted.begin(), sorted.end());
+        if (std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end()) {
+            return invalid("residue: a remainder is repeated");
+        }
         if (m > limits.maxPeriod) {
             return tooLong(m, limits);
         }
@@ -127,9 +132,9 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, Names& names) {
         std::int64_t sum = 0;
         for (const std::int64_t size : p.list()) {
             if (size > limits.maxPeriod - sum) {
+                // 0 says the sum does not fit in 64 bits, as for a union's lcm.
                 const std::int64_t room = std::numeric_limits<std::int64_t>::max() - sum;
-                return tooLong(size > room ? std::numeric_limits<std::int64_t>::max() : sum + size,
-                               limits);
+                return tooLong(size > room ? 0 : sum + size, limits);
             }
             sum += size;
         }

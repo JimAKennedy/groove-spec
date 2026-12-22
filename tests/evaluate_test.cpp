@@ -54,6 +54,10 @@ TEST(Invalid, ResidueRemainderOutOfRange) {
     expectInvalid(Pattern::residue(8, {-1}));
 }
 
+TEST(Invalid, ResidueRepeatedRemainder) {
+    expectInvalid(Pattern::residue(8, {1, 1, 3}));
+}
+
 TEST(Invalid, EuclidMoreHitsThanSteps) {
     expectInvalid(Pattern::euclid(5, 4));
 }
@@ -140,6 +144,14 @@ TEST(Limit, CellsSumCannotOverflow) {
     const auto result = evaluate(Pattern::cells({big, big}));
     ASSERT_TRUE(std::holds_alternative<Error>(result));
     EXPECT_EQ(std::get<Error>(result).kind, Error::Kind::PeriodTooLong);
+}
+
+TEST(Limit, CellsSumBeyond64BitsIsZero) {
+    const auto result = evaluate(Pattern::cells({INT64_MAX - 1, 2}), {}, Limits{INT64_MAX});
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    const Error& e = std::get<Error>(result);
+    EXPECT_EQ(e.kind, Error::Kind::PeriodTooLong);
+    EXPECT_EQ(e.needs, 0);
 }
 
 TEST(Limit, NamesPeriodAndLimit) {
