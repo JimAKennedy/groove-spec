@@ -132,13 +132,18 @@ later task's tests run in.
    `ubuntu-latest` running the `asan` token's command. Add both to `ci-complete`'s
    `needs`. Pin every action by commit, reusing the commits already in the file.
 9. Run `actionlint`, then `format` and `doc-discipline`.
-10. Commit with `Docs-Not-Affected: a build and a value type; no rule of the
-    language changes`. Push the branch, and watch the run with `gh run watch
-    --exit-status`. Close GS01 only when `build-and-test` passes on all three
-    platforms; if a platform fails, fix it in this task and amend nothing: commit
-    the fix, then re-check.
+10. Commit, ticking this task's box, with `Docs-Not-Affected: a build and a
+    value type; no rule of the language changes` and no `Rows:` trailer.
+11. Push the branch, and watch the run with `gh run watch --exit-status`. If a
+    platform fails, fix it with a new commit, push, and watch again. Amend
+    nothing that has been pushed.
+12. When `build-and-test` passes on all three platforms, close GS01 in a second
+    commit: set the row `done`, and append to the evidence file the CI run's
+    number and the result of each platform's job. Carry `Rows: GS01`. A commit
+    cannot record the CI result of its own push, which is why this is separate.
 
-**Check:** `unit`, `asan`, and CI `build-and-test` on three platforms. **Rows:** GS01.
+**Check:** `unit`, `asan`, and CI `build-and-test` on three platforms. **Rows:**
+GS01, in step 12.
 
 ## Task 2 — Onsets, reduction and equality
 
@@ -194,8 +199,11 @@ Modify `docs/language-design.md`, `.github/workflows/ci.yml`, `.gitignore`.
    rounding *i·n/k* down and 869 to rounding up, and exits 1 if they do not hold.
 3. Run `python3 tools/make_fixtures.py` to write the fixture, then
    `python3 tools/make_fixtures.py --check` and watch it pass.
-4. Write `tests/fixture_lines.h`: a test helper that reads a fixture file and, for
-   each line that starts a record, returns the integers on that line in order.
+4. Write `tests/fixture_lines.h`: a test helper that reads a fixture file and
+   returns its record lines, those whose first non-blank characters are `{"`
+   followed by a given key (`{"k"` for this fixture), and a function returning
+   the integers on one such line in order. Task 4 adds a function returning the
+   value of a named string field on a line.
 5. Write `tests/euclid_test.cpp` with `Euclid.MatchesTableTo64`, which evaluates
    `euclid(k, n)` for every line of the fixture and expects exactly its onsets
    with period *n*, and `Euclid.ZeroIsSilent` (`euclid(0, 16)` is `{16, {}}`).
@@ -244,7 +252,8 @@ Modify `docs/language-design.md`, `.github/workflows/ci.yml`, `.gitignore`.
 operator but `ref` evaluating; `tests/fixtures/sieves.json`.
 
 **Files:** modify `src/evaluate.cpp`, `tests/evaluate_test.cpp`,
-`tools/make_fixtures.py`, `docs/language-design.md`. Create `tests/sieve_test.cpp`,
+`tests/fixture_lines.h`, `tools/make_fixtures.py`, `docs/language-design.md`.
+Create `tests/sieve_test.cpp`,
 `tests/fixtures/sieves.json`.
 
 1. Add to `tests/evaluate_test.cpp`: `Evaluate.Union` (`unite({residue(4, {0}),
@@ -272,8 +281,11 @@ operator but `ref` evaluating; `tests/fixtures/sieves.json`.
    syntax and the pulses `range(max(100, 3 * P))`, keeping the segment's values
    below *P*. `--check` covers both files.
 3. Run the script, then `--check`, and watch it pass.
-4. Write `tests/sieve_test.cpp` with `Sieves.MatchMusic21`, which builds each
-   line's expression from its `rpn` and expects exactly its period and onsets.
+4. Add to `tests/fixture_lines.h` a function returning the value of a named
+   string field on a record line. Write `tests/sieve_test.cpp` with
+   `Sieves.MatchMusic21`, which reads the record lines with key `rpn`, builds each
+   expression from its `rpn` string, and expects exactly its period and onsets,
+   taking the integers that follow the `rpn` field.
 5. Run `unit` and watch the new tests fail with "no evaluation for this operator".
 6. Implement the four operators in `evaluate.cpp`. `unite` and `intersect` take
    the lcm of their parts' periods in the first pass, refusing it against
@@ -367,9 +379,12 @@ operator but `ref` evaluating; `tests/fixtures/sieves.json`.
 5. Edit §3.5: when the accent's period differs, the lane's period is the lcm of
    the two, which is how long it takes for the accents to line up with the hits
    again.
-6. Run every token. Push, and watch CI pass on all three platforms. Tick the
-   Definition of Done, set the slice `done` in the ledger, and run
-   `jk-standards ledger`, which checks the evidence and the rows. Commit.
+6. Run every token, and commit with `Rows: GS05`, ticking this task's box.
+7. Push, and watch CI. If it fails, fix with a new commit and watch again.
+8. When CI passes on all three platforms, close the slice in a second commit:
+   append the run's number and per-job results to the evidence file, tick the
+   Definition of Done, and set the slice `done`. Run `jk-standards ledger`, which
+   checks the evidence, the boxes and the rows, before committing.
 
 **Check:** every token, and CI. **Rows:** GS05.
 
