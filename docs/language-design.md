@@ -401,8 +401,7 @@ to exist before a spec could name a rhythm.
   statement's `play` is evaluated in statement order, its pattern and then its
   accent, and then each named pattern that no statement reaches, in the order the
   names are written. The problem's kind is reported and, for an unknown or
-  circular name, the name; where in the document it is located is defined with
-  the conformance cases.
+  circular name, the name; it is located as §4.3 says.
 
 - `ensemble` declares symbolic lane names (+ optional stratum, and later
   articulation and an M-B ensemble template to start from).
@@ -456,11 +455,15 @@ are optional and no key beyond these six is allowed.
 - `operators` lists the §3.1 names an engine performs, `ref` included.
 - `accent` defaults to true.
 - `maxLanes`, `maxPeriod` and `pulses`, when absent, mean no limit.
-- The check reports every missing capability, not the first: `lanes` first, then
-  for each `play` in statement order, each operator it uses that is not listed
-  (once, in the order first met reading depth-first and left to right through the
-  pattern and then the accent, a `ref` counting as the operator `ref` and then
-  read as its target), then `accent`, `pulse` and `period`.
+- The check reports every missing capability, not the first. `lanes` comes
+  first. Then, for each `play` in statement order, that play's refusals
+  together: each operator it uses that is not listed, once, in the order first
+  met reading depth-first and left to right through the pattern and then the
+  accent, a `ref` counting as the operator `ref` and then read as its target;
+  then that play's `accent`, then its `pulse`, then its `period`. Then the next
+  `play`. So two plays that each lack an operator and `accent` are reported as
+  the first play's operator and accent, then the second's, never all operators
+  first.
 - The period checked is the shortest one that repeats: the least common multiple
   of the reduced periods of the pattern and of the accent, never the period as
   written.
@@ -637,6 +640,40 @@ content, and any document whose `schemaVersion` is above 1. The declaration of
 §4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
 JSON block in this document carries a label, and `tools/check_schema.py` validates
 each against the schema for its kind.
+
+### 4.3 Performing a document
+
+Performing a document reads it (§4.2), then evaluates it (§4), then, when an
+engine's declaration is given, checks it (§4.1). Each stage runs only when the
+one before refused nothing, so a document that fails to read is never evaluated,
+and one that fails to evaluate is never checked.
+
+A refusal has a kind. Six kinds are part of the language, not of one evaluator:
+
+| Kind | Meaning | Fields |
+| --- | --- | --- |
+| `malformed` | the document is not well formed (§4.2) | `pointer` (absent when the text is not JSON), `line`, `column` |
+| `unsupported` | the document uses a reserved or newer construct (§4, §4.2) | `pointer`, `construct`, `line`, `column` |
+| `invalid-argument` | a pattern's operator is given arguments it does not accept (§3.1) | `pointer` |
+| `unknown-name` | a `ref` names a pattern that is not declared | `pointer`, `name` |
+| `circular-name` | named patterns refer to each other in a cycle | `pointer`, `name` |
+| `missing-capability` | the engine lacks something the document needs (§4.1) | the six fields of §4.1; no `pointer`, since §4.1's refusal names its statement by index |
+
+An evaluator that refuses a period beyond its own limit (§3.1) reports
+`period-too-long` with the `pointer`, `needs` and `limit`. That refusal is the
+evaluator's own, not a rule of the language, and no conformance case expects it.
+
+**Where an evaluation refusal is.** Evaluation reports one refusal, the first met
+in §4's order, located where its evaluation started: a statement's pattern at
+`/statements/<i>/play/pattern`, its accent at `/statements/<i>/play/accent`, and a
+named pattern no statement reaches at `/patterns/<name>`, even when the fault lies
+in a pattern it refers to. A lane whose combined period exceeds the evaluator's
+limit is located at `/statements/<i>/play`. Within that expression, which fault is
+reported is §3.1's rule. Why: the expression where evaluation started is the one a
+person or a tool reading the refusal edits or replaces; S01's evaluation reports
+what failed and not where, and locating a fault inside a chain of names would
+require every implementation to track a path through them, which no case needs to
+tell two right implementations apart.
 
 ---
 
