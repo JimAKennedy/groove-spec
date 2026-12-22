@@ -20,19 +20,19 @@ class: gated
 
 ## Definition of Done
 
-- [ ] Every version 1 pattern operator in the language design evaluates to a
+- [x] Every version 1 pattern operator in the language design evaluates to a
       period and a list of onsets
-- [ ] `euclid` equals Bjorklund's algorithm, rotation included, for every pair up
+- [x] `euclid` equals Bjorklund's algorithm, rotation included, for every pair up
       to 64 steps
-- [ ] Sieves equal `music21` on at least 500 generated expressions that use union,
+- [x] Sieves equal `music21` on at least 500 generated expressions that use union,
       intersection and complement
-- [ ] Every algebraic law in the language design is a named test over generated
+- [x] Every algebraic law in the language design is a named test over generated
       patterns
-- [ ] Given a hit pattern and an accent pattern, the result says which hits are
+- [x] Given a hit pattern and an accent pattern, the result says which hits are
       accented, and an accent on a rest adds nothing
-- [ ] Invalid arguments, unknown names, circular names and over-long periods each
+- [x] Invalid arguments, unknown names, circular names and over-long periods each
       return a distinct error, with no exception and no crash
-- [ ] The library builds and passes on Linux, macOS and Windows in CI
+- [x] The library builds and passes on Linux, macOS and Windows in CI
 
 ## Validation
 
