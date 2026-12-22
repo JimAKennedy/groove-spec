@@ -18,3 +18,5 @@ cannot_drift:
     reason: "Input to assessment: states intent and dated measurements of another repository, so nothing here can make it stale."
   - doc: "docs/plans/language-v1/ledger.md"
     reason: "State of record for the programme; the `ledger` check gates it."
+  - doc: "docs/plans/language-v1/M001-S01-design.md"
+    reason: "Design input to one slice; the language design carries the enduring rules."
