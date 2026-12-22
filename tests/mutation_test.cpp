@@ -170,8 +170,12 @@ TEST(Mutation, ReadCapabilitiesNeverCrashes) {
         EXPECT_FALSE(e->message.empty()) << file;
       } else {
         const Capabilities& c = std::get<Capabilities>(r);
-        if (c.maxLanes) EXPECT_GT(*c.maxLanes, 0u) << file;
-        if (c.maxPeriod) EXPECT_GT(*c.maxPeriod, 0) << file;
+        if (c.maxLanes) {
+          EXPECT_GT(*c.maxLanes, 0u) << file;
+        }
+        if (c.maxPeriod) {
+          EXPECT_GT(*c.maxPeriod, 0) << file;
+        }
       }
     }
   }

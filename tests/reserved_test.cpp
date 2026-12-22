@@ -159,7 +159,9 @@ TEST(Reserved, EachIsUnsupportedByName) {
   std::vector<std::string> names;
   for (const auto& r : table) {
     names.push_back(r.name);
-    if (r.name == "transition") EXPECT_EQ(r.place, Place::ProcessType);
+    if (r.name == "transition") {
+      EXPECT_EQ(r.place, Place::ProcessType);
+    }
   }
   for (const char* expected :
        {"role", "relation", "process", "section", "require", "prefer", "lock", "law",
