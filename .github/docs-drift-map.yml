@@ -16,3 +16,5 @@ mappings:
 cannot_drift:
   - doc: "docs/plans/language-v1/vision.md"
     reason: "Input to assessment: states intent and dated measurements of another repository, so nothing here can make it stale."
+  - doc: "docs/plans/language-v1/ledger.md"
+    reason: "State of record for the programme; the `ledger` check gates it."

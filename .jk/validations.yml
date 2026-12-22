@@ -1,8 +1,24 @@
 # Validation tokens for the jk-standards delivery workflow. A ledger names
-# tokens; this file says what each one runs.
+# tokens; this file says what each one runs. A token whose script does not exist
+# yet is created by the slice that first owes it.
 
 # Whitespace, YAML and the document checks.
 format: pre-commit run --all-files
 
 # Every document check, including ledger conformance.
 doc-discipline: jk-standards all
+
+# The C++ library and its tests. Created by M001/S01.
+unit: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel && ctest --test-dir build --output-on-failure
+
+# The same tests under address and undefined-behaviour sanitizers. Created by M001/S01.
+asan: cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DGROOVESPEC_SANITIZER=asan && cmake --build build-asan --parallel && ctest --test-dir build-asan --output-on-failure
+
+# Regenerates the reference tables and fails if the committed copies differ. Created by M001/S01.
+fixtures: python3 tools/make_fixtures.py --check
+
+# Every example and test document against the JSON schema. Created by M001/S02.
+schema: python3 tools/check_schema.py
+
+# The conformance cases, run by an implementation that contains no C++. Created by M001/S03.
+conformance: python3 tools/run_conformance.py
