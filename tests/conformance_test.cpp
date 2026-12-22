@@ -38,35 +38,44 @@ struct CaseFileError : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-// Every regular file under conformance/, at any depth, sorted.
-std::vector<std::filesystem::path> allFiles() {
-  std::vector<std::filesystem::path> files;
-  const std::filesystem::path dir = std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
-  if (!std::filesystem::is_directory(dir)) {
-    return files;
-  }
-  for (const auto& entry : std::filesystem::recursive_directory_iterator(dir)) {
-    if (entry.is_regular_file()) {
-      files.push_back(entry.path());
-    }
-  }
-  std::sort(files.begin(), files.end());
-  return files;
-}
-
 std::filesystem::path conformanceDir() {
   return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
 }
 
-// A case file: a lower-case `.json` directly in conformance/.
+// Every entry under conformance/, at any depth, sorted: files, directories, symlinks
+// (not followed), and anything else.
+std::vector<std::filesystem::path> allEntries() {
+  std::vector<std::filesystem::path> entries;
+  const std::filesystem::path dir = conformanceDir();
+  if (!std::filesystem::is_directory(dir)) {
+    return entries;
+  }
+  // The default options do not follow a symlink to a directory.
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(dir)) {
+    entries.push_back(entry.path());
+  }
+  std::sort(entries.begin(), entries.end());
+  return entries;
+}
+
+// A regular file itself, not a link to one.
+bool isPlainFile(const std::filesystem::path& p) {
+  return std::filesystem::symlink_status(p).type() == std::filesystem::file_type::regular;
+}
+
+// A case file: a plain lower-case `.json` file directly in conformance/.
 bool isCaseFile(const std::filesystem::path& p) {
-  return p.parent_path() == conformanceDir() && p.extension() == ".json";
+  return isPlainFile(p) && p.parent_path() == conformanceDir() && p.extension() == ".json";
+}
+
+bool isReadme(const std::filesystem::path& p) {
+  return isPlainFile(p) && p.parent_path() == conformanceDir() && p.filename() == "README.md";
 }
 
 // The case files, sorted.
 std::vector<std::filesystem::path> caseFiles() {
   std::vector<std::filesystem::path> files;
-  for (const auto& p : allFiles()) {
+  for (const auto& p : allEntries()) {
     if (isCaseFile(p)) {
       files.push_back(p);
     }
@@ -74,13 +83,13 @@ std::vector<std::filesystem::path> caseFiles() {
   return files;
 }
 
-// Files that are neither a case nor the top-level README.md, named relative to conformance/.
+// Entries that are neither a case nor the top-level README.md (a subdirectory, a
+// file in one, a link, a fifo, ...), named relative to conformance/.
 std::vector<std::string> strayFiles() {
   std::vector<std::string> stray;
-  for (const auto& p : allFiles()) {
-    const std::filesystem::path rel = std::filesystem::relative(p, conformanceDir());
-    if (!isCaseFile(p) && rel != "README.md") {
-      stray.push_back(rel.generic_string());
+  for (const auto& p : allEntries()) {
+    if (!isCaseFile(p) && !isReadme(p)) {
+      stray.push_back(p.lexically_relative(conformanceDir()).generic_string());
     }
   }
   return stray;
@@ -489,6 +498,12 @@ TEST(Conformance, AllCases) {
       ADD_FAILURE() << path.filename().string() << ": the case name is not unique";
     }
   }
-  EXPECT_EQ(ran, caseFiles().size() + readmeCases);
+  // Independent of the loop above: every entry is a case that ran, a stray reported
+  // above, or the README.
+  std::size_t readmeFiles = 0;
+  for (const auto& p : allEntries()) {
+    readmeFiles += isReadme(p) ? 1 : 0;
+  }
+  EXPECT_EQ(ran, allEntries().size() - strayFiles().size() - readmeFiles + readmeCases);
   EXPECT_GT(ran, 0u);
 }
