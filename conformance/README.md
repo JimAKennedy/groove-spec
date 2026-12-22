@@ -117,8 +117,9 @@ A runner builds `{"case": "<name>", "description": "The README's document <name>
 `README.md#<name>`. The run fails when a name has no `document` marker or no
 `expect` marker, or has either twice; when a marker is not followed by a `json`
 block; or when no case is named `readme`. `readme` is the README's final document;
-`readme-1`, `readme-2` and so on are the steps before it. The schema check builds
-the same cases and checks each against `schema/case.schema.json`.
+`readme-1`, `readme-2` and so on are the steps before it. The schema check
+builds the same cases, through the same extraction in `tools/readme_cases.py`,
+and checks each against `schema/case.schema.json`.
 
 ## Running the cases
 

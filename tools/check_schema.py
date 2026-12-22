@@ -13,6 +13,9 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import ValidationError
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from readme_cases import extract_readme_cases  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_DIR = ROOT / "schema"
 DESIGN = ROOT / "docs" / "language-design.md"
@@ -240,46 +243,15 @@ def check_cases(schemas, doc_validator, cap_validator, failures):
     return cases
 
 
-README_MARKER = re.compile(r"<!-- case: (readme(?:-[0-9]+)?) (document|expect) -->")
-
-
 def readme_cases(failures):
-    """(name, case) for each case in README.md, extracted as conformance/README.md
-    defines: a marker line, blank lines, a ```json line, then the block."""
-    lines = [l[:-1] if l.endswith("\r") else l for l in (ROOT / "README.md").read_text(encoding="utf-8").split("\n")]
-    blocks = {}
-    for i, line in enumerate(lines):
-        m = README_MARKER.fullmatch(line)
-        if not m:
-            continue
-        key = (m.group(1), m.group(2))
-        j = i + 1
-        while j < len(lines) and not lines[j].strip():
-            j += 1
-        if j >= len(lines) or lines[j] != "```json":
-            failures.append(f"README.md: the {key[0]} {key[1]} marker is not followed by a json block")
-            continue
-        end = j + 1
-        while end < len(lines) and lines[end] != "```":
-            end += 1
-        try:
-            blocks[key] = json.loads("\n".join(lines[j + 1 : end]))
-        except ValueError as e:
-            failures.append(f"README.md#{key[0]}: the {key[1]} block is not JSON: {e}")
-    found = []
-    for name in sorted({n for n, _ in blocks}):
-        if (name, "document") not in blocks or (name, "expect") not in blocks:
-            failures.append(f"README.md: {name} lacks a document or an expect block")
-            continue
-        found.append((name, {
-            "case": name,
-            "description": f"The README's document {name}",
-            "document": blocks[(name, "document")],
-            "expect": blocks[(name, "expect")],
-        }))
-    if not any(n == "readme" for n, _ in found):
-        failures.append("README.md: there is no case named readme")
-    return found
+    """(name, case) for each case in README.md, extracted by tools/readme_cases.py,
+    the extraction tools/run_conformance.py uses. A fault fails this token by name."""
+    built, problems = extract_readme_cases((ROOT / "README.md").read_text(encoding="utf-8"))
+    if built is None:
+        failures.append("README.md: no case markers")
+        return []
+    failures.extend(problems)
+    return [(case["case"], case) for case in built]
 
 
 def first_error(validator, value):

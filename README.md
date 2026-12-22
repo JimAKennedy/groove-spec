@@ -75,7 +75,8 @@ The kick hits on every fourth pulse, and nothing is accented:
 
 An accent marks hits that are already there. It never adds one. Give `play` an
 `accent` key holding a pattern; a hit is accented where the accent pattern also
-has a pulse. `{"residue": [16, [0]]}` picks every pulse that leaves remainder 0 when divided by 16: pulse 0 of every sixteen.
+has a pulse. `{"residue": [16, [0]]}` picks every pulse that leaves remainder 0
+when divided by 16: pulse 0 of every sixteen.
 
 <!-- case: readme-3 document -->
 ```json

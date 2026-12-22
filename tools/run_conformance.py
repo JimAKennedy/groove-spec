@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "python"))
 sys.dont_write_bytecode = True
 
 from groovespec import perform  # noqa: E402
+from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
 INT64_MAX = 2**63 - 1
@@ -318,85 +319,21 @@ def _absent(base, field, got):
 
 # --- The README's cases --------------------------------------------------
 
-MARKER = re.compile(r"<!-- case: (readme(?:-[0-9]+)?) (document|expect) -->")
-
 
 def readme_cases(text):
     """Return (cases, problems) built from the README's markers, or None if none."""
-    lines = [line[:-1] if line.endswith("\r") else line for line in text.split("\n")]
-    blocks = {}
-    problems = []
-    found = False
-    for number, line in enumerate(lines):
-        match = MARKER.fullmatch(line)
-        if not match:
-            continue
-        found = True
-        name, part = match.group(1), match.group(2)
-        if (name, part) in blocks:
-            problems.append("README.md: %s has two %s markers" % (name, part))
-            continue
-        block = _block_after(lines, number + 1)
-        if block is None:
-            problems.append(
-                "README.md: the %s %s marker is not followed by a json block" % (name, part)
-            )
-            continue
-        blocks[(name, part)] = block
-    if not found:
+    built, problems = extract_readme_cases(text)
+    if built is None:
         return None, []
-    names = sorted({name for name, _ in blocks})
     cases = []
-    for name in names:
-        missing = [part for part in ("document", "expect") if (name, part) not in blocks]
-        if missing:
-            problems.append("README.md: %s has no %s marker" % (name, missing[0]))
-            continue
+    for case in built:
         try:
-            document = json.loads(
-                blocks[(name, "document")],
-                object_pairs_hook=_refuse_repeated_keys,
-                parse_constant=_refuse_constant,
-            )
-            expect = json.loads(
-                blocks[(name, "expect")],
-                object_pairs_hook=_refuse_repeated_keys,
-                parse_constant=_refuse_constant,
-            )
-        except (json.JSONDecodeError, BadCase) as error:
-            problems.append("README.md#%s: %s" % (name, error))
-            continue
-        case = {
-            "case": name,
-            "description": "The README's document %s" % name,
-            "document": document,
-            "expect": expect,
-        }
-        try:
-            check_case(case, name)
+            check_case(case, case["case"])
         except BadCase as error:
-            problems.append("README.md#%s: %s" % (name, error))
+            problems.append("README.md#%s: %s" % (case["case"], error))
             continue
         cases.append(case)
-    if "readme" not in names:
-        problems.append("README.md: there is no case named readme")
     return cases, problems
-
-
-def _block_after(lines, start):
-    index = start
-    while index < len(lines) and lines[index].strip() == "":
-        index += 1
-    if index >= len(lines) or lines[index] != "```json":
-        return None
-    body = []
-    index += 1
-    while index < len(lines) and lines[index] != "```":
-        body.append(lines[index])
-        index += 1
-    if index >= len(lines):
-        return None
-    return "\n".join(body)
 
 
 # --- Running -------------------------------------------------------------
