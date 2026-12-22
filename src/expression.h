@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Reading a pattern expression from JSON, and the syntax shared by the document
+// and capabilities readers. Internal: no public header includes it. Reading
+// checks shape only; it never evaluates, so argument values and names are left
+// to `evaluate` (design §3.1). It allocates and must not run on an audio thread.
+#pragma once
+
+#include <array>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "groovespec/document.h"
+#include "groovespec/pattern.h"
+#include "json.h"
+
+namespace groovespec::detail {
+
+struct Reading {
+  std::optional<Problem> malformed;  // the first, which stops reading
+  std::vector<Problem> unsupported;  // collected; sorted by the document reader
+};
+
+bool isName(std::string_view s);                     // ^[A-Za-z][A-Za-z0-9_-]*$, ASCII
+std::optional<Pulse> parsePulse(std::string_view s);  // "p/q", reduced; empty if not
+extern const std::array<const char*, 9> kOperatorNames;  // the §3.1 operators
+
+// The expression `value`, at `pointer`, nesting level `level` (1 for the top of a
+// definition, a `pattern` or an `accent`). Empty when it recorded a problem.
+std::optional<Pattern> readExpression(const json::Value& value, const std::string& pointer,
+                                      int level, Reading& reading);
+
+}  // namespace groovespec::detail

@@ -443,6 +443,22 @@ each with its JSON Pointer: a repeated key at its second value, an integer beyon
 is an object is not a rule of the JSON text but of the document reader, which
 enforces it after the text has been read.
 
+**Expressions.** An expression is an object with exactly one operator key, except
+`fixed`, which has `steps` beside it. `euclid` holds an array of two integers;
+`residue` an array of an integer and an array of integers; `cells` and `fixed`
+arrays of integers; `steps` an integer; `union` and `intersect` arrays of
+expressions; `complement` an expression; `rotate` an array of an expression and
+an integer. `ref` holds a name: a letter followed by letters, digits, `_` and
+`-`, in ASCII. An expression nests at most four levels, counting the leaf, a
+`ref` being a leaf; an expression at the fifth level is the fault. Reading checks
+shape only: argument values and names are refused when the pattern is evaluated
+(§3.1), not when it is read.
+
+**Which fault is reported.** Reading stops at the first malformed fault, so the
+order of checks decides which one. In an expression it is: the level, then the
+keys in the order written, then the count of operators, then the arguments in the
+order written.
+
 ---
 
 ## 5. Worked examples
