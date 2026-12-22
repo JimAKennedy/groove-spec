@@ -272,8 +272,10 @@ Create `tests/sieve_test.cpp`,
    expressions from `random.Random(20261221)`, each the complement, with
    probability one half, of a union of one to four terms, each term the
    intersection of one to three residue classes with moduli from 2 to 12 and one
-   to three remainders. Every expression contains a union and an intersection,
-   and at least 150 contain a complement. Each record is one line:
+   to three remainders. An expression whose period exceeds 1,200 is drawn again,
+   because `music21` evaluates in Python and this token regenerates the fixture in
+   CI. Every expression contains a union and an intersection, and at least 150
+   contain a complement. Each record is one line:
    `{"rpn": "...", "period": P, "onsets": [...]}`, where `rpn` writes the
    expression in postfix as `R m c r1 … rc`, `I c`, `U c` and `C`. The period is
    the lcm the language defines. The onsets come from `music21.sieve.Sieve`, given

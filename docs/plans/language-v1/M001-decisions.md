@@ -51,3 +51,13 @@ and every choice made on the user's behalf.
   matching rounding down and 869 rounding up, and `x.xx.xx.` for (5, 8). The
   widely copied SNS timing code gives a different rotation on 1,366 of the 2,080
   pairs, so "Bjorklund's algorithm" alone does not fix one rhythm.
+
+## 2026-12-21 — executing M001/S01
+
+- **Decision:** the generated sieves in `tests/fixtures/sieves.json` have periods
+  of at most 1,200; a draw above that is drawn again. The plan's Task 4 is
+  repaired to say so. — **Why:** with moduli up to 12 and up to four terms,
+  periods reach 27,720, and `music21` took over fifteen minutes on a handful of
+  them. The `fixtures` token regenerates the file in CI on every run. Up to 1,200
+  still covers combinations such as 8 × 5, 7 × 11 and 9 × 10 × 11, and periods
+  beyond that are covered by the C++ limit tests rather than by `music21`.
