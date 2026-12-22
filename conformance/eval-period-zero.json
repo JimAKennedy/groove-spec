@@ -1,0 +1,12 @@
+{
+  "case": "eval-period-zero",
+  "description": "Every period is positive, so euclid with n of 0 is refused as an invalid argument.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [0, 0]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "case": "capabilities-evaluation-first",
+  "description": "A document that fails to evaluate is refused for that, before any capability is checked.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [5, 4]}}}]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": []},
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

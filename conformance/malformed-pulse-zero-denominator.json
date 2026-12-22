@@ -1,0 +1,12 @@
+{
+  "case": "malformed-pulse-zero-denominator",
+  "description": "A pulse with a zero denominator is malformed because each part must be at least 1.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/0"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/pulse"}]
+  }
+}

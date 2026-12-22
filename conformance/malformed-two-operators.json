@@ -1,0 +1,12 @@
+{
+  "case": "malformed-two-operators",
+  "description": "An expression with two operators is malformed at the expression.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16], "rotate": 1}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern"}]
+  }
+}

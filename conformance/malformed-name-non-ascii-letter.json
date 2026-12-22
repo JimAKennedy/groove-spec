@@ -1,0 +1,12 @@
+{
+  "case": "malformed-name-non-ascii-letter",
+  "description": "A name holds ASCII letters only, so an accented letter is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kické": {"pulse": "1/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kické"}]
+  }
+}

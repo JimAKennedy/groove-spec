@@ -170,6 +170,10 @@ sieves.
 **References.** A `ref` names a pattern in the `patterns` block, and references
 must not form a cycle. When a cycle is refused, the name reported is the first
 name met twice, reading depth-first and left to right from the pattern evaluated.
+A name is met each time a `ref` to it is read. When a named pattern that no
+statement reaches is evaluated, its own name is not met at the start, so for the
+unused `p` that refers to `q` that refers to `p` the name reported is `q`, while
+for a statement that reads `{"ref": "p"}` it is `p`.
 
 **Which problem is reported.** When an expression has several problems, the one
 reported is the first met reading depth-first and left to right, a reference being
@@ -486,7 +490,8 @@ second byte after `E0`, `ED`, `F0` and `F4` is range-limited, and a string holds
 no raw control character (below U+0020). No key appears twice in one object, keys being
 compared after escapes are read. An integer is written without a fraction or
 exponent, so `4.0` and `4e0` are not integers, and every integer in the text,
-inside a reserved construct too, fits in 64 bits. Arrays and objects nest at most
+inside a reserved construct too, fits in 64 bits, as a signed integer: from
+-9223372036854775808 to 9223372036854775807. Arrays and objects nest at most
 64 deep, counting the root, which no version 1 document approaches. A `\u`
 escape of a surrogate that is not paired with the other half is not JSON text: a
 low surrogate with no high one before it, a high surrogate not followed by a `\u`
@@ -550,7 +555,7 @@ these holds, each a case in the test suite `Malformed`:
 Lane and pattern names exclude `.` because descriptor paths (§3.3) use it as their
 separator. A name or a pulse matches its form in full, with nothing after it, not
 even a newline. A pulse is `p/q`: two decimal integers, each without sign, leading zero
-or fraction, each at least 1 and within 64 bits, with nothing around them; it is
+or fraction, each at least 1 and within 64 bits (at most 9223372036854775807), with nothing around them; it is
 read reduced, so `"2/32"` is the pulse 1/16. `stratum` is `low`, `mid` or `high`.
 `statements` and `ensemble.lanes` may be empty, since silence is a rhythm. A lane
 is played when a `play` names it, whatever its pattern or accent yields, and it

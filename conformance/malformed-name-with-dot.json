@@ -1,0 +1,12 @@
+{
+  "case": "malformed-name-with-dot",
+  "description": "A lane name may not hold a dot, and the fault is at that key's value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick.low": {"pulse": "1/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick.low"}]
+  }
+}

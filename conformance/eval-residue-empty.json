@@ -1,0 +1,12 @@
+{
+  "case": "eval-residue-empty",
+  "description": "An empty residue list is refused as an invalid argument.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [8, []]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

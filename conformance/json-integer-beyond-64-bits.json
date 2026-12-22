@@ -1,0 +1,8 @@
+{
+  "case": "json-integer-beyond-64-bits",
+  "description": "An integer that does not fit in 64 bits is faulted at its first character.",
+  "documentText": "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {\"kick\": {\"pulse\": \"1/16\"}}}, \"statements\": [{\"play\": {\"lane\": \"kick\", \"pattern\": {\"fixed\": [0], \"steps\": 9223372036854775808}}}]}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/steps"}]
+  }
+}

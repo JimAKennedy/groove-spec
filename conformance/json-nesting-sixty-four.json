@@ -1,0 +1,8 @@
+{
+  "case": "json-nesting-sixty-four",
+  "description": "Sixty-four levels of nesting, counting the root, are allowed, so the reserved hints are only unsupported.",
+  "documentText": "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {}}, \"statements\": [], \"hints\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/hints", "construct": "hints"}]
+  }
+}

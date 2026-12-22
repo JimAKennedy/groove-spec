@@ -1,0 +1,12 @@
+{
+  "case": "malformed-pulse-plus-sign",
+  "description": "A pulse part carries no sign, so +1/16 is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "+1/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/pulse"}]
+  }
+}

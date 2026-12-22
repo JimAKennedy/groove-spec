@@ -1,0 +1,12 @@
+{
+  "case": "malformed-statement-two-keys",
+  "description": "A statement with two keys is malformed at the statement even when one is play.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}, "role": {}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0"}]
+  }
+}

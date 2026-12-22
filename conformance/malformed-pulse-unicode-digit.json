@@ -1,0 +1,12 @@
+{
+  "case": "malformed-pulse-unicode-digit",
+  "description": "A pulse part is ASCII decimal, so a fullwidth digit is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "１/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/pulse"}]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "case": "eval-residue-out-of-range",
+  "description": "A residue remainder runs from 0 to m - 1, so 9 modulo 8 is refused.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [8, [9]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

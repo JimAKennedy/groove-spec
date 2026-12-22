@@ -1,0 +1,8 @@
+{
+  "case": "text-carriage-return-is-a-character",
+  "description": "Only a line feed ends a line, so a carriage return is an ordinary character and does not start line 2.",
+  "documentText": "{\r\n x}",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 2, "column": 2}]
+  }
+}

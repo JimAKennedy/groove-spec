@@ -1,0 +1,12 @@
+{
+  "case": "unconstrained-lane",
+  "description": "A lane that no play names is unsupported as an unconstrained lane, at the lane's value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "hat": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/ensemble/lanes/hat", "construct": "unconstrained lane"}]
+  }
+}

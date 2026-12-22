@@ -1,0 +1,12 @@
+{
+  "case": "malformed-name-trailing-newline",
+  "description": "A lane name matches its form in full, so a name ending in a newline is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick\n": {"pulse": "1/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick\n"}]
+  }
+}

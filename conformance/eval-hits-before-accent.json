@@ -1,0 +1,12 @@
+{
+  "case": "eval-hits-before-accent",
+  "description": "When both patterns are invalid, the problem reported is the hit pattern's.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"ref": "nope"}, "accent": {"euclid": [5, 4]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/pattern", "name": "nope"}]
+  }
+}

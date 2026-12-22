@@ -1,0 +1,8 @@
+{
+  "case": "text-utf8-cut-short",
+  "description": "A UTF-8 sequence cut short by the end of the text is faulted one column past the last byte.",
+  "documentHex": "5b22e282",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 5}]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "case": "malformed-argument-shape",
+  "description": "A residue whose second argument is not an array is malformed at that argument.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"residue": [8, 3]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/residue/1"}]
+  }
+}

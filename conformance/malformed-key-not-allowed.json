@@ -1,0 +1,12 @@
+{
+  "case": "malformed-key-not-allowed",
+  "description": "A key that is not allowed in a lane is the fault, found before the lane's other values are read.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"stratum": "loud", "colour": "red", "pulse": "1/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/colour"}]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "case": "eval-circular-unused",
+  "description": "For an unused cycle the pattern evaluated is not itself met at the start, so the first name met twice is the next one.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"p": {"ref": "q"}, "q": {"ref": "p"}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/patterns/p", "name": "q"}]
+  }
+}

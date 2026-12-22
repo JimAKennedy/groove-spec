@@ -1,0 +1,19 @@
+{
+  "case": "capability-operator-once-per-statement",
+  "description": "An operator a statement uses is reported once for that statement however often it is met.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"r": {"residue": [4, [0]]}},
+    "statements": [{"play": {"lane": "a", "pattern": {"union": [{"ref": "r"}, {"ref": "r"}]}}}]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 1,
+    "operators": ["union", "residue"]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "operator", "name": "ref", "needs": 0, "limit": 0}
+    ]
+  }
+}

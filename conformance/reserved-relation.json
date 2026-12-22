@@ -1,0 +1,15 @@
+{
+  "case": "reserved-relation",
+  "description": "The reserved statement relation is reported as unsupported, by name, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"relation": {"type": "answer", "from": "kick", "to": "kick"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/relation", "construct": "relation"}]
+  }
+}

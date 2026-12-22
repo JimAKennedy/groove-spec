@@ -324,9 +324,18 @@ std::string compareRefusals(const std::string& file, const json::Value& refused,
       }
       return std::string();
     };
-    // A string a refusal leaves empty is absent.
-    const auto orAbsent = [](const std::string& s) {
-      return s.empty() ? std::optional<std::string>() : std::optional<std::string>(s);
+    // A string field the case gives must equal the result's, even when both are
+    // empty; one the case leaves out must be empty in the result.
+    const auto cmpEmptyable = [&](const char* key, const std::string& have) {
+      const std::optional<std::string> expect = text(key);
+      if (expect) {
+        if (*expect != have) {
+          return line(file, base + key, quoted(*expect), quoted(have));
+        }
+      } else if (!have.empty()) {
+        return line(file, base + key, "absent", quoted(have));
+      }
+      return std::string();
     };
 
     const std::string& wantKind = required(want, "kind", json::Value::Type::String).text;
@@ -335,10 +344,10 @@ std::string compareRefusals(const std::string& file, const json::Value& refused,
     }
     std::string d = cmpString("pointer", r.pointer);
     if (d.empty()) {
-      d = cmpString("construct", orAbsent(r.construct));
+      d = cmpEmptyable("construct", r.construct);
     }
     if (d.empty()) {
-      d = cmpString("name", orAbsent(r.name));
+      d = cmpEmptyable("name", r.name);
     }
     if (d.empty()) {
       const auto have = r.statement ? std::optional<std::int64_t>(
@@ -349,7 +358,7 @@ std::string compareRefusals(const std::string& file, const json::Value& refused,
       }
     }
     if (d.empty()) {
-      d = cmpString("lane", orAbsent(r.lane));
+      d = cmpEmptyable("lane", r.lane);
     }
     if (d.empty()) {
       d = cmpString("unsupported", member(want, "unsupported") != nullptr

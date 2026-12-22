@@ -1,0 +1,8 @@
+{
+  "case": "text-integer-plus-sign",
+  "description": "A plus sign cannot begin a JSON number, and the fault is at the plus.",
+  "documentText": "{\"schemaVersion\": +1}",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 19}]
+  }
+}

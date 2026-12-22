@@ -1,0 +1,8 @@
+{
+  "case": "text-columns-count-code-points",
+  "description": "Columns count Unicode code points, so an accented letter is one column.",
+  "documentText": "{\"é\": 1 x}",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 9}]
+  }
+}

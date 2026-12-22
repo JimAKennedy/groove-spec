@@ -1,0 +1,13 @@
+{
+  "case": "eval-circular-name",
+  "description": "A cycle among named patterns is refused, naming the first name met twice, reading from the pattern evaluated.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"x": {"ref": "y"}, "y": {"complement": {"ref": "x"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"ref": "x"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/0/play/pattern", "name": "x"}]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "case": "text-byte-order-mark",
+  "description": "The text has no byte order mark, so one is faulted at the first column.",
+  "documentHex": "efbbbf7b7d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 1}]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "case": "malformed-schema-version-string",
+  "description": "A schemaVersion written as a string is not an integer, so the document is malformed at the version.",
+  "document": {
+    "schemaVersion": "1",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/schemaVersion"}]
+  }
+}

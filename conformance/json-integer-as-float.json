@@ -1,0 +1,8 @@
+{
+  "case": "json-integer-as-float",
+  "description": "An integer is written without a fraction, so 4.0 is faulted at its first character.",
+  "documentText": "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {\"kick\": {\"pulse\": \"1/16\"}}}, \"statements\": [{\"play\": {\"lane\": \"kick\", \"pattern\": {\"euclid\": [4.0, 16]}}}]}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/euclid/0"}]
+  }
+}

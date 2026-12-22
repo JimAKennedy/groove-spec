@@ -54,7 +54,11 @@ BEYOND_SCHEMA = {
 # Conformance cases whose `malformed` document the groove-spec schema accepts, because
 # the rule is one the schema cannot see. Each must pass the schema, so this list cannot
 # go stale.
-CASES_BEYOND_SCHEMA = {}
+CASES_BEYOND_SCHEMA = {
+    "malformed-undeclared-lane.json": "a reference between parts of the document",
+    "malformed-two-plays.json": "a rule across statements",
+    "malformed-pulse-beyond-64-bits.json": "a pulse whose parts exceed 64 bits",
+}
 
 
 def load_schema(name):

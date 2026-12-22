@@ -1,0 +1,6 @@
+{
+  "case": "json-root-not-object",
+  "description": "The text is JSON but the document reader requires the root to be an object, faulted at the root.",
+  "documentText": "[]",
+  "expect": {"refused": [{"kind": "malformed", "pointer": ""}]}
+}

@@ -1,0 +1,15 @@
+{
+  "case": "reserved-transition",
+  "description": "The reserved statement process of type transition is reported as unsupported, by name, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "transition", "from": "verse", "to": "chorus"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "transition"}]
+  }
+}

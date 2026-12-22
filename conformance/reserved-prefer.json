@@ -1,0 +1,15 @@
+{
+  "case": "reserved-prefer",
+  "description": "The reserved statement prefer is reported as unsupported, by name, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"prefer": {"descriptor": "composite.density"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/prefer", "construct": "prefer"}]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "case": "malformed-wins-over-unsupported",
+  "description": "A malformed fault is reported alone, so a document with a reserved style and a bad pulse is refused only for the pulse.",
+  "document": {
+    "schemaVersion": 1,
+    "style": {},
+    "ensemble": {"lanes": {"kick": {"pulse": "1/0"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/pulse"}]
+  }
+}

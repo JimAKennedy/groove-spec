@@ -1,0 +1,39 @@
+{
+  "case": "missing-capability-every-kind",
+  "description": "Every kind of missing capability is reported, lanes first and then each play's operators, accent, pulse and period.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "b": {"pulse": "2/16"}}},
+    "patterns": {"r": {"cells": [2, 2]}},
+    "statements": [
+      {
+        "play": {
+          "lane": "a",
+          "pattern": {"intersect": [{"residue": [11, [0]]}, {"residue": [7, [0]]}]},
+          "accent": {"residue": [7, [0]]}
+        }
+      },
+      {"play": {"lane": "b", "pattern": {"rotate": [{"ref": "r"}, 1]}}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 1,
+    "operators": ["euclid", "residue"],
+    "accent": false,
+    "maxLanes": 1,
+    "maxPeriod": 64,
+    "pulses": ["1/16"]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "unsupported": "lanes", "name": "", "needs": 2, "limit": 1},
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "operator", "name": "intersect", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent", "name": "", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 77, "limit": 64},
+      {"kind": "missing-capability", "statement": 1, "lane": "b", "unsupported": "operator", "name": "rotate", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 1, "lane": "b", "unsupported": "operator", "name": "ref", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 1, "lane": "b", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "statement": 1, "lane": "b", "unsupported": "pulse", "name": "1/8", "needs": 0, "limit": 0}
+    ]
+  }
+}

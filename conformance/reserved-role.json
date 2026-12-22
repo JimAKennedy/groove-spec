@@ -1,0 +1,12 @@
+{
+  "case": "reserved-role",
+  "description": "The reserved statement role is reported as unsupported, by name, at its value.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}, {"role": {"lane": "kick", "is": "anchor"}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/role", "construct": "role"}]
+  }
+}

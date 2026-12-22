@@ -1,0 +1,12 @@
+{
+  "case": "eval-euclid-k-above-n",
+  "description": "A euclid with k greater than n is refused as an invalid argument, located at the statement's pattern.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [5, 4]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

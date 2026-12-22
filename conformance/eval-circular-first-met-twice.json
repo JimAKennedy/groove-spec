@@ -1,0 +1,13 @@
+{
+  "case": "eval-circular-first-met-twice",
+  "description": "The name reported for a cycle is the first met twice, not the first of the cycle written.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"x": {"ref": "y"}, "y": {"ref": "z"}, "z": {"ref": "y"}},
+    "statements": [{"play": {"lane": "a", "pattern": {"ref": "x"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/0/play/pattern", "name": "y"}]
+  }
+}

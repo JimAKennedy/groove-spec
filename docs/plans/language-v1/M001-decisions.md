@@ -385,3 +385,18 @@ and every choice made on the user's behalf.
   `1.0`; `true`, `null` or `false` where an integer is required; an integer
   written `+1` or `01`. — **Why:** those are where a second evaluator is most
   likely to disagree with the first without either noticing.
+- **Decision (S03 Task 3):** §3.1 states when a name is met in a cycle: a name is
+  met each time a `ref` to it is read, and an unused named pattern's own name is
+  not met at the start, so the unused cycle `p → q → p` reports `q` and the same
+  cycle read from a statement's `ref` to `p` reports `p`. — **Why:** the circular-name
+  rule was ambiguous for an unused pattern, and a second evaluator written from the
+  design alone would have to guess.
+- **Decision (S03 Task 3):** §4.2 states that "64 bits" means a signed integer, from
+  -9223372036854775808 to 9223372036854775807, and a pulse part at most
+  9223372036854775807. — **Why:** `9223372036854775808` fits an unsigned 64-bit
+  integer, so "fits in 64 bits" alone did not decide the cases that refuse it.
+- **Decision (S03 Task 3):** the conformance comparison treats a string field the
+  case gives, even as `""`, as one the result must equal; only a field the case
+  leaves out may be empty in the result. — **Why:** `missing-capability` cases give
+  `"name": ""` and the C++ runner treated an empty result as absent, so it could not
+  match them.

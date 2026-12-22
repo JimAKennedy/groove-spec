@@ -1,0 +1,12 @@
+{
+  "case": "eval-unknown-name",
+  "description": "A ref to a pattern that is not declared is refused as an unknown name, naming it.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"ref": "nope"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/pattern", "name": "nope"}]
+  }
+}

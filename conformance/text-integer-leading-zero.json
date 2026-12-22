@@ -1,0 +1,8 @@
+{
+  "case": "text-integer-leading-zero",
+  "description": "A digit after a leading zero cannot continue a JSON number, and the fault is at that digit.",
+  "documentText": "{\"schemaVersion\": 01}",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 20}]
+  }
+}

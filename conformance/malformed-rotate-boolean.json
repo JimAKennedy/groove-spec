@@ -1,0 +1,12 @@
+{
+  "case": "malformed-rotate-boolean",
+  "description": "A boolean is not an integer, so it is malformed as a rotation.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"rotate": [{"euclid": [1, 4]}, false]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/rotate/1"}]
+  }
+}

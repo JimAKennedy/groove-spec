@@ -1,0 +1,12 @@
+{
+  "case": "malformed-ref-non-ascii",
+  "description": "A ref's name is ASCII, so a ref to an accented letter is malformed at read time.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "kick", "pattern": {"ref": "é"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/ref"}]
+  }
+}

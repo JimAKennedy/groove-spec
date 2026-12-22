@@ -1,0 +1,12 @@
+{
+  "case": "malformed-name-leading-underscore",
+  "description": "A name starts with a letter, so a leading underscore is malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"_kick": {"pulse": "1/16"}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/_kick"}]
+  }
+}

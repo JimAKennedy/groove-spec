@@ -1,0 +1,8 @@
+{
+  "case": "text-syntax-before-utf8",
+  "description": "UTF-8 is checked as the text is scanned, so a syntax fault earlier in the text is reported before a later bad byte.",
+  "documentHex": "5b3120322c2022ff225d",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 4}]
+  }
+}

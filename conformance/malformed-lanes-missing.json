@@ -1,0 +1,8 @@
+{
+  "case": "malformed-lanes-missing",
+  "description": "An ensemble with no lanes is malformed at the ensemble.",
+  "document": {"schemaVersion": 1, "ensemble": {}, "statements": []},
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble"}]
+  }
+}

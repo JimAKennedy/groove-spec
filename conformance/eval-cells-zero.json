@@ -1,0 +1,12 @@
+{
+  "case": "eval-cells-zero",
+  "description": "Every cell size is positive, so a cell of 0 is refused.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"cells": [2, 0]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

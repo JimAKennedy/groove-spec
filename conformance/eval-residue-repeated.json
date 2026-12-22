@@ -1,0 +1,12 @@
+{
+  "case": "eval-residue-repeated",
+  "description": "A residue remainder appears at most once, so a repeated 1 is refused.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [8, [1, 1, 3]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}
