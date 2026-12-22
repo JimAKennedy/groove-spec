@@ -42,6 +42,19 @@ Error tooLongBeyond64(const Limits& limits) {
     return e;
 }
 
+// The lcm of two periods, each within the limit, refused against the limit before
+// the product is computed. `needs` is 0 when the lcm is beyond 64 bits.
+Result<std::int64_t> lcmWithin(std::int64_t a, std::int64_t b, const Limits& limits) {
+    const std::int64_t q = a / std::gcd(a, b);
+    if (q > limits.maxPeriod / b) {
+        if (q > std::numeric_limits<std::int64_t>::max() / b) {
+            return tooLongBeyond64(limits);
+        }
+        return tooLong(q * b, limits);
+    }
+    return q * b;
+}
+
 // The names met so far in one evaluation. Names are resolved by an explicit stack
 // (see periodOf), never by recursion, and each is resolved once.
 struct Names {
@@ -158,14 +171,11 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, Names& names) {
                 return r;
             }
             const std::int64_t b = std::get<std::int64_t>(r);
-            const std::int64_t q = a / std::gcd(a, b);
-            if (q > limits.maxPeriod / b) {
-                if (q > std::numeric_limits<std::int64_t>::max() / b) {
-                    return tooLongBeyond64(limits);
-                }
-                return tooLong(q * b, limits);
+            const Result<std::int64_t> l = lcmWithin(a, b, limits);
+            if (std::holds_alternative<Error>(l)) {
+                return l;
             }
-            a = q * b;
+            a = std::get<std::int64_t>(l);
         }
         return a;
     }
@@ -477,6 +487,42 @@ Result<Onsets> evaluate(const Pattern& pattern, const PatternTable& table, Limit
         names.bits.emplace(name, std::move(b));
     }
     return build(pattern, names);
+}
+
+Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& accent,
+                          const PatternTable& table, Limits limits) {
+    Result<Onsets> h = evaluate(hits, table, limits);
+    if (std::holds_alternative<Error>(h)) {
+        return std::get<Error>(h);
+    }
+    const Onsets& base = std::get<Onsets>(h);
+    if (!accent) {
+        return Hits{base, std::vector<bool>(base.pulses.size(), false)};
+    }
+    Result<Onsets> a = evaluate(*accent, table, limits);
+    if (std::holds_alternative<Error>(a)) {
+        return std::get<Error>(a);
+    }
+    const Onsets& stress = std::get<Onsets>(a);
+    const Result<std::int64_t> l = lcmWithin(base.period, stress.period, limits);
+    if (std::holds_alternative<Error>(l)) {
+        return std::get<Error>(l);
+    }
+    const std::int64_t period = std::get<std::int64_t>(l);
+    std::vector<bool> accentBits(static_cast<std::size_t>(stress.period), false);
+    for (const std::int64_t pulse : stress.pulses) {
+        accentBits[static_cast<std::size_t>(pulse)] = true;
+    }
+    Hits out;
+    out.onsets.period = period;
+    for (std::int64_t offset = 0; offset < period; offset += base.period) {
+        for (const std::int64_t pulse : base.pulses) {
+            const std::int64_t at = offset + pulse;
+            out.onsets.pulses.push_back(at);
+            out.accented.push_back(accentBits[static_cast<std::size_t>(at % stress.period)]);
+        }
+    }
+    return out;
 }
 
 }  // namespace groovespec

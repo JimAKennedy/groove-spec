@@ -326,7 +326,8 @@ statement.
 - A hit is accented when its pulse is in both patterns. The accent pattern never
   adds a hit, so an accent on a rest has no effect and is not an error.
 - Its pulse is the lane's. Its period may differ from the pattern's, and accents
-  then move against the hits.
+  then move against the hits. When it differs, the lane's period is the lcm of the
+  two, which is how long it takes for the accents to line up with the hits again.
 - Without `accent`, no hit is accented.
 - How much an accent changes the sound belongs to the engine. An engine that
   cannot stress a hit reports `accent` as unsupported.

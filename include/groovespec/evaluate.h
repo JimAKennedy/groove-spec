@@ -15,6 +15,10 @@
 // built, the onsets of the pattern being accumulated and of one operand at a time,
 // at 8 bytes per onset, along the nesting of that expression.
 //
+// evaluateLane adds, beyond the above: the onsets of the hits and of the accent
+// (each as evaluate holds them), one bit per pulse of the accent's period, and the
+// result, whose period is at most maxPeriod, at 8 bytes per onset plus one bit.
+//
 // Errors are returned, never thrown. Whether a pattern is legal is decided here
 // and nowhere else; the factories do not validate.
 #pragma once
@@ -23,8 +27,10 @@
 #include <groovespec/pattern.h>
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <variant>
+#include <vector>
 
 namespace groovespec {
 
@@ -54,5 +60,22 @@ using Result = std::variant<T, Error>;
 // sameRhythm to compare rhythms written over different periods). The period is
 // checked against `limits` before any memory is allocated for onsets.
 Result<Onsets> evaluate(const Pattern& pattern, const PatternTable& table = {}, Limits limits = {});
+
+// A lane's onsets, and which of them are accented.
+struct Hits {
+    // The hits unrolled over the lane's period.
+    Onsets onsets;
+    // accented[i] says whether onsets.pulses[i] is accented. Same length as pulses.
+    std::vector<bool> accented;
+};
+
+// The lane of `hits` with an optional `accent`. A hit is accented when its pulse is
+// also in the accent; an accent never adds a hit, so one on a rest has no effect.
+// The lane's period is the lcm of the two periods as written (the hits' alone
+// without an accent), refused against `limits` as in evaluate, and the hits are
+// unrolled over it. An invalid pattern is returned as that pattern's own Error.
+// Allocates, in proportion to the period; not for an audio thread.
+Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& accent,
+                          const PatternTable& table = {}, Limits limits = {});
 
 }  // namespace groovespec
