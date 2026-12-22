@@ -166,6 +166,29 @@ not part of it.
 `residue`, `union`, `intersect` and `complement` together express Xenakis's
 sieves. References must not form a cycle.
 
+**Definition of `euclid`.** `euclid [k, n]` follows the sequence-pairing
+procedure Toussaint (2005) describes for Bjorklund's algorithm. Start with *k*
+sequences `[1]` and *n* − *k* sequences `[0]`. While more than one remainder
+sequence is left, pair the remainders onto the leading sequences: the first
+*min(leading, remainder)* leading sequences each take the matching remainder
+sequence on the end, and the sequences left unpaired, from whichever side had
+more, become the new remainder. The pattern is the leading sequences followed by
+the remainder, read as one string of pulses. `euclid [5, 8]` is `x.xx.xx.`, so
+its onsets are 0, 2, 3, 5 and 6. `euclid [0, n]` is silent and does not run the
+procedure.
+
+**Arguments.** These rules apply to the four leaf expressions:
+
+- A remainder in `residue` runs from 0 to *m* − 1. `residue [8, [9]]` is refused,
+  because 9 and 1 would be one class written two ways.
+- `euclid [0, n]` is legal and silent. *k* greater than *n* is refused, and so is a
+  negative *k*.
+- An empty `residue` or `cells` list is refused.
+- An onset in `fixed` is unique and less than `steps`, and not negative. An empty
+  `fixed` list is legal and silent, so a rest bar can be written.
+- Every period is positive: *n* in `euclid`, *m* in `residue`, `steps` in `fixed`,
+  and every cell size in `cells`.
+
 **`euclid` must fix the rotation, not only the spacing.** Two common formulas,
 rounding *i·n/k* down or up, give the same rhythms and also start on an onset, yet
 begin on a different one. Against Bjorklund's algorithm over all 2080 pairs with

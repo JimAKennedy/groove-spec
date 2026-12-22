@@ -76,3 +76,6 @@ Testing/
 # Build directories with other suffixes, and macOS metadata
 build*/
 .DS_Store
+
+# Python virtual environment for tools/
+.venv/
