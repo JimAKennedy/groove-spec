@@ -80,18 +80,18 @@ case is a whole document plus its expected result, including refusals.
 **Validation:** format, doc-discipline, unit, asan, schema
 **Evidence:** evidence/M001-S02.md
 **Plan:** M001-S02-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A JSON schema exists, and every version 1 example in the language design
+- [x] A JSON schema exists, and every version 1 example in the language design
       validates against it
-- [ ] Reading a valid document yields its lanes, pulses, named patterns and `play`
+- [x] Reading a valid document yields its lanes, pulses, named patterns and `play`
       statements, accents included
-- [ ] A malformed document is refused with the location of the fault and the reason
-- [ ] Every construct the design reserves is reported as unsupported by name, and
+- [x] A malformed document is refused with the location of the fault and the reason
+- [x] Every construct the design reserves is reported as unsupported by name, and
       never as malformed or by silence
-- [ ] A document checked against an engine's declared capabilities yields every
+- [x] A document checked against an engine's declared capabilities yields every
       missing capability, each naming its statement
 
 | ID | Item | Lands in | Verification | Status |

@@ -21,14 +21,14 @@ which settle what the design leaves open and bind this plan
 
 ## Definition of Done
 
-- [ ] A JSON schema exists, and every version 1 example in the language design
+- [x] A JSON schema exists, and every version 1 example in the language design
       validates against it
-- [ ] Reading a valid document yields its lanes, pulses, named patterns and `play`
+- [x] Reading a valid document yields its lanes, pulses, named patterns and `play`
       statements, accents included
-- [ ] A malformed document is refused with the location of the fault and the reason
-- [ ] Every construct the design reserves is reported as unsupported by name, and
+- [x] A malformed document is refused with the location of the fault and the reason
+- [x] Every construct the design reserves is reported as unsupported by name, and
       never as malformed or by silence
-- [ ] A document checked against an engine's declared capabilities yields every
+- [x] A document checked against an engine's declared capabilities yields every
       missing capability, each naming its statement
 
 ## Validation
