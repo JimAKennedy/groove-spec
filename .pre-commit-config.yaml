@@ -6,6 +6,15 @@ repos:
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-case-conflict
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
 
   - repo: https://github.com/JimAKennedy/jk-standards
     rev: v0.19.0
@@ -13,4 +22,13 @@ repos:
       - id: doc-taxonomy
       - id: status-prose
       - id: file-line-refs
+      # Pinned here rather than left to the doc-discipline validation token,
+      # which resolves `jk-standards` from PATH and so gates against whatever
+      # version happens to be installed.
       - id: ledger
+
+ci:
+  # The jk-standards hooks run in the doc-discipline CI job instead, which
+  # checks out with fetch-depth: 0. pre-commit.ci uses a shallow clone, and
+  # ledger resolves the commit SHAs its evidence files name.
+  skip: [doc-taxonomy, status-prose, file-line-refs, ledger]

@@ -16,18 +16,70 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  pre-commit:
-    uses: JimAKennedy/jk-standards/.github/workflows/pre-commit.yml@1572edf059b32297288d54a4c9eb52fb0c072e5e # v0.19.0
+  # Every hook in .pre-commit-config.yaml, over the whole tree. Branch
+  # protection requires this job by name, so it is not a reusable-workflow
+  # call: those report as `code-quality / <job>`.
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ledger resolves the commit SHAs its evidence files name.
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - run: pip install pre-commit
+      - name: Cache pre-commit environments
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Run pre-commit
+        run: pre-commit run --all-files --show-diff-on-failure
 
+  # Every jk-standards check, plus doc-drift against the PR's merge base, and
+  # the vendored skills and commands against their skills-lock.json hashes.
   doc-discipline:
-    uses: JimAKennedy/jk-standards/.github/workflows/doc-discipline.yml@1572edf059b32297288d54a4c9eb52fb0c072e5e # v0.19.0
-    with:
-      toolkit-ref: v0.19.0
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # doc-drift needs the merge base and the commit messages in the PR
+          # range, for Docs-Not-Affected trailers.
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Install jk-standards
+        # Keep in step with jkStandardsVersion in skills-lock.json and the
+        # jk-standards rev in .pre-commit-config.yaml.
+        run: pip install "git+https://github.com/JimAKennedy/jk-standards@v0.19.0"
+      - name: Install and verify vendored jk-standards skills
+        run: |
+          jk-standards install-skills --dest .claude/skills
+          jk-standards install-skills --dest .claude/skills --check
+      - name: Install and verify vendored jk-standards commands
+        run: |
+          jk-standards install-commands --dest .claude/commands/jk
+          jk-standards install-commands --dest .claude/commands/jk --check
+      - name: Doc discipline checks
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: jk-standards all
 
-  # The one check branch protection requires. Add every new job to `needs`; the
+  # gitleaks over the full history, so every commit on a branch is scanned,
+  # not just its tip.
+  secrets-scan:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: JimAKennedy/jk-standards/.github/workflows/secrets-scan.yml@1572edf059b32297288d54a4c9eb52fb0c072e5e # v0.19.0
+
+  # The one check the main ruleset requires. Add every new job to `needs`; the
   # condition covers them all, and a skipped job counts as a failure.
   ci-complete:
-    needs: [pre-commit, doc-discipline]
+    needs: [code-quality, doc-discipline, secrets-scan]
     if: always()
     runs-on: ubuntu-latest
     steps:

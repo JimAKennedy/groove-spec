@@ -67,8 +67,11 @@ vcpkg_installed/
 Testing/
 .cache/
 
-# Vendored by `jk-standards install-commands`, pinned in skills-lock.json
+# Vendored by `jk-standards install-commands` and `install-skills --dest
+# .claude/skills`, pinned in skills-lock.json. CI reinstalls and hash-checks them.
 .claude/commands/jk/
+.claude/skills/
+.claude/settings.local.json
 
 # Build directories with other suffixes, and macOS metadata
 build*/
