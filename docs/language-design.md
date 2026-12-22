@@ -168,12 +168,15 @@ not part of it.
 sieves.
 
 **References.** A `ref` names a pattern in the `patterns` block, and references
-must not form a cycle. When a cycle is refused, the name reported is the first
-name met twice, reading depth-first and left to right from the pattern evaluated.
-A name is met each time a `ref` to it is read. When a named pattern that no
-statement reaches is evaluated, its own name is not met at the start, so for the
-unused `p` that refers to `q` that refers to `p` the name reported is `q`, while
-for a statement that reads `{"ref": "p"}` it is `p`.
+must not form a cycle. A cycle is a name met again while it is still being read:
+reading a `ref` puts its name on the path of refs from the pattern evaluated,
+until that name's pattern has been read, and a `ref` to a name already on the path
+is the cycle. The name reported is the first such, reading depth-first and left to
+right. A name read twice without being on the path the second time is no cycle:
+in `union [ref a, ref a, ref c]` with `c` referring to `c`, the name reported is
+`c`. The pattern being evaluated is on the path only when a `ref` to it is read,
+so for an unused `p` that refers to `q` that refers to `p` the name reported is
+`q`, while for a statement that reads `{"ref": "p"}` it is `p`.
 
 **Which problem is reported.** When an expression has several problems, the one
 reported is the first met reading depth-first and left to right, a reference being
@@ -682,7 +685,7 @@ named pattern no statement reaches at `/patterns/<name>`, even when the fault li
 in a pattern it refers to. A lane whose combined period exceeds the evaluator's
 limit is located at `/statements/<i>/play`. Within that expression, which fault is
 reported is §3.1's rule, and for a cycle the name reported is §3.1's too: the first
-name met twice, reading depth-first and left to right from the pattern evaluated,
+name met again while still being read (§3.1), reading depth-first and left to right from the pattern evaluated,
 which is the statement's pattern or accent, or the named pattern no statement
 reaches. Why: the expression where evaluation started is the one a
 person or a tool reading the refusal edits or replaces; S01's evaluation reports

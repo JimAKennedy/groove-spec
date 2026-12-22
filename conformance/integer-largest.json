@@ -1,0 +1,12 @@
+{
+  "case": "integer-largest",
+  "description": "The largest 64-bit integer is accepted as a rotation, taken modulo the period.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"rotate": [{"euclid": [1, 4]}, 9223372036854775807]}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"period": 4, "onsets": [3], "accented": []}}
+  }
+}

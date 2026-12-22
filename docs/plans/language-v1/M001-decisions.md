@@ -400,3 +400,9 @@ and every choice made on the user's behalf.
   leaves out may be empty in the result. — **Why:** `missing-capability` cases give
   `"name": ""` and the C++ runner treated an empty result as absent, so it could not
   match them.
+- **Decision (S03 Task 3 fix round 1, amends the line above):** §3.1 defines a cycle as a
+  name met again while it is still being read, that is, a `ref` to a name on the path of
+  refs from the pattern evaluated; a name read twice off the path is no cycle, so
+  `union [ref a, ref a, ref c]` with `c` referring to `c` reports `c`. §4.3 uses the same
+  words. — **Why:** "a name is met each time a `ref` to it is read" read literally
+  would report `a`, which is on no cycle.

@@ -1,0 +1,8 @@
+{
+  "case": "integer-below-smallest",
+  "description": "An integer below -9223372036854775808 does not fit in 64 bits and is faulted at its first character.",
+  "documentText": "{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {\"a\": {\"pulse\": \"1/16\"}}}, \"statements\": [{\"play\": {\"lane\": \"a\", \"pattern\": {\"rotate\": [{\"euclid\": [1, 4]}, -9223372036854775809]}}}]}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/rotate/1"}]
+  }
+}
