@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same PR cancels the run it supersedes. Pushes to main are
+# never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pre-commit:
+    uses: JimAKennedy/jk-standards/.github/workflows/pre-commit.yml@1572edf059b32297288d54a4c9eb52fb0c072e5e # v0.19.0
+
+  doc-discipline:
+    uses: JimAKennedy/jk-standards/.github/workflows/doc-discipline.yml@1572edf059b32297288d54a4c9eb52fb0c072e5e # v0.19.0
+    with:
+      toolkit-ref: v0.19.0
+
+  # The one check branch protection requires. Add every new job to `needs`; the
+  # condition covers them all, and a skipped job counts as a failure.
+  ci-complete:
+    needs: [pre-commit, doc-discipline]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check all jobs passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
