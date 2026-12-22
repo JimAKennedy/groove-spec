@@ -37,9 +37,11 @@ target_include_directories(groovespec PUBLIC
 
 # groovespec_json holds the only JSON code in the project. An engine that builds
 # patterns in code links groovespec alone.
-add_library(groovespec_json STATIC src/json.cpp src/expression.cpp)
+add_library(groovespec_json STATIC src/json.cpp src/expression.cpp src/read.cpp)
 add_library(groovespec::groovespec_json ALIAS groovespec_json)
 target_link_libraries(groovespec_json PUBLIC groovespec)
+# document.h uses std::optional and std::variant, so a consumer needs C++17.
+target_compile_features(groovespec_json PUBLIC cxx_std_17)
 target_include_directories(groovespec_json
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

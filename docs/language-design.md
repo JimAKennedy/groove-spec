@@ -454,6 +454,47 @@ an integer. `ref` holds a name: a letter followed by letters, digits, `_` and
 shape only: argument values and names are refused when the pattern is evaluated
 (§3.1), not when it is read.
 
+**Malformed.** A document is refused as malformed, with one problem, when any of
+these holds, each a case in the test suite `Malformed`:
+
+| Rule | Example |
+|---|---|
+| The text is JSON, and the root is an object | `[]` |
+| No key appears twice in one object | two `"kick"` lanes |
+| Integers are written as integers within 64 bits | `{"euclid": [4.0, 16]}` |
+| `schemaVersion` is present, and is the integer 1 or greater | `"schemaVersion": "1"` |
+| `ensemble.lanes` is present and is an object | `"ensemble": {}` |
+| A lane or pattern name starts with a letter and contains only letters, digits, `_` and `-` | `"kick.low"` |
+| A lane has a `pulse`, written as `"p/q"` with positive integers | `"pulse": "1/0"` |
+| `stratum`, when present, is `low`, `mid` or `high` | `"stratum": "loud"` |
+| `patterns`, when present, is an object of named expressions | `"patterns": []` |
+| An expression is an object with exactly one operator, except `fixed`, which has `steps` beside it | `{"euclid": [4, 16], "rotate": 1}` |
+| Each operator's arguments have the shape above | `{"residue": [8, 3]}` |
+| An expression nests at most four levels, counting the leaf; a `ref` is a leaf | five nested `complement`s |
+| `statements` is present and is an array of objects with exactly one key | `[{}]` |
+| A `play` names a declared lane and has a `pattern` | `"lane": "cowbell"` |
+| A lane has at most one `play` | two `play`s for `kick` |
+| No other key appears anywhere | `"colour": "red"` |
+
+Lane and pattern names exclude `.` because descriptor paths (§3.3) use it as their
+separator. A pulse is `p/q`: two decimal integers, each without sign, leading zero
+or fraction, each at least 1 and within 64 bits, with nothing around them; it is
+read reduced, so `"2/32"` is the pulse 1/16. `stratum` is `low`, `mid` or `high`.
+`statements` and `ensemble.lanes` may be empty, since silence is a rhythm. A lane
+is played when a `play` names it, whatever its pattern or accent yields, and it
+has at most one `play`. Keys the design reserves for later versions are not
+malformed; they are reported as unsupported, by name.
+
+**Where a malformed fault is.**
+
+- A value of the wrong type or out of range: that value.
+- A key that is not allowed: that key's value, `/ensemble/lanes/kick/colour`.
+- A key that is missing: the object that lacks it.
+- Two `play` statements for one lane: the second statement, `/statements/1`.
+- Nesting beyond four levels: the expression that is the fifth level.
+- A repeated key: the second value.
+- Text that is not JSON: no pointer; the line and column where parsing failed.
+
 **Which fault is reported.** Reading stops at the first malformed fault, so the
 order of checks decides which one, and each fault has a place. In an expression
 the checks run in this order. First, the level: an expression at the fifth level
@@ -467,6 +508,26 @@ written: an argument of the wrong type is the fault at that value; an array of
 the wrong length is the fault at the array, checked before any of its elements,
 so `{"euclid": [4.0]}` is reported at the `euclid` value and not at its first
 element; an element of the wrong type is the fault at that element.
+
+In a whole document the order is this. The text as JSON, then that the root is an
+object. Then `schemaVersion`: absent is the fault at the root, and not an integer
+of at least 1 is the fault at its value; it comes before any other check of the
+root, so a document with no `schemaVersion` and a stray key reports the missing
+version. Then the root's keys in the order written, each one of `schemaVersion`,
+`ensemble`, `patterns` or `statements`; then `ensemble` and `statements`, in that
+order, must be present. Then `ensemble`, `patterns` and `statements` are read in
+that order, whatever order they are written in, so a fault in `ensemble` is
+reported before one in an earlier-written `statements`. Within every object
+below the root, its keys in the order written come first, each of them allowed
+there; then the keys it requires and lacks; then its values, in the order
+written. So a lane `{"stratum": "loud", "colour": "red", "pulse": "1/16"}` is
+refused at `colour`, and a lane `{"colour": "red"}` too, not for its missing
+`pulse`. A `lanes` or `patterns` object checks every name before it reads any
+value. In a statement the one key must be `play`; a `play` requires `lane` and
+`pattern`, and allows `accent`. The `lane` value must name a declared lane, else
+the fault is at that value, and a lane that already has a `play` makes this
+statement the fault. Each `pattern` and `accent` is an expression read at level 1,
+in the order written.
 
 ---
 

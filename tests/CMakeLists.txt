@@ -31,3 +31,11 @@ add_test(NAME Consumer.LinksFromSubdirectory
     --build-config $<CONFIG>
     --build-options -DGROOVESPEC_SOURCE=${PROJECT_SOURCE_DIR}
     --test-command consumer)
+
+add_test(NAME Consumer.JsonLinksFromSubdirectory
+  COMMAND ${CMAKE_CTEST_COMMAND} --build-and-test
+    ${PROJECT_SOURCE_DIR}/tests/consumer ${CMAKE_BINARY_DIR}/consumer_json
+    --build-generator ${CMAKE_GENERATOR}
+    --build-config $<CONFIG>
+    --build-options -DGROOVESPEC_SOURCE=${PROJECT_SOURCE_DIR}
+    --test-command consumer_json)

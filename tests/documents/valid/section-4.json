@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "ensemble": {
+    "lanes": {
+      "kick":  {"pulse": "1/16", "stratum": "low"},
+      "snare": {"pulse": "1/16", "stratum": "mid"}
+    }
+  },
+  "patterns": {
+    "backbeat": {"fixed": [4, 12], "steps": 16}
+  },
+  "statements": [
+    {"play": {"lane": "kick",  "pattern": {"euclid": [4, 16]}, "accent": {"residue": [16, [0]]}}},
+    {"play": {"lane": "snare", "pattern": {"ref": "backbeat"}}}
+  ]
+}

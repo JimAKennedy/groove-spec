@@ -1,0 +1,4 @@
+{"schemaVersion": 1,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+ "patterns": [],
+ "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}

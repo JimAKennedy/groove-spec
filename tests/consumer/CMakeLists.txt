@@ -7,3 +7,6 @@ add_subdirectory(${GROOVESPEC_SOURCE} groovespec)
 
 add_executable(consumer main.cpp)
 target_link_libraries(consumer PRIVATE groovespec::groovespec)
+
+add_executable(consumer_json json_main.cpp)
+target_link_libraries(consumer_json PRIVATE groovespec::groovespec_json)

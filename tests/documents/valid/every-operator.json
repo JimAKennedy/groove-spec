@@ -1,0 +1,17 @@
+{"schemaVersion": 1,
+ "ensemble": {"lanes": {
+   "kick": {"pulse": "1/16", "stratum": "low"},
+   "snare": {"pulse": "1/16", "stratum": "mid"},
+   "hat": {"pulse": "1/16", "stratum": "high"},
+   "clave": {"pulse": "1/12"},
+   "bell": {"pulse": "1/8"}}},
+ "patterns": {
+   "zeta": {"union": [{"intersect": [{"residue": [4, [0]]}, {"residue": [3, [0, 2]]}]},
+                      {"residue": [6, [5]]}]},
+   "alpha": {"complement": {"ref": "zeta"}}},
+ "statements": [
+   {"play": {"lane": "kick", "pattern": {"euclid": [5, 16]}, "accent": {"residue": [16, [0]]}}},
+   {"play": {"lane": "snare", "pattern": {"fixed": [4, 12], "steps": 16}}},
+   {"play": {"lane": "hat", "pattern": {"ref": "alpha"}, "accent": {"cells": [3, 3, 2]}}},
+   {"play": {"lane": "clave", "pattern": {"rotate": [{"cells": [3, 3, 4, 2]}, -1]}}},
+   {"play": {"lane": "bell", "pattern": {"ref": "zeta"}}}]}

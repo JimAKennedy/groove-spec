@@ -1,0 +1,4 @@
+{"schemaVersion": 1,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+ "statements": [{"play": {"lane": "kick", "pattern":
+   {"complement": {"complement": {"complement": {"complement": {"euclid": [4, 16]}}}}}}}]}
