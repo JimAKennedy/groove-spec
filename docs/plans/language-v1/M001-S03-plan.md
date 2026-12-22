@@ -15,7 +15,7 @@ which settle what the design leaves open and bind this plan
 - [x] Task 2 — The case format, its schema, the C++ runner, and the cases that perform
 - [x] Task 3 — The cases that refuse: reading, JSON text, reserved constructs, evaluation, capabilities
 - [ ] Task 4 — The second evaluator, in Python, and the `conformance` token
-- [ ] Task 5 — *Psappha*, checked against its published source
+- [x] Task 5 — *Psappha*, checked against its published source
 - [ ] Task 6 — The README, from an empty file to a spec with accents
 - [ ] Task 7 — The whole slice, pushed and watched
 

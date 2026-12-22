@@ -718,7 +718,7 @@ or refusals. An implementation conforms when it passes every one.
 
 ### 5.1 Version 1: the opening of *Psappha*
 
-A 40-pulse sieve, its complement, and that complement one pulse later.
+A 40-pulse sieve, its complement, and that complement one pulse earlier.
 
 <!-- example: document -->
 ```json
@@ -745,7 +745,7 @@ A 40-pulse sieve, its complement, and that complement one pulse later.
   "statements": [
     {"play": {"lane": "b2", "pattern": {"ref": "sieve"}}},
     {"play": {"lane": "b1", "pattern": {"ref": "gap"}}},
-    {"play": {"lane": "b3", "pattern": {"rotate": [{"ref": "gap"}, 1]}}}
+    {"play": {"lane": "b3", "pattern": {"rotate": [{"ref": "gap"}, -1]}}}
   ]
 }
 ```
@@ -753,9 +753,13 @@ A 40-pulse sieve, its complement, and that complement one pulse later.
 It evaluates to 27 onsets per 40 pulses for the sieve and 13 for each other layer.
 The layer structure, period, moduli and onset count agree with Besada,
 Barthel-Calvet and Pagán Cánovas (2021), doi:10.3389/fpsyg.2020.611316.
-**The formula's exact terms have not been checked against that paper's equations
-or the score, and must be before this becomes a conformance case.** The `pulse`
-value is a choice made here, not Xenakis's.
+**The formula was checked against that paper,** which gives Flint's transcription
+of Xenakis's sieve (Flint 1993, p. 232) and lists its 27 onsets. The six terms
+expand to exactly that list, with the 22 the paper restores. The paper's account
+of the third layer, which "replicates the beat pattern of the upper one, but
+preceding it by one pulse", fixes the rotation at −1. The document and the
+paper's onsets are case `conformance/psappha.json`. The `pulse` value is a choice
+made here, not Xenakis's.
 
 ### 5.2 Later: a groove described by its goals
 

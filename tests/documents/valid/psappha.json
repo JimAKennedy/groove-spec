@@ -21,6 +21,6 @@
   "statements": [
     {"play": {"lane": "b2", "pattern": {"ref": "sieve"}}},
     {"play": {"lane": "b1", "pattern": {"ref": "gap"}}},
-    {"play": {"lane": "b3", "pattern": {"rotate": [{"ref": "gap"}, 1]}}}
+    {"play": {"lane": "b3", "pattern": {"rotate": [{"ref": "gap"}, -1]}}}
   ]
 }
