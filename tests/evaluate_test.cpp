@@ -88,10 +88,6 @@ TEST(Invalid, NegativeEuclidHits) {
     expectInvalid(Pattern::euclid(-1, 8));
 }
 
-TEST(Invalid, OperatorsNotYetEvaluated) {
-    expectInvalid(Pattern::ref("a"));
-}
-
 TEST(Invalid, EmptyUnion) {
     expectInvalid(Pattern::unite({}));
 }
@@ -183,4 +179,65 @@ TEST(Evaluate, RotateHugePeriodCannotOverflow) {
         const auto extreme = evaluate(Pattern::rotate(base, INT64_MIN), {}, Limits{INT64_MAX});
         EXPECT_TRUE(std::holds_alternative<Onsets>(extreme));
     }
+}
+
+namespace {
+
+Result<Onsets> evalWith(const Pattern& p, const PatternTable& table) {
+    return evaluate(p, table);
+}
+
+}  // namespace
+
+TEST(Ref, Resolves) {
+    PatternTable table;
+    table.emplace("sieve", Pattern::residue(3, {0}));
+    table.emplace("gap", Pattern::complement(Pattern::ref("sieve")));
+    const auto result = evalWith(Pattern::ref("gap"), table);
+    ASSERT_TRUE(std::holds_alternative<Onsets>(result));
+    EXPECT_EQ(std::get<Onsets>(result), (Onsets{3, {1, 2}}));
+}
+
+TEST(Ref, Unknown) {
+    const auto result = evalWith(Pattern::ref("nope"), {});
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    EXPECT_EQ(std::get<Error>(result).kind, Error::Kind::UnknownName);
+    EXPECT_EQ(std::get<Error>(result).name, "nope");
+}
+
+TEST(Ref, Cycle) {
+    PatternTable table;
+    table.emplace("a", Pattern::ref("b"));
+    table.emplace("b", Pattern::ref("a"));
+    auto result = evalWith(Pattern::ref("a"), table);
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    EXPECT_EQ(std::get<Error>(result).kind, Error::Kind::CircularName);
+    EXPECT_EQ(std::get<Error>(result).name, "a");
+
+    PatternTable self;
+    self.emplace("a", Pattern::ref("a"));
+    result = evalWith(Pattern::ref("a"), self);
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    EXPECT_EQ(std::get<Error>(result).kind, Error::Kind::CircularName);
+    EXPECT_EQ(std::get<Error>(result).name, "a");
+}
+
+TEST(Ref, SharedNameIsNotACycle) {
+    PatternTable table;
+    table.emplace("s", Pattern::residue(3, {0}));
+    const auto result =
+        evalWith(Pattern::unite({Pattern::ref("s"), Pattern::ref("s")}), table);
+    ASSERT_TRUE(std::holds_alternative<Onsets>(result));
+    EXPECT_EQ(std::get<Onsets>(result), (Onsets{3, {0}}));
+}
+
+TEST(Ref, ErrorInTargetPassesThrough) {
+    PatternTable table;
+    table.emplace("bad", Pattern::euclid(5, 4));
+    const auto viaRef = evalWith(Pattern::ref("bad"), table);
+    const auto direct = evaluate(Pattern::euclid(5, 4));
+    ASSERT_TRUE(std::holds_alternative<Error>(viaRef));
+    ASSERT_TRUE(std::holds_alternative<Error>(direct));
+    EXPECT_EQ(std::get<Error>(viaRef).kind, Error::Kind::InvalidArgument);
+    EXPECT_EQ(std::get<Error>(viaRef).message, std::get<Error>(direct).message);
 }

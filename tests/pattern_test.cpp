@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
+#include <groovespec/evaluate.h>
 #include <groovespec/pattern.h>
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <variant>
 #include <vector>
 
 using groovespec::Pattern;
@@ -51,4 +53,21 @@ TEST(Pattern, EqualityIsStructural) {
     EXPECT_EQ(Pattern::unite({Pattern::euclid(3, 8), Pattern::ref("a")}),
               Pattern::unite({Pattern::euclid(3, 8), Pattern::ref("a")}));
     EXPECT_NE(Pattern::euclid(3, 8), Pattern::euclid(3, 9));
+}
+
+TEST(Pattern, SurvivesEvaluation) {
+    const auto formula = [] {
+        return Pattern::unite({Pattern::ref("kick"), Pattern::rotate(Pattern::euclid(3, 8), 2)});
+    };
+    groovespec::PatternTable table;
+    table.emplace("kick", Pattern::residue(4, {0}));
+    const Pattern pattern = formula();
+    const auto result = groovespec::evaluate(pattern, table);
+    ASSERT_TRUE(std::holds_alternative<groovespec::Onsets>(result));
+    EXPECT_EQ(pattern, formula());
+    ASSERT_EQ(pattern.operands().size(), 2u);
+    EXPECT_EQ(pattern.operands()[0].op(), Pattern::Op::Ref);
+    EXPECT_EQ(pattern.operands()[0].name(), "kick");
+    EXPECT_EQ(pattern.operands()[1].op(), Pattern::Op::Rotate);
+    EXPECT_EQ(table.at("kick"), Pattern::residue(4, {0}));
 }
