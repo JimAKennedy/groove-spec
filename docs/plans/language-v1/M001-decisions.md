@@ -208,3 +208,8 @@ and every choice made on the user's behalf.
   `readCapabilities` share. — **Why:** `Pulse.PerLane` and `check`'s pulse test
   compare pulses, and one parser for names, pulses and operator names keeps the
   document reader and the declaration reader from drifting apart.
+- **Judgment (executing S02 Task 1):** text that is not JSON is reported as such,
+  with no pointer, before any other fault; the rules on JSON values (a repeated
+  key, an integer beyond 64 bits, nesting beyond 64) are checked only once the
+  text is JSON. — **Why:** a text with no JSON structure has nothing for a pointer
+  to name, and a conformance case must know which of two faults is reported.

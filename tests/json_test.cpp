@@ -138,13 +138,37 @@ TEST(Json, DeepNestingIsRefused) {
   Value ok = parseOk(repeat("[", 64) + repeat("]", 64));
   EXPECT_EQ(ok.type, Value::Type::Array);
 
+  // A sixty-fifth level in text that is JSON is refused with its pointer.
   std::string pointer;
   for (std::size_t i = 0; i < 64; ++i) pointer += "/0";
-  expectRefused(repeat("[", 100000), pointer.c_str(), 1, 65);
+  expectRefused(repeat("[", 65) + repeat("]", 65), pointer.c_str(), 1, 65);
+  expectRefused(repeat("[", 100000) + repeat("]", 100000), pointer.c_str(), 1, 65);
 
   std::string objPointer;
   for (std::size_t i = 0; i < 64; ++i) objPointer += "/a";
-  expectRefused(repeat("{\"a\":", 100000), objPointer.c_str(), 1, 321);
+  expectRefused(repeat("{\"a\":", 100000) + "1" + repeat("}", 100000), objPointer.c_str(), 1, 321);
+}
+
+TEST(Json, UnclosedDeepNestingIsASyntaxFault) {
+  // Not JSON, so a syntax fault at one past the end, with no crash.
+  expectRefused(repeat("[", 100000), nullptr, 1, 100001);
+  expectRefused(repeat("{\"a\":", 100000), nullptr, 1, 500001);
+}
+
+TEST(Json, SyntaxIsReportedBeforeValueRules) {
+  expectRefused(R"({"a":1,"a":})", nullptr, 1, 12);
+  expectRefused(R"({"a":1,"a":2 x)", nullptr, 1, 14);
+  expectRefused("99999999999999999999 x", nullptr, 1, 22);
+  expectRefused(R"({"a":1,"a":2})", "/a", 1, 12);
+  expectRefused(R"([99999999999999999999, 1 x)", nullptr, 1, 26);
+}
+
+TEST(Json, BadUtf8IsReportedAtTheFirstByteThatCannotContinue) {
+  expectRefused("[\"\xE2\x82x\"]", nullptr, 1, 5);
+  expectRefused("[\"\xE2\x82", nullptr, 1, 5);
+  expectRefused("[\"\xE0\x80\x80\"]", nullptr, 1, 4);  // overlong
+  expectRefused("[\"\xED\xA0\x80\"]", nullptr, 1, 4);  // encoded surrogate
+  expectRefused("[\"\xF4\x90\x80\x80\"]", nullptr, 1, 4);  // above U+10FFFF
 }
 
 TEST(Json, SurroundingWhitespaceIsAllowed) {

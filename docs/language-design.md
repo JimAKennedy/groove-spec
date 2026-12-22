@@ -421,16 +421,27 @@ declaration and nowhere in the schema.
 A reader either returns the document or refuses it, with the location of each
 problem as a JSON Pointer.
 
-**JSON text.** The text is JSON as RFC 8259 defines it, with no byte order mark,
-and its root is an object. No key appears twice in one object, keys being
+**JSON text.** The text is JSON as RFC 8259 defines it, with no byte order mark.
+It must be valid UTF-8, and a string holds no raw
+control character (below U+0020). No key appears twice in one object, keys being
 compared after escapes are read. An integer is written without a fraction or
 exponent, so `4.0` and `4e0` are not integers, and every integer in the text,
 inside a reserved construct too, fits in 64 bits. Arrays and objects nest at most
 64 deep, counting the root, which no version 1 document approaches. A lone
-surrogate escape is refused. A repeated key is reported at its second value, an
-integer that does not fit at its first character, and a sixty-fifth level at its
-bracket, each with its pointer. Any other fault in the text has no pointer, only
-the line and column where parsing failed, columns counting code points.
+surrogate escape is refused.
+
+**Where a fault is.** Lines and columns count from 1. Only `\n` ends a line; `\r`
+is an ordinary character. Columns count Unicode code points, so `é` is one
+column. A value's position is that of its first character. Syntax faults come
+first: text that is not JSON is reported with no pointer, at the first character
+that cannot continue a JSON text, or one past the last character when the text
+ends too soon; malformed UTF-8 is reported at the first byte that cannot continue
+the sequence, one column per byte read. Only when the whole text is known to be
+JSON are the value rules checked, and the first fault in text order is reported,
+each with its JSON Pointer: a repeated key at its second value, an integer beyond
+64 bits at its first character, a sixty-fifth level at its bracket. That the root
+is an object is not a rule of the JSON text but of the document reader, which
+enforces it after the text has been read.
 
 ---
 

@@ -23,14 +23,16 @@ class Parser {
   explicit Parser(std::string_view text) : text_(text) {}
 
   std::variant<Value, ParseError> run() {
+    // Syntax first: text that is not JSON is reported as such, before any value
+    // rule. The syntax pass does not recurse.
+    checkValues_ = false;
+    if (!syntaxPass()) return std::move(error_);
+    pos_ = 0;
+    line_ = col_ = 1;
+    checkValues_ = true;
     Value v;
     skipWs();
     if (!parseValue(v, 0)) return std::move(error_);
-    skipWs();
-    if (pos_ < text_.size()) {
-      syntax("unexpected text after the JSON value");
-      return std::move(error_);
-    }
     return v;
   }
 
@@ -39,6 +41,7 @@ class Parser {
   std::size_t pos_ = 0, line_ = 1, col_ = 1;
   std::vector<std::string> path_;
   ParseError error_;
+  bool checkValues_ = true;  // false in the syntax pass: value rules are not applied
 
   bool atEnd() const { return pos_ >= text_.size(); }
   unsigned char peek() const { return static_cast<unsigned char>(text_[pos_]); }
@@ -79,6 +82,91 @@ class Parser {
       unsigned char c = peek();
       if (c == ' ' || c == '\t' || c == '\n' || c == '\r') advance();
       else break;
+    }
+  }
+
+  // Reads a string key, the colon after it, and leaves the position at the value.
+  bool syntaxKey() {
+    skipWs();
+    if (atEnd()) return syntax("the text ends inside an object");
+    if (peek() != '"') return syntax("a string key is expected");
+    std::string key;
+    if (!parseString(key)) return false;
+    skipWs();
+    if (atEnd()) return syntax("the text ends inside an object");
+    if (peek() != ':') return syntax("a colon is expected after a key");
+    advance();
+    return true;
+  }
+
+  // Checks that the whole text is JSON, without recursion and without keeping
+  // the values. Containers are tracked on an explicit stack.
+  bool syntaxPass() {
+    std::vector<char> stack;
+    bool wantValue = true;
+    Value scratch;
+    for (;;) {
+      if (wantValue) {
+        skipWs();
+        if (atEnd()) return syntax("the text ends where a value is expected");
+        unsigned char c = peek();
+        if (c == '[') {
+          advance();
+          skipWs();
+          if (!atEnd() && peek() == ']') {
+            advance();
+            wantValue = false;
+          } else {
+            stack.push_back('[');
+          }
+        } else if (c == '{') {
+          advance();
+          skipWs();
+          if (!atEnd() && peek() == '}') {
+            advance();
+            wantValue = false;
+          } else {
+            stack.push_back('{');
+            if (!syntaxKey()) return false;
+          }
+        } else {
+          scratch = Value{};
+          if (c == '"') {
+            if (!parseString(scratch.text)) return false;
+          } else if (c == 't') {
+            if (!parseLiteral("true", scratch, true)) return false;
+          } else if (c == 'f') {
+            if (!parseLiteral("false", scratch, false)) return false;
+          } else if (c == 'n') {
+            if (!parseLiteral("null", scratch, false)) return false;
+          } else if (c == '-' || isDigit(c)) {
+            if (!parseNumber(scratch)) return false;
+          } else {
+            return syntax("not the start of a JSON value");
+          }
+          wantValue = false;
+        }
+        continue;
+      }
+      skipWs();
+      if (stack.empty()) {
+        if (!atEnd()) return syntax("unexpected text after the JSON value");
+        return true;
+      }
+      if (atEnd()) return syntax("the text ends inside an array or object");
+      const char top = stack.back();
+      const unsigned char c = peek();
+      if (c == ',') {
+        advance();
+        wantValue = true;
+        if (top == '{' && !syntaxKey()) return false;
+      } else if ((top == '[' && c == ']') || (top == '{' && c == '}')) {
+        advance();
+        stack.pop_back();
+      } else {
+        return syntax(top == '[' ? "a comma or a closing bracket is expected"
+                                 : "a comma or a closing brace is expected");
+      }
     }
   }
 
@@ -165,11 +253,13 @@ class Parser {
       v.text = std::string(text_.substr(start, pos_ - start));
       return true;
     }
-    if (overflow) {
+    if (overflow && checkValues_) {
       return located(startLine, startCol, pointer(), "the integer does not fit in 64 bits");
     }
     v.type = Value::Type::Integer;
-    if (negative) {
+    if (overflow) {
+      v.integer = 0;  // syntax pass only
+    } else if (negative) {
       v.integer = mag == (std::uint64_t{1} << 63) ? INT64_MIN
                                                   : -static_cast<std::int64_t>(mag);
     } else {
@@ -216,23 +306,32 @@ class Parser {
     }
   }
 
-  // Validates and copies one UTF-8 sequence starting at a byte >= 0x80.
+  // Validates and copies one UTF-8 sequence starting at a byte >= 0x80. A fault
+  // is reported at the first byte that cannot continue the sequence (one column
+  // per byte read), or one past the end when the text stops inside it.
   bool copyUtf8(std::string& out) {
     unsigned char b0 = peek();
     std::size_t n;
-    std::uint32_t cp, min;
-    if (b0 >= 0xC2 && b0 <= 0xDF) { n = 2; cp = b0 & 0x1F; min = 0x80; }
-    else if (b0 >= 0xE0 && b0 <= 0xEF) { n = 3; cp = b0 & 0x0F; min = 0x800; }
-    else if (b0 >= 0xF0 && b0 <= 0xF4) { n = 4; cp = b0 & 0x07; min = 0x10000; }
-    else return syntax("invalid UTF-8");
-    if (pos_ + n > text_.size()) return syntax("invalid UTF-8");
-    for (std::size_t i = 1; i < n; ++i) {
-      unsigned char b = static_cast<unsigned char>(text_[pos_ + i]);
-      if ((b & 0xC0) != 0x80) return syntax("invalid UTF-8");
-      cp = (cp << 6) | (b & 0x3F);
-    }
-    if (cp < min || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
+    unsigned char lo = 0x80, hi = 0xBF;  // the range of the second byte
+    if (b0 >= 0xC2 && b0 <= 0xDF) n = 2;
+    else if (b0 >= 0xE0 && b0 <= 0xEF) {
+      n = 3;
+      if (b0 == 0xE0) lo = 0xA0;
+      if (b0 == 0xED) hi = 0x9F;
+    } else if (b0 >= 0xF0 && b0 <= 0xF4) {
+      n = 4;
+      if (b0 == 0xF0) lo = 0x90;
+      if (b0 == 0xF4) hi = 0x8F;
+    } else {
       return syntax("invalid UTF-8");
+    }
+    for (std::size_t i = 1; i < n; ++i) {
+      bool bad = pos_ + i >= text_.size();
+      if (!bad) {
+        unsigned char b = static_cast<unsigned char>(text_[pos_ + i]);
+        bad = i == 1 ? (b < lo || b > hi) : (b & 0xC0) != 0x80;
+      }
+      if (bad) return syntaxAt(line_, col_ + i, "invalid UTF-8");
     }
     out.append(text_.substr(pos_, n));
     advance();  // one code point: one column
@@ -363,7 +462,7 @@ class Parser {
       skipWs();
       if (atEnd()) return syntax("the text ends where a value is expected");
       std::string token = pointerToken(key);
-      if (!seen.insert(key).second) {
+      if (checkValues_ && !seen.insert(key).second) {
         return located(line_, col_, pointer(&token), "the key appears twice in one object");
       }
       v.members.emplace_back();
