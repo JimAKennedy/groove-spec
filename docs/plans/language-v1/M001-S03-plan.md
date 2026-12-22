@@ -14,21 +14,21 @@ which settle what the design leaves open and bind this plan
 - [x] Task 1 — `perform`: a document becomes a performance or located refusals
 - [x] Task 2 — The case format, its schema, the C++ runner, and the cases that perform
 - [x] Task 3 — The cases that refuse: reading, JSON text, reserved constructs, evaluation, capabilities
-- [ ] Task 4 — The second evaluator, in Python, and the `conformance` token
+- [x] Task 4 — The second evaluator, in Python, and the `conformance` token
 - [x] Task 5 — *Psappha*, checked against its published source
 - [x] Task 6 — The README, from an empty file to a spec with accents
-- [ ] Task 7 — The whole slice, pushed and watched
+- [x] Task 7 — The whole slice, pushed and watched
 
 ## Definition of Done
 
-- [ ] Conformance cases are JSON files that need no C++ to use, each pairing a
+- [x] Conformance cases are JSON files that need no C++ to use, each pairing a
       document with its expected hits and accents or its expected refusal
-- [ ] The C++ library passes every case
-- [ ] A second evaluator that contains no C++ and shares no code with the first
+- [x] The C++ library passes every case
+- [x] A second evaluator that contains no C++ and shares no code with the first
       passes every case
-- [ ] *Psappha*'s opening is a case, and the published source its formula was
+- [x] *Psappha*'s opening is a case, and the published source its formula was
       checked against is named in the case
-- [ ] The README takes a reader from an empty file to a working spec with accents
+- [x] The README takes a reader from an empty file to a working spec with accents
 
 ## Validation
 

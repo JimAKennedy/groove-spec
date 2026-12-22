@@ -108,18 +108,18 @@ case is a whole document plus its expected result, including refusals.
 **Validation:** format, doc-discipline, unit, asan, schema, conformance
 **Evidence:** evidence/M001-S03.md
 **Plan:** M001-S03-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Conformance cases are JSON files that need no C++ to use, each pairing a
+- [x] Conformance cases are JSON files that need no C++ to use, each pairing a
       document with its expected hits and accents or its expected refusal
-- [ ] The C++ library passes every case
-- [ ] A second evaluator that contains no C++ and shares no code with the first
+- [x] The C++ library passes every case
+- [x] A second evaluator that contains no C++ and shares no code with the first
       passes every case
-- [ ] *Psappha*'s opening is a case, and the published source its formula was
+- [x] *Psappha*'s opening is a case, and the published source its formula was
       checked against is named in the case
-- [ ] The README takes a reader from an empty file to a working spec with accents
+- [x] The README takes a reader from an empty file to a working spec with accents
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
