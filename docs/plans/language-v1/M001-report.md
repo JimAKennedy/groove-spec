@@ -181,7 +181,7 @@ Each has a decision line under the S03 headings of the decisions file below.
 
 **A bug in the S03 harness that a review missed.** From Task 4 to Task 6, the Python runner read `conformance/README.md` instead of the top-level README. A "no case markers" allowance hid this, so the README's cases were never run by Python until Task 6 found and fixed it.
 
-**CI was red on this branch for three runs.** In S02 I pushed Tasks 4 to 6 without watching CI, and runs 19, 20 and 21 failed on GCC's `-Werror=dangling-else` in a test. Run 22 was green after the fix. CI was watched after every later push, and `evidence/M001-S02.md` records the failure.
+**CI was red on this branch for three runs.** In S02 I pushed Tasks 4 to 6 without watching CI, and runs 19, 20 and 21 failed on GCC's `-Werror=dangling-else` in a test. Run 22 was green after the fix. CI was watched after every later push, and `evidence/M001-S02.md` records the failure. One more red run followed: CI run 35, on the commit that added this report, failed `doc-discipline`. The report was not yet declared in `.github/docs-drift-map.yml`, and I committed it although `jk-standards all` had exited 1 locally. The next commit declares it.
 
 **Trailers.** The first four commits put `Plan:` and `Slice:` in a paragraph above `Co-Authored-By`, so git's trailer parser does not see them; see Traceability. `jk-standards` reads them line by line and accepts them.
 
