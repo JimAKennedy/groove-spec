@@ -241,3 +241,49 @@ TEST(Ref, ErrorInTargetPassesThrough) {
     EXPECT_EQ(std::get<Error>(viaRef).kind, Error::Kind::InvalidArgument);
     EXPECT_EQ(std::get<Error>(viaRef).message, std::get<Error>(direct).message);
 }
+
+TEST(Ref, CycleAfterPrefix) {
+    PatternTable table;
+    table.emplace("x", Pattern::ref("a"));
+    table.emplace("a", Pattern::ref("b"));
+    table.emplace("b", Pattern::ref("a"));
+    const auto result = evalWith(Pattern::ref("x"), table);
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    EXPECT_EQ(std::get<Error>(result).kind, Error::Kind::CircularName);
+    EXPECT_EQ(std::get<Error>(result).name, "a");
+}
+
+TEST(Ref, CycleThroughOperator) {
+    PatternTable table;
+    table.emplace("a", Pattern::unite({Pattern::residue(4, {0}), Pattern::ref("b")}));
+    table.emplace("b", Pattern::rotate(Pattern::ref("a"), 1));
+    const auto result = evalWith(Pattern::ref("a"), table);
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    EXPECT_EQ(std::get<Error>(result).kind, Error::Kind::CircularName);
+    EXPECT_EQ(std::get<Error>(result).name, "a");
+}
+
+TEST(Ref, SharedChainIsLinear) {
+    // a_i = union(a_{i+1}, a_{i+1}): 2^64 paths, 65 names.
+    PatternTable table;
+    for (int i = 0; i < 64; ++i) {
+        const std::string next = "a" + std::to_string(i + 1);
+        table.emplace("a" + std::to_string(i), Pattern::unite({Pattern::ref(next), Pattern::ref(next)}));
+    }
+    table.emplace("a64", Pattern::residue(1, {0}));
+    const auto result = evalWith(Pattern::ref("a0"), table);
+    ASSERT_TRUE(std::holds_alternative<Onsets>(result));
+    EXPECT_EQ(std::get<Onsets>(result), (Onsets{1, {0}}));
+}
+
+TEST(Ref, LongChainDoesNotOverflow) {
+    constexpr int kNames = 200000;
+    PatternTable table;
+    for (int i = 0; i < kNames - 1; ++i) {
+        table.emplace("a" + std::to_string(i), Pattern::ref("a" + std::to_string(i + 1)));
+    }
+    table.emplace("a" + std::to_string(kNames - 1), Pattern::euclid(3, 8));
+    const auto result = evalWith(Pattern::ref("a0"), table);
+    ASSERT_TRUE(std::holds_alternative<Onsets>(result));
+    EXPECT_EQ(std::get<Onsets>(result), (Onsets{8, {0, 3, 6}}));
+}

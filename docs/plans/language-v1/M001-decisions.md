@@ -61,3 +61,10 @@ and every choice made on the user's behalf.
   them. The `fixtures` token regenerates the file in CI on every run. Up to 1,200
   still covers combinations such as 8 × 5, 7 × 11 and 9 × 10 × 11, and periods
   beyond that are covered by the C++ limit tests rather than by `music21`.
+- **Decision:** named patterns are resolved without recursion and each is evaluated
+  once. Recursion follows only the nesting of one expression, which a document
+  bounds at four levels and code builds by hand. — **Why:** the review of S01
+  Task 5 found that shared references took exponential time and a long chain of
+  names overflowed the stack, both on tables that pass every check. A document
+  bounds nesting within a definition but not the number of definitions. This
+  changes no interface and no rule of the language.

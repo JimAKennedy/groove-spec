@@ -6,6 +6,7 @@
 #include <limits>
 #include <iterator>
 #include <numeric>
+#include <unordered_map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -41,10 +42,26 @@ Error tooLongBeyond64(const Limits& limits) {
     return e;
 }
 
+// The names met so far in one evaluation. Names are resolved by an explicit stack
+// (see periodOf), never by recursion, and each is resolved once.
+struct Names {
+    struct Entry {
+        bool done = false;  // false while the name is being resolved
+        std::int64_t period = 0;
+    };
+    const PatternTable& table;
+    const Limits& limits;
+    std::unordered_map<std::string, Entry> entries;
+    std::vector<std::string> order;  // names in the order they finished: dependencies first
+    std::string need;                // set when checkedPeriod meets an unresolved name
+    // Pass two: the onsets of each finished name, one bit per pulse.
+    std::unordered_map<std::string, std::vector<bool>> bits;
+};
+
 // Pass one. Checks the arguments and returns the period, allocating nothing
 // proportional to it. Returns an Error when the pattern is illegal or too long.
-Result<std::int64_t> checkedPeriod(const Pattern& p, const Limits& limits,
-                                   const PatternTable& table, std::vector<std::string>& chain) {
+Result<std::int64_t> checkedPeriod(const Pattern& p, Names& names) {
+    const Limits& limits = names.limits;
     switch (p.op()) {
     case Pattern::Op::Euclid: {
         const std::int64_t k = p.ints()[0];
@@ -133,7 +150,7 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, const Limits& limits,
         // running lcm is too, and the product is refused before it is computed.
         std::int64_t a = 1;
         for (const Pattern& part : p.operands()) {
-            const Result<std::int64_t> r = checkedPeriod(part, limits, table, chain);
+            const Result<std::int64_t> r = checkedPeriod(part, names);
             if (std::holds_alternative<Error>(r)) {
                 return r;
             }
@@ -151,28 +168,29 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, const Limits& limits,
     }
     case Pattern::Op::Complement:
     case Pattern::Op::Rotate:
-        return checkedPeriod(p.operands()[0], limits, table, chain);
+        return checkedPeriod(p.operands()[0], names);
     case Pattern::Op::Ref: {
         const std::string& name = p.name();
-        if (std::find(chain.begin(), chain.end(), name) != chain.end()) {
+        const auto seen = names.entries.find(name);
+        if (seen != names.entries.end()) {
+            if (seen->second.done) {
+                return seen->second.period;
+            }
             Error e;
             e.kind = Error::Kind::CircularName;
             e.message = "the pattern \"" + name + "\" refers to itself";
             e.name = name;
             return e;
         }
-        const auto found = table.find(name);
-        if (found == table.end()) {
+        if (names.table.find(name) == names.table.end()) {
             Error e;
             e.kind = Error::Kind::UnknownName;
             e.message = "no pattern is named \"" + name + "\"";
             e.name = name;
             return e;
         }
-        chain.push_back(name);
-        Result<std::int64_t> r = checkedPeriod(found->second, limits, table, chain);
-        chain.pop_back();
-        return r;
+        names.need = name;  // not yet resolved: the driver resolves it, then asks again
+        return invalid("a referenced pattern is not yet resolved");
     }
     }
     return invalid("unrecognised operator");  // unreachable: every operator is handled above
@@ -235,19 +253,50 @@ std::vector<std::int64_t> euclidOnsets(std::int64_t k, std::int64_t n) {
     return onsets;
 }
 
-Onsets build(const Pattern& p, std::int64_t period, const Limits& limits,
-             const PatternTable& table);
+// Pass one over the whole document. Resolves the names reachable from `root`
+// with an explicit stack, so the depth of a chain of names cannot overflow the
+// call stack, and each name is checked once however often it is referred to.
+// A name on the stack is in progress; meeting it again is a cycle, and the name
+// is the first one met twice. When checkedPeriod meets a name it has not resolved
+// it stops; the name is pushed and the frame is checked again once it is done.
+// The frame is re-checked once per distinct name in one expression, so the work
+// is proportional to the size of that expression times its distinct references.
+Result<std::int64_t> periodOf(const Pattern& root, Names& names) {
+    struct Frame {
+        const Pattern* expr;
+        std::string name;  // empty for the root
+    };
+    std::vector<Frame> stack;
+    stack.push_back({&root, std::string()});
+    for (;;) {
+        names.need.clear();
+        const Result<std::int64_t> r = checkedPeriod(*stack.back().expr, names);
+        if (!names.need.empty()) {
+            const std::string need = names.need;
+            names.entries.emplace(need, Names::Entry{});
+            stack.push_back({&names.table.at(need), need});
+            continue;
+        }
+        if (std::holds_alternative<Error>(r)) {
+            return r;
+        }
+        if (stack.back().name.empty()) {
+            return r;
+        }
+        Names::Entry& entry = names.entries.at(stack.back().name);
+        entry.done = true;
+        entry.period = std::get<std::int64_t>(r);
+        names.order.push_back(stack.back().name);
+        stack.pop_back();
+    }
+}
 
 // Onsets of a checked operand, repeated to fill `period`, which is a multiple of
 // the operand's own period and within the limit.
-std::vector<std::int64_t> unrolled(const Pattern& operand, std::int64_t period,
-                                   const Limits& limits, const PatternTable& table) {
-    std::vector<std::string> chain;  // pass one found no cycle, so this cannot loop
-    const std::int64_t own = std::get<std::int64_t>(checkedPeriod(operand, limits, table, chain));
-    const Onsets o = build(operand, own, limits, table);
+std::vector<std::int64_t> unrolled(const Onsets& o, std::int64_t period) {
     std::vector<std::int64_t> out;
-    out.reserve(o.pulses.size() * static_cast<std::size_t>(period / own));
-    for (std::int64_t base = 0; base < period; base += own) {
+    out.reserve(o.pulses.size() * static_cast<std::size_t>(period / o.period));
+    for (std::int64_t base = 0; base < period; base += o.period) {
         for (const std::int64_t pulse : o.pulses) {
             out.push_back(base + pulse);
         }
@@ -255,15 +304,40 @@ std::vector<std::int64_t> unrolled(const Pattern& operand, std::int64_t period,
     return out;  // sorted: each copy is sorted and the copies ascend
 }
 
-// Pass two. The arguments are valid and the period is within the limit, so this
-// allocates no more than the checked period.
-Onsets build(const Pattern& p, std::int64_t period, const Limits& limits,
-             const PatternTable& table) {
-    Onsets out{period, {}};
+// The lcm of the periods of already-built parts. Pass one has checked that it is
+// within the limit, so it cannot overflow.
+std::int64_t commonPeriod(const std::vector<Onsets>& parts) {
+    std::int64_t a = 1;
+    for (const Onsets& o : parts) {
+        a = a / std::gcd(a, o.period) * o.period;
+    }
+    return a;
+}
+
+std::vector<Onsets> buildAll(const std::vector<Pattern>& operands, const Names& names);
+Onsets build(const Pattern& p, const Names& names);
+
+std::vector<Onsets> buildAll(const std::vector<Pattern>& operands, const Names& names) {
+    std::vector<Onsets> parts;
+    parts.reserve(operands.size());
+    for (const Pattern& part : operands) {
+        parts.push_back(build(part, names));
+    }
+    return parts;
+}
+
+// Pass two. The arguments are valid and every period is within the limit, so this
+// allocates no more than the checked periods. It does not check again: each
+// part's period comes with its onsets. Recursion is over one expression only;
+// names were resolved, once each, before this runs.
+Onsets build(const Pattern& p, const Names& names) {
+    Onsets out{0, {}};
     switch (p.op()) {
-    case Pattern::Op::Union:
-        for (const Pattern& part : p.operands()) {
-            const std::vector<std::int64_t> v = unrolled(part, period, limits, table);
+    case Pattern::Op::Union: {
+        const std::vector<Onsets> parts = buildAll(p.operands(), names);
+        out.period = commonPeriod(parts);
+        for (const Onsets& part : parts) {
+            const std::vector<std::int64_t> v = unrolled(part, out.period);
             std::vector<std::int64_t> merged;
             merged.reserve(out.pulses.size() + v.size());
             std::set_union(out.pulses.begin(), out.pulses.end(), v.begin(), v.end(),
@@ -271,10 +345,13 @@ Onsets build(const Pattern& p, std::int64_t period, const Limits& limits,
             out.pulses = std::move(merged);
         }
         break;
+    }
     case Pattern::Op::Intersect: {
-        out.pulses = unrolled(p.operands()[0], period, limits, table);
-        for (std::size_t i = 1; i < p.operands().size(); ++i) {
-            const std::vector<std::int64_t> v = unrolled(p.operands()[i], period, limits, table);
+        const std::vector<Onsets> parts = buildAll(p.operands(), names);
+        out.period = commonPeriod(parts);
+        out.pulses = unrolled(parts[0], out.period);
+        for (std::size_t i = 1; i < parts.size(); ++i) {
+            const std::vector<std::int64_t> v = unrolled(parts[i], out.period);
             std::vector<std::int64_t> kept;
             std::set_intersection(out.pulses.begin(), out.pulses.end(), v.begin(), v.end(),
                                   std::back_inserter(kept));
@@ -283,10 +360,11 @@ Onsets build(const Pattern& p, std::int64_t period, const Limits& limits,
         break;
     }
     case Pattern::Op::Complement: {
-        const std::vector<std::int64_t> v = unrolled(p.operands()[0], period, limits, table);
+        const Onsets o = build(p.operands()[0], names);
+        out.period = o.period;
         std::size_t next = 0;
-        for (std::int64_t pulse = 0; pulse < period; ++pulse) {
-            if (next < v.size() && v[next] == pulse) {
+        for (std::int64_t pulse = 0; pulse < out.period; ++pulse) {
+            if (next < o.pulses.size() && o.pulses[next] == pulse) {
                 ++next;
             } else {
                 out.pulses.push_back(pulse);
@@ -295,7 +373,9 @@ Onsets build(const Pattern& p, std::int64_t period, const Limits& limits,
         break;
     }
     case Pattern::Op::Rotate: {
-        const std::vector<std::int64_t> v = unrolled(p.operands()[0], period, limits, table);
+        const Onsets o = build(p.operands()[0], names);
+        const std::int64_t period = o.period;
+        out.period = period;
         // r % period is in (-period, period). Adding period only when it is
         // negative stays in [0, period); adding it to a positive remainder could
         // overflow when the period is above half the largest int64. The loop
@@ -304,16 +384,18 @@ Onsets build(const Pattern& p, std::int64_t period, const Limits& limits,
         if (by < 0) {
             by += period;
         }
-        for (const std::int64_t pulse : v) {
+        for (const std::int64_t pulse : o.pulses) {
             out.pulses.push_back(pulse >= period - by ? pulse - (period - by) : pulse + by);
         }
         std::sort(out.pulses.begin(), out.pulses.end());
         break;
     }
     case Pattern::Op::Euclid:
+        out.period = p.ints()[1];
         out.pulses = euclidOnsets(p.ints()[0], p.ints()[1]);
         break;
     case Pattern::Op::Residue:
+        out.period = p.ints()[0];
         out.pulses = p.list();
         std::sort(out.pulses.begin(), out.pulses.end());
         out.pulses.erase(std::unique(out.pulses.begin(), out.pulses.end()), out.pulses.end());
@@ -324,14 +406,24 @@ Onsets build(const Pattern& p, std::int64_t period, const Limits& limits,
             out.pulses.push_back(start);
             start += size;
         }
+        out.period = start;
         break;
     }
     case Pattern::Op::Fixed:
+        out.period = p.ints()[0];
         out.pulses = p.list();
         std::sort(out.pulses.begin(), out.pulses.end());
         break;
-    case Pattern::Op::Ref:
-        return build(table.at(p.name()), period, limits, table);
+    case Pattern::Op::Ref: {
+        const std::vector<bool>& b = names.bits.at(p.name());
+        out.period = static_cast<std::int64_t>(b.size());
+        for (std::size_t i = 0; i < b.size(); ++i) {
+            if (b[i]) {
+                out.pulses.push_back(static_cast<std::int64_t>(i));
+            }
+        }
+        break;
+    }
     }
     return out;
 }
@@ -339,12 +431,21 @@ Onsets build(const Pattern& p, std::int64_t period, const Limits& limits,
 }  // namespace
 
 Result<Onsets> evaluate(const Pattern& pattern, const PatternTable& table, Limits limits) {
-    std::vector<std::string> chain;
-    const Result<std::int64_t> period = checkedPeriod(pattern, limits, table, chain);
+    Names names{table, limits, {}, {}, {}, {}};
+    const Result<std::int64_t> period = periodOf(pattern, names);
     if (std::holds_alternative<Error>(period)) {
         return std::get<Error>(period);
     }
-    return build(pattern, std::get<std::int64_t>(period), limits, table);
+    // Pass two, names first: each is built once, from the names it refers to.
+    for (const std::string& name : names.order) {
+        const Onsets o = build(table.at(name), names);
+        std::vector<bool> b(static_cast<std::size_t>(o.period), false);
+        for (const std::int64_t pulse : o.pulses) {
+            b[static_cast<std::size_t>(pulse)] = true;
+        }
+        names.bits.emplace(name, std::move(b));
+    }
+    return build(pattern, names);
 }
 
 }  // namespace groovespec
