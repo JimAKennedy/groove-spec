@@ -31,7 +31,7 @@ row.
 structure, and anyone can compute exactly which pulses it hits and which of those
 are accented, without reading Poly.
 **Branch:** milestone/M001-pattern-language
-**Status:** planned
+**Status:** in-progress
 **Demo:** The *Psappha* document evaluates to its published onsets, with its second
 layer written as a complement of the first, in two implementations that share no
 code.
@@ -44,7 +44,8 @@ case is a whole document plus its expected result, including refusals.
 
 **Validation:** format, doc-discipline, unit, asan, fixtures
 **Evidence:** evidence/M001-S01.md
-**Status:** open
+**Plan:** M001-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
