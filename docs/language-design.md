@@ -177,7 +177,7 @@ the remainder, read as one string of pulses. `euclid [5, 8]` is `x.xx.xx.`, so
 its onsets are 0, 2, 3, 5 and 6. `euclid [0, n]` is silent and does not run the
 procedure.
 
-**Arguments.** These rules apply to the four leaf expressions:
+**Arguments.** These rules apply to the four leaf expressions and to `union`, `intersect` and `rotate`:
 
 - A remainder in `residue` runs from 0 to *m* − 1. `residue [8, [9]]` is refused,
   because 9 and 1 would be one class written two ways.
@@ -188,6 +188,10 @@ procedure.
   `fixed` list is legal and silent, so a rest bar can be written.
 - Every period is positive: *n* in `euclid`, *m* in `residue`, `steps` in `fixed`,
   and every cell size in `cells`.
+- An empty `union` or `intersect` is refused, since an empty intersection would
+  have to mean every pulse, and no period says how many that is.
+- `rotate` takes any integer, negative or larger than the period; the rotation is
+  taken modulo the period.
 
 **`euclid` must fix the rotation, not only the spacing.** Two common formulas,
 rounding *i·n/k* down or up, give the same rhythms and also start on an onset, yet

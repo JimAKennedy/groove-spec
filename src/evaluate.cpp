@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <limits>
+#include <iterator>
+#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -24,6 +26,16 @@ Error tooLong(std::int64_t needs, const Limits& limits) {
     e.message = "period " + std::to_string(needs) + " is longer than the limit " +
                 std::to_string(limits.maxPeriod);
     e.needs = needs;
+    e.limit = limits.maxPeriod;
+    return e;
+}
+
+Error tooLongBeyond64(const Limits& limits) {
+    Error e;
+    e.kind = Error::Kind::PeriodTooLong;
+    e.message = "period is longer than 64 bits hold, and longer than the limit " +
+                std::to_string(limits.maxPeriod);
+    e.needs = 0;
     e.limit = limits.maxPeriod;
     return e;
 }
@@ -108,6 +120,36 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, const Limits& limits) {
         }
         return steps;
     }
+    case Pattern::Op::Union:
+    case Pattern::Op::Intersect: {
+        const bool isUnion = p.op() == Pattern::Op::Union;
+        if (p.operands().empty()) {
+            return invalid(isUnion ? "union: there are no patterns to unite"
+                                   : "intersect: there are no patterns to intersect");
+        }
+        // The lcm of the parts' periods. Each part is within the limit, so the
+        // running lcm is too, and the product is refused before it is computed.
+        std::int64_t a = 1;
+        for (const Pattern& part : p.operands()) {
+            const Result<std::int64_t> r = checkedPeriod(part, limits);
+            if (std::holds_alternative<Error>(r)) {
+                return r;
+            }
+            const std::int64_t b = std::get<std::int64_t>(r);
+            const std::int64_t q = a / std::gcd(a, b);
+            if (q > limits.maxPeriod / b) {
+                if (q > std::numeric_limits<std::int64_t>::max() / b) {
+                    return tooLongBeyond64(limits);
+                }
+                return tooLong(q * b, limits);
+            }
+            a = q * b;
+        }
+        return a;
+    }
+    case Pattern::Op::Complement:
+    case Pattern::Op::Rotate:
+        return checkedPeriod(p.operands()[0], limits);
     default:
         return invalid("no evaluation for this operator");
     }
@@ -170,11 +212,72 @@ std::vector<std::int64_t> euclidOnsets(std::int64_t k, std::int64_t n) {
     return onsets;
 }
 
+Onsets build(const Pattern& p, std::int64_t period, const Limits& limits);
+
+// Onsets of a checked operand, repeated to fill `period`, which is a multiple of
+// the operand's own period and within the limit.
+std::vector<std::int64_t> unrolled(const Pattern& operand, std::int64_t period,
+                                   const Limits& limits) {
+    const std::int64_t own = std::get<std::int64_t>(checkedPeriod(operand, limits));
+    const Onsets o = build(operand, own, limits);
+    std::vector<std::int64_t> out;
+    out.reserve(o.pulses.size() * static_cast<std::size_t>(period / own));
+    for (std::int64_t base = 0; base < period; base += own) {
+        for (const std::int64_t pulse : o.pulses) {
+            out.push_back(base + pulse);
+        }
+    }
+    return out;  // sorted: each copy is sorted and the copies ascend
+}
+
 // Pass two. The arguments are valid and the period is within the limit, so this
 // allocates no more than the checked period.
-Onsets build(const Pattern& p, std::int64_t period) {
+Onsets build(const Pattern& p, std::int64_t period, const Limits& limits) {
     Onsets out{period, {}};
     switch (p.op()) {
+    case Pattern::Op::Union:
+        for (const Pattern& part : p.operands()) {
+            const std::vector<std::int64_t> v = unrolled(part, period, limits);
+            std::vector<std::int64_t> merged;
+            merged.reserve(out.pulses.size() + v.size());
+            std::set_union(out.pulses.begin(), out.pulses.end(), v.begin(), v.end(),
+                           std::back_inserter(merged));
+            out.pulses = std::move(merged);
+        }
+        break;
+    case Pattern::Op::Intersect: {
+        out.pulses = unrolled(p.operands()[0], period, limits);
+        for (std::size_t i = 1; i < p.operands().size(); ++i) {
+            const std::vector<std::int64_t> v = unrolled(p.operands()[i], period, limits);
+            std::vector<std::int64_t> kept;
+            std::set_intersection(out.pulses.begin(), out.pulses.end(), v.begin(), v.end(),
+                                  std::back_inserter(kept));
+            out.pulses = std::move(kept);
+        }
+        break;
+    }
+    case Pattern::Op::Complement: {
+        const std::vector<std::int64_t> v = unrolled(p.operands()[0], period, limits);
+        std::size_t next = 0;
+        for (std::int64_t pulse = 0; pulse < period; ++pulse) {
+            if (next < v.size() && v[next] == pulse) {
+                ++next;
+            } else {
+                out.pulses.push_back(pulse);
+            }
+        }
+        break;
+    }
+    case Pattern::Op::Rotate: {
+        const std::vector<std::int64_t> v = unrolled(p.operands()[0], period, limits);
+        // |by % period| < period, so the sums below cannot overflow.
+        const std::int64_t by = ((p.ints()[0] % period) + period) % period;
+        for (const std::int64_t pulse : v) {
+            out.pulses.push_back(pulse >= period - by ? pulse - (period - by) : pulse + by);
+        }
+        std::sort(out.pulses.begin(), out.pulses.end());
+        break;
+    }
     case Pattern::Op::Euclid:
         out.pulses = euclidOnsets(p.ints()[0], p.ints()[1]);
         break;
@@ -208,7 +311,7 @@ Result<Onsets> evaluate(const Pattern& pattern, const PatternTable& /*table*/, L
     if (std::holds_alternative<Error>(period)) {
         return std::get<Error>(period);
     }
-    return build(pattern, std::get<std::int64_t>(period));
+    return build(pattern, std::get<std::int64_t>(period), limits);
 }
 
 }  // namespace groovespec

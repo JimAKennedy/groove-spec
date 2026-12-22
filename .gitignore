@@ -79,3 +79,4 @@ build*/
 
 # Python virtual environment for tools/
 .venv/
+__pycache__/

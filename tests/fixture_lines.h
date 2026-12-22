@@ -48,4 +48,20 @@ inline std::vector<std::int64_t> integers(const std::string& line) {
     return out;
 }
 
+// The value of the string field `key` on a record line, such as "abc" for
+// {"rpn": "abc", ...}. Empty when the field is absent. Values hold no escapes.
+inline std::string stringField(const std::string& line, const std::string& key) {
+    const std::string needle = "\"" + key + "\"";
+    const std::size_t at = line.find(needle);
+    if (at == std::string::npos) {
+        return "";
+    }
+    const std::size_t open = line.find('"', line.find(':', at + needle.size()));
+    if (open == std::string::npos) {
+        return "";
+    }
+    const std::size_t close = line.find('"', open + 1);
+    return close == std::string::npos ? "" : line.substr(open + 1, close - open - 1);
+}
+
 }  // namespace fixture

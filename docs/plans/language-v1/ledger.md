@@ -66,13 +66,13 @@ case is a whole document plus its expected result, including refusals.
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GS01 | A C++17 library that Poly can link, with build, tests and CI | `CMakeLists.txt`, `.github/workflows/ci.yml` | CI job `build-and-test` on three platforms; test `Consumer.LinksFromSubdirectory` | `done` |
-| GS02 | Pattern operators evaluate to onsets (§3.1) | `src/evaluate.cpp` | Test suite `Evaluate`, one case per operator; fixture `sieves.json` | `open` |
+| GS02 | Pattern operators evaluate to onsets (§3.1) | `src/evaluate.cpp` | Test suite `Evaluate`, one case per operator; fixture `sieves.json` | `done` |
 | GS03 | `euclid` fixes the rotation, not only the spacing (§3.1) | `src/evaluate.cpp` | Test `Euclid.MatchesTableTo64` against fixture `euclid.json` | `done` |
 | GS04 | Specs that differ only in how they are written are the same rhythm (§3.1, Equality and Laws) | `src/onsets.cpp` | Test suite `Laws`; test `Equality.IgnoresWrittenPeriod` | `open` |
 | GS05 | Accents mark hits and never add them (§3.5) | `src/evaluate.cpp` | Tests `Accent.OnRestAddsNothing` and `Accent.PeriodMayDiffer` | `open` |
 | GS06 | Patterns can be named and referred to; cycles are refused (§3.1) | `src/evaluate.cpp` | Tests `Ref.Resolves`, `Ref.Unknown` and `Ref.Cycle` | `open` |
 | GS07 | The formula is the pattern; onsets are computed from it (§2, principle 9) | `include/groovespec/pattern.h` | Test `Pattern.SurvivesEvaluation` | `open` |
-| GS08 | The language has no period limit; an evaluator declares its own and names it when it refuses (§3.1) | `include/groovespec/evaluate.h` | Test `Limit.NamesPeriodAndLimit` | `open` |
+| GS08 | The language has no period limit; an evaluator declares its own and names it when it refuses (§3.1) | `include/groovespec/evaluate.h` | Test `Limit.NamesPeriodAndLimit` | `done` |
 
 ### Slice M001/S02 — A document is read or refused
 

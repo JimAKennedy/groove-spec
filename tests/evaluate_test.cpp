@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <string>
 #include <variant>
 #include <vector>
 
@@ -88,7 +89,38 @@ TEST(Invalid, NegativeEuclidHits) {
 }
 
 TEST(Invalid, OperatorsNotYetEvaluated) {
-    expectInvalid(Pattern::complement(Pattern::euclid(1, 4)));
+    expectInvalid(Pattern::ref("a"));
+}
+
+TEST(Invalid, EmptyUnion) {
+    expectInvalid(Pattern::unite({}));
+}
+
+TEST(Invalid, EmptyIntersect) {
+    expectInvalid(Pattern::intersect({}));
+}
+
+TEST(Evaluate, Union) {
+    EXPECT_EQ(expectOnsets(Pattern::unite({Pattern::residue(4, {0}), Pattern::residue(6, {0})})),
+              (Onsets{12, {0, 4, 6, 8}}));
+}
+
+TEST(Evaluate, Intersect) {
+    EXPECT_EQ(
+        expectOnsets(Pattern::intersect({Pattern::residue(4, {0}), Pattern::residue(6, {0})})),
+        (Onsets{12, {0}}));
+}
+
+TEST(Evaluate, Complement) {
+    EXPECT_EQ(expectOnsets(Pattern::complement(Pattern::euclid(3, 8))),
+              (Onsets{8, {1, 2, 4, 5, 7}}));
+}
+
+TEST(Evaluate, Rotate) {
+    const Pattern base = Pattern::fixed({0, 1}, 8);
+    EXPECT_EQ(expectOnsets(Pattern::rotate(base, 3)), (Onsets{8, {3, 4}}));
+    EXPECT_EQ(expectOnsets(Pattern::rotate(base, -1)), (Onsets{8, {0, 7}}));
+    EXPECT_EQ(expectOnsets(Pattern::rotate(base, 19)), expectOnsets(Pattern::rotate(base, 3)));
 }
 
 TEST(Equality, IgnoresWrittenPeriod) {
@@ -112,4 +144,28 @@ TEST(Limit, CellsSumCannotOverflow) {
     const auto result = evaluate(Pattern::cells({big, big}));
     ASSERT_TRUE(std::holds_alternative<Error>(result));
     EXPECT_EQ(std::get<Error>(result).kind, Error::Kind::PeriodTooLong);
+}
+
+TEST(Limit, NamesPeriodAndLimit) {
+    const auto result = evaluate(
+        Pattern::intersect({Pattern::residue(11, {0}), Pattern::residue(7, {0})}), {}, Limits{64});
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    const Error& e = std::get<Error>(result);
+    EXPECT_EQ(e.kind, Error::Kind::PeriodTooLong);
+    EXPECT_EQ(e.needs, 77);
+    EXPECT_EQ(e.limit, 64);
+    EXPECT_NE(e.message.find("77"), std::string::npos);
+    EXPECT_NE(e.message.find("64"), std::string::npos);
+}
+
+TEST(Limit, RefusesBeforeOverflow) {
+    const std::int64_t a = std::int64_t{1} << 32;
+    const auto result = evaluate(Pattern::unite({Pattern::residue(a, {0}),
+                                                 Pattern::residue(a - 1, {0}),
+                                                 Pattern::residue(a - 3, {0})}),
+                                 {}, Limits{INT64_MAX});
+    ASSERT_TRUE(std::holds_alternative<Error>(result));
+    const Error& e = std::get<Error>(result);
+    EXPECT_EQ(e.kind, Error::Kind::PeriodTooLong);
+    EXPECT_EQ(e.needs, 0);
 }
