@@ -10,7 +10,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Build, the pattern value, a consumer, and CI on three platforms
+- [x] Task 1 — Build, the pattern value, a consumer, and CI on three platforms
 - [ ] Task 2 — Onsets, reduction and equality
 - [ ] Task 3 — The four leaf operators, limits, and the Euclidean table
 - [ ] Task 4 — Union, intersection, complement and rotation, and the sieve fixture
