@@ -441,3 +441,9 @@ and every choice made on the user's behalf.
   while a complete simple escape such as `\n` leaves the surrogate unpaired, faulted at
   its backslash. — **Why:** the rule that pairing is judged once the next escape is
   complete did not say what an invalid escape does, and the two evaluators differed.
+- **Decision (S03 Task 5 fix round 1, amends the line above on the same subject):**
+  §5.1 and the `source` of case `psappha` name the paper's layers, not "the third
+  layer" and "the first": the paper's lower layer (its B3) "replicates the beat
+  pattern of the upper one, but preceding it by one pulse", the upper one being its
+  B1. — **Why:** the paper never says "third" or "first"; `b1` and `b3` are this
+  document's lane names for the paper's B1 and B3.

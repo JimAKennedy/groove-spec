@@ -1,7 +1,7 @@
 {
   "case": "psappha",
   "description": "The opening of Xenakis's Psappha: a 40-pulse sieve, its complement, and that complement one pulse earlier",
-  "source": "Besada, J. L., Barthel-Calvet, A.-S., & Pagán Cánovas, C. (2021). Gearing Time Toward Musical Creativity: Conceptual Integration and Material Anchoring in Xenakis' Psappha. Frontiers in Psychology, 11, 611316. doi:10.3389/fpsyg.2020.611316. The sieve's onsets are the paper's list, after Flint (1993), p. 232, with 22 restored; the third layer precedes the first by one pulse, as the paper says.",
+  "source": "Besada, J. L., Barthel-Calvet, A.-S., & Pagán Cánovas, C. (2021). Gearing Time Toward Musical Creativity: Conceptual Integration and Material Anchoring in Xenakis' Psappha. Frontiers in Psychology, 11, 611316. doi:10.3389/fpsyg.2020.611316. The sieve's onsets are the paper's list, after Flint (1993), p. 232, with 22 restored; the paper's lower layer (B3) replicates its upper layer (B1), preceding it by one pulse.",
   "document": {
     "schemaVersion": 1,
     "ensemble": {

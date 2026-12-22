@@ -756,8 +756,10 @@ Barthel-Calvet and Pagán Cánovas (2021), doi:10.3389/fpsyg.2020.611316.
 **The formula was checked against that paper,** which gives Flint's transcription
 of Xenakis's sieve (Flint 1993, p. 232) and lists its 27 onsets. The six terms
 expand to exactly that list, with the 22 the paper restores. The paper's account
-of the third layer, which "replicates the beat pattern of the upper one, but
-preceding it by one pulse", fixes the rotation at −1. The document and the
+of the lower layer, its instrument B3, which "replicates the beat pattern of the
+upper one, but preceding it by one pulse", the upper one being its instrument B1,
+fixes the rotation at −1. B1 and B3 are the paper's names; here `b1` is the
+complement and `b3` is the complement rotated. The document and the
 paper's onsets are case `conformance/psappha.json`. The `pulse` value is a choice
 made here, not Xenakis's.
 
