@@ -99,6 +99,7 @@ enum class Place { StatementKey, ProcessType, Place, ExpressionKey };
 struct Reserved {
   Place place;
   std::string name;
+  std::size_t row;  // which reserved row of the table it came from
 };
 
 bool startsWith(const std::string& s, const std::string& prefix) {
@@ -106,7 +107,8 @@ bool startsWith(const std::string& s, const std::string& prefix) {
 }
 
 // The reserved rows of the table under the heading that starts `## 4.`.
-std::vector<Reserved> reservedTable() {
+std::vector<Reserved> reservedTable(std::size_t& rows) {
+  rows = 0;
   std::ifstream in(std::string(GROOVESPEC_SOURCE_DIR) + "/docs/language-design.md",
                    std::ios::binary);
   std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -125,17 +127,18 @@ std::vector<Reserved> reservedTable() {
     for (const std::string& c : split(line, '|')) cells.push_back(trim(c));
     // `| a | b |` splits into "", "a", "b", "".
     if (cells.size() < 4 || cells[cells.size() - 2] != "reserved") continue;
+    const std::size_t row = rows++;
     for (const std::string& part : split(cells[1], ';')) {
       const std::string p = trim(part);
       const std::size_t colon = p.find(':');
       if (startsWith(p, "`statements`:")) {
-        for (const auto& n : backticked(p.substr(colon))) out.push_back({Place::StatementKey, n});
+        for (const auto& n : backticked(p.substr(colon))) out.push_back({Place::StatementKey, n, row});
       } else if (startsWith(p, "process type")) {
-        for (const auto& n : backticked(p)) out.push_back({Place::ProcessType, n});
+        for (const auto& n : backticked(p)) out.push_back({Place::ProcessType, n, row});
       } else if (startsWith(p, "pattern expressions:")) {
-        for (const auto& n : backticked(p.substr(colon))) out.push_back({Place::ExpressionKey, n});
+        for (const auto& n : backticked(p.substr(colon))) out.push_back({Place::ExpressionKey, n, row});
       } else {
-        for (const auto& n : backticked(p)) out.push_back({Place::Place, n});
+        for (const auto& n : backticked(p)) out.push_back({Place::Place, n, row});
       }
     }
   }
@@ -143,7 +146,16 @@ std::vector<Reserved> reservedTable() {
 }
 
 TEST(Reserved, EachIsUnsupportedByName) {
-  const auto table = reservedTable();
+  std::size_t rows = 0;
+  const auto table = reservedTable(rows);
+  // Every reserved row of the §4 table contributed at least one name.
+  EXPECT_GE(table.size(), 14u);
+  EXPECT_GE(rows, 4u);
+  for (std::size_t row = 0; row < rows; ++row) {
+    bool found = false;
+    for (const auto& r : table) found = found || r.row == row;
+    EXPECT_TRUE(found) << "reserved row " << row << " contributed no name";
+  }
   std::vector<std::string> names;
   for (const auto& r : table) {
     names.push_back(r.name);

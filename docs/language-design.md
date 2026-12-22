@@ -491,15 +491,16 @@ located at its value, and its content is not read, since a later version defines
 it. A reserved key is allowed where the table places it: at the root, in
 `ensemble`, in a lane, in a statement, and in an expression, where `archetype`
 counts as the expression's one operator, so it stands alone. `process` with type
-`transition` is reported as `transition`. A `schemaVersion` above 1 stops reading
+`transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
+of any other type, or of any other shape, is reported as `process`. A `schemaVersion` above 1 stops reading
 with the one problem `schemaVersion N`, because a reader cannot know what else a
 newer version changed. A lane with no `play` is unsupported as `unconstrained
 lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
 a search version 1 does not have); a lane that a `play` names is played even when
 that `play` holds an unsupported construct, whatever the order of its values. A
 document with no malformed fault is refused with every unsupported construct, in
-the order they appear in the text; reading goes on past one, since it does not
-stop the rest being read. Any malformed fault is reported alone, so a document
+the order they appear in the text; reading continues so that every reserved
+construct is reported. Any malformed fault is reported alone, so a document
 that holds both reports only the malformed one.
 
 **Where a malformed fault is.**
@@ -517,9 +518,10 @@ order of checks decides which one, and each fault has a place. In an expression
 the checks run in this order. First, the level: an expression at the fifth level
 is the fault, at that expression, whatever it holds. Second, the value must be an
 object, else the fault is at it. Third, the keys, in the order written: a key
-that is not an operator is the fault at its value, and `steps` is a key only
+that is neither an operator nor the reserved `archetype`, which counts as an
+operator, is the fault at its value, and `steps` is a key only
 beside `fixed`, so anywhere else it is such an unknown key. Fourth, the count of
-operators: other than one is the fault at the expression, and so is `fixed`
+operators, `archetype` included: other than one is the fault at the expression, and so is `fixed`
 without `steps`, checked after the count. Last, the arguments in the order
 written: an argument of the wrong type is the fault at that value; an array of
 the wrong length is the fault at the array, checked before any of its elements,
@@ -530,8 +532,11 @@ In a whole document the order is this. The text as JSON, then that the root is a
 object. Then `schemaVersion`: absent is the fault at the root, and not an integer
 of at least 1 is the fault at its value; it comes before any other check of the
 root, so a document with no `schemaVersion` and a stray key reports the missing
-version. Then the root's keys in the order written, each one of `schemaVersion`,
-`ensemble`, `patterns` or `statements`; then `ensemble` and `statements`, in that
+version. Then a `schemaVersion` above 1 ends reading with the one unsupported
+problem `schemaVersion N`; it comes after the integer check and before the root's
+keys, so nothing else in a newer document is reported. Then the root's keys in the
+order written, each one of `schemaVersion`, `ensemble`, `patterns` or
+`statements`, or the reserved `style` or `hints`; then `ensemble` and `statements`, in that
 order, must be present. Then `ensemble`, `patterns` and `statements` are read in
 that order, whatever order they are written in, so a fault in `ensemble` is
 reported before one in an earlier-written `statements`. Within every object
@@ -540,7 +545,10 @@ there; then the keys it requires and lacks; then its values, in the order
 written. So a lane `{"stratum": "loud", "colour": "red", "pulse": "1/16"}` is
 refused at `colour`, and a lane `{"colour": "red"}` too, not for its missing
 `pulse`. A `lanes` or `patterns` object checks every name before it reads any
-value. In a statement the one key must be `play`; a `play` requires `lane` and
+value. In a statement the keys are checked first, each `play` or a reserved statement key,
+and then the statement must have exactly one key, else the fault is at the
+statement, so `play` beside `role` is refused. A statement whose one key is
+reserved is reported as unsupported and is not read further. A `play` requires `lane` and
 `pattern`, and allows `accent`. The `lane` value must name a declared lane, else
 the fault is at that value, and a lane that already has a `play` makes this
 statement the fault. A play's `lane`, `pattern` and `accent` are its values and are read in the
