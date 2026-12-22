@@ -9,7 +9,8 @@ Status: current (2026-12-22)
 Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
 which stays unchanged as the dated record. This document fixes the language's
 semantics, strata and method *before* the schema is frozen;
-`groove-spec.schema.json` is generated from the kernel defined here. Why the
+`groove-spec.schema.json` is written by hand from the kernel defined here, in
+`schema/groove-spec.schema.json`, since nothing exists yet to generate it from. Why the
 language exists and in what order it is built is in
 `docs/plans/language-v1/vision.md`.
 
@@ -239,6 +240,7 @@ Pattern expressions appear only in *pattern positions* of statements and in the
 
 A typed graph over lanes. Facts, not functions:
 
+<!-- example: statement -->
 ```json
 {"role": {"lane": "kick", "is": "anchor"}}
 {"relation": {"type": "answer", "from": "toms", "to": "kick"}}
@@ -266,6 +268,7 @@ specs survive lane reordering.
 Comparisons over named descriptors, in `require` (→ H) or `prefer` (→ S)
 position:
 
+<!-- example: statement -->
 ```json
 {"require": {"descriptor": "supercycle.bars", "in": [12, 36]}}
 {"require": {"descriptor": "lane.kick.pattern", "is": {"archetype": "four-on-floor"}}}
@@ -291,6 +294,7 @@ spec.
 Time-directed change as a closed enum of record types over bar spans (M-G's
 process objects, referenced — not redefined — here):
 
+<!-- example: statement -->
 ```json
 {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}}
 {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [8, 24], "targetOffsetSteps": 1}}
@@ -320,6 +324,7 @@ The spec is stable; the compilation target improves.
 
 ### 3.5 The `play` statement
 
+<!-- example: statement -->
 ```json
 {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
 ```
@@ -330,6 +335,7 @@ statement.
 
 **Accents.** `accent` is optional and is any pattern expression:
 
+<!-- example: statement -->
 ```json
 {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}, "accent": {"residue": [8, [4]]}}}
 ```
@@ -354,6 +360,7 @@ to exist before a spec could name a rhythm.
 
 ## 4. Top-level spec shape
 
+<!-- example: document -->
 ```json
 {
   "schemaVersion": 1,
@@ -411,12 +418,14 @@ returns either a performance or a list of reasons. Each names the capability tha
 is missing and, for a statement's capability, the statement; a lane count beyond
 `maxLanes` belongs to the document, not to a statement, so it names none.
 
+<!-- example: refusal -->
 ```json
 {"statement": 0, "lane": "b2", "unsupported": "period", "needs": 77, "limit": 64}
 ```
 
 An engine's declaration is a JSON object:
 
+<!-- example: capabilities -->
 ```json
 {"capabilitiesVersion": 1, "operators": ["euclid", "fixed", "rotate"],
  "accent": true, "maxLanes": 8, "maxPeriod": 64, "pulses": ["1/16", "1/8"]}
@@ -582,6 +591,17 @@ statement the fault. A play's `lane`, `pattern` and `accent` are its values and 
 order written, so a `pattern` written before an undeclared `lane` reports the
 pattern's fault first. Each `pattern` and `accent` is an expression read at level 1.
 
+**Schema.** `schema/groove-spec.schema.json` checks every rule of this section
+except these, which a reader checks: duplicate keys; integers written as `4.0`; a
+`play` naming an undeclared lane; two `play`s for one lane; a pulse whose parts
+exceed 64 bits; nesting beyond 64 levels and integers beyond 64 bits inside
+reserved content, which the schema accepts whole; and the byte order mark and
+lone surrogate rules of *JSON text*. It accepts reserved constructs with any
+content, and any document whose `schemaVersion` is above 1. The declaration of
+§4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
+JSON block in this document carries a label, and `tools/check_schema.py` validates
+each against the schema for its kind.
+
 ---
 
 ## 5. Worked examples
@@ -590,6 +610,7 @@ pattern's fault first. Each `pattern` and `accent` is an expression read at leve
 
 A 40-pulse sieve, its complement, and that complement one pulse later.
 
+<!-- example: document -->
 ```json
 {
   "schemaVersion": 1,
@@ -639,6 +660,7 @@ cycles to create interest and variety."*
 
 Kernel transcription (post-desugar):
 
+<!-- example: later -->
 ```json
 {
   "schemaVersion": 1,

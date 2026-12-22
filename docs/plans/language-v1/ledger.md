@@ -96,7 +96,7 @@ case is a whole document plus its expected result, including refusals.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS09 | A schema for version 1 documents (§4) | `schema/groove-spec.schema.json` | Token `schema` over every example and case | `open` |
+| GS09 | A schema for version 1 documents (§4) | `schema/groove-spec.schema.json` | Token `schema` over every example and case | `done` |
 | GS10 | Malformed documents are refused with a location and reason | `src/read.cpp` | Test suite `Malformed`, one case per rule, including two `play` statements for one lane and nesting beyond four levels | `done` |
 | GS11 | Space is reserved for laws, transitions and the later strata (§1, §3.4, §4) | `src/read.cpp` | Test `Reserved.EachIsUnsupportedByName`, driven by the design's reserved list | `done` |
 | GS12 | Lanes declare a pulse, which may differ between lanes (§4) | `src/read.cpp` | Test `Pulse.PerLane` | `done` |

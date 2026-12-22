@@ -1,0 +1,92 @@
+{
+  "$comment": "SPDX-License-Identifier: Apache-2.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JimAKennedy/groove-spec/schema/capabilities.schema.json",
+  "title": "Engine capability declaration",
+  "description": "An engine's declaration (docs/language-design.md section 4.1), as readCapabilities reads it.",
+  "type": "object",
+  "properties": {
+    "capabilitiesVersion": {
+      "const": 1
+    },
+    "operators": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "euclid",
+          "residue",
+          "cells",
+          "fixed",
+          "union",
+          "intersect",
+          "complement",
+          "rotate",
+          "ref"
+        ]
+      }
+    },
+    "accent": {
+      "type": "boolean"
+    },
+    "maxLanes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxPeriod": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pulses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pulse"
+      }
+    }
+  },
+  "required": [
+    "capabilitiesVersion",
+    "operators"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "pulse": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+    },
+    "refusal": {
+      "type": "object",
+      "properties": {
+        "statement": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lane": {
+          "type": "string"
+        },
+        "unsupported": {
+          "enum": [
+            "operator",
+            "accent",
+            "lanes",
+            "period",
+            "pulse"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "needs": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "unsupported"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
