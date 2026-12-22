@@ -455,9 +455,18 @@ shape only: argument values and names are refused when the pattern is evaluated
 (§3.1), not when it is read.
 
 **Which fault is reported.** Reading stops at the first malformed fault, so the
-order of checks decides which one. In an expression it is: the level, then the
-keys in the order written, then the count of operators, then the arguments in the
-order written.
+order of checks decides which one, and each fault has a place. In an expression
+the checks run in this order. First, the level: an expression at the fifth level
+is the fault, at that expression, whatever it holds. Second, the value must be an
+object, else the fault is at it. Third, the keys, in the order written: a key
+that is not an operator is the fault at its value, and `steps` is a key only
+beside `fixed`, so anywhere else it is such an unknown key. Fourth, the count of
+operators: other than one is the fault at the expression, and so is `fixed`
+without `steps`, checked after the count. Last, the arguments in the order
+written: an argument of the wrong type is the fault at that value; an array of
+the wrong length is the fault at the array, checked before any of its elements,
+so `{"euclid": [4.0]}` is reported at the `euclid` value and not at its first
+element; an element of the wrong type is the fault at that element.
 
 ---
 

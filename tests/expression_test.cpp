@@ -90,6 +90,20 @@ TEST(Expression, FourLevelsCountingTheLeaf) {
                   "/p/complement/complement/complement/complement");
 }
 
+TEST(Expression, LevelIsCheckedBeforeKeysAndShape) {
+  const char* fifth = "/p/complement/complement/complement/complement";
+  expectRefusedAt(complements(4, R"({"spin":1})"), fifth);
+  expectRefusedAt(complements(4, "5"), fifth);
+  expectRefusedAt(complements(4, R"({"ref":"x"})"), fifth);
+}
+
+TEST(Expression, ArrayLengthBeforeElementsAndCountBeforeSteps) {
+  expectRefusedAt(R"({"euclid":[4.0]})", "/p/euclid");
+  expectRefusedAt(R"({"euclid":["x",1,2]})", "/p/euclid");
+  expectRefusedAt(R"({"steps":4})", "/p/steps");
+  expectRefusedAt(R"({"fixed":[0],"steps":4,"euclid":[1,4]})", "/p");
+}
+
 TEST(Expression, RefIsALeaf) {
   EXPECT_TRUE(read(complements(3, R"({"ref": "x"})")).pattern.has_value());
 }
