@@ -5,7 +5,7 @@ read_document(text) returns a Document, or a list of refusals: one malformed
 refusal alone, or every unsupported construct in text order.
 """
 
-from .jsontext import TextFault, parse
+from .jsontext import TextFault, fits_int64, parse
 
 OPERATORS = (
     "euclid",
@@ -32,7 +32,6 @@ MAX_EXPRESSION_LEVEL = 4
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
 _NAME_REST = _LETTERS + _DIGITS + "_-"
-_INT64_MAX = 2**63 - 1
 
 
 class Expr:
@@ -97,10 +96,9 @@ def read_pulse(text):
     for part in parts:
         if not part or part[0] == "0" or any(c not in _DIGITS for c in part):
             return None
-        number = int(part)
-        if number > _INT64_MAX:
+        if not fits_int64(part):
             return None
-        numbers.append(number)
+        numbers.append(int(part))
     p, q = numbers
     divisor = _gcd(p, q)
     return p // divisor, q // divisor

@@ -70,6 +70,19 @@ class Value:
         return [name for name, _ in self.value]
 
 
+def fits_int64(text):
+    """Whether a JSON integer, written without a leading zero, is within 64 bits.
+
+    Decided from its digits, not by converting it, so the size of the text never
+    matters and no interpreter setting is involved."""
+    negative = text.startswith("-")
+    digits = text[1:] if negative else text
+    limit = str(-INT64_MIN) if negative else str(INT64_MAX)
+    if len(digits) != len(limit):
+        return len(digits) < len(limit)
+    return digits <= limit
+
+
 def pointer_token(text):
     return text.replace("~", "~0").replace("/", "~1")
 
@@ -264,10 +277,12 @@ class _Reader:
         text = self.data[start : self.pos].decode("ascii")
         if not integer:
             return Value("number", text, pointer, line, column, start)
-        number = int(text)
-        if not INT64_MIN <= number <= INT64_MAX:
+        if not fits_int64(text):
+            # Kept as text: it is never used as a number, and Python 3.11 and later
+            # refuse to convert a string of more than 4,300 digits.
             self._note(pointer, line, column)
-        return Value("integer", number, pointer, line, column, start)
+            return Value("integer", text, pointer, line, column, start)
+        return Value("integer", int(text), pointer, line, column, start)
 
     def _read_hex4(self):
         code = 0
@@ -315,9 +330,20 @@ class _Reader:
             raise TextFault(line, column)
         if not 0xD800 <= unit <= 0xDBFF:
             return chr(unit)
-        if self.data[self.pos : self.pos + 2] != b"\\u":
+        # A high surrogate's pairing is judged only once the escape after it is
+        # complete (section 4.2): the text ending first is a text that ends too
+        # soon, and a bad character within that escape is a syntax fault there.
+        byte = self._peek()
+        if byte is None:
+            self._fail_here()
+        if byte != ord("\\"):
             raise TextFault(line, column)
         self._advance_ascii()
+        byte = self._peek()
+        if byte is not None and byte in _SIMPLE_ESCAPES:
+            raise TextFault(line, column)
+        if byte != ord("u"):
+            self._fail_here()
         self._advance_ascii()
         low = self._read_hex4()
         if not 0xDC00 <= low <= 0xDFFF:

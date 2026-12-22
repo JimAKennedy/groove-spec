@@ -117,78 +117,130 @@ def _combine(parts, keep_all):
     return Pattern(period, combined)
 
 
+def _children(expr):
+    """The sub-expressions an expression reads, in order; a ref has none here."""
+    if expr.op in ("union", "intersect"):
+        return expr.args
+    if expr.op == "complement":
+        return [expr.args]
+    if expr.op == "rotate":
+        return [expr.args[0]]
+    return []
+
+
+def _apply(expr, parts):
+    """An expression's pattern from its arguments and its parts' patterns."""
+    op, args = expr.op, expr.args
+    if op == "euclid":
+        return _euclid(*args)
+    if op == "residue":
+        return _residue(*args)
+    if op == "cells":
+        return _cells(args)
+    if op == "fixed":
+        return _fixed(*args)
+    if op in ("union", "intersect"):
+        if not parts:
+            raise _invalid()
+        return _combine(parts, keep_all=(op == "intersect"))
+    if op == "complement":
+        inner = parts[0]
+        return Pattern(inner.period, set(range(inner.period)) - inner.onsets)
+    if op == "rotate":
+        inner, by = parts[0], args[1]
+        return Pattern(inner.period, {(onset + by) % inner.period for onset in inner.onsets})
+    raise ValueError("cannot evaluate %r" % op)
+
+
+class _Frame:
+    __slots__ = ("expr", "parts", "next", "name")
+
+    def __init__(self, expr):
+        self.expr = expr
+        self.parts = []
+        self.next = 0
+        self.name = None
+
+
 class Evaluator:
     """Evaluates expressions against a document's named patterns.
 
-    The path is the list of names whose ref has been read and whose pattern is
+    The path is the set of names whose ref has been read and whose pattern is
     still being read; a ref to a name already on it is the cycle (section 3.1).
+
+    The language bounds no chain of refs and a named pattern has one value however
+    often it is referred to (section 3.1), so expressions are read with an explicit
+    stack rather than recursion, and each name's value is kept once it is read. A
+    name whose pattern was read whole met no cycle and no fault, so reading it
+    again would give the same value and could meet neither.
     """
 
     def __init__(self, patterns):
         self.patterns = patterns
+        self.values = {}
 
     def evaluate(self, expr):
-        return self._eval(expr, [])
+        path = set()
+        stack = [_Frame(expr)]
+        while True:
+            frame = stack[-1]
+            value = None
+            if frame.expr.op == "ref":
+                name = frame.expr.args
+                if frame.name is None:
+                    if name not in self.patterns:
+                        raise EvaluationFault("unknown-name", name)
+                    if name in self.values:
+                        value = self.values[name]
+                    elif name in path:
+                        raise EvaluationFault("circular-name", name)
+                    else:
+                        path.add(name)
+                        frame.name = name
+                        stack.append(_Frame(self.patterns[name]))
+                        continue
+                else:
+                    value = frame.parts[0]
+                    path.discard(name)
+                    self.values[name] = value
+            else:
+                children = _children(frame.expr)
+                if frame.next < len(children):
+                    frame.next += 1
+                    stack.append(_Frame(children[frame.next - 1]))
+                    continue
+                value = _apply(frame.expr, frame.parts)
+            stack.pop()
+            if not stack:
+                return value
+            stack[-1].parts.append(value)
 
-    def _eval(self, expr, path):
-        op, args = expr.op, expr.args
-        if op == "euclid":
-            return _euclid(*args)
-        if op == "residue":
-            return _residue(*args)
-        if op == "cells":
-            return _cells(args)
-        if op == "fixed":
-            return _fixed(*args)
-        if op in ("union", "intersect"):
-            parts = [self._eval(part, path) for part in args]
-            if not parts:
-                raise _invalid()
-            return _combine(parts, keep_all=(op == "intersect"))
-        if op == "complement":
-            inner = self._eval(args, path)
-            return Pattern(inner.period, set(range(inner.period)) - inner.onsets)
-        if op == "rotate":
-            inner_expr, by = args
-            inner = self._eval(inner_expr, path)
-            return Pattern(inner.period, {(onset + by) % inner.period for onset in inner.onsets})
-        if op == "ref":
-            if args not in self.patterns:
-                raise EvaluationFault("unknown-name", args)
-            if args in path:
-                raise EvaluationFault("circular-name", args)
-            return self._eval(self.patterns[args], path + [args])
-        raise ValueError("cannot evaluate %r" % op)
+    def _walk(self, expr, visit):
+        """Read expr depth first and left to right, calling visit(e) on each
+        expression met and reading a ref as its target, each name once. Only for
+        a document that evaluated, so every name exists and there is no cycle."""
+        seen = set()
+        stack = [expr]
+        while stack:
+            current = stack.pop()
+            visit(current)
+            if current.op == "ref":
+                if current.args not in seen:
+                    seen.add(current.args)
+                    stack.append(self.patterns[current.args])
+            else:
+                stack.extend(reversed(_children(current)))
 
     def operators(self, expr):
-        """The operators an expression uses, depth first and left to right, a
-        ref counting as ref and then read as its target. Repeats included."""
-        found = []
-        self._operators(expr, found)
-        return found
+        """The operators an expression uses, in the order first met, depth first
+        and left to right, a ref counting as ref and then read as its target.
 
-    def _operators(self, expr, found):
-        found.append(expr.op)
-        if expr.op in ("union", "intersect"):
-            for part in expr.args:
-                self._operators(part, found)
-        elif expr.op == "complement":
-            self._operators(expr.args, found)
-        elif expr.op == "rotate":
-            self._operators(expr.args[0], found)
-        elif expr.op == "ref":
-            self._operators(self.patterns[expr.args], found)
+        A name read a second time adds no operator not already met, so it is not
+        read again."""
+        found = []
+        self._walk(expr, lambda e: found.append(e.op))
+        return found
 
     def names_reached(self, expr, reached):
         """Add to reached every named pattern expr refers to, directly or not."""
-        if expr.op in ("union", "intersect"):
-            for part in expr.args:
-                self.names_reached(part, reached)
-        elif expr.op == "complement":
-            self.names_reached(expr.args, reached)
-        elif expr.op == "rotate":
-            self.names_reached(expr.args[0], reached)
-        elif expr.op == "ref" and expr.args not in reached:
-            reached.add(expr.args)
-            if expr.args in self.patterns:
-                self.names_reached(self.patterns[expr.args], reached)
+        self._walk(expr, lambda e: reached.add(e.args) if e.op == "ref" else None)

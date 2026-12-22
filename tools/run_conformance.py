@@ -156,7 +156,9 @@ def load_case(raw, name):
             object_pairs_hook=_refuse_repeated_keys,
             parse_constant=_refuse_constant,
         )
-    except json.JSONDecodeError as error:
+    except (ValueError, RecursionError) as error:
+        # JSONDecodeError is a ValueError, and so is Python's refusal to convert an
+        # integer of more than 4,300 digits.
         raise BadCase("not JSON: %s" % error)
     if not isinstance(case, dict):
         raise BadCase("a case is a JSON object")
@@ -167,6 +169,7 @@ def load_case(raw, name):
 def check_case(case, name):
     """Refuse what the schema cannot see: strict JSON, the name, a document's
     numbers, and a pointerless malformed refusal expected of a document."""
+    _check_shape(case)
     _walk(case, _check_strict)
     if case.get("case") != name:
         raise BadCase(
@@ -182,6 +185,38 @@ def check_case(case, name):
                     "a document case expects a malformed refusal with no pointer;"
                     " write it as documentText or documentHex"
                 )
+
+
+def _check_shape(case):
+    """The little of a case's shape this runner relies on. The schema token checks
+    the rest; this only keeps a malformed case file from crashing the run."""
+    sources = [key for key in ("document", "documentText", "documentHex") if key in case]
+    if len(sources) != 1:
+        raise BadCase("a case has exactly one of document, documentText and documentHex")
+    kinds = {"document": dict, "documentText": str, "documentHex": str}
+    if not isinstance(case[sources[0]], kinds[sources[0]]):
+        raise BadCase("%s has the wrong type" % sources[0])
+    if "capabilities" in case and not isinstance(case["capabilities"], dict):
+        raise BadCase("capabilities is not an object")
+    expect = case.get("expect")
+    if not isinstance(expect, dict) or len(expect) != 1:
+        raise BadCase("expect is not an object with exactly one of lanes and refused")
+    if "lanes" in expect:
+        lanes = expect["lanes"]
+        if not isinstance(lanes, dict):
+            raise BadCase("expect/lanes is not an object")
+        for name, lane in lanes.items():
+            if not isinstance(lane, dict) or sorted(lane) != ["accented", "onsets", "period"]:
+                raise BadCase("expect/lanes/%s is not a lane" % name)
+    elif "refused" in expect:
+        refused = expect["refused"]
+        if not isinstance(refused, list):
+            raise BadCase("expect/refused is not an array")
+        for index, refusal in enumerate(refused):
+            if not isinstance(refusal, dict) or refusal.get("kind") not in FIELDS:
+                raise BadCase("expect/refused/%d is not a refusal" % index)
+    else:
+        raise BadCase("expect has neither lanes nor refused")
 
 
 def _as_text(value):
@@ -273,8 +308,10 @@ def _compare_refusal(index, want, got):
 
 
 def _absent(base, field, got):
+    """A field the case leaves out. pointer must be absent outright, since a
+    refusal at the root has the pointer ""; the others may also be empty."""
     value = got.get(field, ABSENT)
-    if value is ABSENT or value == "":
+    if value is ABSENT or (field != "pointer" and value == ""):
         return None
     return base + field, ABSENT, value
 
@@ -377,7 +414,11 @@ def run_case(label, case, failures):
     except Exception as error:  # an evaluator crash fails the case, not the run
         failures.append("FAIL %s: perform raised %s: %s" % (label, type(error).__name__, error))
         return False
-    difference = compare(case["expect"], result)
+    try:
+        difference = compare(case["expect"], result)
+    except Exception as error:  # a result of the wrong shape fails the case
+        failures.append("FAIL %s: comparing raised %s: %s" % (label, type(error).__name__, error))
+        return False
     if difference:
         path, want, got = difference
         failures.append(
@@ -397,7 +438,7 @@ def coverage(cases):
             if "construct" in refusal:
                 constructs.add(refusal["construct"])
         if "lanes" in expect and "document" in case:
-            _collect_keys(case["document"], used_keys)
+            _collect_operators(case["document"], used_keys)
     missing = []
     missing += ["refusal kind %s" % kind for kind in KINDS if kind not in kinds]
     missing += ["operator %s" % op for op in OPERATORS if op not in used_keys]
@@ -409,14 +450,31 @@ def coverage(cases):
     return missing
 
 
-def _collect_keys(value, keys):
-    if isinstance(value, dict):
-        for key, item in value.items():
-            keys.add(key)
-            _collect_keys(item, keys)
-    elif isinstance(value, list):
-        for item in value:
-            _collect_keys(item, keys)
+def _collect_operators(document, keys):
+    """The keys of every expression in a document: its named patterns, and each
+    play's pattern and accent, read down through the operators that hold
+    expressions. A lane or pattern that happens to be named like an operator is
+    not counted."""
+    pending = []
+    if isinstance(document.get("patterns"), dict):
+        pending += list(document["patterns"].values())
+    statements = document.get("statements")
+    for statement in statements if isinstance(statements, list) else []:
+        play = statement.get("play") if isinstance(statement, dict) else None
+        if isinstance(play, dict):
+            pending += [play[key] for key in ("pattern", "accent") if key in play]
+    while pending:
+        expr = pending.pop()
+        if not isinstance(expr, dict):
+            continue
+        keys.update(expr)
+        for op in ("union", "intersect"):
+            if isinstance(expr.get(op), list):
+                pending += expr[op]
+        if "complement" in expr:
+            pending.append(expr["complement"])
+        if isinstance(expr.get("rotate"), list) and expr["rotate"]:
+            pending.append(expr["rotate"][0])
 
 
 def main():
