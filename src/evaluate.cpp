@@ -270,8 +270,14 @@ Onsets build(const Pattern& p, std::int64_t period, const Limits& limits) {
     }
     case Pattern::Op::Rotate: {
         const std::vector<std::int64_t> v = unrolled(p.operands()[0], period, limits);
-        // |by % period| < period, so the sums below cannot overflow.
-        const std::int64_t by = ((p.ints()[0] % period) + period) % period;
+        // r % period is in (-period, period). Adding period only when it is
+        // negative stays in [0, period); adding it to a positive remainder could
+        // overflow when the period is above half the largest int64. The loop
+        // below adds by only to a pulse below period - by, so it cannot overflow.
+        std::int64_t by = p.ints()[0] % period;
+        if (by < 0) {
+            by += period;
+        }
         for (const std::int64_t pulse : v) {
             out.pulses.push_back(pulse >= period - by ? pulse - (period - by) : pulse + by);
         }

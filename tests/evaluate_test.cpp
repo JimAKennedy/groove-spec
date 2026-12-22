@@ -169,3 +169,18 @@ TEST(Limit, RefusesBeforeOverflow) {
     EXPECT_EQ(e.kind, Error::Kind::PeriodTooLong);
     EXPECT_EQ(e.needs, 0);
 }
+
+TEST(Evaluate, RotateHugePeriodCannotOverflow) {
+    // A sparse residue allocates one onset however long its period is.
+    for (const std::int64_t period : {(std::int64_t{1} << 62) + 1, INT64_MAX}) {
+        const Pattern base = Pattern::residue(period, {0, period - 1});
+        const auto fwd = evaluate(Pattern::rotate(base, 5), {}, Limits{INT64_MAX});
+        ASSERT_TRUE(std::holds_alternative<Onsets>(fwd));
+        EXPECT_EQ(std::get<Onsets>(fwd), (Onsets{period, {4, 5}}));
+        const auto back = evaluate(Pattern::rotate(base, -5), {}, Limits{INT64_MAX});
+        ASSERT_TRUE(std::holds_alternative<Onsets>(back));
+        EXPECT_EQ(std::get<Onsets>(back), (Onsets{period, {period - 6, period - 5}}));
+        const auto extreme = evaluate(Pattern::rotate(base, INT64_MIN), {}, Limits{INT64_MAX});
+        EXPECT_TRUE(std::holds_alternative<Onsets>(extreme));
+    }
+}
