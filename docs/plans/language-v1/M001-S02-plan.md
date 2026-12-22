@@ -11,7 +11,7 @@ which settle what the design leaves open and bind this plan
 
 ## Task status
 
-- [ ] Task 1 — The JSON parser, the second library, and the rules of JSON text
+- [x] Task 1 — The JSON parser, the second library, and the rules of JSON text
 - [ ] Task 2 — Pattern expressions read from JSON
 - [ ] Task 3 — Documents: lanes, pulses, named patterns and `play`, or one malformed fault
 - [ ] Task 4 — Reserved constructs are unsupported, by name

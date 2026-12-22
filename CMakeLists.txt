@@ -30,17 +30,27 @@ else()
           "Unknown GROOVESPEC_SANITIZER '${GROOVESPEC_SANITIZER}'; use 'asan' or leave it empty")
 endif()
 
-file(GLOB GROOVESPEC_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
-add_library(groovespec STATIC ${GROOVESPEC_SOURCES})
+add_library(groovespec STATIC src/pattern.cpp src/onsets.cpp src/evaluate.cpp)
 add_library(groovespec::groovespec ALIAS groovespec)
 target_include_directories(groovespec PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 
+# groovespec_json holds the only JSON code in the project. An engine that builds
+# patterns in code links groovespec alone.
+add_library(groovespec_json STATIC src/json.cpp)
+add_library(groovespec::groovespec_json ALIAS groovespec_json)
+target_link_libraries(groovespec_json PUBLIC groovespec)
+target_include_directories(groovespec_json
+  PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
 # Warnings apply to this project's own targets only, never to a consumer's.
 if(MSVC)
   target_compile_options(groovespec PRIVATE /W4 /WX)
+  target_compile_options(groovespec_json PRIVATE /W4 /WX)
 else()
   target_compile_options(groovespec PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  target_compile_options(groovespec_json PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
 if(GROOVESPEC_BUILD_TESTS)

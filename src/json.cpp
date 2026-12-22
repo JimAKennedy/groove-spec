@@ -1,0 +1,394 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "json.h"
+
+#include <set>
+#include <utility>
+
+namespace groovespec::json {
+
+std::string pointerToken(std::string_view key) {
+  std::string out;
+  for (char c : key) {
+    if (c == '~') out += "~0";
+    else if (c == '/') out += "~1";
+    else out += c;
+  }
+  return out;
+}
+
+namespace {
+
+class Parser {
+ public:
+  explicit Parser(std::string_view text) : text_(text) {}
+
+  std::variant<Value, ParseError> run() {
+    Value v;
+    skipWs();
+    if (!parseValue(v, 0)) return std::move(error_);
+    skipWs();
+    if (pos_ < text_.size()) {
+      syntax("unexpected text after the JSON value");
+      return std::move(error_);
+    }
+    return v;
+  }
+
+ private:
+  std::string_view text_;
+  std::size_t pos_ = 0, line_ = 1, col_ = 1;
+  std::vector<std::string> path_;
+  ParseError error_;
+
+  bool atEnd() const { return pos_ >= text_.size(); }
+  unsigned char peek() const { return static_cast<unsigned char>(text_[pos_]); }
+
+  void advance() {
+    unsigned char c = peek();
+    ++pos_;
+    if (c == '\n') {
+      ++line_;
+      col_ = 1;
+    } else if ((c & 0xC0) != 0x80) {
+      ++col_;
+    }
+  }
+
+  // Not JSON: no pointer, at the current position.
+  bool syntax(const char* reason) {
+    error_ = ParseError{std::nullopt, line_, col_, reason};
+    return false;
+  }
+  bool syntaxAt(std::size_t line, std::size_t col, const char* reason) {
+    error_ = ParseError{std::nullopt, line, col, reason};
+    return false;
+  }
+  std::string pointer(const std::string* extra = nullptr) const {
+    std::string p;
+    for (const auto& t : path_) p += "/" + t;
+    if (extra) p += "/" + *extra;
+    return p;
+  }
+  bool located(std::size_t line, std::size_t col, std::string ptr, const char* reason) {
+    error_ = ParseError{std::move(ptr), line, col, reason};
+    return false;
+  }
+
+  void skipWs() {
+    while (!atEnd()) {
+      unsigned char c = peek();
+      if (c == ' ' || c == '\t' || c == '\n' || c == '\r') advance();
+      else break;
+    }
+  }
+
+  bool parseValue(Value& v, std::size_t depth) {
+    if (atEnd()) return syntax("the text ends where a value is expected");
+    v.line = line_;
+    v.column = col_;
+    v.offset = pos_;
+    unsigned char c = peek();
+    switch (c) {
+      case '{': return parseObject(v, depth + 1);
+      case '[': return parseArray(v, depth + 1);
+      case '"':
+        v.type = Value::Type::String;
+        return parseString(v.text);
+      case 't': return parseLiteral("true", v, true);
+      case 'f': return parseLiteral("false", v, false);
+      case 'n': return parseLiteral("null", v, false);
+      default:
+        if (c == '-' || (c >= '0' && c <= '9')) return parseNumber(v);
+        return syntax("not the start of a JSON value");
+    }
+  }
+
+  bool parseLiteral(const char* word, Value& v, bool truth) {
+    for (const char* p = word; *p; ++p) {
+      if (atEnd()) return syntax("the text ends inside a literal");
+      if (peek() != static_cast<unsigned char>(*p)) return syntax("not a JSON literal");
+      advance();
+    }
+    if (word[0] == 'n') {
+      v.type = Value::Type::Null;
+    } else {
+      v.type = Value::Type::Bool;
+      v.boolean = truth;
+    }
+    return true;
+  }
+
+  static bool isDigit(unsigned char c) { return c >= '0' && c <= '9'; }
+
+  bool parseNumber(Value& v) {
+    const std::size_t startLine = line_, startCol = col_, start = pos_;
+    bool negative = false;
+    if (peek() == '-') {
+      negative = true;
+      advance();
+    }
+    if (atEnd()) return syntax("the text ends inside a number");
+    if (!isDigit(peek())) return syntax("a digit is expected");
+    std::uint64_t mag = 0;
+    bool overflow = false;
+    const std::uint64_t limit = negative ? (std::uint64_t{1} << 63) : (std::uint64_t{1} << 63) - 1;
+    auto accumulate = [&](unsigned d) {
+      if (mag > (limit - d) / 10) overflow = true;
+      else mag = mag * 10 + d;
+    };
+    if (peek() == '0') {
+      advance();
+    } else {
+      while (!atEnd() && isDigit(peek())) {
+        accumulate(peek() - '0');
+        advance();
+      }
+    }
+    bool integral = true;
+    if (!atEnd() && peek() == '.') {
+      integral = false;
+      advance();
+      if (atEnd()) return syntax("the text ends inside a number");
+      if (!isDigit(peek())) return syntax("a digit is expected after the decimal point");
+      while (!atEnd() && isDigit(peek())) advance();
+    }
+    if (!atEnd() && (peek() == 'e' || peek() == 'E')) {
+      integral = false;
+      advance();
+      if (!atEnd() && (peek() == '+' || peek() == '-')) advance();
+      if (atEnd()) return syntax("the text ends inside a number");
+      if (!isDigit(peek())) return syntax("a digit is expected in the exponent");
+      while (!atEnd() && isDigit(peek())) advance();
+    }
+    if (!integral) {
+      v.type = Value::Type::Number;
+      v.text = std::string(text_.substr(start, pos_ - start));
+      return true;
+    }
+    if (overflow) {
+      return located(startLine, startCol, pointer(), "the integer does not fit in 64 bits");
+    }
+    v.type = Value::Type::Integer;
+    if (negative) {
+      v.integer = mag == (std::uint64_t{1} << 63) ? INT64_MIN
+                                                  : -static_cast<std::int64_t>(mag);
+    } else {
+      v.integer = static_cast<std::int64_t>(mag);
+    }
+    return true;
+  }
+
+  static int hexValue(unsigned char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+  }
+
+  // Reads four hex digits after "\u"; the position is just past the 'u'.
+  bool readHex4(std::uint32_t& out) {
+    out = 0;
+    for (int i = 0; i < 4; ++i) {
+      if (atEnd()) return syntax("the text ends inside a \\u escape");
+      int h = hexValue(peek());
+      if (h < 0) return syntax("a hexadecimal digit is expected in a \\u escape");
+      out = out * 16 + static_cast<std::uint32_t>(h);
+      advance();
+    }
+    return true;
+  }
+
+  static void appendUtf8(std::string& s, std::uint32_t cp) {
+    if (cp < 0x80) {
+      s += static_cast<char>(cp);
+    } else if (cp < 0x800) {
+      s += static_cast<char>(0xC0 | (cp >> 6));
+      s += static_cast<char>(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+      s += static_cast<char>(0xE0 | (cp >> 12));
+      s += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+      s += static_cast<char>(0x80 | (cp & 0x3F));
+    } else {
+      s += static_cast<char>(0xF0 | (cp >> 18));
+      s += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
+      s += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+      s += static_cast<char>(0x80 | (cp & 0x3F));
+    }
+  }
+
+  // Validates and copies one UTF-8 sequence starting at a byte >= 0x80.
+  bool copyUtf8(std::string& out) {
+    unsigned char b0 = peek();
+    std::size_t n;
+    std::uint32_t cp, min;
+    if (b0 >= 0xC2 && b0 <= 0xDF) { n = 2; cp = b0 & 0x1F; min = 0x80; }
+    else if (b0 >= 0xE0 && b0 <= 0xEF) { n = 3; cp = b0 & 0x0F; min = 0x800; }
+    else if (b0 >= 0xF0 && b0 <= 0xF4) { n = 4; cp = b0 & 0x07; min = 0x10000; }
+    else return syntax("invalid UTF-8");
+    if (pos_ + n > text_.size()) return syntax("invalid UTF-8");
+    for (std::size_t i = 1; i < n; ++i) {
+      unsigned char b = static_cast<unsigned char>(text_[pos_ + i]);
+      if ((b & 0xC0) != 0x80) return syntax("invalid UTF-8");
+      cp = (cp << 6) | (b & 0x3F);
+    }
+    if (cp < min || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
+      return syntax("invalid UTF-8");
+    }
+    out.append(text_.substr(pos_, n));
+    advance();  // one code point: one column
+    pos_ += n - 1;
+    return true;
+  }
+
+  // At the opening quote.
+  bool parseString(std::string& out) {
+    out.clear();
+    advance();
+    for (;;) {
+      if (atEnd()) return syntax("the text ends inside a string");
+      unsigned char c = peek();
+      if (c == '"') {
+        advance();
+        return true;
+      }
+      if (c < 0x20) return syntax("a control character must be escaped in a string");
+      if (c >= 0x80) {
+        if (!copyUtf8(out)) return false;
+        continue;
+      }
+      if (c != '\\') {
+        out += static_cast<char>(c);
+        advance();
+        continue;
+      }
+      const std::size_t escLine = line_, escCol = col_;
+      advance();
+      if (atEnd()) return syntax("the text ends inside an escape");
+      unsigned char e = peek();
+      switch (e) {
+        case '"': out += '"'; advance(); break;
+        case '\\': out += '\\'; advance(); break;
+        case '/': out += '/'; advance(); break;
+        case 'b': out += '\b'; advance(); break;
+        case 'f': out += '\f'; advance(); break;
+        case 'n': out += '\n'; advance(); break;
+        case 'r': out += '\r'; advance(); break;
+        case 't': out += '\t'; advance(); break;
+        case 'u': {
+          advance();
+          std::uint32_t cp;
+          if (!readHex4(cp)) return false;
+          if (cp >= 0xDC00 && cp <= 0xDFFF) {
+            return syntaxAt(escLine, escCol, "a low surrogate escape without a high one");
+          }
+          if (cp >= 0xD800 && cp <= 0xDBFF) {
+            bool paired = false;
+            if (pos_ + 1 < text_.size() && text_[pos_] == '\\' && text_[pos_ + 1] == 'u') {
+              advance();
+              advance();
+              std::uint32_t lo;
+              if (!readHex4(lo)) return false;
+              if (lo < 0xDC00 || lo > 0xDFFF) {
+                return syntaxAt(escLine, escCol, "a high surrogate escape without a low one");
+              }
+              cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+              paired = true;
+            }
+            if (!paired) {
+              return syntaxAt(escLine, escCol, "a high surrogate escape without a low one");
+            }
+          }
+          appendUtf8(out, cp);
+          break;
+        }
+        default: return syntax("not a JSON escape");
+      }
+    }
+  }
+
+  bool parseArray(Value& v, std::size_t depth) {
+    if (depth > kMaxDepth) {
+      return located(line_, col_, pointer(), "arrays and objects nest too deeply");
+    }
+    v.type = Value::Type::Array;
+    advance();
+    skipWs();
+    if (!atEnd() && peek() == ']') {
+      advance();
+      return true;
+    }
+    for (std::size_t i = 0;; ++i) {
+      skipWs();
+      v.items.emplace_back();
+      path_.push_back(std::to_string(i));
+      bool ok = parseValue(v.items.back(), depth);
+      path_.pop_back();
+      if (!ok) return false;
+      skipWs();
+      if (atEnd()) return syntax("the text ends inside an array");
+      if (peek() == ',') {
+        advance();
+        continue;
+      }
+      if (peek() == ']') {
+        advance();
+        return true;
+      }
+      return syntax("a comma or a closing bracket is expected");
+    }
+  }
+
+  bool parseObject(Value& v, std::size_t depth) {
+    if (depth > kMaxDepth) {
+      return located(line_, col_, pointer(), "arrays and objects nest too deeply");
+    }
+    v.type = Value::Type::Object;
+    advance();
+    skipWs();
+    if (!atEnd() && peek() == '}') {
+      advance();
+      return true;
+    }
+    std::set<std::string> seen;
+    for (;;) {
+      skipWs();
+      if (atEnd()) return syntax("the text ends inside an object");
+      if (peek() != '"') return syntax("a string key is expected");
+      std::string key;
+      if (!parseString(key)) return false;
+      skipWs();
+      if (atEnd()) return syntax("the text ends inside an object");
+      if (peek() != ':') return syntax("a colon is expected after a key");
+      advance();
+      skipWs();
+      if (atEnd()) return syntax("the text ends where a value is expected");
+      std::string token = pointerToken(key);
+      if (!seen.insert(key).second) {
+        return located(line_, col_, pointer(&token), "the key appears twice in one object");
+      }
+      v.members.emplace_back();
+      v.members.back().key = key;
+      path_.push_back(token);
+      bool ok = parseValue(v.members.back().value, depth);
+      path_.pop_back();
+      if (!ok) return false;
+      skipWs();
+      if (atEnd()) return syntax("the text ends inside an object");
+      if (peek() == ',') {
+        advance();
+        continue;
+      }
+      if (peek() == '}') {
+        advance();
+        return true;
+      }
+      return syntax("a comma or a closing brace is expected");
+    }
+  }
+};
+
+}  // namespace
+
+std::variant<Value, ParseError> parse(std::string_view text) { return Parser(text).run(); }
+
+}  // namespace groovespec::json

@@ -385,6 +385,13 @@ to exist before a spec could name a rhythm.
   `"1/16"` is a sixteenth. It is required, and it may differ between lanes. Pulse
   0 of every pattern falls at the start of the spec.
 
+- `patterns` holds named pattern expressions, which statements and other named
+  patterns refer to with `ref` (§3.1). Reading a document does not evaluate it.
+  When a document is checked or performed, every named pattern is checked, used
+  or not: the document is refused when any named pattern is invalid, whether or
+  not a statement uses it. Problems in statements are reported first, then those
+  in named patterns no statement reaches, in the order the names are written.
+
 - `ensemble` declares symbolic lane names (+ optional stratum, and later
   articulation and an M-B ensemble template to start from).
 - `style.space` narrows archetype retrieval and mutation norms (M-B `norms`) —
@@ -408,6 +415,22 @@ the capability that is missing.
 
 Poly's current limits are 8 lanes and 64 steps per cycle. They belong in Poly's
 declaration and nowhere in the schema.
+
+### 4.2 Reading a document
+
+A reader either returns the document or refuses it, with the location of each
+problem as a JSON Pointer.
+
+**JSON text.** The text is JSON as RFC 8259 defines it, with no byte order mark,
+and its root is an object. No key appears twice in one object, keys being
+compared after escapes are read. An integer is written without a fraction or
+exponent, so `4.0` and `4e0` are not integers, and every integer in the text,
+inside a reserved construct too, fits in 64 bits. Arrays and objects nest at most
+64 deep, counting the root, which no version 1 document approaches. A lone
+surrogate escape is refused. A repeated key is reported at its second value, an
+integer that does not fit at its first character, and a sixty-fifth level at its
+bracket, each with its pointer. Any other fault in the text has no pointer, only
+the line and column where parsing failed, columns counting code points.
 
 ---
 

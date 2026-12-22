@@ -11,7 +11,9 @@ FetchContent_MakeAvailable(googletest)
 
 file(GLOB GROOVESPEC_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*_test.cpp)
 add_executable(groovespec_tests ${GROOVESPEC_TEST_SOURCES})
-target_link_libraries(groovespec_tests PRIVATE groovespec GTest::gtest_main)
+target_link_libraries(groovespec_tests PRIVATE groovespec_json GTest::gtest_main)
+# The tests reach the internal parser (src/json.h) here.
+target_include_directories(groovespec_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 # Fixtures are read from the source tree, wherever ctest runs from.
 target_compile_definitions(groovespec_tests PRIVATE
   GROOVESPEC_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
