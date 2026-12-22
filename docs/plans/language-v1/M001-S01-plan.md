@@ -350,8 +350,9 @@ Create `tests/sieve_test.cpp`,
    the intersection has one onset per combined period, and §3.1's
    `residue[8,[3]] ∩ residue[5,[1]] = residue[40,[11]]`).
 3. Run `unit` and `asan` and watch them pass. Since the code exists, check each
-   test has teeth: temporarily make `rotate` ignore its argument, watch
-   `Laws.RotateComposes` fail, and revert.
+   test has teeth: temporarily make `rotate` always shift by 1, watch
+   `Laws.RotateComposes` fail, and revert. (Ignoring the argument would not do:
+   rotating by nothing satisfies the law.)
 4. Run `format` and `doc-discipline`, and commit. Tests are not mapped in the
    drift map, so no trailer is needed.
 

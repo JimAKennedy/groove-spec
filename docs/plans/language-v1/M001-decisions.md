@@ -68,3 +68,8 @@ and every choice made on the user's behalf.
   names overflowed the stack, both on tables that pass every check. A document
   bounds nesting within a definition but not the number of definitions. This
   changes no interface and no rule of the language.
+- **Judgment:** the teeth check in S01 Task 6 broke `rotate` by making it always
+  shift by 1, not by making it ignore its argument as the plan said; the plan is
+  corrected. — **Why:** rotating by nothing satisfies `rotate(rotate(P,a),b) =
+  rotate(P,a+b)`, so the planned check could not fail. The check is manual and
+  leaves no change in the code.
