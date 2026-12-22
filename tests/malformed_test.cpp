@@ -221,6 +221,13 @@ TEST(Malformed, PlayNamesDeclaredLane) {
            Pointer(kPlay + "/lane"));
 }
 
+TEST(Malformed, PlayValuesAreReadInOrderWritten) {
+  expectAt(withStatements(R"([{"play": {"pattern": {"euclid": [4]}, "lane": "cowbell"}}])"),
+           Pointer(kPlay + "/pattern/euclid"));
+  expectAt(withStatements(R"([{"play": {"lane": "cowbell", "pattern": {"euclid": [4]}}}])"),
+           Pointer(kPlay + "/lane"));
+}
+
 TEST(Malformed, TwoPlaysForOneLane) {
   expectFile("two-plays.json", Pointer("/statements/1"), 4, 17);
   expectAt(withStatements("[" + kStatement + ", " + kStatement + "]"), Pointer("/statements/1"));

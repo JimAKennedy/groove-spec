@@ -526,8 +526,9 @@ refused at `colour`, and a lane `{"colour": "red"}` too, not for its missing
 value. In a statement the one key must be `play`; a `play` requires `lane` and
 `pattern`, and allows `accent`. The `lane` value must name a declared lane, else
 the fault is at that value, and a lane that already has a `play` makes this
-statement the fault. Each `pattern` and `accent` is an expression read at level 1,
-in the order written.
+statement the fault. A play's `lane`, `pattern` and `accent` are its values and are read in the
+order written, so a `pattern` written before an undeclared `lane` reports the
+pattern's fault first. Each `pattern` and `accent` is an expression read at level 1.
 
 ---
 

@@ -108,6 +108,7 @@ struct Reader {
       detail::Reading reading;
       auto p = detail::readExpression(m.value, child("/patterns", m.key), 1, reading);
       if (!p) {
+        if (!reading.malformed) continue;  // Task 4 collects reserved constructs here
         problem = *reading.malformed;
         failed = true;
         return false;
@@ -122,6 +123,7 @@ struct Reader {
     detail::Reading reading;
     out = detail::readExpression(v, pointer, 1, reading);
     if (!out) {
+      if (!reading.malformed) return true;  // Task 4 collects reserved constructs here
       problem = *reading.malformed;
       failed = true;
       return false;
@@ -157,6 +159,7 @@ struct Reader {
         return false;
       }
     }
+    if (!pattern) return true;  // Task 4: reserved construct, nothing to record yet
     p.pattern = std::move(*pattern);
     p.accent = std::move(accent);
     doc.plays.push_back(std::move(p));
