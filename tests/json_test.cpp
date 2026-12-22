@@ -178,6 +178,10 @@ TEST(Json, ASurrogatesPairingIsJudgedOnceTheNextEscapeIsComplete) {
   expectRefused(R"("\ud800\u12)", nullptr, 1, 12);
   expectRefused(R"("\ud800\n")", nullptr, 1, 2);       // complete, not a \u: unpaired
   expectRefused(R"("\ud800\u0041")", nullptr, 1, 2);   // complete, not low: unpaired
+  expectRefused(R"("\ud800\x")", nullptr, 1, 9);       // not an escape: fault at the x
+  expectRefused(R"("\ud800\ ")", nullptr, 1, 9);
+  expectRefused(std::string("\"\\ud800\\\xC3\xA9\"", 11), nullptr, 1, 9);
+  expectRefused(R"("\ud800\t")", nullptr, 1, 2);       // a simple escape: unpaired
 }
 
 TEST(Json, SurroundingWhitespaceIsAllowed) {

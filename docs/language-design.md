@@ -516,7 +516,11 @@ escape is reported with no pointer, at the backslash of the unpaired escape, or
 for a high surrogate followed by a `\u` that is not a low one, at the backslash
 of the first. A surrogate's pairing is judged only once the escape after it is
 complete, so `"\ud800\uZZZZ"` is a syntax fault at the first `Z`, the first
-character that is not a hex digit, and not an unpaired surrogate; a high surrogate
+character that is not a hex digit, and not an unpaired surrogate; a `\` after a
+high surrogate that begins no escape is a syntax fault at the character after it,
+so `["\ud800\x"]` is faulted at the `x`, column 10, while a complete simple
+escape such as `\n` after it leaves the surrogate unpaired, faulted at the
+surrogate's backslash; a high surrogate
 that ends the text, as in `["\ud800`, is a text that ends too soon, one past the
 last character. A byte of 0x80 or more outside a string cannot continue a JSON
 text: it is a syntax fault at that byte, and its sequence is not decoded, so the

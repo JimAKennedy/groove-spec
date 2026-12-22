@@ -436,3 +436,8 @@ and every choice made on the user's behalf.
   root refusal's `""` must be written; `construct`, `name`, `statement` and `lane`
   keep "absent or empty". — **Why:** the wording "absent or empty" let a runner
   accept a missing `pointer` for a root refusal, which weakened the cases.
+- **Decision (fix round 2):** §4.2 says a `\` after a high surrogate that begins no
+  escape is a syntax fault at the character after it (`["\ud800\x"]` at the `x`),
+  while a complete simple escape such as `\n` leaves the surrogate unpaired, faulted at
+  its backslash. — **Why:** the rule that pairing is judged once the next escape is
+  complete did not say what an invalid escape does, and the two evaluators differed.

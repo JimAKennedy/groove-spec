@@ -1,0 +1,8 @@
+{
+  "case": "text-high-surrogate-then-simple-escape",
+  "description": "A complete simple escape after a high surrogate leaves it unpaired, faulted at the surrogate's backslash.",
+  "documentText": "[\"\\ud800\\n\"]",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 3}]
+  }
+}

@@ -391,6 +391,11 @@ class Parser {
               advance();
               return syntax("the text ends inside an escape");
             }
+            if (text_[pos_] == '\\' && std::string_view("\"\\/bfnrtu").find(text_[pos_ + 1]) == std::string_view::npos) {
+              // Not an escape at all: the fault is the character after the backslash.
+              advance();
+              return syntax("not a JSON escape");
+            }
             if (pos_ + 1 < text_.size() && text_[pos_] == '\\' && text_[pos_ + 1] == 'u') {
               advance();
               advance();
