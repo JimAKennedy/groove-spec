@@ -144,7 +144,9 @@ rules, which Tasks 2 to 4 extend.
    instead of `groovespec`, and add `${PROJECT_SOURCE_DIR}/src` as a private
    include directory, with a comment that the tests reach the internal parser
    there.
-4. Run `unit` and watch it fail to compile: `json.h` does not exist.
+4. Run `unit` and watch it fail: CMake stops at configure because
+   `src/json.cpp` does not exist yet, or, if the file is created first, the
+   compile stops because `json.h` does not. Either is the right reason.
 5. Write `src/json.h` in `namespace groovespec::json`:
    ```cpp
    struct Member;
@@ -185,11 +187,12 @@ rules, which Tasks 2 to 4 extend.
 7. Run `unit` and `asan` and watch them pass.
 8. Edit `docs/language-design.md` §4. In the bullets under the shape table, add
    one for `patterns`: it holds named pattern expressions, which statements and
-   other named patterns refer to with `ref` (§3.1). It states the rule, worded: "Every named pattern is
-   checked, used or not. A document is refused when any named pattern is
-   invalid, whether or not a statement uses it. Problems in statements are
-   reported first, then those in named patterns no statement reaches, in the
-   order the names are written." Then add `### 4.2 Reading a document` after
+   other named patterns refer to with `ref` (§3.1). It states the rule, worded: "Reading a document
+   does not evaluate it. When a document is checked or performed, every named
+   pattern is checked, used or not: the document is refused when any named
+   pattern is invalid, whether or not a statement uses it. Problems in
+   statements are reported first, then those in named patterns no statement
+   reaches, in the order the names are written." Then add `### 4.2 Reading a document` after
    §4.1, opening with one sentence: a reader either returns the document or
    refuses it, with the location of each problem as a JSON Pointer. Its first
    paragraph, *JSON text*, states: the text is JSON as RFC 8259 defines it, with
@@ -213,10 +216,13 @@ rules, which Tasks 2 to 4 extend.
 
 ## Task 2 — Pattern expressions read from JSON
 
-**Consumes:** `json::parse` and `json::Value`. **Produces:** `Problem` in
-`include/groovespec/document.h`; the internal `detail::Reading` and
-`detail::readExpression` in `src/expression.h`, which Task 3's reader calls for
-every expression.
+**Consumes:** `json::parse` and `json::Value`. **Produces:** `Problem` and `Pulse` in
+`include/groovespec/document.h`; in the internal `src/expression.h`,
+`detail::Reading` and `detail::readExpression`, which Task 3's reader calls for
+every expression, and the shared syntax `detail::isName`, `detail::parsePulse`
+and `detail::kOperatorNames`, which Task 3 uses for lane and pattern names and
+pulses and Task 5 for a declaration's `operators` and `pulses`. No other file
+re-implements them.
 
 **Files:** create `include/groovespec/document.h`, `src/expression.h`,
 `src/expression.cpp`, `tests/expression_test.cpp`. Modify `CMakeLists.txt`,
@@ -262,12 +268,20 @@ every expression.
    - `Expression.KeysBeforeValues`: `{"euclid": [4.0, 16], "spin": 1}` is refused
      at `/p/spin`, and `{"euclid": [4.0, 16], "rotate": 1}` at `/p`: an
      expression's keys are checked before its arguments.
+   - `Expression.SharedSyntax`: `isName` accepts `kick`, `k-1_b` and `A`, and
+     refuses the empty string, `1kick`, `kick.low`, `kick low`, `kick/a` and `é`; `parsePulse`
+     reads `"1/16"` as `Pulse{1, 16}` and `"2/32"` as `Pulse{1, 16}`, and refuses
+     `"1/0"`, `"0/16"`, `"01/16"`, `"+1/16"`, `"1/16 "`, `"16"` and
+     `"9223372036854775808/1"`; `kOperatorNames` is exactly `euclid`, `residue`,
+     `cells`, `fixed`, `union`, `intersect`, `complement`, `rotate`, `ref`, in
+     that order.
    - `Expression.ProblemCarriesLineAndColumn`: `{"union": [{"euclid": [1, 4]},\n {"residue": [8, 3]}]}`
      is refused at `/p/union/1/residue/1`, line 2, column 18, kind `Malformed`.
 2. Run `unit` and watch it fail to compile.
 3. Write `include/groovespec/document.h` with the design's `Problem`, with one
    change: `pointer` is `std::optional<std::string>`, empty only for text that is
-   not JSON (see `M001-decisions.md`). Its opening comment says reading checks
+   not JSON (see `M001-decisions.md`); and the design's `Pulse`, with
+   `operator==` and `operator!=` (see `M001-decisions.md`). Its opening comment says reading checks
    shape and does not evaluate, and that S01's `evaluate` decides whether
    arguments are legal. Task 3 adds the rest of the design's interface to this
    header.
@@ -275,8 +289,11 @@ every expression.
    ```cpp
    struct Reading {
        std::optional<Problem> malformed;   // the first, which stops reading
-       std::vector<Problem> unsupported;   // collected; sorted by Task 3's reader
+       std::vector<Problem> unsupported;   // collected; sorted by Task 4's reader
    };
+   bool isName(std::string_view);                  // ^[A-Za-z][A-Za-z0-9_-]*$, ASCII
+   std::optional<Pulse> parsePulse(std::string_view);  // "p/q", reduced; empty if not
+   extern const std::array<const char*, 9> kOperatorNames;  // the §3.1 operators
    // The expression `value`, at `pointer`, nesting level `level` (1 for the top of
    // a definition, a `pattern` or an `accent`). Empty when it recorded a problem.
    std::optional<Pattern> readExpression(const json::Value& value, const std::string& pointer,
@@ -292,8 +309,11 @@ every expression.
    array of an integer and an array of integers; `cells` and `fixed` arrays of
    integers; `steps` an integer; `union` and `intersect` arrays of expressions;
    `complement` an expression; `rotate` an array of an expression and an
-   integer; `ref` a string that is a name, a letter followed by letters, digits,
-   `_` and `-`, in ASCII. A wrong type is malformed at that value, and an array of
+   integer; `ref` a string for which `isName` holds: a letter followed by
+   letters, digits, `_` and `-`, in ASCII. `parsePulse` accepts two numbers
+   written as ASCII digits with no sign and no leading zero, separated by `/`,
+   each within 64 bits, and returns them reduced by their gcd. The keys pass
+   takes operator names from `kOperatorNames`. A wrong type is malformed at that value, and an array of
    the wrong length at the array. Operands are read at `level + 1`. Nothing is
    evaluated and no value is checked beyond its shape.
 5. Run `unit` and `asan` and watch them pass.
@@ -321,7 +341,9 @@ every expression.
 **Files:** create `src/read.cpp`, `tests/documents.h`, `tests/read_test.cpp`,
 `tests/malformed_test.cpp`, `tests/consumer/json_main.cpp`, and the documents
 listed in steps 1 and 2. Modify `include/groovespec/document.h`,
-`CMakeLists.txt`, `tests/consumer/CMakeLists.txt`, `docs/language-design.md`.
+`CMakeLists.txt`, `tests/CMakeLists.txt`, `tests/consumer/CMakeLists.txt`,
+`docs/language-design.md`. Uses `isName` and `parsePulse` from
+`src/expression.h`.
 
 1. Write `tests/documents/valid/`:
    - `section-4.json`: the §4 example of the language design, verbatim.
@@ -415,6 +437,10 @@ listed in steps 1 and 2. Modify `include/groovespec/document.h`,
      allowed come before keys missing; and
      `{"ensemble": {"lanes": {}}, "statements": [], "colour": 1}` at `""`, since
      `schemaVersion` is checked before anything else.
+   - `Read.DoesNotEvaluate`: the base document of step 2 with
+     `"patterns": {"bad": {"euclid": [5, 4]}}`, which no statement uses, reads to
+     a `Document` whose `patterns` holds `bad` as `euclid(5, 4)`; reading checks
+     shape only, and Task 5's `check` refuses it.
    - `Corpus.ValidDocumentsRead`: every file in `valid/` reads to a `Document`.
    - `Corpus.MalformedDocumentsAreRefused`: every file in `malformed/` is refused
      with exactly one problem, of kind `Malformed`.
@@ -479,23 +505,26 @@ listed in steps 1 and 2. Modify `include/groovespec/document.h`,
      `/ensemble/colour`; in the `play`, at `/statements/0/play/colour`.
 6. Add `tests/consumer/json_main.cpp`, whose `main` reads the text
    `{"schemaVersion": 1, "ensemble": {"lanes": {}}, "statements": []}` with
-   `groovespec::read` and returns 0 when the result is a `Document`, and add to `tests/consumer/CMakeLists.txt` an executable
-   `consumer_json` from it, linked to `groovespec::groovespec_json`. It is built,
-   not run, by `Consumer.LinksFromSubdirectory`; `consumer` keeps linking
-   `groovespec` alone.
+   `groovespec::read` and returns 0 when the result is a `Document` and 1
+   otherwise. Add to `tests/consumer/CMakeLists.txt` an executable
+   `consumer_json` from it, linked to `groovespec::groovespec_json`; `consumer`
+   keeps linking `groovespec` alone. Add to `tests/CMakeLists.txt` a second
+   `add_test`, `Consumer.JsonLinksFromSubdirectory`, the same command as
+   `Consumer.LinksFromSubdirectory` but building into
+   `${CMAKE_BINARY_DIR}/consumer_json` with `--test-command consumer_json`, so
+   its return value is checked.
 7. Run `unit` and watch it fail to compile.
-8. Add to `include/groovespec/document.h` the design's `Pulse`, `Lane`, `Play`,
-   `Document` and `read`, with two changes recorded in `M001-decisions.md`:
-   `Document` gains `std::vector<std::string> patternOrder; // the names in
-   patterns, in the order written`, and `Pulse` gains `operator==` and
-   `operator!=`. The header documents the reading order of step 10 and says
+8. Add to `include/groovespec/document.h` the design's `Lane`, `Play`,
+   `Document` and `read` (`Pulse` is there from Task 2), with one change
+   recorded in `M001-decisions.md`: `Document` gains
+   `std::vector<std::string> patternOrder; // the names in patterns, in the
+   order written`. The header documents the reading order of step 10 and says
    that reading stops at the first malformed fault.
 9. Write `src/read.cpp` and add it to `groovespec_json`. `read` parses with
    `json::parse`, turning a `ParseError` into one `Malformed` problem, then
-   walks the document. Names are those of step 4 of Task 2. A pulse is two
-   numbers written as ASCII digits with no sign and no leading zero, separated by
-   `/`, each within 64 bits, stored reduced by their gcd. `stratum` is `low`,
-   `mid` or `high`.
+   walks the document. Lane and pattern names are checked with `isName`, and a
+   pulse is read with `parsePulse`, both from `src/expression.h`. `stratum` is
+   `low`, `mid` or `high`.
 10. The walk, in this order, stopping at the first malformed fault:
     the root is an object; `schemaVersion` is present, an integer, and at least 1;
     the root's keys, in the order written, are each one of `schemaVersion`,
@@ -511,7 +540,10 @@ listed in steps 1 and 2. Modify `include/groovespec/document.h`,
     allows `accent`, each expression read at level 1. When a `play`'s `lane` is
     read, it must name a declared lane, else the fault is at the `lane` value,
     and a lane that already has a `play` makes this statement the fault, at
-    `/statements/<i>`.
+    `/statements/<i>`. A lane is played when a `play` statement names it,
+    recorded when the `lane` value is read, whatever its `pattern` or `accent`
+    yields; so a `play` whose pattern is a reserved construct still plays its
+    lane.
 11. Run `unit` and `asan` and watch them pass.
 12. Edit §4.2 of the language design. Add the paragraph *Malformed*, listing the
     design's Malformed rules with the settlements above: the name rule and why
@@ -559,14 +591,20 @@ construct, a newer `schemaVersion` and a lane with no `play`; the documents in
 3. Write `tests/reserved_test.cpp`:
    - `Reserved.EachIsUnsupportedByName`: reads `docs/language-design.md` from
      `GROOVESPEC_SOURCE_DIR`, takes the table under the heading that starts
-     `## 4.`, and keeps the rows whose last cell is `reserved`. It splits each
-     row's first cell at `;` and reads each part: a part starting
+     `## 4.`, trims `\r` and surrounding whitespace from each line and each
+     cell, and keeps the rows whose last cell is `reserved`. It splits each
+     row's first cell at `;`, trims each part, and reads it by how it starts:
      `` `statements`: `` names statement keys, each backticked name after the
-     colon, except that the phrase `process type` followed by a backticked name
-     names a process type; a part starting `pattern expressions:` names
-     expression keys; in any other part, each backticked name is a place:
+     colon; `process type` names process types, each backticked name after it;
+     `pattern expressions:` names expression keys, each backticked name after
+     the colon; any other part names places, each backticked name in it, where
      `ensemble.X` is key X of `ensemble`, `lanes.*.X` is key X of a lane, and a
-     bare name is a root key. It asserts that it found at least these fourteen:
+     bare name is a root key. So the table's four reserved rows read as: statement
+     keys `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock`;
+     statement key `law` and process type `transition`; places
+     `ensemble.template`, `lanes.*.articulation`, `style` and `hints`; expression
+     key `archetype`. The test asserts that `transition` is read as a process
+     type, not a place. It asserts that it found at least these fourteen:
      `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock`, `law`,
      `transition`, `ensemble.template`, `lanes.*.articulation`, `style`, `hints`
      and `archetype`. For each name it builds the base document of Task 3, step
@@ -609,7 +647,9 @@ construct, a newer `schemaVersion` and a lane with no `play`; the documents in
    refused at `/p`: `archetype` counts as an operator, so this has two. Add `Corpus.UnsupportedDocumentsAreUnsupported` to
    `tests/read_test.cpp`: every file in `unsupported/` is refused, every problem
    `Unsupported`.
-5. Run `unit` and watch the new tests fail.
+5. Run `unit` and watch the new tests fail, except `Reserved.MalformedWins`,
+   which already passes: it guards the rule that a malformed fault is reported
+   alone.
 6. Implement, in `src/read.cpp` and `src/expression.cpp`:
    - After `schemaVersion` is found to be an integer, a value above 1 ends
      reading with one problem, `Unsupported`, construct `schemaVersion ` followed
@@ -624,9 +664,13 @@ construct, a newer `schemaVersion` and a lane with no `play`; the documents in
      An expression: `archetype`, which counts as its operator, so it stands
      alone. A statement's one-key rule and an expression's one-operator rule are
      checked after the keys pass, as before.
-   - After the statements, each declared lane with no `play`, in the order
-     written, is `Unsupported`, construct `unconstrained lane`, at the lane's
-     value.
+   - After the statements, each declared lane that no `play` names, in the
+     order written, is `Unsupported`, construct `unconstrained lane`, at the
+     lane's value. A lane whose `play` holds an unsupported construct is played,
+     as Task 3 step 10 records, so it is not reported: in
+     `Reserved.AllInDocumentOrder` `kick`, whose pattern is an `archetype`, is
+     not, and in `Reserved.EachIsUnsupportedByName` the `archetype` case gives
+     its one problem.
    - With no malformed fault, a document with any unsupported problem is
      refused with all of them, sorted by their position in the text.
 7. Run `unit` and `asan` and watch them pass.
@@ -637,7 +681,8 @@ construct, a newer `schemaVersion` and a lane with no `play`; the documents in
    reading with the one problem `schemaVersion N`, because a reader cannot know
    what else a newer version changed; a lane with no `play` is unsupported as
    `unconstrained lane` (§1: it accepts any performance, and choosing one needs a
-   search version 1 does not have); a document with no malformed fault is
+   search version 1 does not have), while a lane that a `play` names is played
+   even when that `play` holds an unsupported construct; a document with no malformed fault is
    refused with every unsupported construct, in the order they appear in the
    text; any malformed fault is reported alone.
 9. Run `format` and `doc-discipline`, and commit with `Rows: GS11`.
@@ -654,7 +699,8 @@ construct, a newer `schemaVersion` and a lane with no `play`; the documents in
 **Files:** create `include/groovespec/capabilities.h`, `src/capabilities.cpp`,
 `tests/capabilities_test.cpp`, `tests/documents/capabilities/sixty-four.json`,
 `tests/documents/capabilities/design-example.json`. Modify `CMakeLists.txt`,
-`docs/language-design.md`.
+`docs/language-design.md`. Uses `parsePulse` and `kOperatorNames` from
+`src/expression.h`.
 
 1. Write `tests/documents/capabilities/sixty-four.json`:
    `{"capabilitiesVersion": 1, "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref"], "accent": true, "maxLanes": 8, "maxPeriod": 64}`,
@@ -751,10 +797,11 @@ construct, a newer `schemaVersion` and a lane with no `play`; the documents in
      `InvalidArgument` with the pointer in the message: a root that is not an
      object; a key other than the six of the design's form; a missing
      `capabilitiesVersion` or `operators`; `capabilitiesVersion` other than the
-     integer 1; `operators` that is not an array of distinct §3.1 operator names;
-     `accent` that is not a boolean; `maxLanes` or `maxPeriod` that is not a
-     positive integer; `pulses` that is not an array of pulses as a lane writes
-     them.
+     integer 1; `operators` that is not an array of distinct names from
+     `kOperatorNames`; `accent` that is not a boolean; `maxLanes` or `maxPeriod`
+     that is not a positive integer; `pulses` that is not an array of strings
+     that `parsePulse` reads, which stores each reduced, so `"2/32"` is
+     `Pulse{1, 16}`.
 6. Run `unit` and `asan` and watch them pass.
 7. Edit §4.1 of the language design. Add the declaration's JSON form, the
    `design-example.json` text as a fenced `json` block, and state: `operators`
@@ -766,7 +813,11 @@ construct, a newer `schemaVersion` and a lane with no `play`; the documents in
    references are followed, so an operator in a named pattern counts against
    each statement that uses it; a document that fails to evaluate, including
    through a named pattern no statement uses, is refused for that, before any
-   capability is checked. Add `"lane": "b2"` to the refusal example, after
+   capability is checked. Reword the sentence that each reason names "the
+   statement and the capability that is missing": each names the capability
+   that is missing and, for a statement's capability, the statement; a lane
+   count beyond `maxLanes` belongs to the document, not to a statement, so it
+   names none. Add `"lane": "b2"` to the refusal example, after
    `"statement": 0`.
 8. Run `format` and `doc-discipline`, and commit with `Rows: GS13`.
 
@@ -790,7 +841,8 @@ script and CI job.
      `<!-- example: K -->` with K one of `document`, `statement`, `pattern`,
      `capabilities`, `refusal` or `later`; a block without one fails, naming its
      line number. A block holds one or more JSON values, read in turn with
-     `json.JSONDecoder().raw_decode`. `document` values are validated against
+     `json.JSONDecoder().raw_decode`, skipping the whitespace before each value
+     and after the last, since `raw_decode` does not. `document` values are validated against
      `groove-spec.schema.json`; `statement` against its `$defs/statement`;
      `pattern` against its `$defs/pattern4`; `capabilities` against
      `capabilities.schema.json`; `refusal` against its `$defs/refusal`; `later`
@@ -853,8 +905,11 @@ script and CI job.
    is generated from the kernel: it is written by hand from the kernel in
    `schema/groove-spec.schema.json`, since nothing exists yet to generate it
    from. Add to §4.2 a paragraph *Schema*: the schema checks every rule of this
-   section except duplicate keys, integers written as `4.0`, a `play` naming an
-   undeclared lane, and two `play`s for one lane, which a reader checks; it
+   section except these, which a reader checks: duplicate keys; integers written
+   as `4.0`; a `play` naming an undeclared lane; two `play`s for one lane; a
+   pulse whose parts exceed 64 bits; nesting beyond 64 levels and integers beyond
+   64 bits inside reserved content, which the schema accepts whole; and the byte
+   order mark and lone surrogate rules of *JSON text*; it
    accepts reserved constructs with any content, and any document whose
    `schemaVersion` is above 1.
 6. Run `python3 tools/check_schema.py` and watch it pass. Check it has teeth:
@@ -877,24 +932,39 @@ green run is recorded in the slice-closing commit.
 `tests/documents/`. **Produces:** test suite `Mutation`, in place of the
 libFuzzer run the design names (see `M001-decisions.md`).
 
-**Files:** create `tests/mutation_test.cpp`.
+**Files:** create `tests/mutation_test.cpp`. Modify `tests/documents.h`.
 
-1. Write `tests/mutation_test.cpp`. The corpus is every `.json` file under
-   `tests/documents/`, at any depth, sorted by path. The generator is
+1. Add to `tests/documents.h` `documentsUnder(directory)`, which returns the
+   `.json` files under that directory at any depth, relative to
+   `tests/documents/`, written with `/` (`generic_string()`), sorted. Write
+   `tests/mutation_test.cpp`. The corpus is `documentsUnder("")`, every `.json`
+   file under `tests/documents/`. The generator is
    `std::mt19937_64` seeded with 20261222, with values taken by `%` on its raw
    output, as in S01's `Laws`. Each mutant applies one to four edits, chosen
    uniformly: flip one bit of a random byte; delete a random byte; truncate at a
    random offset; insert one of `{`, `}`, `[`, `]`, `"`, `,`, `:`, `\`, `0`, `-`,
    `.`, `e`, the byte 0xFF or the two bytes of `é` at a random offset; copy a
    random slice of up to 64 bytes to a random offset.
+   - `Mutation.CorpusIsReadAsWritten`, run before any mutation, pins real
+     values so the suite can fail without a crash: the corpus holds at least 25
+     files; unmutated `valid/psappha.json` reads to a `Document` with three
+     lanes and three plays, the third for lane `b3`; unmutated
+     `malformed/two-plays.json` is one `Malformed` problem at `/statements/1`;
+     unmutated `capabilities/sixty-four.json` reads with `maxPeriod` 64.
    - `Mutation.ReadNeverCrashes`: 500 mutants of each corpus document. Each is
-     read; the result is a `Document`, or a non-empty list of problems that is
-     either exactly one `Malformed` problem or only `Unsupported` ones, each with
-     a line of at least 1. Each `Document` is checked with `check` against
-     `sixty-four.json`'s declaration with `Limits{4096}`, and the result is not
-     inspected.
+     read, and the test asserts that the result holds a `Document`
+     (`std::holds_alternative<Document>`) or holds a problem list; a list is
+     non-empty and either exactly one `Malformed` problem or only `Unsupported`
+     ones, each with a line of at least 1 and a non-empty reason. Each
+     `Document` is checked with `check` against `sixty-four.json`'s declaration
+     with `Limits{4096}`, and the test asserts that the result holds an `Error`
+     with a non-empty message or a list whose every entry has a non-empty
+     `unsupported`.
    - `Mutation.ReadCapabilitiesNeverCrashes`: 500 mutants of each file in
-     `tests/documents/capabilities/`, each read with `readCapabilities`.
+     `tests/documents/capabilities/`, each read with `readCapabilities`. The
+     test asserts that an `Error` has kind `InvalidArgument` and a non-empty
+     message, and that a `Capabilities` has `maxLanes` and `maxPeriod` positive
+     when present.
    - `Mutation.HostileTexts`: `read` returns one `Malformed` problem, without
      crashing, for: 100,000 `[`; 100,000 repetitions of `{"a":`; a string of
      1,000,000 `x`; an integer of 10,000 digits; `1e999999`; `-`; `"\u`;
@@ -922,10 +992,10 @@ libFuzzer run the design names (see `M001-decisions.md`).
 | DoD item | Task |
 |---|---|
 | A JSON schema exists, and every version 1 example validates | 6 (step 1 checks every labelled block; §5.2 is `later`) |
-| Reading a valid document yields lanes, pulses, named patterns and `play`s, accents included | 3 (`Read.SectionFourExample`, `Read.EveryOperator`, `Pulse.PerLane`) |
+| Reading a valid document yields lanes, pulses, named patterns and `play`s, accents included | 3 (`Read.SectionFourExample`, `Read.EveryOperator`, `Pulse.PerLane`, `Read.DoesNotEvaluate`) |
 | A malformed document is refused with the location and the reason | 1 (text), 2 (expressions), 3 (suite `Malformed`) |
 | Every reserved construct is unsupported by name, never malformed or silent | 4 (`Reserved.EachIsUnsupportedByName`, `Reserved.AllInDocumentOrder`) |
-| A checked document yields every missing capability, each naming its statement | 5 (`Capabilities.ReportsEveryMissingInOrder`); the lane count names no statement, as the design defines |
+| A checked document yields every missing capability, each naming its statement | 5 (`Capabilities.ReportsEveryMissingInOrder`). The lane count names no statement, as the design defines; step 7 states in §4.1 that it belongs to the document. The DoD's wording is kept verbatim, and the mismatch is for the gate to flag |
 
 | Row | Task | Verification produced by |
 |---|---|---|
@@ -935,14 +1005,19 @@ libFuzzer run the design names (see `M001-decisions.md`).
 | GS12 | 3 | step 4 (`Pulse.PerLane`) |
 | GS13 | 5 | step 2 (`Capabilities.RefusesSeventySevenPulses`, against `sixty-four.json`) |
 
-**Placeholder scan.** No "TBD", "TODO", "appropriate", "as needed" or "similar to
-Task N". Every test named is written in a step of the task that names it; every
+**Placeholder scan.** Re-run after the pre-flight repairs: no "TBD", "TODO",
+"appropriate", "as needed" or "similar to Task N". The shared syntax
+(`isName`, `parsePulse`, `kOperatorNames`) is defined once, in Task 2, and Tasks
+3 and 5 consume it. Every test named is written in a step of the task that names it; every
 file named is created in a task before one consumes it.
 
 **Name consistency.** `groovespec_json`, `json::parse`, `json::Value`,
 `json::ParseError`, `json::kMaxDepth`, `json::pointerToken`, `detail::Reading`,
-`detail::readExpression`, `Problem`, `Pulse`, `Lane`, `Play`, `Document`,
+`detail::readExpression`, `detail::isName`, `detail::parsePulse`,
+`detail::kOperatorNames`, `Problem`, `Pulse`, `Lane`, `Play`, `Document`,
 `Document::patternOrder`, `read`, `Capabilities`, `Missing`, `check`,
-`readCapabilities`, `tests/documents.h`, `documentText` and `documentsIn` are
+`readCapabilities`, `tests/documents.h`, `documentText`, `documentsIn`,
+`documentsUnder`, `Consumer.JsonLinksFromSubdirectory` and
+`Mutation.CorpusIsReadAsWritten` are
 spelled the same in every task. Test documents are named the same in the task
 that writes them, in the tests that read them and in `BEYOND_SCHEMA`.

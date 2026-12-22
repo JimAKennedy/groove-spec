@@ -202,3 +202,9 @@ and every choice made on the user's behalf.
   source goes into `groovespec_json`. — **Why:** S01's glob of `src/*.cpp` would
   pull the JSON code into the library an engine links when it builds patterns in
   code.
+- **Decision:** `Pulse` gains `operator==` and `operator!=`, comparing the reduced
+  numerator and denominator, and is declared in S02 Task 2 beside `Problem`, with
+  the internal `isName`, `parsePulse` and `kOperatorNames` that the reader and
+  `readCapabilities` share. — **Why:** `Pulse.PerLane` and `check`'s pulse test
+  compare pulses, and one parser for names, pulses and operator names keeps the
+  document reader and the declaration reader from drifting apart.
