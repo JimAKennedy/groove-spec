@@ -100,7 +100,7 @@ case is a whole document plus its expected result, including refusals.
 | GS10 | Malformed documents are refused with a location and reason | `src/read.cpp` | Test suite `Malformed`, one case per rule, including two `play` statements for one lane and nesting beyond four levels | `done` |
 | GS11 | Space is reserved for laws, transitions and the later strata (§1, §3.4, §4) | `src/read.cpp` | Test `Reserved.EachIsUnsupportedByName`, driven by the design's reserved list | `done` |
 | GS12 | Lanes declare a pulse, which may differ between lanes (§4) | `src/read.cpp` | Test `Pulse.PerLane` | `done` |
-| GS13 | Engines declare limits, and a refusal says which part and why (§4.1) | `src/capabilities.cpp` | Test `Capabilities.RefusesSeventySevenPulses` against a 64-step declaration | `open` |
+| GS13 | Engines declare limits, and a refusal says which part and why (§4.1) | `src/capabilities.cpp` | Test `Capabilities.RefusesSeventySevenPulses` against a 64-step declaration | `done` |
 
 ### Slice M001/S03 — Anyone can check an implementation
 

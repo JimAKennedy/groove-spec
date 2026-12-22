@@ -1,0 +1,1 @@
+{"capabilitiesVersion": 1, "operators": ["euclid", "fixed", "rotate"], "accent": true, "maxLanes": 8, "maxPeriod": 64, "pulses": ["1/16", "1/8"]}

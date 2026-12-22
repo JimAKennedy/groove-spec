@@ -407,12 +407,39 @@ to exist before a spec could name a rhythm.
 
 An engine publishes what it can perform, in the language's own terms: the
 constructs it supports, and its limits on lanes, period and pulse. Given a spec it
-returns either a performance or a list of reasons, each naming the statement and
-the capability that is missing.
+returns either a performance or a list of reasons. Each names the capability that
+is missing and, for a statement's capability, the statement; a lane count beyond
+`maxLanes` belongs to the document, not to a statement, so it names none.
 
 ```json
-{"statement": 0, "unsupported": "period", "needs": 77, "limit": 64}
+{"statement": 0, "lane": "b2", "unsupported": "period", "needs": 77, "limit": 64}
 ```
+
+An engine's declaration is a JSON object:
+
+```json
+{"capabilitiesVersion": 1, "operators": ["euclid", "fixed", "rotate"],
+ "accent": true, "maxLanes": 8, "maxPeriod": 64, "pulses": ["1/16", "1/8"]}
+```
+
+`capabilitiesVersion` is the integer 1 and `operators` is required; the other keys
+are optional and no key beyond these six is allowed.
+
+- `operators` lists the §3.1 names an engine performs, `ref` included.
+- `accent` defaults to true.
+- `maxLanes`, `maxPeriod` and `pulses`, when absent, mean no limit.
+- The check reports every missing capability, not the first: `lanes` first, then
+  for each `play` in statement order, each operator it uses that is not listed
+  (once, in the order first met reading depth-first and left to right through the
+  pattern and then the accent, a `ref` counting as the operator `ref` and then
+  read as its target), then `accent`, `pulse` and `period`.
+- The period checked is the shortest one that repeats: the least common multiple
+  of the reduced periods of the pattern and of the accent, never the period as
+  written.
+- References are followed, so an operator in a named pattern counts against each
+  statement that uses it.
+- A document that fails to evaluate, including through a named pattern no
+  statement uses, is refused for that, before any capability is checked.
 
 Poly's current limits are 8 lanes and 64 steps per cycle. They belong in Poly's
 declaration and nowhere in the schema.

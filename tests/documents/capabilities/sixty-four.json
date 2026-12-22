@@ -1,0 +1,1 @@
+{"capabilitiesVersion": 1, "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref"], "accent": true, "maxLanes": 8, "maxPeriod": 64}
