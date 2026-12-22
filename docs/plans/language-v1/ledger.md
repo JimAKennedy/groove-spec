@@ -79,7 +79,8 @@ case is a whole document plus its expected result, including refusals.
 **Depends:** M001/S01
 **Validation:** format, doc-discipline, unit, asan, schema
 **Evidence:** evidence/M001-S02.md
-**Status:** open
+**Plan:** M001-S02-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
