@@ -127,10 +127,21 @@ jobs:
       - run: pip install -r tools/requirements.txt
       - run: python3 tools/check_schema.py
 
+  # The conformance cases, run by an implementation that contains no C++.
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r tools/requirements.txt
+      - run: python3 tools/run_conformance.py
+
   # The one check the main ruleset requires. Add every new job to `needs`; the
   # condition covers them all, and a skipped job counts as a failure.
   ci-complete:
-    needs: [code-quality, doc-discipline, secrets-scan, build-and-test, asan, fixtures, schema]
+    needs: [code-quality, doc-discipline, secrets-scan, build-and-test, asan, fixtures, schema, conformance]
     if: always()
     runs-on: ubuntu-latest
     steps:

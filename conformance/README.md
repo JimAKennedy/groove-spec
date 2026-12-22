@@ -112,5 +112,12 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel
 ctest --test-dir build -R Conformance --output-on-failure
 ```
 
+A second evaluator, in Python and written from the language design alone, runs
+every case too. It needs Python 3.10 or later and nothing installed:
+
+```bash
+python3 tools/run_conformance.py
+```
+
 `tools/check_schema.py` checks the shape of every case, with the project's `.venv`
 active.
