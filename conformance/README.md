@@ -11,7 +11,7 @@ format only, and what a runner must check.
 
 ## A case
 
-A case is one file, `conformance/<name>.json`, holding one JSON object. A case
+A case is one file, `conformance/<name>.json`, holding one JSON object. `conformance/` has no subdirectories, and `README.md` is the only file in it that is not a case: a runner fails on any other file, by name, and on a case name used twice. A case
 file is itself strict JSON as §4.2's *JSON text* defines it: no duplicate keys,
 no lone surrogates, every integer within 64 bits. A runner refuses a case file
 that breaks this.

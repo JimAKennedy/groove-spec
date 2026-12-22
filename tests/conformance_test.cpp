@@ -14,7 +14,9 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <set>
 #include <sstream>
+#include <exception>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -36,19 +38,52 @@ struct CaseFileError : std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-std::vector<std::filesystem::path> caseFiles() {
+// Every regular file under conformance/, at any depth, sorted.
+std::vector<std::filesystem::path> allFiles() {
   std::vector<std::filesystem::path> files;
   const std::filesystem::path dir = std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
   if (!std::filesystem::is_directory(dir)) {
     return files;
   }
-  for (const auto& entry : std::filesystem::directory_iterator(dir)) {
-    if (entry.is_regular_file() && entry.path().extension() == ".json") {
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(dir)) {
+    if (entry.is_regular_file()) {
       files.push_back(entry.path());
     }
   }
   std::sort(files.begin(), files.end());
   return files;
+}
+
+std::filesystem::path conformanceDir() {
+  return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
+}
+
+// A case file: a lower-case `.json` directly in conformance/.
+bool isCaseFile(const std::filesystem::path& p) {
+  return p.parent_path() == conformanceDir() && p.extension() == ".json";
+}
+
+// The case files, sorted.
+std::vector<std::filesystem::path> caseFiles() {
+  std::vector<std::filesystem::path> files;
+  for (const auto& p : allFiles()) {
+    if (isCaseFile(p)) {
+      files.push_back(p);
+    }
+  }
+  return files;
+}
+
+// Files that are neither a case nor the top-level README.md, named relative to conformance/.
+std::vector<std::string> strayFiles() {
+  std::vector<std::string> stray;
+  for (const auto& p : allFiles()) {
+    const std::filesystem::path rel = std::filesystem::relative(p, conformanceDir());
+    if (!isCaseFile(p) && rel != "README.md") {
+      stray.push_back(rel.generic_string());
+    }
+  }
+  return stray;
 }
 
 void writeString(std::string& out, const std::string& s) {
@@ -141,12 +176,28 @@ std::string fromHex(std::string_view hex) {
 }
 
 const json::Value* member(const json::Value& object, std::string_view key) {
+  if (object.type != json::Value::Type::Object) {
+    return nullptr;
+  }
   for (const auto& m : object.members) {
     if (m.key == key) {
       return &m.value;
     }
   }
   return nullptr;
+}
+
+// A member the case file must have, of the given type; else a case-file error.
+const json::Value& required(const json::Value& object, std::string_view key,
+                            json::Value::Type type) {
+  const json::Value* v = member(object, key);
+  if (v == nullptr) {
+    throw CaseFileError("`" + std::string(key) + "` is missing");
+  }
+  if (v->type != type) {
+    throw CaseFileError("`" + std::string(key) + "` has the wrong type");
+  }
+  return *v;
 }
 
 // Compact JSON for a failure line, as toText writes it but total.
@@ -208,6 +259,9 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
   }
   for (const auto& kv : p.lanes) {
     const json::Value* want = member(lanes, kv.first);
+    if (want == nullptr || want->type != json::Value::Type::Object) {
+      throw CaseFileError("lane `" + kv.first + "` is not an object");
+    }
     const std::string base = "/expect/lanes/" + kv.first + "/";
     const auto& hits = kv.second;
     std::vector<std::int64_t> accented;
@@ -216,16 +270,16 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
         accented.push_back(hits.onsets.pulses[i]);
       }
     }
-    const json::Value* period = member(*want, "period");
+    const json::Value* period = &required(*want, "period", json::Value::Type::Integer);
     if (period->integer != hits.onsets.period) {
       return line(file, base + "period", std::to_string(period->integer),
                   std::to_string(hits.onsets.period));
     }
-    const json::Value* onsets = member(*want, "onsets");
+    const json::Value* onsets = &required(*want, "onsets", json::Value::Type::Array);
     if (intsOf(*onsets) != hits.onsets.pulses) {
       return line(file, base + "onsets", showInts(intsOf(*onsets)), showInts(hits.onsets.pulses));
     }
-    const json::Value* acc = member(*want, "accented");
+    const json::Value* acc = &required(*want, "accented", json::Value::Type::Array);
     if (intsOf(*acc) != accented) {
       return line(file, base + "accented", showInts(intsOf(*acc)), showInts(accented));
     }
@@ -266,8 +320,9 @@ std::string compareRefusals(const std::string& file, const json::Value& refused,
       return s.empty() ? std::optional<std::string>() : std::optional<std::string>(s);
     };
 
-    if (member(want, "kind")->text != r.kind) {
-      return line(file, base + "kind", quoted(member(want, "kind")->text), quoted(r.kind));
+    const std::string& wantKind = required(want, "kind", json::Value::Type::String).text;
+    if (wantKind != r.kind) {
+      return line(file, base + "kind", quoted(wantKind), quoted(r.kind));
     }
     std::string d = cmpString("pointer", r.pointer);
     if (d.empty()) {
@@ -325,27 +380,43 @@ std::string compareRefusals(const std::string& file, const json::Value& refused,
 // The first difference as one string, or empty. Throws CaseFileError for a case
 // file that is itself wrong.
 std::string runCase(const std::string& file, const json::Value& c) {
-  const json::Value* name = member(c, "case");
-  if (name == nullptr || file != name->text + ".json") {
+  if (c.type != json::Value::Type::Object) {
+    throw CaseFileError("the case is not a JSON object");
+  }
+  const json::Value& name = required(c, "case", json::Value::Type::String);
+  if (file != name.text + ".json") {
     throw CaseFileError("`case` is not the file's name");
   }
-  const json::Value* expect = member(c, "expect");
-  const json::Value* expectLanes = member(*expect, "lanes");
-  const json::Value* expectRefused = member(*expect, "refused");
+  const json::Value& expect = required(c, "expect", json::Value::Type::Object);
+  const json::Value* expectLanes = member(expect, "lanes");
+  const json::Value* expectRefused = member(expect, "refused");
+  if ((expectLanes == nullptr) == (expectRefused == nullptr)) {
+    throw CaseFileError("`expect` must hold exactly one of `lanes` and `refused`");
+  }
+  if (expectLanes != nullptr) {
+    required(expect, "lanes", json::Value::Type::Object);
+  } else {
+    for (const auto& item : required(expect, "refused", json::Value::Type::Array).items) {
+      required(item, "kind", json::Value::Type::String);
+    }
+  }
 
   std::string text;
   if (const json::Value* d = member(c, "document")) {
+    if (d->type != json::Value::Type::Object) {
+      throw CaseFileError("`document` is not an object");
+    }
     text = toText(*d);
     if (expectRefused != nullptr && !expectRefused->items.empty()) {
       const json::Value& first = expectRefused->items.front();
-      if (member(first, "kind")->text == "malformed" && member(first, "pointer") == nullptr) {
+      if (required(first, "kind", json::Value::Type::String).text == "malformed" && member(first, "pointer") == nullptr) {
         throw CaseFileError("a `document` case expects `malformed` with no pointer");
       }
     }
-  } else if (const json::Value* t = member(c, "documentText")) {
-    text = t->text;
-  } else if (const json::Value* h = member(c, "documentHex")) {
-    text = fromHex(h->text);
+  } else if (member(c, "documentText") != nullptr) {
+    text = required(c, "documentText", json::Value::Type::String).text;
+  } else if (member(c, "documentHex") != nullptr) {
+    text = fromHex(required(c, "documentHex", json::Value::Type::String).text);
   } else {
     throw CaseFileError("no document key");
   }
@@ -392,6 +463,8 @@ std::string runFile(const std::filesystem::path& path) {
     return runCase(file, std::get<json::Value>(parsed));
   } catch (const CaseFileError& e) {
     return file + ": case file error: " + e.what();
+  } catch (const std::exception& e) {
+    return file + ": the runner failed on this file: " + e.what();
   }
 }
 
@@ -399,12 +472,21 @@ std::string runFile(const std::filesystem::path& path) {
 
 TEST(Conformance, AllCases) {
   const std::size_t readmeCases = 0;  // Task 6 adds the README's documents here
+  for (const auto& stray : strayFiles()) {
+    ADD_FAILURE() << "conformance/" << stray
+                  << ": not a case (a case is a lower-case .json directly in conformance/; "
+                     "README.md is the only other file)";
+  }
   std::size_t ran = 0;
+  std::set<std::string> names;
   for (const auto& path : caseFiles()) {
     const std::string difference = runFile(path);
     ++ran;
     if (!difference.empty()) {
       ADD_FAILURE() << difference;
+    }
+    if (!names.insert(path.stem().string()).second) {
+      ADD_FAILURE() << path.filename().string() << ": the case name is not unique";
     }
   }
   EXPECT_EQ(ran, caseFiles().size() + readmeCases);
