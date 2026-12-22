@@ -4,7 +4,7 @@ class: gated
 
 # Groove spec — vision
 
-Status: current (2026-12-21)
+Status: current (2026-12-22)
 
 **Input document for `/jk:assess`.** Not a plan: the outcome, the current state
 measured rather than assumed, and the decisions an assessment will have to take.
@@ -145,30 +145,88 @@ branch, so a milestone cannot span two repositories.
 **Demo:** the GS1 spec plays in a DAW with its accents audible, and a 77-pulse sieve is refused with the
 reason.
 
-### GS3 — Lanes relate, and grooves change
+### GS3 — A spec has a meter and an arrangement
+
+Two layers over the pulses, each optional, so that a spec with neither keeps
+the meaning GS1 gives it.
+
+**Meter** groups pulses into beats and beats into bars. It is written as an
+ordered list of levels, strongest first, each one a pattern expression: in 4/4 at
+16 pulses a bar, the bar, the half bar and the beat. A pulse's metric weight is
+the number of levels that contain it, so beat 1 outweighs beat 3, which outweighs
+beats 2 and 4. Additive meters such as 2+2+3 are a `cells` level, and hypermeter
+is one more level. Short forms such as `4/4` stand for the levels they expand
+to. The pulse itself is untouched: meter is laid over it, never built into it.
+
+**Meter is a reference, not a performance.** Declaring a meter accents nothing.
+A lane opts in by naming meter levels in its accent; a one-drop that leaves
+beat 1 empty, or a line that stresses the weak positions, says so by not doing
+that.
+
+**Accent becomes an ordered list of levels**, strongest first: a hit's accent
+level is the first pattern in the list that contains it. GS1's single accent
+pattern is a list of one. The patterns can be written by hand or taken from the
+meter, so major and minor accents on beats 1 and 3 need no new operator. An
+engine declares how many levels it can render.
+
+**An arrangement orders passages.** A *passage* is a named definition: the
+pattern each lane plays in it, and optionally its own meter. The arrangement is
+an ordered list of entries, each naming a passage and its length, so A, B, A
+uses A's definition twice. In each passage pulses count from its own start, so
+a passage begins on its own downbeat. Every start is computed from the lengths
+before it, so position still determines output and playback can start anywhere.
+A lane a passage does not play is silent in it. Lanes are named once, by the
+ensemble.
+
+**These arrive under a higher `schemaVersion`.** A version 1 reader meeting
+them reports the version as unsupported, which is what the version 1 rules
+promise.
+
+**This lands here first.** The language, its schema, both evaluators and the
+conformance cases change in this repository. Poly's support follows in Poly's
+own ledger, as GS2's did.
+
+**Demo:** a 4/4 spec whose hats take major accents on beat 1 and minor accents
+on beat 3 from the meter, played through an arrangement of A for 8 bars, B for
+12 and A for 4, whose passages start at pulses 0, 128 and 320. A second spec
+has a passage in 7/8, counted 2+2+3, whose accents fall on the start of each
+group.
+
+To settle when it is planned: whether a length can be given in pulses where no
+meter is in force; how an entry or the whole arrangement repeats; whether
+pattern names can be local to a passage; whether the pulse may change between
+passages; and whether the reserved `section` statement is redefined to name a
+passage or dropped.
+
+### GS4 — Lanes relate, and grooves change
 
 The structure and temporal layers of the design: one lane answering or avoiding
-another, and processes such as construction and phase shift.
+another, and processes such as construction and phase shift. Their spans are
+counted in bars and passages, which GS3 defines.
 
-### GS4 — A spec can say what it is aiming for
+### GS5 — A spec can say what it is aiming for
 
 Measurements get definitions, then the goal clauses that use them. The search for
-grooves satisfying a spec belongs to an engine, not to the language.
+grooves satisfying a spec belongs to an engine, not to the language. The
+syncopation measures are defined against GS3's metric weights.
 
-### GS5 — A spec can state a law
+### GS6 — A spec can state a law
 
 Probability laws as an event source, and probabilistic transitions between
-sections. This is where Xenakis's stochastic and Markov work becomes expressible.
+passages: a law that draws the arrangement from the seed before playback. This is
+where Xenakis's stochastic and Markov work becomes expressible.
 
 ## Sequencing
 
 GS1 blocks everything. GS2 depends only on GS1, and should follow it immediately:
 **a language with no engine is untested, and a flaw found after GS3 costs more to
-fix than one found after GS1.** GS3 depends on GS2, for the same reason. GS4 and
-GS5 are independent of each other.
+fix than one found after GS1.** GS3 depends on GS2, for the same reason, and on
+nothing else. GS4, GS5 and GS6 each depend on GS3, because their spans are
+counted in bars, their measurements are weighed against the meter, and their
+transitions move between passages. They are independent of each other.
 
-Only GS1 and GS2 are sized to plan now. The rest are here so that GS1 can be
-checked against them.
+Only GS1, GS2 and GS3 are sized to plan now. The rest are here so that the
+earlier milestones can be checked against them.
 
 ## Out of scope
 
@@ -176,8 +234,9 @@ checked against them.
 - **A text notation.** Version 1 is JSON. A readable notation can be added later
   over the same constructs, and should wait until people have written enough JSON
   to show what is tedious.
-- **Loudness beyond accents.** A spec says which hits are stressed. How much louder
-  they play is the engine's choice, and graded dynamics wait for a later version.
+- **Loudness beyond accents.** A spec says which hits are stressed and, from GS3,
+  which of them more strongly than others. How much louder they play is the
+  engine's choice, and dynamics beyond accent levels wait for a later version.
 - **Sound.** A spec names lanes, not samples or MIDI notes. Mapping lanes to
   instruments belongs to the engine.
 - **Pitch.** Sieves apply to pitch as readily as to rhythm. Nothing should prevent
@@ -196,3 +255,17 @@ checked against them.
    second pattern on the same lane, so it reuses the pattern language whole, and
    the first grooves played are not all at one volume.
 4. **What is it called?** "Groove spec" is a working name.
+5. **Does a meter accent anything by itself?** Decided (2026-12-22): no. Meter
+   says where the strong beats are; a lane opts in to accents from it.
+6. **How are accents graded?** Decided (2026-12-22): an ordered list of
+   patterns, strongest first, a hit taking the level of the first that contains
+   it. Major and minor accents are the first two levels.
+7. **Where does a passage's pulse count start?** Decided (2026-12-22): at the
+   passage's own start, so each passage begins on its downbeat.
+8. **When are meter and arrangement built?** Decided (2026-12-22): after Poly
+   performs version 1, and before lanes relate, since every later milestone
+   counts in bars or passages.
+9. **What is a unit of an arrangement called?** Decided (2026-12-22): a
+   *passage*. "Section" is reserved for goal clauses, "part" means an
+   instrument to musicians, "phrase" and "scene" are Poly's, and "period" is a
+   pattern's.
