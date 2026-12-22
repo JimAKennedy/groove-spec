@@ -116,37 +116,47 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, const Limits& limits) {
 // Onsets of euclid(k, n) by the sequence-pairing procedure: k sequences [1] and
 // n - k sequences [0]; while more than one remainder sequence is left, pair the
 // remainders onto the leading sequences; read the result a then b.
+//
+// At every step all leading sequences are identical, and so are all remainder
+// sequences, so the state is two (sequence, count) pairs. Rounds that leave the
+// same side as the remainder are applied together, which keeps the work to
+// O(n log n) however few hits there are.
 std::vector<std::int64_t> euclidOnsets(std::int64_t k, std::int64_t n) {
     std::vector<std::int64_t> onsets;
     if (k == 0) {
         return onsets;  // silent; the loop below would not end
     }
     using Sequence = std::vector<bool>;
-    std::vector<Sequence> lead(static_cast<std::size_t>(k), Sequence{true});
-    std::vector<Sequence> rest(static_cast<std::size_t>(n - k), Sequence{false});
-    while (rest.size() > 1) {
-        const std::size_t m = std::min(lead.size(), rest.size());
-        std::vector<Sequence> paired;
-        paired.reserve(m);
-        for (std::size_t i = 0; i < m; ++i) {
-            Sequence s = std::move(lead[i]);
-            s.insert(s.end(), rest[i].begin(), rest[i].end());
-            paired.push_back(std::move(s));
-        }
-        std::vector<Sequence> remainder;
-        if (lead.size() > m) {
-            remainder.assign(std::make_move_iterator(lead.begin() + static_cast<std::ptrdiff_t>(m)),
-                             std::make_move_iterator(lead.end()));
+    Sequence lead{true};
+    Sequence rest{false};
+    std::int64_t leadCount = k;
+    std::int64_t restCount = n - k;
+    while (restCount > 1) {
+        if (leadCount <= restCount) {
+            // The remainder stays the same sequence for t rounds: round j pairs
+            // `leadCount` of them onto the leading sequences, while at least two
+            // (and at least `leadCount`) remain.
+            const std::int64_t floor = std::max<std::int64_t>(leadCount, 2);
+            const std::int64_t t = (restCount - floor) / leadCount + 1;
+            for (std::int64_t j = 0; j < t; ++j) {
+                lead.insert(lead.end(), rest.begin(), rest.end());
+            }
+            restCount -= t * leadCount;
         } else {
-            remainder.assign(std::make_move_iterator(rest.begin() + static_cast<std::ptrdiff_t>(m)),
-                             std::make_move_iterator(rest.end()));
+            // One round: every remainder sequence pairs, and the surplus leading
+            // sequences become the remainder.
+            Sequence paired = lead;
+            paired.insert(paired.end(), rest.begin(), rest.end());
+            const std::int64_t surplus = leadCount - restCount;
+            leadCount = restCount;
+            rest = std::move(lead);
+            lead = std::move(paired);
+            restCount = surplus;
         }
-        lead = std::move(paired);
-        rest = std::move(remainder);
     }
     std::int64_t pulse = 0;
-    for (const auto* group : {&lead, &rest}) {
-        for (const Sequence& s : *group) {
+    const auto emit = [&](const Sequence& s, std::int64_t count) {
+        for (std::int64_t c = 0; c < count; ++c) {
             for (const bool hit : s) {
                 if (hit) {
                     onsets.push_back(pulse);
@@ -154,7 +164,9 @@ std::vector<std::int64_t> euclidOnsets(std::int64_t k, std::int64_t n) {
                 ++pulse;
             }
         }
-    }
+    };
+    emit(lead, leadCount);
+    emit(rest, restCount);
     return onsets;
 }
 
