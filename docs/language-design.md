@@ -1,0 +1,648 @@
+---
+class: gated
+---
+
+# Groove Spec — Language Design
+
+Status: current (2026-12-21)
+
+Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
+which stays unchanged as the dated record. This document fixes the language's
+semantics, strata and method *before* the schema is frozen;
+`groove-spec.schema.json` is generated from the kernel defined here. Why the
+language exists and in what order it is built is in
+`docs/plans/language-v1/vision.md`.
+
+## Changes from the July design
+
+| Change | Where |
+| --- | --- |
+| The language is standalone, and Poly is its first engine | throughout |
+| Patterns are periodic sets of integers, closed under union, intersection and complement; `residue` added | §3.1 |
+| Named patterns, so the depth limit no longer restricts what can be said | §2, §3.1 |
+| `play` added, with optional accents, so a spec can be performed without a search | §3.5 |
+| Lanes declare a `pulse`; July's patterns had step counts but no step length | §4 |
+| Engines declare capabilities; engine limits are not language limits | §4.1 |
+| Laws and transitions reserved | §1, §3.4 |
+| `archetype` moved out of version 1, as it needs a library that does not exist | §3.1 |
+| Parameter mapping brought up to date with Poly's engine | §8 |
+| Reuse verdicts revisited for a permissively licensed repository | §9 |
+
+**Milestone letters.** The July design refers to Poly roadmap milestones that were
+never scheduled and are no longer in `ROADMAP.md`. They are kept as names for the
+work: **M-A** measurement and recognition, **M-B** pattern library, **M-C**
+proposal search, **M-D** UI reorganisation, **M-E** lane relationships, **M-F**
+articulation, **M-G** arrangement timeline, **M-H** prose compiler. None has
+been built as described.
+
+---
+
+A groove spec is an ordinary JSON document. Its first consumer is an **engine**,
+which performs it. Three later consumers share the same contract:
+
+1. the **LLM compiler** (M-H) — emits specs from prose via structured output;
+2. the **proposal engine** (M-C) — searches patch space for states satisfying a
+   spec;
+3. the **eval harness** (M-H) — asserts spec clauses against analyzed output.
+
+None of the three is needed to write a spec by hand and hear it.
+
+---
+
+## 1. Semantic domain
+
+A spec denotes **a set of acceptable performances plus a preference ordering over
+them**. A performance is what an engine emits: timed onsets on named
+lanes, each accented or not. How an
+engine reaches it, and what state it keeps, is outside the language. July defined
+this over Poly's `GrooveState`; a standalone language cannot.
+
+```
+⟦spec⟧ = ( H : (Performance, Analysis) → bool,           -- hard predicate
+           S : (Performance, Analysis) → ℝ≥0,            -- soft objective (lower = better)
+           G : generator hints,                           -- non-semantic search guidance
+           L : seed → events )                            -- reserved: generating laws
+```
+
+- **H (hard)** — locks, structural requirements (roles, relationships,
+  archetype identity), and bound constraints. A candidate violating H is
+  rejected, never ranked.
+- **S (soft)** — a weighted sum of distances from descriptor targets. M-C ranks
+  surviving candidates by S (plus a diversity term that is *not* part of the
+  spec's meaning).
+- **G (hints)** — seeds, style-space narrowing, iteration budgets. Hints may
+  change *which* satisfying states are found, never *whether* a state
+  satisfies the spec. Two specs differing only in G are semantically equal.
+- **L (laws, reserved)** — a statement that events are *drawn from* a named
+  distribution, such as onsets at a mean density per unit of time. H and S judge
+  a finished groove; L produces one. A single draw cannot show that a law was
+  followed, so conformance for laws is tested over many seeds. Version 1 defines
+  no laws and reserves the statement key `law`.
+
+A spec in which every lane has a `play` statement (§3.5) determines its onsets
+outright. S, G and L are then empty and no search is needed. This is the whole of
+version 1.
+
+Everything below is surface syntax for denoting (H, S, G, L). The
+algebra-vs-calculus question is resolved per stratum (§3); the semantics is
+sets and orderings throughout.
+
+**Determinism:** ⟦spec⟧ is a pure value. A proposal batch is
+`f(spec, basePatch, batchSeed)`; re-running with identical inputs yields
+identical candidates. Laws obey the same rule: a draw is a pure function of the
+seed and the position, so playback can start anywhere. Nothing in the language may depend on wall-clock, RNG
+outside the seed, or LLM state.
+
+---
+
+## 2. Design principles
+
+1. **Declarative only.** A spec states what must/should be true. The "how"
+   belongs to M-C. No construct in the language sequences engine operations.
+2. **Hard/soft is first-class.** Every clause is explicitly a `require`
+   (contributes to H) or a `prefer` (contributes to S, with a weight). The
+   same comparison syntax works in both.
+3. **Flat carrier, bounded expression depth.** The wire format is a flat JSON
+   statement list. Pattern expressions (the one genuinely recursive stratum)
+   are depth-bounded (≤ 4 per definition, counting the leaf). A reference to a
+   named pattern counts as a leaf, so the bound limits how deeply one definition
+   nests and never what can be expressed. Rationale: LLM structured-output
+   schemas do not support recursion, and flat statement lists
+   diff/inspect/version better than nested trees.
+4. **Defunctionalized processes.** No lambdas. Temporal processes are a
+   closed, versioned enum of parameterized record types. Higher-order
+   composition lives in the compiler, not the wire format.
+5. **Kernel + sugar.** The kernel is minimal; idioms ("shimmer", "backbeat",
+   named ensemble templates) are derived forms that desugar to kernel
+   statements. The LLM emits sugar freely; only the kernel is consumed by M-C
+   and golden-tested. The spec inspector displays desugared form — this is an
+   educational surface ("here is what *shimmer* means").
+6. **The descriptor spec is the standard library.** Goal-stratum clauses name
+   descriptors defined in `docs/descriptor-spec.md` and nothing else.
+   Descriptor names are API names; choose them accordingly. **That document does
+   not exist yet**, so goal clauses are not part of version 1.
+7. **Adjoint to analysis.** For any groove an engine can perform, analysis +
+   recognition must be able to produce a spec that it satisfies
+   (decompilation, possibly lossy). Gaps in either direction are defects:
+   an indescribable state is a language gap; an unsatisfiable-by-construction
+   spec shape is an engine gap.
+8. **Versioned like every other contract.** `schemaVersion` at top level;
+   kernel changes are breaking (major), new sugar is additive (minor); drift
+   checks generated alongside `bridge.schema.json` and friends.
+9. **The formula is the pattern.** Tools keep the expression as written. The onset
+   list is computed from it and never replaces it, because operations such as
+   changing a sieve's moduli act on the formula and cannot be recovered from the
+   hits.
+10. **The language has no engine's limits.** An engine that cannot perform a spec
+    says so (§4.1). Performing an approximation silently is non-conformant.
+11. **Unknown is not malformed.** A reserved or newer construct is reported as
+    *unsupported*, by name. It is never skipped.
+
+---
+
+## 3. The four strata
+
+The domain has four natural levels; each gets the paradigm that fits it.
+Mixing them is the design error this section exists to prevent.
+
+### 3.1 Pattern stratum — a term algebra
+
+A pattern denotes a **periodic set of integers**: the pulses on which it has an
+onset, extending without end in both directions. Bar lines, tempo and sound are
+not part of it.
+
+| Expression | Meaning | Period |
+| --- | --- | --- |
+| `{"euclid": [k, n]}` | *k* onsets spread as evenly as possible over *n*, in the rotation Bjorklund's pairing algorithm produces | *n* |
+| `{"residue": [m, [r, …]]}` | every pulse whose remainder modulo *m* is listed | *m* |
+| `{"cells": [2, 2, 3]}` | an onset at the start of each cell | sum of cells |
+| `{"fixed": [0, 3, 6, 10, 12], "steps": 16}` | literal onset list | `steps` |
+| `{"union": [P, Q, …]}` | onsets in any | lcm of the parts |
+| `{"intersect": [P, Q, …]}` | onsets in all | lcm of the parts |
+| `{"complement": P}` | onsets ↔ rests of P | that of P |
+| `{"rotate": [P, r]}` | P delayed by *r* pulses; negative is earlier | that of P |
+| `{"ref": "name"}` | a pattern from the spec's `patterns` block | that of the target |
+
+`residue`, `union`, `intersect` and `complement` together express Xenakis's
+sieves. References must not form a cycle.
+
+**`euclid` must fix the rotation, not only the spacing.** Two common formulas,
+rounding *i·n/k* down or up, give the same rhythms and also start on an onset, yet
+begin on a different one. Against Bjorklund's algorithm over all 2080 pairs with
+1 ≤ *k* ≤ *n* ≤ 64, rounding down matches 490 exactly and rounding up 869; all
+match once rotated. For (5,8) Bjorklund gives `x.xx.xx.` and rounding down gives
+`xx.xx.x.`. Poly's generator matches Bjorklund on all 2080, so the full table is a
+conformance case.
+
+**Reserved:** `archetype`, a reference into a shared pattern library (M-B).
+
+**Equality.** Two patterns are equal when they denote the same set. `euclid [2,4]`
+and `residue [2,[0]]` are equal although their periods are written differently.
+The period in the table is carried for display and for anything defined relative
+to a cycle; it takes no part in equality.
+
+**Laws** (tests must hold them):
+
+- `rotate(rotate(P,a),b) = rotate(P,a+b)`, and rotating by the period is no change
+- `complement(complement(P)) = P`
+- De Morgan: `complement(union(P,Q)) = intersect(complement(P),complement(Q))`
+- rotation passes through union, intersection and complement
+- for coprime moduli, intersecting two single-remainder classes gives exactly one
+  pulse per combined period: `residue[8,[3]] ∩ residue[5,[1]] = residue[40,[11]]`
+
+**Periods can grow quickly.** Combining moduli 11 and 7 gives 77; adding 13 gives
+1001. That is legal. An evaluator may refuse a period beyond its declared limit,
+and must name the limit when it does.
+
+Pattern expressions appear only in *pattern positions* of statements and in the
+`patterns` block — they are not themselves statements.
+
+### 3.2 Structure stratum — relations
+
+A typed graph over lanes. Facts, not functions:
+
+```json
+{"role": {"lane": "kick", "is": "anchor"}}
+{"relation": {"type": "answer", "from": "toms", "to": "kick"}}
+{"relation": {"type": "interlock", "between": ["cym_a", "cym_b"]}}
+```
+
+- **Roles** (one per lane, optional): `anchor`, `backbeat`,
+  `subdivision-carrier`, `cross-rhythm`, `response`, `fill`, `bass-support`.
+- **Relationships** (directed unless symmetric): `reinforce`, `interlock`
+  (symmetric), `displace`, `shadow`, `anticipate`, `answer`, `phase-against`,
+  `avoid-overlap` (symmetric).
+
+Each relationship type is *defined* by a predicate over M-A relational
+descriptors (e.g. `interlock` ⇔ bidirectional complementarity ≥ θ;
+`avoid-overlap` ⇔ overlap ≤ θ). The predicate definitions live in
+`docs/descriptor-spec.md` §relationships and are shared verbatim with M-E —
+the spec language and the layering grammar are the same vocabulary.
+
+Lanes are referenced by stable symbolic names declared in the spec's
+`ensemble` block (mapped to lane indices at cast time), never by raw index —
+specs survive lane reordering.
+
+### 3.3 Goal stratum — constraints over descriptors
+
+Comparisons over named descriptors, in `require` (→ H) or `prefer` (→ S)
+position:
+
+```json
+{"require": {"descriptor": "supercycle.bars", "in": [12, 36]}}
+{"require": {"descriptor": "lane.kick.pattern", "is": {"archetype": "four-on-floor"}}}
+{"prefer":  {"descriptor": "composite.syncopation.lhl", "target": 0.65, "weight": 1.0}}
+{"prefer":  {"descriptor": "composite.density", "target": 0.4, "weight": 0.5, "tolerance": 0.1}}
+```
+
+- Comparison forms: `in: [lo, hi]`, `min:`, `max:`, `eq:`, `is:` (pattern/
+  archetype identity, exact or rotation-equivalent), `target:` (+ optional
+  `tolerance`, soft only).
+- Descriptor paths: `lane.<name>.<metric>`, `pair.<a>.<b>.<metric>`,
+  `composite.<metric>`, `supercycle.<metric>`, `evolution.<metric>` — the
+  five tiers of `docs/descriptor-spec.md`. Only descriptors flagged
+  `targetable: yes` there are legal in `prefer` clauses.
+- Weights are relative within one spec; M-C normalizes.
+
+Locks are hard constraints with dedicated sugar:
+`{"lock": {"lane": "kick"}}` ≙ require the lane to perform exactly as in the base
+spec.
+
+### 3.4 Temporal stratum — defunctionalized processes
+
+Time-directed change as a closed enum of record types over bar spans (M-G's
+process objects, referenced — not redefined — here):
+
+```json
+{"process": {"type": "construction", "lane": "toms", "span": [0, 8]}}
+{"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [8, 24], "targetOffsetSteps": 1}}
+{"process": {"type": "break", "lanes": ["toms", "cymbals"], "every": {"bars": 8}, "length": {"bars": 1}}}
+{"section": {"name": "build", "span": [0, 16], "prefer": [{"descriptor": "composite.density", "target": 0.7}]}}
+```
+
+- Process types v1: `construction`, `reduction`, `phase-shift-lock`,
+  `konnakol-transform`, `korvai-cadence`, `break` (compiles to phrase
+  gating / FillLikelihood until M-G lands, to a process object after).
+- `section` scopes goal-stratum clauses to a span — the bridge between the
+  goal and temporal strata, and the spec-side view of the M-G arrangement
+  timeline.
+- Spans are in bars relative to spec start; the compiler resolves to PPQ.
+  All processes are PPQ-derived and deterministic, per engine invariants.
+
+**Reserved — `transition`.** A process that moves between named sections with
+given probabilities, as in Xenakis's Markov "screens". The path is computed from
+the seed before playback, so position still determines output and playback can
+start anywhere. Because its statements are ordinary process records, reserving it
+costs only the name.
+
+**Compilation note (pre-M-G):** until the arrangement timeline exists,
+`section`/`process` statements compile to the nearest existing mechanism
+(envelopes, phrase gating, scene chains) with documented fidelity limits.
+The spec is stable; the compilation target improves.
+
+### 3.5 The `play` statement
+
+```json
+{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+```
+
+The lane's onsets are exactly the pattern. It is a hard clause: it states what is
+true, not what to do, so it keeps to principle 1. A lane has at most one `play`
+statement.
+
+**Accents.** `accent` is optional and is any pattern expression:
+
+```json
+{"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}, "accent": {"residue": [8, [4]]}}}
+```
+
+- A hit is accented when its pulse is in both patterns. The accent pattern never
+  adds a hit, so an accent on a rest has no effect and is not an error.
+- Its pulse is the lane's. Its period may differ from the pattern's, and accents
+  then move against the hits.
+- Without `accent`, no hit is accented.
+- How much an accent changes the sound belongs to the engine. An engine that
+  cannot stress a hit reports `accent` as unsupported.
+
+`play` replaces July's `{"require": {"descriptor": "lane.kick.pattern", "is": …}}` as
+the kernel form for pattern identity. That form needed the descriptor vocabulary
+to exist before a spec could name a rhythm.
+
+---
+
+## 4. Top-level spec shape
+
+```json
+{
+  "schemaVersion": 1,
+  "ensemble": {
+    "lanes": {
+      "kick":  {"pulse": "1/16", "stratum": "low"},
+      "snare": {"pulse": "1/16", "stratum": "mid"}
+    }
+  },
+  "patterns": {
+    "backbeat": {"fixed": [4, 12], "steps": 16}
+  },
+  "statements": [
+    {"play": {"lane": "kick",  "pattern": {"euclid": [4, 16]}, "accent": {"residue": [16, [0]]}}},
+    {"play": {"lane": "snare", "pattern": {"ref": "backbeat"}}}
+  ]
+}
+```
+
+| Part | Version 1 |
+| --- | --- |
+| `schemaVersion`, `ensemble.lanes`, `patterns` | yes |
+| `statements`: `play`, including `accent` | yes |
+| `statements`: `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock` | reserved |
+| `statements`: `law`; process type `transition` | reserved |
+| `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
+
+- `pulse` is the length of one pattern pulse as a fraction of a whole note, so
+  `"1/16"` is a sixteenth. It is required, and it may differ between lanes. Pulse
+  0 of every pattern falls at the start of the spec.
+
+- `ensemble` declares symbolic lane names (+ optional stratum, and later
+  articulation and an M-B ensemble template to start from).
+- `style.space` narrows archetype retrieval and mutation norms (M-B `norms`) —
+  a generator hint with soft influence on S via style-typicality, never a
+  hard filter unless a `require` says so.
+- `statements` is the flat list; order is not semantically significant
+  (H is a conjunction; S is a sum). Conflicting hard constraints make the
+  spec unsatisfiable — M-C reports *which* clauses conflict (min-unsat
+  reporting is a v1 deliverable; it is the chat loop's repair signal).
+
+### 4.1 Capabilities
+
+An engine publishes what it can perform, in the language's own terms: the
+constructs it supports, and its limits on lanes, period and pulse. Given a spec it
+returns either a performance or a list of reasons, each naming the statement and
+the capability that is missing.
+
+```json
+{"statement": 0, "unsupported": "period", "needs": 77, "limit": 64}
+```
+
+Poly's current limits are 8 lanes and 64 steps per cycle. They belong in Poly's
+declaration and nowhere in the schema.
+
+---
+
+## 5. Worked examples
+
+### 5.1 Version 1: the opening of *Psappha*
+
+A 40-pulse sieve, its complement, and that complement one pulse later.
+
+```json
+{
+  "schemaVersion": 1,
+  "ensemble": {
+    "lanes": {
+      "b1": {"pulse": "1/16"},
+      "b2": {"pulse": "1/16"},
+      "b3": {"pulse": "1/16"}
+    }
+  },
+  "patterns": {
+    "sieve": {"union": [
+      {"intersect": [{"residue": [8, [0, 1, 7]]}, {"residue": [5, [1, 3]]}]},
+      {"intersect": [{"residue": [8, [0, 1, 2]]}, {"residue": [5, [0]]}]},
+      {"residue": [8, [3, 4]]},
+      {"intersect": [{"residue": [8, [5, 6]]}, {"residue": [5, [2, 3, 4]]}]},
+      {"intersect": [{"residue": [8, [1]]}, {"residue": [5, [2]]}]},
+      {"intersect": [{"residue": [8, [6]]}, {"residue": [5, [1]]}]}
+    ]},
+    "gap": {"complement": {"ref": "sieve"}}
+  },
+  "statements": [
+    {"play": {"lane": "b2", "pattern": {"ref": "sieve"}}},
+    {"play": {"lane": "b1", "pattern": {"ref": "gap"}}},
+    {"play": {"lane": "b3", "pattern": {"rotate": [{"ref": "gap"}, 1]}}}
+  ]
+}
+```
+
+It evaluates to 27 onsets per 40 pulses for the sieve and 13 for each other layer.
+The layer structure, period, moduli and onset count agree with Besada,
+Barthel-Calvet and Pagán Cánovas (2021), doi:10.3389/fpsyg.2020.611316.
+**The formula's exact terms have not been checked against that paper's equations
+or the score, and must be before this becomes a conformance case.** The `pulse`
+value is a choice made here, not Xenakis's.
+
+### 5.2 Later: a groove described by its goals
+
+This is the July example, and it uses reserved constructs throughout. Lane
+`pulse` values are omitted.
+
+Prose: *"an EDM bass and snare combination with toms that support a
+call-and-response interaction with other instruments over a 4-bar period, with
+other layers that combine to create a shimmering cymbals effect with phase
+effects over a 12–36 bar period, and breaks built into the tom and cymbal
+cycles to create interest and variety."*
+
+Kernel transcription (post-desugar):
+
+```json
+{
+  "schemaVersion": 1,
+  "ensemble": {
+    "lanes": {
+      "kick": {"stratum": "low"}, "snare": {"stratum": "mid"},
+      "toms": {"stratum": "mid"},
+      "cym_a": {"stratum": "high"}, "cym_b": {"stratum": "high"}
+    }
+  },
+  "style": {"space": "house-techno"},
+  "statements": [
+    {"role": {"lane": "kick", "is": "anchor"}},
+    {"require": {"descriptor": "lane.kick.pattern", "is": {"euclid": [4, 16]}}},
+    {"role": {"lane": "snare", "is": "backbeat"}},
+    {"require": {"descriptor": "lane.snare.backbeatStrength", "min": 0.8}},
+
+    {"role": {"lane": "toms", "is": "response"}},
+    {"relation": {"type": "answer", "from": "toms", "to": "kick"}},
+    {"require": {"descriptor": "lane.toms.phraseBars", "eq": 4}},
+
+    {"relation": {"type": "interlock", "between": ["cym_a", "cym_b"]}},
+    {"prefer": {"descriptor": "pair.cym_a.cym_b.complementarity", "target": 0.9, "weight": 1.0}},
+    {"prefer": {"descriptor": "lane.cym_a.density", "target": 0.7, "weight": 0.5}},
+    {"relation": {"type": "phase-against", "from": "cym_b", "to": "cym_a"}},
+    {"require": {"descriptor": "supercycle.bars", "in": [12, 36]}},
+
+    {"process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}},
+    {"process": {"type": "break", "lanes": ["cym_a", "cym_b"], "every": {"bars": 12}, "length": {"bars": 2}}},
+
+    {"prefer": {"descriptor": "evolution.novelty", "target": 0.5, "weight": 0.7}}
+  ],
+  "hints": {"batchSeed": 41, "candidates": 8}
+}
+```
+
+The LLM would more likely emit the sugared form —
+`{"idiom": {"shimmer": {"lanes": ["cym_a", "cym_b"]}}}` expanding to the
+interlock + complementarity + density + phase-against block above — but the
+kernel is what M-C consumes and what this doc specifies.
+
+---
+
+## 6. Sugar layer (v1 candidates)
+
+| Idiom | Expansion sketch |
+| --- | --- |
+| `shimmer(lanes)` | interlock + high complementarity target + high-stratum density floor + phase-against + micro-timing spread |
+| `four-on-floor(lane)` | anchor role + `euclid(4,16)` identity + downbeat-weight floor |
+| `backbeat(lane)` | backbeat role + backbeatStrength floor + protect constraint |
+| `call-response(a, b, bars)` | response role + `answer` relation + phrase length + anti-coincidence preference |
+| `groove-template(name)` | ensemble block + per-lane archetype identities from an M-B ensemble template |
+
+Sugar definitions are data (JSON expansion rules with parameter slots), not
+code, so the library can grow without schema changes; each carries a
+`references` field like archetypes (the education hook).
+
+---
+
+## 7. Method (how this design gets validated before freezing)
+
+1. **Corpus.** ≥ 50 utterances: user prompts (real and constructed), the
+   research paper's tradition descriptions, every Poly factory preset description,
+   refinement turns ("sparser", "delay the break two bars", "swap toms and
+   snare roles"). Hand-transcribe each; log every awkward or impossible
+   transcription as a candidate construct, every ambiguous pair as a missing
+   distinction. The corpus becomes the M-H eval benchmark seed.
+2. **Denotation check.** Every construct must denote into (H, S, G, L). Anything
+   that wants to sequence engine operations is rejected or reformulated.
+3. **Kernel/sugar split.** Kernel admission test: needed by ≥ 3 corpus
+   utterances *and* not expressible as sugar over existing kernel.
+4. **Round-trip audit.** Decompile every Poly factory preset via analysis +
+   recognition into specs; re-run M-C against each spec and confirm the
+   original preset satisfies it. Gaps → language or engine defects (§2.7).
+5. **Unsatisfiability behavior.** Author deliberately conflicting specs;
+   confirm min-unsat clause reporting is actionable.
+   Steps 1, 4 and 5 need the later strata. Version 1 freezes the pattern language
+   on step 2, step 3 and the laws in §3.1, with the corpus restricted to rhythms
+   that can be written as patterns.
+6. **Freeze** kernel as `groove-spec.schema.json` v1 + goldens.
+
+---
+
+## 8. Concept → Poly parameter concordance
+
+This section is about Poly, and moves to Poly's repository with the milestone that
+teaches it to read specs.
+
+Building the ontology exposes where the current engine/UI distributes one
+concept across several parameters (or one parameter serves several concepts).
+This table is simultaneously the compiler's mapping spec and the M-D UI
+reorganization backlog. ⚠ marks a mismatch to resolve.
+
+| Spec concept | Engine parameter(s) today | UI surface today | Notes |
+| --- | --- | --- | --- |
+| Pulse length | `cycle.subdivision`, `tempoMultiplier` | Lane edit | `"1/16"` is `subdivision` 16. A pulse that is not one over a whole number needs `tempoMultiplier` or is unsupported. |
+| Pattern identity | `euclidean(k,n)`, `fixedPattern`, `cellSizes`, `kotekanSourceLane` | Lane edit, cell editor, timeline editor | ⚠ `kotekanSourceLane` complements the source lane's Euclidean settings even when that lane plays a `fixedPattern`, so a complement of a sieve must be compiled to its own fixed pattern until that is fixed. ⚠ Four entry modes presented as unrelated features; spec unifies as one pattern expression. `kotekanSourceLane` is a hard-coded relation living among pattern params — migrates to structure stratum (M-E). |
+| Displacement | `rotation` (steps), envelope `phaseOffset` (fraction), `phraseOffset` (bars), `driftRate` (rate) | Lane edit, envelope view, phrase edit, lane edit | ⚠ One concept, four params, three units, four panels. Spec: static displacement (pattern `rotate`) vs evolving displacement (`phase-shift-lock` / drift process). UI should co-locate. |
+| Density | `density` macro, per-step `probability`, Density envelope target, constraint min/max | Macro row, lane edit, envelope view, (constraints not surfaced) | ⚠ Four altitudes of one concept. Spec: density is a *descriptor* with soft target + hard bounds. Macro row becomes the target editor (M-D); probability remains mechanism, not user concept. |
+| Syncopation | `syncopation` macro → `syncopationOffset` | Macro row | ⚠ Control exists, measurement doesn't (until M-A). Same word, opposite direction — the open-loop gap. Spec side is measurement-only. |
+| Swing / feel | `swingAmount`, `swingMode`, `swingCellSizes`, `subdivisionProfile`, `humanizeMs`, `humanizeMode`, `timingOffsetMs`, `microTimingMs[]`, TimingLooseness envelope | Lane edit, micro-timing editor, envelope view | Mostly coherent, but spec needs one `feel` descriptor cluster; `swing` macro overlaps `swingAmount` per-lane. ⚠ macro-vs-param precedence undocumented. |
+| Accent / dynamics | `baseVelocity`, `AccentMask`, `emphasisProb`, `ghostFloor`, `velocitySpread`, Velocity/AccentBias envelopes | Velocity view, lane edit, envelope view | ⚠ Binary accent mask vs continuous cycle-weight profile (M-G) — spec assumes weight profiles; mask becomes a special case. |
+| Accent pattern | `accents`, `emphasisProb` | Velocity view | Every marked step is boosted. Compile with `emphasisProb` at 0, since its default of 0.5 adds a further boost to some accents at random. Poly's mask repeats with the lane's cycle, so the hits and accents need a combined period within 64 steps. |
+| Phrase / pauses | `phraseLength`, `phraseGap`, `phraseOffset`, `fillPhraseShape` | Phrase edit | Clean. Spec `break` process compiles here pre-M-G. |
+| Evolution | `mutationRate`, `driftRate`, FillLikelihood envelope, scene chain | Lane edit, envelope view, chain popover | ⚠ Three time-structure mechanisms (envelopes, chains, future timeline). Spec temporal stratum treats timeline as canonical; envelopes/chains become compilation targets. |
+| Interlock / relations | `kotekanSourceLane` + `kotekanMode`/`kotekanOverlap` (interlock), `responseSourceLane` + `responseLeadIn` (answer), `timelineSourceLane` + `timelineStrength` (attraction to a reference lane) | Lane edit dropdown for the first | ⚠ Three separate mechanisms for parts of an eight-relation vocabulary; generalized by M-E. `answer` works on phrase gates, not onsets. |
+| Structure anchor | timeline mode + macro immunity, anchor steps, backbeat protect | Timeline editor, (constraints not surfaced) | ⚠ "Anchor" exists as three unrelated features (fixed lane, protected steps, protected backbeat); spec unifies under role `anchor` + protect constraints. |
+| Identity / seed | `seed`, `laneSeed`/`seedLocked`, scene A/B | Header, scene bar | Clean; spec `hints.batchSeed` is separate from patch seed by design. |
+
+Resolution of ⚠ rows is *not* a prerequisite for M-H (the compiler can map
+around them) — but each row should get an issue, and M-D should adopt the
+spec-side concept names as its UI vocabulary.
+
+---
+
+## 9. Prior art and licensing
+
+Survey date 2026-07-23, with licenses verified at source on that date. **Verify
+again before vendoring anything.** Verdicts below assume this repository is
+Apache-2.0.
+
+**This reverses some July verdicts.** July assumed the code would live in Poly,
+which is GPLv3, and so treated GPL code as reusable. GPL code cannot be copied
+into an Apache-2.0 repository. TidalCycles, SuperCollider and Grids are therefore
+design references here, although Poly itself may still use their code. MIT, BSD
+and Apache-2.0 sources remain reusable with their notices kept.
+
+**Headline:** nobody has formalized Toussaint's geometry-of-rhythm operations
+as a coherent DSL or spec language, and no existing format combines
+cycle-relative shaped envelopes + temporal process records + section timelines
+in one spec. The groove spec's *combination* is novel. Each stratum, however,
+has strong ancestors to borrow from — several license-compatible.
+
+### 9.1 Pattern algebra / rhythm DSLs
+
+| System | License | Relevance | Verdict |
+| --- | --- | --- | --- |
+| **TidalCycles** (Haskell; repo moved to Codeberg) | GPL-3.0 | The only serious formal combinator algebra over cyclic rhythm: patterns as pure functions of rational cycle time; `euclid`, `euclidInv` (= our complement), `rotL/rotR`, polymeter `{..}%n`, stacking; mini-notation descends from Bel's Bol Processor. McLean's "Alternate Timelines" paper formalizes the semantics. | **Primary design reference** for §3.1 semantics; do not copy code here |
+| **Strudel** (JS port of Tidal, `@strudel/core`) | AGPL-3.0 | Faithful JS pattern algebra + mini-notation parser — closest existing thing to our WebUI needs. | **Design reference only**; do not vendor |
+| **total-serialism** (JS) | MIT | Euclid/clave generators (explicitly Toussaint-derived), rotation, transforms. | **Reusable (MIT)** for WebUI-side utilities; API-naming reference |
+| **Sonic Pi** (`spread`/`ring`) | MIT (core) | Euclid + rotation on ring buffers; ergonomics reference only. | Design reference |
+| **Nestup** (nested-tuplets DSL, JS) | MIT | A small published rhythm DSL with grammar+parser; subdivision-oriented, not circle-geometry. | Grammar-ergonomics reference |
+| **Bol Processor BP3** (C) | BSD-style (verify exact text) | Formal generative grammars for tabla rhythm; ancestor of Tidal mini-notation. | Design reference |
+| Euclidean micro-libraries (npm/crates/PyPI) | MIT etc. | Single-function Bjorklund implementations. | Ignore — we already have `euclidean()` |
+| Toussaint / Demaine et al. papers | n/a (published math) | Theorems for §3.1 laws: necklace/rotation equivalence, evenness, distances. | **Implement from the papers** (already the M-A plan) |
+
+### 9.2 Envelope / modulation / timeline formats
+
+| Format | License | Relevance | Verdict |
+| --- | --- | --- | --- |
+| **SuperCollider `Env`** | GPL-3.0 | Cleanest breakpoint-envelope abstraction found: parallel `levels` / `times` / per-segment `curve` arrays, where curve is a *numeric curvature factor* or shape name — subsumes our Ramp/Sine/Triangle/Curve/StepList enum. Deterministic client-side evaluation. | **Strongest design model for the envelope record**; design reference only here |
+| **DAWproject** (Bitwig/PreSonus) | MIT, with formal XSD | `Points` automation: `Target` + `RealPoint{time, value, interpolation}` with `timeUnit: beats` — beats-domain automation points, exactly our problem minus richer shapes. `Arrangement → Lanes → Clips` + markers + tempo lanes = a section-timeline backbone. | **Reuse schema shapes (MIT)** for envelopes-in-beats and the M-G timeline |
+| **OpenTimelineIO** | Apache-2.0 | Composable timeline containers (Track/Clip/Gap/Stack) and — especially — the per-record `"SCHEMA": "Name.version"` versioned-typed-JSON idiom. | **Adopt the versioned-record idiom** for spec/process records (matches our `kStateVersion` culture) |
+| **Web Audio `AudioParam`** | W3C (permissive) | The litigated segment-type taxonomy (step/linear/exp/target/sampled-curve) with exact interpolation math. | Borrow the interpolation definitions for determinism |
+| **Tone.js** | MIT | The only surveyed format with native musical time: `bars:beats:sixteenths` strings + note-value notation. | **Adopt time-literal conventions (MIT)** |
+| SFZ / SoundFont 2 / DLS / CLAP / VST3 | CC0 / proprietary / MIT | SF2's modulator tuple (source→dest→amount→curve) and CLAP's additive non-destructive modulation semantics are good models for how envelopes combine with base values. VST3 is MIT as of 3.8. | Design references only |
+| MNX / MusicXML, Ableton `.als`, MIDI 2.0/MPE, note-seq | various | Score notation, proprietary project files, wire protocols, rendered-event lists — none specify generative structure. note-seq (Apache-2.0) is a good model for the *rendered-output* golden representation, not the spec. | Ignore for the spec itself |
+
+### 9.3 Analysis metrics and constraint systems
+
+| System | License | Relevance | Verdict |
+| --- | --- | --- | --- |
+| **GrooveToolbox** (Bruford et al., ISMIR 2020; Python) | Apache-2.0 | Mono + polyphonic (Witek-weighted) LHL syncopation, density, swing ratio, microtiming, and rhythm similarity (weighted/fuzzy Hamming, structural). | **Best license+coverage source for M-A** — port to C++ directly |
+| **SynPy** (Song/Pearce/Harte) | CC-BY-3.0 (code-unfriendly) | Seven syncopation models (LHL, Pressing, Keith, Sioros-Guedes, WNBD, Toussaint metric complexity + off-beatness) — the best *map* of the metric landscape. | Reimplement from the published model definitions; don't copy code |
+| **rhythmtoolbox** (Gómez-Marín) | **No license** | 18+ descriptors (balance, evenness, per-band syncopation) *perceptually validated* against human similarity judgments — directly informs which descriptors deserve `targetable: yes`. | Design reference only; implement from the papers |
+| **XronoMorph** (Milne) | Closed (math published) | Perfect balance + well-formedness — the strongest prior art for our balance/evenness targets. | Implement from the NIME/papers |
+| **music21** | BSD-3-Clause | A `sieve` module after Ariza (2005), "The Xenakis Sieve as Object". Also meter hierarchy / `beatStrength` (L&J metric weights — the substrate LHL needs). | **Independent check for `residue`, `union`, `intersect` and `complement`** in tests; design reference for the metric-weight model |
+| **Strasheela** (Anders; Oz) | GPL-2.0-only (dead platform) | *The* prior art for declaratively constraining rhythmic structure — esp. its constraint-scope mechanism ("apply rule R to all pairs of simultaneous events"), which anticipates our relation predicates. | Design reference (license-incompatible, platform dead) |
+| **Cluster Engine** (Sandred; Common Lisp) | BSD-2-Clause (declared in .asd; confirm) | Multi-voice solver where each voice's rhythm is a separately constrainable sequence with cross-voice rules — structurally the closest system to our lane-relational model. | Design reference; study its rule-accessor model for §3.2 |
+| **Mutable Instruments Grids** (C++ firmware) | GPL-3.0 (AVR projects) | Canonical open drum-pattern generator; its interpolated density-map data is embeddable (license-identical) — a candidate *style prior* for M-C mutation in the house/techno space. | Reusable in Poly, not here; fixed-grid model differs from our variable lanes |
+| OpenMusic / OM# | GPL-3.0 | IRCAM constraint libs; Lisp visual-patching doesn't transfer. | Algorithm reference only |
+
+### 9.4 Recommendations
+
+1. **Build the spec language ourselves** — the survey confirms no adoptable
+   existing language; the strata borrow *shapes*, not implementations:
+   - §3.1 semantics validated against TidalCycles' pattern algebra (and its
+     rational-cycle-time model);
+   - envelope record modeled on SuperCollider `Env` (numeric curvature
+     replacing part of our shape enum is worth considering for v2);
+   - beats-domain point lists and timeline structure modeled on DAWproject;
+   - every spec/process record carries the OTIO-style versioned-type tag;
+   - time literals use Tone.js `bars:beats:sixteenths` conventions.
+2. **For M-A implementation**: port GrooveToolbox (Apache-2.0) where it
+   covers a metric; implement the rest (off-beatness, balance, evenness,
+   distances) from Toussaint/Milne/SynPy *papers*, never from unlicensed or
+   CC-licensed code. Use Gómez-Marín's perceptual-validation results to
+   choose the `targetable` descriptor set.
+3. **Do not vendor Strudel** (AGPL) despite it being the closest JS pattern
+   algebra; treat as design reference. total-serialism (MIT) covers the
+   WebUI-side utility needs.
+4. **Consider embedding the Grids density maps** (GPL-3.0, so Poly only)
+   in Poly as an M-C style prior for the house/techno space — the one piece of
+   third-party *data* that is both useful and cleanly licensed.
+5. Record all borrowings in a `THIRD_PARTY.md` with upstream commit hashes
+   and license texts at vendoring time.
+
+---
+
+## 10. Open questions
+
+1. **Probability.** Patterns stay binary, permanently: a pattern is a set. Chance
+   enters as a law (§1) that draws events, not as a pattern that is sometimes
+   true. Open: whether "occasionally drop the third hit" is a law over a pattern
+   or a property of the lane.
+2. **Articulation in specs** — blocked on M-F; the `ensemble.lanes.*.
+   articulation` slot is reserved but unspecified.
+3. **Negative relations** ("nothing on the anchor's downbeats except kick") —
+   expressible as `avoid-overlap` + protect today; decide whether a dedicated
+   exclusion construct earns kernel status via the corpus.
+4. **Tempo/meter** — the spec deliberately does not set host tempo or
+   signature (host-owned); confirm no corpus utterance needs it beyond
+   cycle-length selection.
+5. **Graded dynamics.** Version 1 has accented and unaccented hits only. Ghost notes
+   and crescendos need more levels, and whether those are further patterns, a
+   weight per pulse or a process over time is undecided.
+6. **Changing a sieve's moduli.** *Psappha*'s next section moves from moduli 8 and 5
+   to 7 and 6, with adjustments by hand. Version 1 writes that as a second formula.
+   Whether it deserves an operator needs more examples than one.
+7. **Irregular pulses.** `pulse` assumes equal steps. Poly's `subdivisionProfile`
+   does not. Whether unevenness belongs to the pulse or to a later feel layer is
+   undecided.
