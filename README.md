@@ -75,7 +75,7 @@ The kick hits on every fourth pulse, and nothing is accented:
 
 An accent marks hits that are already there. It never adds one. Give `play` an
 `accent` key holding a pattern; a hit is accented where the accent pattern also
-has a pulse. `{"residue": [16, [0]]}` picks pulse 0 of every sixteen.
+has a pulse. `{"residue": [16, [0]]}` picks every pulse that leaves remainder 0 when divided by 16: pulse 0 of every sixteen.
 
 <!-- case: readme-3 document -->
 ```json
@@ -99,8 +99,13 @@ Put a pattern under `patterns` to give it a name, and use it anywhere with
 `{"ref": "name"}`. A pattern can also be built from others. `union` joins them,
 and `complement` keeps every pulse they leave out.
 
-Here the kick and the snare are named patterns. The hat plays wherever neither
-the kick nor the snare does, and is accented on the off-beats.
+Here `four` is the euclid pattern from before. `backbeat` is written out by hand:
+`fixed` lists the pulses that sound, and `steps` is the length of the pattern, so
+`{"fixed": [4, 12], "steps": 16}` sounds on pulses 4 and 12 of sixteen. The kick
+plays `four` and the snare plays `backbeat`. The hat plays wherever neither the
+kick nor the snare plays. Its accent is `{"residue": [4, [2]]}`: a residue pattern
+`[m, [r, …]]` picks every pulse whose remainder after dividing by *m* is listed,
+so this one picks pulses 2, 6, 10 and 14, the off-beats.
 
 <!-- case: readme document -->
 ```json

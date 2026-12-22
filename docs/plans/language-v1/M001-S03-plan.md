@@ -111,7 +111,7 @@ A case is one file, `conformance/<name>.json`, holding one JSON object:
 No other key is allowed, at any level the format defines.
 
 **Who checks what.** The shape of a case (its keys, the one-of rules, the types
-of its values) is checked by `schema/case.schema.json` under the `schema` token.
+of its values) is checked by `schema/case.schema.json` under the `schema` token, which also builds and checks the README's cases.
 The runners trust it and do not check it again. They check only what the schema
 cannot see, and refuse a case file that fails: that it is strict JSON (below);
 that `case` equals the file name; that a `document` holds no number with a

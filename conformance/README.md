@@ -11,7 +11,7 @@ format only, and what a runner must check.
 
 ## A case
 
-A case is one file, `conformance/<name>.json`, holding one JSON object. `conformance/` has no subdirectories, and `README.md` is the only file in it that is not a case: a runner fails on any other file, by name, and on a case name used twice. A case
+A case is one file, `conformance/<name>.json`, holding one JSON object. `conformance/` has no subdirectories, and `README.md` is the only file in it that is not a case (the top-level `README.md` holds more cases, below): a runner fails on any other file, by name, and on a case name used twice. A case
 file is itself strict JSON as §4.2's *JSON text* defines it: no duplicate keys,
 no lone surrogates, every integer within 64 bits. A runner refuses a case file
 that breaks this.
@@ -101,9 +101,24 @@ and `column` where the case gives a `pointer`.
 
 ## The README's cases
 
-Every complete document this README shows is a case, so that the README cannot
-disagree with the language. The README's cases are added with the README's
-worked example.
+Every complete document the top-level `README.md` shows is a case, so that the
+README cannot disagree with the language. They are not files. A runner reads the
+README as lines split at `\n`, each with one trailing `\r` removed.
+
+A case `<name>` is two markers, each a line that is exactly
+`<!-- case: <name> document -->` or `<!-- case: <name> expect -->`, starting in
+column 0. `<name>` is `readme`, or `readme-` followed by digits. After each marker
+come blank lines only, then a line that is exactly ` ```json `, then the block's
+content, which ends before the next line that is exactly ` ``` `. The `document`
+block is the case's `document`, the `expect` block its `expect`.
+
+A runner builds `{"case": "<name>", "description": "The README's document <name>",
+"document": …, "expect": …}` for each name and runs it like any other, reported as
+`README.md#<name>`. The run fails when a name has no `document` marker or no
+`expect` marker, or has either twice; when a marker is not followed by a `json`
+block; or when no case is named `readme`. `readme` is the README's final document;
+`readme-1`, `readme-2` and so on are the steps before it. The schema check builds
+the same cases and checks each against `schema/case.schema.json`.
 
 ## Running the cases
 
@@ -121,5 +136,5 @@ every case too. It needs Python 3.10 or later and nothing installed:
 python3 tools/run_conformance.py
 ```
 
-`tools/check_schema.py` checks the shape of every case, with the project's `.venv`
+`tools/check_schema.py` checks the shape of every case, the README's included, with the project's `.venv`
 active.

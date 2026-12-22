@@ -230,7 +230,56 @@ def check_cases(schemas, doc_validator, cap_validator, failures):
     for name in CASES_BEYOND_SCHEMA:
         if name not in seen:
             failures.append(f"CASES_BEYOND_SCHEMA names {name}, which is not in conformance/")
+    for name, value in readme_cases(failures):
+        cases += 1
+        where = f"README.md#{name}"
+        for err in list(case_validator.iter_errors(value))[:3]:
+            failures.append(f"{where}: {err.message} at /{'/'.join(map(str, err.path))}")
+        if not doc_validator.is_valid(value["document"]):
+            failures.append(f"{where}: the schema must accept its document: {first_error(doc_validator, value['document'])}")
     return cases
+
+
+README_MARKER = re.compile(r"<!-- case: (readme(?:-[0-9]+)?) (document|expect) -->")
+
+
+def readme_cases(failures):
+    """(name, case) for each case in README.md, extracted as conformance/README.md
+    defines: a marker line, blank lines, a ```json line, then the block."""
+    lines = [l[:-1] if l.endswith("\r") else l for l in (ROOT / "README.md").read_text(encoding="utf-8").split("\n")]
+    blocks = {}
+    for i, line in enumerate(lines):
+        m = README_MARKER.fullmatch(line)
+        if not m:
+            continue
+        key = (m.group(1), m.group(2))
+        j = i + 1
+        while j < len(lines) and not lines[j].strip():
+            j += 1
+        if j >= len(lines) or lines[j] != "```json":
+            failures.append(f"README.md: the {key[0]} {key[1]} marker is not followed by a json block")
+            continue
+        end = j + 1
+        while end < len(lines) and lines[end] != "```":
+            end += 1
+        try:
+            blocks[key] = json.loads("\n".join(lines[j + 1 : end]))
+        except ValueError as e:
+            failures.append(f"README.md#{key[0]}: the {key[1]} block is not JSON: {e}")
+    found = []
+    for name in sorted({n for n, _ in blocks}):
+        if (name, "document") not in blocks or (name, "expect") not in blocks:
+            failures.append(f"README.md: {name} lacks a document or an expect block")
+            continue
+        found.append((name, {
+            "case": name,
+            "description": f"The README's document {name}",
+            "document": blocks[(name, "document")],
+            "expect": blocks[(name, "expect")],
+        }))
+    if not any(n == "readme" for n, _ in found):
+        failures.append("README.md: there is no case named readme")
+    return found
 
 
 def first_error(validator, value):
