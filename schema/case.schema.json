@@ -77,21 +77,67 @@
         },
         "meter": {
           "$ref": "#/$defs/meter"
+        },
+        "passages": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/passage"
+          }
+        },
+        "arrangement": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
         }
       },
       "oneOf": [
         {
           "required": [
             "lanes"
-          ]
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "arrangement"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "passages",
+            "arrangement"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "meter"
+                ]
+              }
+            ]
+          }
         },
         {
           "required": [
             "refused"
           ],
           "not": {
-            "required": [
-              "meter"
+            "anyOf": [
+              {
+                "required": [
+                  "meter"
+                ]
+              },
+              {
+                "required": [
+                  "arrangement"
+                ]
+              }
             ]
           }
         }
@@ -276,7 +322,34 @@
           "type": "object",
           "properties": {
             "kind": {
+              "const": "passage-length"
+            },
+            "pointer": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "lane": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "pointer",
+            "name",
+            "lane"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
               "const": "missing-capability"
+            },
+            "passage": {
+              "type": "string"
             },
             "statement": {
               "type": "integer",
@@ -291,6 +364,7 @@
                 "accent",
                 "accent-levels",
                 "lanes",
+                "arrangement",
                 "period",
                 "pulse"
               ]
@@ -318,7 +392,10 @@
           "if": {
             "properties": {
               "unsupported": {
-                "const": "lanes"
+                "enum": [
+                  "lanes",
+                  "arrangement"
+                ]
               }
             },
             "required": [
@@ -328,6 +405,11 @@
           "then": {
             "not": {
               "anyOf": [
+                {
+                  "required": [
+                    "passage"
+                  ]
+                },
                 {
                   "required": [
                     "statement"
@@ -374,6 +456,46 @@
         "pulse",
         "bar",
         "weights"
+      ],
+      "additionalProperties": false
+    },
+    "passage": {
+      "type": "object",
+      "properties": {
+        "lanes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/lane"
+          }
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        }
+      },
+      "required": [
+        "lanes"
+      ],
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "passage": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+        },
+        "length": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+        }
+      },
+      "required": [
+        "passage",
+        "start",
+        "length"
       ],
       "additionalProperties": false
     }

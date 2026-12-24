@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Passages and an arrangement are read, evaluated, placed in time and checked
+- [x] Task 1 — Passages and an arrangement are read, evaluated, placed in time and checked
 - [ ] Task 2 — The README's arrangement, and the slice closed
 
 ## Definition of Done

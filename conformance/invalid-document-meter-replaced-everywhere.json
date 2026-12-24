@@ -1,0 +1,32 @@
+{
+  "case": "invalid-document-meter-replaced-everywhere",
+  "description": "The document's meter is evaluated even when every passage has its own.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": {
+      "pulse": "1/4",
+      "levels": [
+        {"name": "bar", "pattern": {"residue": [4, [1]]}}
+      ]
+    },
+    "passages": {
+      "A": {
+        "meter": "4/4",
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "invalid-argument", "pointer": "/meter/levels/0/pattern"}
+    ]
+  }
+}

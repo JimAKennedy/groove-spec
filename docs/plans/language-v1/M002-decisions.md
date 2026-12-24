@@ -57,3 +57,23 @@ Poly's M001 is done, so the hold is over. The three deferred points are settled 
   code that the slice before them writes, and nothing is left to ask.
 - **Decision:** the Python evaluator is changed by someone who has not seen the C++ —
   **Why:** that is what makes the two agreeing mean something, as in M001.
+
+## 2026-12-23 — executing M002/S02 and M002/S03
+
+Calls made without asking, where the approved designs left a detail open and an existing
+rule of the language settled it.
+
+- **Decision:** the rule on `bar` is judged as soon as that level is evaluated, before
+  the levels after it — **Why:** evaluation reports the first problem met.
+- **Decision:** a document with the wrong set of `statements`, `passages` and
+  `arrangement` is refused at the root, and an entry with the wrong set of length keys at
+  the entry — **Why:** a missing key is already the fault of the object that lacks it.
+- **Decision:** `bars` with no meter in force is judged once the entry's values are read
+  — **Why:** it depends on which passage the entry names, which may be written second.
+- **Decision:** `maxLanes` is compared with the lanes declared, as before, however few
+  each passage plays — **Why:** §4.1 already counts declared lanes.
+- **Decision:** a time beyond 64 bits is `period-too-long` with `needs` 0, and an entry
+  with more hits than the work limit is refused by the C++ function that lists them —
+  **Why:** a short document can ask for an arrangement that lasts for ever.
+- **Decision:** a passage that no entry names has its capabilities checked too — **Why:**
+  the design says each passage is checked, and an unused named pattern is evaluated.

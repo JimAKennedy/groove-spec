@@ -1,0 +1,30 @@
+{
+  "case": "invalid-passages-in-the-order-written",
+  "description": "Passages are evaluated in the order they are written, not that of the arrangement or of their names.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "B": {
+        "statements": [{"play": {"lane": "a", "pattern": {"euclid": [9, 8]}}}]
+      },
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"ref": "nowhere"}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "invalid-argument", "pointer": "/passages/B/statements/0/play/pattern"}
+    ]
+  }
+}

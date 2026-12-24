@@ -273,11 +273,11 @@ meter defines, and a passage may carry its own meter.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS39 | The vision's five open questions on passages are settled before code | `docs/language-design.md` | The slice's approved design | `open` |
-| GS40 | Passages are named definitions, and an arrangement orders them with lengths, reusing a definition | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over the slice's arrangement cases | `open` |
-| GS41 | Each passage counts pulses from its own start, and a lane it does not play is silent | `src/perform.cpp`, `python/groovespec/perform.py` | Token `conformance` | `open` |
-| GS42 | A passage length that is not a whole number of a playing lane's pulses is refused, naming both | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's refusal cases | `open` |
-| GS43 | A performance with an arrangement is finite and gives passage starts; without one it is M001's | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Token `conformance`; every M001 case unchanged | `open` |
+| GS39 | The vision's five open questions on passages are settled before code | `docs/language-design.md` | The slice's approved design | `done` |
+| GS40 | Passages are named definitions, and an arrangement orders them with lengths, reusing a definition | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over the slice's arrangement cases | `done` |
+| GS41 | Each passage counts pulses from its own start, and a lane it does not play is silent | `src/perform.cpp`, `python/groovespec/perform.py` | Token `conformance` | `done` |
+| GS42 | A passage length that is not a whole number of a playing lane's pulses is refused, naming both | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's refusal cases | `done` |
+| GS43 | A performance with an arrangement is finite and gives passage starts; without one it is M001's | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Token `conformance`; every M001 case unchanged | `done` |
 | GS44 | The vision's demo arrangement, and a README section from one passage to an arrangement | `conformance/`, `README.md` | Its case, and the README's arrangement example as a case, under token `conformance` | `open` |
-| GS46 | An engine declares whether it performs arrangements, and a refusal says which passage it concerns (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
+| GS46 | An engine declares whether it performs arrangements, and a refusal says which passage it concerns (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
 | GS45 | Poly performs meter, accent levels and arrangements. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |

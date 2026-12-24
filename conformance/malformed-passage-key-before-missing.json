@@ -1,0 +1,26 @@
+{
+  "case": "malformed-passage-key-before-missing",
+  "description": "A key that is not allowed in a passage is judged before one that is missing.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "colour": 1
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/passages/A/colour"}
+    ]
+  }
+}

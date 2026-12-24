@@ -1,0 +1,35 @@
+{
+  "case": "capability-passages-in-order",
+  "description": "Each passage is checked in the order written, used or not, and a statement is counted within its passage.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"},
+        "b": {"pulse": "1/8"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "B": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"play": {"lane": "b", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}]
+      },
+      "A": {
+        "statements": [{"play": {"lane": "b", "pattern": {"euclid": [4, 16]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["residue"], "arrangement": true, "accent": false, "pulses": ["1/4"], "maxPeriod": 4},
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "passage": "B", "statement": 1, "lane": "b", "unsupported": "accent", "name": "", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "passage": "B", "statement": 1, "lane": "b", "unsupported": "pulse", "name": "1/8", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "passage": "B", "statement": 1, "lane": "b", "unsupported": "period", "name": "", "needs": 8, "limit": 4},
+      {"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "b", "unsupported": "operator", "name": "euclid", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "b", "unsupported": "pulse", "name": "1/8", "needs": 0, "limit": 0}
+    ]
+  }
+}

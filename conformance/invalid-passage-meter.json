@@ -1,0 +1,26 @@
+{
+  "case": "invalid-passage-meter",
+  "description": "A refusal in a passage's meter is located in the passage.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "A": {
+        "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [1]]}}]},
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "invalid-argument", "pointer": "/passages/A/meter/levels/0/pattern"}
+    ]
+  }
+}

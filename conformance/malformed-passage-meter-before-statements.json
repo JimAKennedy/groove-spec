@@ -1,0 +1,26 @@
+{
+  "case": "malformed-passage-meter-before-statements",
+  "description": "A passage's meter, written first, is read first.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "A": {
+        "meter": "5/4",
+        "statements": [{}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/passages/A/meter"}
+    ]
+  }
+}

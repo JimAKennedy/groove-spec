@@ -5,6 +5,7 @@
 // documented in groovespec/document.h and in the language design §4.2.
 #include <algorithm>
 #include <limits>
+#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -311,7 +312,8 @@ struct Reader {
     return true;
   }
 
-  bool play(const Value& statement, std::size_t index, const std::string& at, Document& doc) {
+  bool play(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
+            std::vector<Play>& plays) {
     if (!keys(statement, at, {"play"}, "a statement",
               {{"role", "role"},
                {"relation", "relation"},
@@ -346,21 +348,96 @@ struct Reader {
         p.patternAt = position(m.value);
         if (!expression(m.value, where, pattern)) return false;
       } else {
-        if (!accent(m.value, where, doc.version, p)) return false;
+        if (!accent(m.value, where, version, p)) return false;
       }
     }
     // A reserved construct in this play: the lane is played, but there is no
     // play to record, and the document is refused.
     if (unsupported.size() != reportedBefore) return true;
     p.pattern = std::move(*pattern);
-    doc.plays.push_back(std::move(p));
+    plays.push_back(std::move(p));
     return true;
   }
 
-  bool statements(const Value& v, Document& doc) {
-    if (v.type != Value::Type::Array) return fail(v, "/statements", "statements is an array");
+  // The statements of a document or of one passage, in which a lane has one play.
+  bool statements(const Value& v, const std::string& pointer, std::int64_t version,
+                  std::vector<Play>& plays) {
+    if (v.type != Value::Type::Array) return fail(v, pointer, "statements is an array");
+    played.clear();
     for (std::size_t i = 0; i < v.items.size(); ++i)
-      if (!play(v.items[i], i, "/statements/" + std::to_string(i), doc)) return false;
+      if (!play(v.items[i], i, pointer + "/" + std::to_string(i), version, plays)) return false;
+    return true;
+  }
+
+  bool passages(const Value& v, Document& doc) {
+    if (v.type != Value::Type::Object) return fail(v, "/passages", "passages is an object");
+    for (const Member& m : v.members)
+      if (!isName(m.key))
+        return fail(m.value, child("/passages", m.key), "not a passage name: " + m.key);
+    for (const Member& m : v.members) {
+      const std::string at = child("/passages", m.key);
+      if (!keys(m.value, at, {"meter", "statements"}, "a passage")) return false;
+      if (!find(m.value, "statements")) return fail(m.value, at, "a passage needs statements");
+      Passage passage;
+      passage.name = m.key;
+      passage.at = position(m.value);
+      for (const Member& part : m.value.members) {
+        const std::string where = child(at, part.key);
+        if (!(part.key == "meter" ? meter(part.value, where, passage.meter)
+                                  : statements(part.value, where, doc.version, passage.plays)))
+          return false;
+      }
+      doc.passages.push_back(std::move(passage));
+    }
+    return true;
+  }
+
+  bool count(const Value& v, const std::string& pointer, std::int64_t& out) {
+    if (v.type != Value::Type::Integer || v.integer < 1)
+      return fail(v, pointer, "a length is an integer of at least 1");
+    out = v.integer;
+    return true;
+  }
+
+  // `metered` holds each declared passage, and whether a meter is in force in it.
+  bool entry(const Value& v, const std::string& at, const std::map<std::string, bool>& metered,
+             Document& doc) {
+    if (!keys(v, at, {"passage", "bars", "pulses", "of"}, "an entry")) return false;
+    if (!find(v, "passage")) return fail(v, at, "an entry names a passage");
+    const Value* bars = find(v, "bars");
+    if (bars ? find(v, "pulses") || find(v, "of") : !find(v, "pulses") || !find(v, "of"))
+      return fail(v, at, "an entry has either bars, or pulses and of");
+    Entry entry;
+    entry.at = position(v);
+    for (const Member& m : v.members) {
+      const std::string where = child(at, m.key);
+      if (m.key == "bars" || m.key == "pulses") {
+        if (!count(m.value, where, entry.count)) return false;
+        continue;
+      }
+      const bool isPassage = m.key == "passage";
+      if (m.value.type != Value::Type::String)
+        return fail(m.value, where, isPassage ? "a passage is named by a string"
+                                              : "a lane is named by a string");
+      if (isPassage ? !metered.count(m.value.text) : !declared.count(m.value.text))
+        return fail(m.value, where,
+                    (isPassage ? "undeclared passage: " : "undeclared lane: ") + m.value.text);
+      (isPassage ? entry.passage : entry.of) = m.value.text;
+    }
+    if (bars && !metered.at(entry.passage))
+      return fail(*bars, child(at, "bars"), "there is no meter to say how long a bar is");
+    doc.arrangement.push_back(std::move(entry));
+    return true;
+  }
+
+  bool arrangement(const Value& v, bool documentMeter, const Value& passages, Document& doc) {
+    if (v.type != Value::Type::Array || v.items.empty())
+      return fail(v, "/arrangement", "an arrangement is an array of at least one entry");
+    std::map<std::string, bool> metered;
+    for (const Member& m : passages.members)
+      metered.emplace(m.key, documentMeter || find(m.value, "meter"));
+    for (std::size_t i = 0; i < v.items.size(); ++i)
+      if (!entry(v.items[i], "/arrangement/" + std::to_string(i), metered, doc)) return false;
     return true;
   }
 
@@ -379,19 +456,29 @@ struct Reader {
     if (!(doc.version == 1
               ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"},
                      "the document", reserved)
-              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements"},
+              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements", "passages",
+                      "arrangement"},
                      "the document", reserved)))
       return false;
     const Value* ens = find(root, "ensemble");
     if (!ens) return fail(root, "", "ensemble is required");
     const Value* stmts = find(root, "statements");
-    if (!stmts) return fail(root, "", "statements is required");
+    const Value* parts = find(root, "passages");
+    const Value* order = find(root, "arrangement");
+    if (stmts ? parts || order : !parts || !order)
+      return fail(root, "",
+                  doc.version == 1 ? "statements is required"
+                                   : "a document has either statements, or passages and an "
+                                     "arrangement");
     if (!ensemble(*ens, doc)) return false;
     if (const Value* pats = find(root, "patterns"))
       if (!patterns(*pats, doc)) return false;
     if (const Value* m = find(root, "meter"))
       if (!meter(*m, "/meter", doc.meter)) return false;
-    if (!statements(*stmts, doc)) return false;
+    // Under an arrangement a lane is silent where no play names it, so none is
+    // unconstrained.
+    if (!stmts) return passages(*parts, doc) && arrangement(*order, find(root, "meter"), *parts, doc);
+    if (!statements(*stmts, "/statements", doc.version, doc.plays)) return false;
     // A lane no play names accepts any performance (§1), and choosing one needs a search.
     for (const Member& m : find(*ens, "lanes")->members)
       if (!played.count(m.key))

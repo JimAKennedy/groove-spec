@@ -1,0 +1,32 @@
+{
+  "case": "capability-passages-before-lanes-order",
+  "description": "Refusals follow the passages and not the order the lanes are declared in.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/8"},
+        "b": {"pulse": "1/8"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]
+      },
+      "B": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["residue"], "arrangement": true, "pulses": ["1/4"]},
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "b", "unsupported": "pulse", "name": "1/8", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "passage": "B", "statement": 0, "lane": "a", "unsupported": "pulse", "name": "1/8", "needs": 0, "limit": 0}
+    ]
+  }
+}

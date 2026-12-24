@@ -1,0 +1,27 @@
+{
+  "case": "capability-accent-levels-in-a-passage",
+  "description": "Accent levels are checked in a passage.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "bar"}, {"meter": "half"}]}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["residue"], "arrangement": true},
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "a", "unsupported": "accent-levels", "name": "", "needs": 2, "limit": 1}
+    ]
+  }
+}

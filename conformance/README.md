@@ -1,7 +1,8 @@
 # Conformance cases
 
 A conformance case is a JSON file that pairs a document of the language with what
-performing it gives: each lane's pulse, hits and accents, or the reasons it is refused.
+performing it gives: each lane's pulse, hits and accents, on their own or in each passage of
+an arrangement, or the reasons it is refused.
 An implementation conforms when it passes every case here. The cases need no
 particular language to use: read a case, perform its document, compare, and
 report the first difference.
@@ -24,7 +25,7 @@ most 64 deep, counting the root. A runner refuses a case file that breaks this.
 | `documentText` | The text of the document, a string, encoded as UTF-8. |
 | `documentHex` | The document's bytes as lowercase hexadecimal pairs with no spaces, for text that is not UTF-8. |
 | `capabilities` | Optional. An engine's declaration in §4.1's JSON form. When present, the document is checked against it as well. |
-| `expect` | Required. An object with exactly one of `lanes` and `refused`. `meter` may stand beside `lanes`. |
+| `expect` | Required. An object with exactly one of `lanes`, `passages` and `refused`. `meter` may stand beside `lanes`, and `arrangement` always stands beside `passages`. |
 | `source` | Optional. A string naming where an expected result was checked from. |
 
 Exactly one of `document`, `documentText` and `documentHex` is present. No other
@@ -44,7 +45,7 @@ not part of the case. Text that breaks a JSON text rule cannot be written as a
 
 ## What a case expects
 
-**`lanes`** maps every declared lane to an object with these members, `levels`
+**`lanes`** is for a document with `statements`. It maps every declared lane to an object with these members, `levels`
 the only one that may be left out:
 
 - `pulse`: the lane's pulse as `"p/q"`, reduced (§4.3), so a lane written `"2/32"`
@@ -56,14 +57,25 @@ the only one that may be left out:
   `accented`. Left out of a case, it is 1 for every accented hit; a
   result always has it.
 
-**`meter`** is there exactly when the document has a meter (§3.6), an object with
-exactly:
+**`meter`**, beside `lanes`, is there exactly when the document has a meter (§3.6), an
+object with exactly:
 
 - `pulse`: the meter's pulse as `"p/q"`, reduced;
 - `bar`: the length of its bar, in its own pulses;
 - `weights`: the metric weight of each pulse from 0 to the end of the meter's period.
 
-The order of the lanes and their strata, which a performance also gives (§4.3), are
+**`passages`** is for a document with an arrangement (§3.7). It maps every passage of the
+document to an object with `lanes`, as above for each lane the passage plays and no
+other, and with `meter`, as above, exactly when a meter is in force in the passage.
+
+**`arrangement`** stands beside it: a list of objects, one for each entry in order, with
+exactly:
+
+- `passage`: the name of the entry's passage;
+- `start` and `length`: in whole notes as `"p/q"`, reduced, so the first start is
+  `"0/1"`.
+
+The order of the lanes, of the passages, and the lanes' strata, which a performance also gives (§4.3), are
 not part of a case: neither changes the rhythm.
 
 **`refused`** is the list of refusals, in order. Each is an object with `kind` and
@@ -77,7 +89,8 @@ where it is located.
 | `invalid-argument` | `pointer` |
 | `unknown-name` | `pointer`, `name` |
 | `circular-name` | `pointer`, `name` |
-| `missing-capability` | `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes`, no `statement` and no `lane` |
+| `passage-length` | `pointer`, `name`, `lane` |
+| `missing-capability` | `passage`, `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes` and `arrangement`, no `passage`, `statement` or `lane`; `passage` only with an arrangement |
 
 `period-too-long` and `too-much-work` are not kinds of the language, so no case
 expects them.
@@ -97,20 +110,26 @@ A runner compares in this order and reports the first difference only, as
 
 with `<value>` written as compact JSON.
 
-1. Whether the result is `lanes` or `refused`: path `/expect`. The values are
-   `"lanes"` or `"refused"`, and for a result of `refused` its first refusal.
+1. Whether the result is `lanes`, `passages` or `refused`: path `/expect`. The values are
+   `"lanes"`, `"passages"` or `"refused"`, and for a result of `refused` its first refusal.
 2. For `lanes`: the lane names, sorted, at path `/expect/lanes`; then each lane in
    name order, its `pulse`, `period`, `onsets`, `accented` and `levels`, at path
    `/expect/lanes/<lane>/<field>`; then `meter`, at path `/expect/meter`, written
    `absent` where there is none, and its `pulse`, `bar` and `weights`, each at path
    `/expect/meter/<field>`.
-3. For `refused`: for each index `i` below both lengths, `kind`, then the case's
+3. For `passages`: a result that has `meter` beside them differs, at path
+   `/expect/meter`; then the passage names, sorted, at path `/expect/passages`; then each
+   passage in name order, its `lanes` and `meter` as in step 2, at paths that start
+   `/expect/passages/<name>/` in place of `/expect/`; then for each index `i` below both
+   lengths of `arrangement`, its `passage`, `start` and `length`, at path
+   `/expect/arrangement/<i>/<field>`; then the count, at path `/expect/arrangement`, with
+   the two counts as the values.
+4. For `refused`: for each index `i` below both lengths, `kind`, then the case's
    fields in the table's order, at path `/expect/refused/<i>/<field>`. Every field
    the case gives must be equal. A field the case leaves out must be absent in the
    result; its path is that field's and the expected value is written `absent`.
    For `pointer`, absent means no pointer at all, so a refusal at the root, whose
-   pointer is `""`, is written with `"pointer": ""`. Of `construct`, `name`,
-   `statement` and `lane`, a field the case leaves out must be absent from the
+   pointer is `""`, is written with `"pointer": ""`. Of `construct`, `name`, `passage`, `statement` and `lane`, a field the case leaves out must be absent from the
    result or empty where the result's field is a string. Any other field the case leaves out
    (`line`, `column`, `needs`, `limit`, `unsupported`) is not compared. Then the
    count, at path `/expect/refused`, with the two counts as the values.

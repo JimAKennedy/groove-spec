@@ -1,0 +1,26 @@
+{
+  "case": "passage-length-beyond-doubles",
+  "description": "Whether a length fits is judged exactly.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "2/1"},
+        "b": {"pulse": "1/1"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 9007199254740993, "of": "b"}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "passage-length", "pointer": "/arrangement/0", "name": "A", "lane": "a"}
+    ]
+  }
+}

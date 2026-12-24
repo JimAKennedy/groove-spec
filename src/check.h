@@ -13,6 +13,7 @@
 #include "groovespec/capabilities.h"
 #include "groovespec/document.h"
 #include "groovespec/evaluate.h"
+#include "groovespec/perform.h"
 
 namespace groovespec::detail {
 
@@ -23,20 +24,34 @@ struct LocatedError {
   Position at;
 };
 
-struct EvaluatedDocument {
-  std::optional<EvaluatedMeter> meter;
-  std::vector<Hits> lanes;  // every play's lane, in the order of `doc.plays`
+// What a document's statements, or those of one passage, are performed from. A document
+// with statements has one part, with no passage; one with an arrangement has a part for
+// each passage in the order written.
+struct Part {
+  const Passage* passage;  // null for the document's own statements
+  const std::vector<Play>& plays;
+};
+std::vector<Part> partsOf(const Document& doc);
+
+struct EvaluatedPart {
+  std::optional<EvaluatedMeter> meter;  // the one in force
+  std::vector<Hits> lanes;              // every play's lane, in the order of its plays
 };
 
-// The document, or the first error in §4's order: the meter's levels; each play's
-// pattern, its accents and its lane's period; then each named pattern in the order
-// written.
+struct EvaluatedDocument {
+  std::vector<EvaluatedPart> parts;  // as `partsOf` gives them
+  std::vector<PlacedPassage> arrangement;
+};
+
+// The document, or the first error in §4's order: the document's meter; each part, its
+// own meter and then each play's pattern, its accents and its lane's period; each named
+// pattern in the order written; then each entry's length.
 std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
                                                                Evaluator& evaluator);
 
-// Everything `caps` lacks, in §4.1's order. `lanes` and `evaluator` are what
+// Everything `caps` lacks, in §4.1's order. `evaluated` and `evaluator` are what
 // evaluateDocument gave and used, so nothing is evaluated again.
 std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
-                                 const std::vector<Hits>& lanes, const Evaluator& evaluator);
+                                 const EvaluatedDocument& evaluated, const Evaluator& evaluator);
 
 }  // namespace groovespec::detail

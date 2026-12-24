@@ -1,0 +1,25 @@
+{
+  "case": "malformed-passages-beside-statements",
+  "description": "A document with statements has no passages, even without an arrangement.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}
+    ],
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    }
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": ""}
+    ]
+  }
+}

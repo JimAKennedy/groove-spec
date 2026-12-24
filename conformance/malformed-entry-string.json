@@ -1,0 +1,24 @@
+{
+  "case": "malformed-entry-string",
+  "description": "An entry is an object.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": ["A"]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/arrangement/0"}
+    ]
+  }
+}

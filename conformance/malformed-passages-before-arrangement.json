@@ -1,0 +1,21 @@
+{
+  "case": "malformed-passages-before-arrangement",
+  "description": "The passages are read before the arrangement, wherever they are written.",
+  "document": {
+    "schemaVersion": 2,
+    "arrangement": [],
+    "passages": {
+      "A": {}
+    },
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    }
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/passages/A"}
+    ]
+  }
+}

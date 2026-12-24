@@ -1,0 +1,29 @@
+{
+  "case": "invalid-unused-passage-in-its-place",
+  "description": "A passage no entry names is evaluated where it is written, not after the others.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "B": {
+        "statements": [{"play": {"lane": "a", "pattern": {"euclid": [9, 8]}}}]
+      },
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"ref": "nowhere"}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "invalid-argument", "pointer": "/passages/B/statements/0/play/pattern"}
+    ]
+  }
+}

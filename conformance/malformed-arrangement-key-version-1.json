@@ -1,0 +1,23 @@
+{
+  "case": "malformed-arrangement-key-version-1",
+  "description": "Version 1 has no arrangement, beside statements or not.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}
+    ],
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/arrangement"}
+    ]
+  }
+}

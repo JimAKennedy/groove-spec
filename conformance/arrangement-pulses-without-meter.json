@@ -1,0 +1,30 @@
+{
+  "case": "arrangement-pulses-without-meter",
+  "description": "A length in pulses of a lane needs no meter, and a passage with none in force gives none.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [5, [0, 3]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 40, "of": "a"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/16", "period": 5, "onsets": [0, 3], "accented": []}}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "5/2"}
+    ]
+  }
+}

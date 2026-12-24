@@ -1,0 +1,20 @@
+{
+  "case": "malformed-arrangement-without-passages",
+  "description": "An arrangement needs passages.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": ""}
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "case": "arrangement-a8-b12-a4",
+  "description": "A for 8 bars, B for 12 and A for 4 start at 0, 8 and 20 whole notes, which are pulses 0, 128 and 320 of a lane in sixteenths.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "kick": {"pulse": "1/16"},
+        "hat": {"pulse": "1/16"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}, {"play": {"lane": "hat", "pattern": {"residue": [2, [0]]}, "accent": [{"meter": "bar"}, {"meter": "half"}]}}]
+      },
+      "B": {
+        "statements": [{"play": {"lane": "kick", "pattern": {"residue": [16, [0, 10]]}}}, {"play": {"lane": "hat", "pattern": {"residue": [4, [2]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 8},
+      {"passage": "B", "bars": 12},
+      {"passage": "A", "bars": 4}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}, "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [0, 8], "levels": [1, 2]}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "B": {
+        "lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 10], "accented": []}, "hat": {"pulse": "1/16", "period": 4, "onsets": [2], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "8/1"},
+      {"passage": "B", "start": "8/1", "length": "12/1"},
+      {"passage": "A", "start": "20/1", "length": "4/1"}
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "case": "invalid-document-meter-before-passages",
+  "description": "The document's meter is evaluated before any passage.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": {
+      "pulse": "1/4",
+      "levels": [
+        {"name": "bar", "pattern": {"residue": [4, [1]]}}
+      ]
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"ref": "nowhere"}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "invalid-argument", "pointer": "/meter/levels/0/pattern"}
+    ]
+  }
+}

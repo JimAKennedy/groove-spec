@@ -1,0 +1,40 @@
+{
+  "case": "passage-meter-without-the-documents",
+  "description": "A passage may have a meter where the document has none.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "W": {
+        "meter": "3/4",
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "beat"}}}]
+      },
+      "F": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "W", "bars": 4},
+      {"passage": "F", "pulses": 5, "of": "a"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "W": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [0]}},
+        "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}
+      },
+      "F": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}}
+      }
+    },
+    "arrangement": [
+      {"passage": "W", "start": "0/1", "length": "3/1"},
+      {"passage": "F", "start": "3/1", "length": "5/4"}
+    ]
+  }
+}

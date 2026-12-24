@@ -1,0 +1,30 @@
+{
+  "case": "invalid-passage-whole-before-the-next",
+  "description": "A passage's statements are evaluated before the next passage's meter.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"ref": "nowhere"}}}]
+      },
+      "B": {
+        "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [1]]}}]},
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "unknown-name", "pointer": "/passages/A/statements/0/play/pattern", "name": "nowhere"}
+    ]
+  }
+}

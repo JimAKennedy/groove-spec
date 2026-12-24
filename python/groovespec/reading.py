@@ -84,16 +84,48 @@ class Play:
         self.accent_is_list = accent_is_list
 
 
+class Passage:
+    """name; meter, the passage's own Meter or None; plays: [Play] in statement order.
+    The statements at a document's root are held as a passage whose name is None."""
+
+    __slots__ = ("name", "meter", "plays")
+
+    def __init__(self, name, meter, plays):
+        self.name = name
+        self.meter = meter
+        self.plays = plays
+
+    @property
+    def pointer(self):
+        """Where its meter and statements stand in the document."""
+        # A name holds only ASCII letters, digits, _ and -, so it needs no escaping.
+        return "" if self.name is None else "/passages/" + self.name
+
+
+class Entry:
+    """An entry of the arrangement: passage is a passage's name, count a number of
+    pulses of the lane named by of, or of bars when of is None."""
+
+    __slots__ = ("passage", "count", "of")
+
+    def __init__(self, passage, count, of):
+        self.passage = passage
+        self.count = count
+        self.of = of
+
+
 class Document:
     """lanes: [(name, (p, q) reduced, stratum or None)] in the order written;
-    patterns: {name: Expr} as written; meter: Meter or None; plays: [Play] in
-    statement order."""
+    patterns: {name: Expr} as written; meter: Meter or None; passages: [Passage] in
+    the order written, and arrangement: [Entry]. A document with statements has the
+    one Passage named None, and its arrangement is None."""
 
-    def __init__(self, lanes, patterns, meter, plays):
+    def __init__(self, lanes, patterns, meter, passages, arrangement):
         self.lanes = lanes
         self.patterns = patterns
         self.meter = meter
-        self.plays = plays
+        self.passages = passages
+        self.arrangement = arrangement
 
 
 class _Malformed(Exception):
@@ -185,13 +217,20 @@ class _DocumentReader:
         for key, value in root.value:
             if key in ("style", "hints"):
                 continue
-            if key == "meter" and self.version >= 2:
+            if key in ("meter", "passages", "arrangement") and self.version >= 2:
                 continue
             if key not in ("schemaVersion", "ensemble", "patterns", "statements"):
                 raise _Malformed(value)
         ensemble = root.member("ensemble")
         statements = root.member("statements")
-        if ensemble is None or statements is None:
+        passages_value = root.member("passages")
+        arrangement_value = root.member("arrangement")
+        if ensemble is None:
+            raise _Malformed(root)
+        if statements is None:
+            if passages_value is None or arrangement_value is None:
+                raise _Malformed(root)
+        elif passages_value is not None or arrangement_value is not None:
             raise _Malformed(root)
         for key, value in root.value:
             if key in ("style", "hints"):
@@ -201,16 +240,23 @@ class _DocumentReader:
         patterns = self._patterns(patterns_value) if patterns_value is not None else {}
         meter_value = root.member("meter")
         meter = self._meter(meter_value) if meter_value is not None else None
-        plays = self._statements(statements, lanes)
-        played = {play.lane for play in plays}
-        for name, (_, _, value) in lanes.items():
-            if name not in played:
-                self._report(value, "unconstrained lane")
+        if statements is None:
+            passages = self._passages(passages_value, lanes)
+            arrangement = self._arrangement(arrangement_value, passages, lanes, meter)
+        else:
+            plays = self._statements(statements, lanes)
+            passages = {None: Passage(None, None, plays)}
+            arrangement = None
+            played = {play.lane for play in plays}
+            for name, (_, _, value) in lanes.items():
+                if name not in played:
+                    self._report(value, "unconstrained lane")
         return Document(
             [(name, pulse, stratum) for name, (pulse, stratum, _) in lanes.items()],
             patterns,
             meter,
-            plays,
+            list(passages.values()),
+            arrangement,
         )
 
     # -- ensemble --
@@ -378,12 +424,10 @@ class _DocumentReader:
         accents, accent_is_list = [], False
         for key, value in play.value:
             if key == "lane":
-                if value.kind != "string" or value.value not in lanes:
-                    raise _Malformed(value)
-                if value.value in played:
+                lane = self._declared(value, lanes)
+                if lane in played:
                     raise _Malformed(statement)
-                played.add(value.value)
-                lane = value.value
+                played.add(lane)
             elif key == "pattern":
                 pattern = self._expression(value, 1)
             elif self.version >= 2 and value.kind == "array":
@@ -403,6 +447,62 @@ class _DocumentReader:
             if key != "meter":
                 raise _Malformed(item)
         return LevelName(self._name(value.member("meter")))
+
+    # -- passages and the arrangement --
+
+    def _passages(self, passages_value, lanes):
+        """{name: Passage} in the order written."""
+        if passages_value.kind != "object":
+            raise _Malformed(passages_value)
+        for name, value in passages_value.value:
+            if not is_name(name):
+                raise _Malformed(value)
+        return {name: self._passage(name, value, lanes) for name, value in passages_value.value}
+
+    def _passage(self, name, passage, lanes):
+        if passage.kind != "object":
+            raise _Malformed(passage)
+        for key, value in passage.value:
+            if key not in ("meter", "statements"):
+                raise _Malformed(value)
+        if passage.member("statements") is None:
+            raise _Malformed(passage)
+        meter = plays = None
+        for key, value in passage.value:
+            if key == "meter":
+                meter = self._meter(value)
+            else:
+                plays = self._statements(value, lanes)
+        return Passage(name, meter, plays)
+
+    def _arrangement(self, arrangement, passages, lanes, meter):
+        if arrangement.kind != "array" or not arrangement.value:
+            raise _Malformed(arrangement)
+        return [self._entry(entry, passages, lanes, meter) for entry in arrangement.value]
+
+    def _entry(self, entry, passages, lanes, meter):
+        """meter is the document's, or None."""
+        if entry.kind != "object":
+            raise _Malformed(entry)
+        for key, value in entry.value:
+            if key not in ("passage", "bars", "pulses", "of"):
+                raise _Malformed(value)
+        keys = set(entry.keys())
+        if keys not in ({"passage", "bars"}, {"passage", "pulses", "of"}):
+            raise _Malformed(entry)
+        passage = count = of = None
+        for key, value in entry.value:
+            if key == "passage":
+                passage = self._declared(value, passages)
+            elif key == "of":
+                of = self._declared(value, lanes)
+            else:
+                count = self._integer(value)
+                if count < 1:
+                    raise _Malformed(value)
+        if of is None and meter is None and passages[passage].meter is None:
+            raise _Malformed(entry.member("bars"))
+        return Entry(passage, count, of)
 
     # -- expressions --
 
@@ -466,6 +566,13 @@ class _DocumentReader:
         return value.value
 
     @staticmethod
+    def _declared(value, names):
+        """A string that is one of names, the lanes or the passages declared."""
+        if value.kind != "string" or value.value not in names:
+            raise _Malformed(value)
+        return value.value
+
+    @staticmethod
     def _array(value, length):
         if value.kind != "array" or len(value.value) != length:
             raise _Malformed(value)
@@ -513,9 +620,11 @@ def read_document(text):
 
 __all__ = [
     "Document",
+    "Entry",
     "Expr",
     "LevelName",
     "Meter",
+    "Passage",
     "Play",
     "is_name",
     "read_document",

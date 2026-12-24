@@ -78,6 +78,24 @@ struct Meter {
   Position at = {};
 };
 
+// A named part of an arrangement (design §3.7).
+struct Passage {
+  std::string name;
+  std::optional<Meter> meter;  // its own; empty when the document's is in force
+  std::vector<Play> plays;     // in statement order, at most one for each lane
+  Position at = {};
+};
+
+// One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of
+// the lane `of`.
+struct Entry {
+  std::string passage;
+  std::int64_t count = 1;
+  std::string of = {};  // empty when the count is of bars
+  Position at = {};
+};
+
+// A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
   std::int64_t version = 1;                 // `schemaVersion`: 1 or 2
   std::optional<Meter> meter;
@@ -88,6 +106,8 @@ struct Document {
   std::vector<std::string> patternOrder;
   std::vector<Position> patternsAt;         // of each name's pattern, as patternOrder
   std::vector<Play> plays;                  // in the order written
+  std::vector<Passage> passages;   // in the order written
+  std::vector<Entry> arrangement;  // empty for a document with statements
 };
 
 struct Problem {

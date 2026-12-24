@@ -6,11 +6,12 @@
 // `perform` works in this order, and each stage runs only when the one before
 // refused nothing. First it reads the text (§4.2): the problems of a refused
 // read, in the order `read` returns them. Then it evaluates, and the first
-// error met ends it with that one refusal: the meter, then each `play` in statement order, its
-// pattern, then its accent, then the lane's own period, and then each named
-// pattern in the order the names are written. Then, only when `capabilities` is
+// error met ends it with that one refusal: the meter; each `play` in statement order,
+// its pattern, then its accent, then the lane's own period, passage by passage where
+// there is an arrangement; each named pattern in the order the names are written; and
+// each entry's length. Then, only when `capabilities` is
 // given, it checks the document (§4.1) and returns every missing capability.
-// Otherwise it returns the lanes. Each named pattern is evaluated once in the whole
+// Otherwise it returns the performance. Each named pattern is evaluated once in the whole
 // call, and `limits` bounds the work of the whole call, so a document from a stranger
 // cannot hold the caller for long.
 //
@@ -41,6 +42,22 @@ struct PerformedLane {
   Hits hits;
 };
 
+// One passage of an arrangement: what it plays, over and over from pulse 0, wherever an
+// entry plays it.
+struct PerformedPassage {
+  std::string name;
+  std::vector<PerformedLane> lanes;     // only those it plays, in the order of `ensemble.lanes`
+  std::optional<EvaluatedMeter> meter;  // the one in force in it, if any
+};
+
+// One entry of an arrangement (design §3.7).
+struct PlacedPassage {
+  std::string passage;
+  Time start, length;  // in whole notes; it ends where the next one starts
+};
+
+// A document with statements gives `lanes`, and `meter` if it has one. One with an
+// arrangement gives `passages` and `arrangement`, which is empty otherwise.
 struct Performance {
   // Every declared lane, in the order `ensemble.lanes` writes them, each with the
   // hits of its one `play`: the reader refuses a lane no `play` names (unsupported)
@@ -48,19 +65,23 @@ struct Performance {
   // none appears twice. The order is for display and does not change the rhythm.
   std::vector<PerformedLane> lanes;
   std::optional<EvaluatedMeter> meter;  // when the document has one
+  std::vector<PerformedPassage> passages;  // every one, in the order written
+  std::vector<PlacedPassage> arrangement;
 };
 
 struct Refusal {
   // "malformed", "unsupported", "invalid-argument", "unknown-name",
-  // "circular-name", "period-too-long", "too-much-work" or "missing-capability" (§4.3).
+  // "circular-name", "passage-length", "period-too-long", "too-much-work" or
+  // "missing-capability" (§4.3).
   std::string kind;
   // RFC 6901. Absent for text that is not JSON and for missing-capability.
   std::optional<std::string> pointer;
   std::size_t line = 0, column = 0;  // of the value refused; 0 for missing-capability
   std::string construct;             // unsupported: the reserved name
-  std::string name;                  // unknown-name, circular-name; missing-capability
-  std::optional<std::size_t> statement;  // missing-capability; absent for lanes
-  std::string lane;                      // missing-capability; empty for lanes
+  std::string name;     // unknown-name, circular-name; passage-length; missing-capability
+  std::string passage;  // missing-capability, for a statement of a passage
+  std::optional<std::size_t> statement;  // missing-capability; absent for lanes and arrangement
+  std::string lane;                      // missing-capability; empty for the same; passage-length
   std::string unsupported;               // missing-capability
   std::int64_t needs = 0, limit = 0;     // period-too-long, too-much-work, missing-capability
   std::string reason;                    // for a person, on its own; never compared
@@ -69,5 +90,18 @@ struct Refusal {
 std::variant<Performance, std::vector<Refusal>> perform(
     std::string_view json, const std::optional<Capabilities>& capabilities = {},
     Limits limits = {});
+
+struct TimedHit {
+  Time at;             // in whole notes from the start of the arrangement
+  std::int32_t level;  // as in Hits: 1 for the strongest accent, 0 for none
+};
+
+// Every hit of `lane` while `entry` plays, in order. `lane` is one of the lanes of the
+// passage `entry` names, both as `perform` gave them. An arrangement can last far
+// longer than its text suggests, so more hits than `limits.maxWork` is TooMuchWork,
+// found before any memory is allocated; a time 64 bits do not hold is PeriodTooLong.
+// Allocates, in proportion to the hits; not for an audio thread.
+Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const PerformedLane& lane,
+                                     Limits limits = {});
 
 }  // namespace groovespec

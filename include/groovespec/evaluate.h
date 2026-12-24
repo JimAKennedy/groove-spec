@@ -57,10 +57,18 @@ struct Limits {
 };
 
 struct Error {
-    enum class Kind { InvalidArgument, UnknownName, CircularName, PeriodTooLong, TooMuchWork };
+    enum class Kind {
+        InvalidArgument,
+        UnknownName,
+        CircularName,
+        PeriodTooLong,
+        TooMuchWork,
+        PassageLength,  // from a document's arrangement, never from a pattern
+    };
     Kind kind = Kind::InvalidArgument;
     std::string message;
-    // UnknownName, CircularName: the name concerned. Empty otherwise.
+    // UnknownName, CircularName: the name concerned. PassageLength: the passage. Empty
+    // otherwise.
     std::string name;
     // PeriodTooLong: the period of the first step that exceeded the limit (not
     // necessarily the period of the whole expression), and the limit it exceeded.
@@ -69,6 +77,8 @@ struct Error {
     // stops before it knows how much was needed.
     std::int64_t needs = 0;
     std::int64_t limit = 0;
+    // PassageLength: the lane whose pulses the passage's length does not fit.
+    std::string lane = {};
 };
 
 template <class T>
@@ -144,6 +154,9 @@ public:
     // level of a meter whose pulse is `meter`. The period is the least number of the
     // lane's pulses that lasts a whole number of the level's periods.
     Result<Onsets> inLanePulses(const Onsets& level, Pulse meter, Pulse lane);
+
+    // Counts work the caller does for the same document, in pulses, against maxWork.
+    std::optional<Error> countWork(std::int64_t pulses);
 
     // Evaluates the pattern the table names `name`, which must be in the table,
     // unless it has been already. As §3.1 says, the name itself is met only when a

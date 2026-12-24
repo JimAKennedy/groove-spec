@@ -1,0 +1,43 @@
+{
+  "case": "arrangement-in-another-order",
+  "description": "An arrangement need not follow the order the passages are written in.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "B": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [2, [1]]}}}]
+      },
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 2},
+      {"passage": "A", "bars": 3}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "B": {
+        "lanes": {"a": {"pulse": "1/4", "period": 2, "onsets": [1], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "1/1"},
+      {"passage": "B", "start": "1/1", "length": "2/1"},
+      {"passage": "A", "start": "3/1", "length": "3/1"}
+    ]
+  }
+}

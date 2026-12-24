@@ -1,0 +1,26 @@
+{
+  "case": "passage-length-shorter-than-a-pulse",
+  "description": "An entry shorter than a lane's pulse does not fit it.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "w": {"pulse": "1/1"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "w", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 8, "of": "a"}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "passage-length", "pointer": "/arrangement/0", "name": "A", "lane": "w"}
+    ]
+  }
+}

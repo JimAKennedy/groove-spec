@@ -8,10 +8,13 @@ from .patterns import lane_repeats_after
 
 
 class Declaration:
-    def __init__(self, operators, accent, accent_levels, max_lanes, max_period, pulses):
+    def __init__(
+        self, operators, accent, accent_levels, arrangement, max_lanes, max_period, pulses
+    ):
         self.operators = operators
         self.accent = accent
         self.accent_levels = accent_levels
+        self.arrangement = arrangement
         self.max_lanes = max_lanes
         self.max_period = max_period
         self.pulses = pulses
@@ -19,7 +22,7 @@ class Declaration:
 
 # The keys each version of a declaration allows.
 _KEYS_1 = ("capabilitiesVersion", "operators", "accent", "maxLanes", "maxPeriod", "pulses")
-_KEYS = {1: _KEYS_1, 2: _KEYS_1 + ("accentLevels",)}
+_KEYS = {1: _KEYS_1, 2: _KEYS_1 + ("accentLevels", "arrangement")}
 
 
 def read_declaration(text):
@@ -49,12 +52,14 @@ def read_declaration(text):
         if item.kind != "string" or item.value not in OPERATORS:
             raise ValueError("capabilities: %r is not an operator" % item.pointer)
         operators.add(item.value)
-    accent = True
-    accent_value = root.member("accent")
-    if accent_value is not None:
-        if accent_value.kind != "boolean":
-            raise ValueError("capabilities: accent is not a boolean")
-        accent = accent_value.value
+    # Each is the default when the key is absent.
+    booleans = {"accent": True, "arrangement": False}
+    for key in booleans:
+        value = root.member(key)
+        if value is not None:
+            if value.kind != "boolean":
+                raise ValueError("capabilities: %s is not a boolean" % key)
+            booleans[key] = value.value
     limits = {}
     for key in ("accentLevels", "maxLanes", "maxPeriod"):
         value = root.member(key)
@@ -74,12 +79,21 @@ def read_declaration(text):
             pulses.add(pulse)
     accent_levels = 1 if limits["accentLevels"] is None else limits["accentLevels"]
     return Declaration(
-        operators, accent, accent_levels, limits["maxLanes"], limits["maxPeriod"], pulses
+        operators,
+        booleans["accent"],
+        accent_levels,
+        booleans["arrangement"],
+        limits["maxLanes"],
+        limits["maxPeriod"],
+        pulses,
     )
 
 
-def _missing(unsupported, name="", needs=0, limit=0, play=None):
+def _missing(unsupported, name="", needs=0, limit=0, play=None, passage=None):
+    """passage is the name of the passage play is in, None at the document's root."""
     refusal = {"kind": "missing-capability"}
+    if passage is not None:
+        refusal["passage"] = passage
     if play is not None:
         refusal["statement"] = play.index
         refusal["lane"] = play.lane
@@ -90,16 +104,32 @@ def _missing(unsupported, name="", needs=0, limit=0, play=None):
 def check(document, evaluator, performed, declaration):
     """Every missing capability, in section 4.1's order.
 
-    performed maps a play's index to its (pattern, accents): the hits' Pattern and
-    the list of its accents' Patterns, empty when the play has none. A meter's level
-    is among them like any other accent, but uses no operator (section 4.1)."""
+    performed maps a passage's name, None for the document's own statements, to
+    {play index: (pattern, accents)}: the hits' Pattern and the list of its accents'
+    Patterns, empty when the play has none. A meter's level is among them like any
+    other accent, but uses no operator (section 4.1)."""
     refusals = []
     if declaration.max_lanes is not None and len(document.lanes) > declaration.max_lanes:
         refusals.append(
             _missing("lanes", needs=len(document.lanes), limit=declaration.max_lanes)
         )
+    if document.arrangement is not None and not declaration.arrangement:
+        refusals.append(_missing("arrangement"))
     pulses = {name: pulse for name, pulse, _ in document.lanes}
-    for play in document.plays:
+    for passage in document.passages:
+        refusals += _check_plays(passage, evaluator, performed[passage.name], pulses, declaration)
+    return refusals
+
+
+def _check_plays(passage, evaluator, performed, pulses, declaration):
+    """What each play of a passage lacks, in statement order; performed holds the
+    passage's plays and pulses maps each lane to its pulse."""
+    refusals = []
+
+    def refuse(unsupported, **fields):
+        refusals.append(_missing(unsupported, play=play, passage=passage.name, **fields))
+
+    for play in passage.plays:
         used = evaluator.operators(play.pattern)
         for accent in play.accents:
             if not isinstance(accent, LevelName):
@@ -108,21 +138,17 @@ def check(document, evaluator, performed, declaration):
         for op in used:
             if op not in declaration.operators and op not in reported:
                 reported.append(op)
-                refusals.append(_missing("operator", name=op, play=play))
+                refuse("operator", name=op)
         levels = len(play.accents)
         if levels and not declaration.accent:
-            refusals.append(_missing("accent", play=play))
+            refuse("accent")
         elif levels > declaration.accent_levels:
-            refusals.append(
-                _missing("accent-levels", needs=levels, limit=declaration.accent_levels, play=play)
-            )
+            refuse("accent-levels", needs=levels, limit=declaration.accent_levels)
         pulse = pulses[play.lane]
         if declaration.pulses is not None and pulse not in declaration.pulses:
-            refusals.append(_missing("pulse", name="%d/%d" % pulse, play=play))
+            refuse("pulse", name="%d/%d" % pulse)
         if declaration.max_period is not None:
             needs = lane_repeats_after(*performed[play.index])
             if needs > declaration.max_period:
-                refusals.append(
-                    _missing("period", needs=needs, limit=declaration.max_period, play=play)
-                )
+                refuse("period", needs=needs, limit=declaration.max_period)
     return refusals

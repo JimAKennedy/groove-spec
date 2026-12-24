@@ -1,0 +1,26 @@
+{
+  "case": "capability-arrangement-not-needed",
+  "description": "A document with statements needs no arrangement.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["residue"]},
+  "expect": {
+    "lanes": {
+      "a": {
+        "pulse": "1/4",
+        "period": 1,
+        "onsets": [0],
+        "accented": []
+      }
+    }
+  }
+}

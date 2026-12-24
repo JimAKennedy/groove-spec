@@ -584,6 +584,10 @@ const std::vector<std::string>& Evaluator::evaluatedNames() const {
     return state_->names.order;
 }
 
+std::optional<Error> Evaluator::countWork(std::int64_t pulses) {
+    return spend(pulses, state_->names);
+}
+
 Result<std::vector<std::int64_t>> Evaluator::weights(const std::vector<Onsets>& levels) {
     Names& names = state_->names;
     std::int64_t period = 1;

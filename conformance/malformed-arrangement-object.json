@@ -1,0 +1,26 @@
+{
+  "case": "malformed-arrangement-object",
+  "description": "An arrangement is an array.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": {
+      "A": 8
+    }
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/arrangement"}
+    ]
+  }
+}

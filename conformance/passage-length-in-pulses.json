@@ -1,0 +1,26 @@
+{
+  "case": "passage-length-in-pulses",
+  "description": "A length in pulses of one lane must fit the others.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "b": {"pulse": "1/8"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 3, "of": "a"}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "passage-length", "pointer": "/arrangement/0", "name": "A", "lane": "b"}
+    ]
+  }
+}

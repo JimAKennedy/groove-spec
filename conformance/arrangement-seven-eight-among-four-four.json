@@ -1,0 +1,44 @@
+{
+  "case": "arrangement-seven-eight-among-four-four",
+  "description": "Two bars of 4/4, three of 7/8 counted 2+2+3, and one more of 4/4.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "bell": {"pulse": "1/8"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "bell", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}]
+      },
+      "S": {
+        "meter": {"groups": [2, 2, 3], "pulse": "1/8"},
+        "statements": [{"play": {"lane": "bell", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "beat"}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "S", "bars": 3},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"bell": {"pulse": "1/8", "period": 8, "onsets": [0, 1, 2, 3, 4, 5, 6, 7], "accented": [0]}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "S": {
+        "lanes": {"bell": {"pulse": "1/8", "period": 7, "onsets": [0, 1, 2, 3, 4, 5, 6], "accented": [0, 2, 4]}},
+        "meter": {"pulse": "1/8", "bar": 7, "weights": [2, 0, 1, 0, 1, 0, 0]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "2/1"},
+      {"passage": "S", "start": "2/1", "length": "21/8"},
+      {"passage": "A", "start": "37/8", "length": "1/1"}
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "case": "arrangement-starts-in-mixed-fractions",
+  "description": "Starts add up exactly, whatever the pulses the lengths are counted in.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"},
+        "t": {"pulse": "1/12"},
+        "d": {"pulse": "3/16"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      },
+      "T": {
+        "statements": [{"play": {"lane": "t", "pattern": {"residue": [1, [0]]}}}]
+      },
+      "D": {
+        "statements": [{"play": {"lane": "d", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 3, "of": "a"},
+      {"passage": "T", "pulses": 5, "of": "t"},
+      {"passage": "D", "pulses": 7, "of": "d"},
+      {"passage": "A", "pulses": 1, "of": "a"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/16", "period": 1, "onsets": [0], "accented": []}}
+      },
+      "T": {
+        "lanes": {"t": {"pulse": "1/12", "period": 1, "onsets": [0], "accented": []}}
+      },
+      "D": {
+        "lanes": {"d": {"pulse": "3/16", "period": 1, "onsets": [0], "accented": []}}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "3/16"},
+      {"passage": "T", "start": "3/16", "length": "5/12"},
+      {"passage": "D", "start": "29/48", "length": "21/16"},
+      {"passage": "A", "start": "23/12", "length": "1/16"}
+    ]
+  }
+}

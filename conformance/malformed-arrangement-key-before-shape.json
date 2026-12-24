@@ -1,0 +1,23 @@
+{
+  "case": "malformed-arrangement-key-before-shape",
+  "description": "A key that is not allowed is judged before which parts a document has.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "colour": "red"
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/colour"}
+    ]
+  }
+}

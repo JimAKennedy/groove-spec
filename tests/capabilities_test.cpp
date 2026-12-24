@@ -242,6 +242,8 @@ TEST(Capabilities, ReadsDeclaration) {
   EXPECT_TRUE(bare.accent);
   EXPECT_EQ(bare.accentLevels, 1);
   EXPECT_EQ(readCaps(R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": 3})").accentLevels, 3);
+  EXPECT_FALSE(bare.arrangement);
+  EXPECT_TRUE(readCaps(R"({"capabilitiesVersion": 2, "operators": [], "arrangement": true})").arrangement);
   EXPECT_FALSE(bare.maxLanes.has_value());
   EXPECT_FALSE(bare.maxPeriod.has_value());
   EXPECT_FALSE(bare.pulses.has_value());
@@ -259,6 +261,8 @@ TEST(Capabilities, DeclarationRefusals) {
       R"({"capabilitiesVersion": 1, "operators": [], "accentLevels": 1})",
       R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": 0})",
       R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": "2"})",
+      R"({"capabilitiesVersion": 1, "operators": [], "arrangement": true})",
+      R"({"capabilitiesVersion": 2, "operators": [], "arrangement": 1})",
       R"({"capabilitiesVersion": "1", "operators": []})",
       R"({"capabilitiesVersion": 1})",
       R"({"capabilitiesVersion": 1, "operators": "euclid"})",
