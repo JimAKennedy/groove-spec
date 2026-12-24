@@ -672,7 +672,7 @@ is not a passage.
 ### 4.1 Capabilities
 
 An engine publishes what it can perform, in the language's own terms: the
-constructs it supports, and its limits on lanes, period and pulse. Given a spec it
+constructs it supports, and its limits on lanes, arrangements, period and pulse. Given a spec it
 returns either a performance or a list of reasons. Each names the capability that
 is missing and, for a statement's capability, the statement; a lane count beyond
 `maxLanes` belongs to the document, not to a statement, so it names none.
@@ -689,14 +689,15 @@ A refusal has up to seven fields, and an engine sets all that apply:
 
 - `statement` and `lane` name the statement (its index in the document's or the passage's
   `statements`) and its lane. A `break` may name several lanes, so its refusal has no
-  `lane`; that of any other process has one. For `lanes` and `arrangement` both are absent, or empty in
+  `lane`; that of any other process has one. For `lanes`, `arrangement`, `passages` and `entries` both are absent, or empty in
   a reader that has no absent: they belong to no statement.
 - `unsupported` is one of `operator`, `accent`, `accent-levels`, `lanes`,
-  `arrangement`, `period`, `pulse` and `process`.
+  `arrangement`, `passages`, `entries`, `period`, `pulse` and `process`.
 - `name` is the operator's name for `operator`, the type for `process`, the lane's pulse reduced and
   written `p/q` for `pulse`, and empty otherwise.
 - `needs` and `limit` are set for `lanes`, the document's lane count and
-  `maxLanes`, for `accent-levels`, the length of the accent list and `accentLevels`,
+  `maxLanes`, for `passages` and `entries`, how many the document has and `maxPassages` or
+  `maxEntries`, for `accent-levels`, the length of the accent list and `accentLevels`,
   and for `period`, the period needed and `maxPeriod`; they are 0 otherwise.
 
 A declared pulse is compared with a lane's pulse reduced, so a declaration of
@@ -719,11 +720,12 @@ are optional and no key beyond these six is allowed in version 1. Version 2 adds
 {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2, "arrangement": true}
 ```
 
-Version 3 adds `processes`:
+Version 3 adds `processes`, `maxPassages` and `maxEntries`:
 
 <!-- example: capabilities -->
 ```json
 {"capabilitiesVersion": 3, "operators": ["euclid"], "processes": ["break", "construction"]}
+{"capabilitiesVersion": 3, "operators": ["euclid"], "arrangement": true, "maxPassages": 8, "maxEntries": 64}
 ```
 
 A declaration of any version is checked against a document of any version.
@@ -740,8 +742,12 @@ A declaration of any version is checked against a document of any version.
   absent. A type §3.4 reserves cannot be listed.
 - `maxLanes`, `maxPeriod` and `pulses`, when absent, mean no limit. `maxLanes` is
   compared with the lanes the document declares, however few each passage plays.
+- `maxPassages` and `maxEntries` are positive integers, the most passages and the most entries of an
+  arrangement (§3.7) that an engine holds, and mean no limit when absent. Every passage counts, one that
+  no entry names included, and every entry, however often its passage is named. When `arrangement`
+  is false or absent they have no effect, though they are still read, so such an engine is told only of the arrangement.
 - The check reports every missing capability, not the first. `lanes` comes
-  first, and then `arrangement`. Then the statements in order, passage by
+  first, then `arrangement`, `passages` and `entries`. Then the statements in order, passage by
   passage in the order they are written where there is an arrangement. A `process` whose type is
   not listed has the one refusal `process`, whether or not it has any effect. A `play` has its refusals
   together: each operator it uses that is not listed, once, in the order first

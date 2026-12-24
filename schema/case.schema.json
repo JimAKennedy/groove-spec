@@ -473,6 +473,8 @@
                 "accent-levels",
                 "lanes",
                 "arrangement",
+                "passages",
+                "entries",
                 "period",
                 "pulse",
                 "process"
@@ -503,7 +505,9 @@
               "unsupported": {
                 "enum": [
                   "lanes",
-                  "arrangement"
+                  "arrangement",
+                  "passages",
+                  "entries"
                 ]
               }
             },

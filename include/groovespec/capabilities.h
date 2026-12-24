@@ -9,7 +9,8 @@
 // a document that does not evaluate is not a capability problem. The
 // evaluator's `Limits` are not the engine's `maxPeriod`, which applies only to
 // played lanes. Then it lists everything missing: first `lanes`, when the
-// document declares more lanes than `maxLanes`; then `arrangement`; then, passage by
+// document declares more lanes than `maxLanes`; then `arrangement`, or if the engine performs one, `passages`
+// and `entries`, when the document has more than it holds; then, passage by
 // passage where there is an arrangement, the statements in order: for a process,
 // `process` when `processes` lacks its type; for a `play`, each operator the statement uses that `operators` lacks,
 // once, in the order first met reading depth-first and left to right through
@@ -41,16 +42,21 @@ struct Capabilities {
   std::set<std::string> processes = {};  // the §3.4 types it performs
   std::optional<std::int64_t> maxLanes;
   std::optional<std::int64_t> maxPeriod;     // pulses per cycle
+  // The most of an arrangement it holds, when `arrangement`. A passage no entry names counts.
+  std::optional<std::int64_t> maxPassages = {}, maxEntries = {};
   std::optional<std::vector<Pulse>> pulses;  // absent: any
 };
 
 struct Missing {
-  std::optional<std::size_t> statement;  // absent for "lanes" and "arrangement"
+  std::optional<std::size_t> statement;  // absent for "lanes", "arrangement",
+                                         // "passages" and "entries"
   std::string lane;                      // empty for the same, and for a break
   std::string unsupported;               // "operator", "accent", "accent-levels",
-                                         // "lanes", "arrangement", "period", "pulse", "process"
+                                         // "lanes", "arrangement", "passages", "entries",
+                                         // "period", "pulse", "process"
   std::string name;                      // the operator or process, or the pulse as "p/q"
-  std::int64_t needs = 0, limit = 0;     // "lanes", "accent-levels" and "period"; 0 otherwise
+  std::int64_t needs = 0, limit = 0;     // "lanes", "passages", "entries", "accent-levels"
+                                         // and "period"; 0 otherwise
   std::string passage = {};  // the statement's, under an arrangement; else empty
 };
 

@@ -1,0 +1,33 @@
+{
+  "case": "capability-entries-not-passages",
+  "description": "Passages that no entry names add no entry.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "C": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}
+    },
+    "arrangement": [{"passage": "B", "bars": 1}]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["residue"], "arrangement": true, "maxEntries": 1},
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "B": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "C": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [{"passage": "B", "start": "0/1", "length": "1/1"}]
+  }
+}

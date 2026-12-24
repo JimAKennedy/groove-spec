@@ -17,6 +17,8 @@ class Declaration:
         processes,
         max_lanes,
         max_period,
+        max_passages,
+        max_entries,
         pulses,
     ):
         self.operators = operators
@@ -26,13 +28,15 @@ class Declaration:
         self.processes = processes
         self.max_lanes = max_lanes
         self.max_period = max_period
+        self.max_passages = max_passages
+        self.max_entries = max_entries
         self.pulses = pulses
 
 
 # The keys each version of a declaration allows.
 _KEYS_1 = ("capabilitiesVersion", "operators", "accent", "maxLanes", "maxPeriod", "pulses")
 _KEYS_2 = _KEYS_1 + ("accentLevels", "arrangement")
-_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_2 + ("processes",)}
+_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_2 + ("processes", "maxPassages", "maxEntries")}
 
 
 def read_declaration(text):
@@ -82,7 +86,7 @@ def read_declaration(text):
                 raise ValueError("capabilities: %s is not a boolean" % key)
             booleans[key] = value.value
     limits = {}
-    for key in ("accentLevels", "maxLanes", "maxPeriod"):
+    for key in ("accentLevels", "maxLanes", "maxPeriod", "maxPassages", "maxEntries"):
         value = root.member(key)
         if value is not None and (value.kind != "integer" or value.value < 1):
             raise ValueError("capabilities: %s is not a positive integer" % key)
@@ -107,6 +111,8 @@ def read_declaration(text):
         processes,
         limits["maxLanes"],
         limits["maxPeriod"],
+        limits["maxPassages"],
+        limits["maxEntries"],
         pulses,
     )
 
@@ -137,8 +143,17 @@ def check(document, evaluator, performed, declaration):
         refusals.append(
             _missing("lanes", needs=len(document.lanes), limit=declaration.max_lanes)
         )
-    if document.arrangement is not None and not declaration.arrangement:
-        refusals.append(_missing("arrangement"))
+    if document.arrangement is not None:
+        if declaration.arrangement:
+            held = (
+                ("passages", len(document.passages), declaration.max_passages),
+                ("entries", len(document.arrangement), declaration.max_entries),
+            )
+            for unsupported, needs, limit in held:
+                if limit is not None and needs > limit:
+                    refusals.append(_missing(unsupported, needs=needs, limit=limit))
+        else:
+            refusals.append(_missing("arrangement"))
     pulses = {name: pulse for name, pulse, _ in document.lanes}
     for passage in document.passages:
         refusals += _check_statements(

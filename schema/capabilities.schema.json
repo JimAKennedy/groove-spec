@@ -65,6 +65,14 @@
           "phase-shift-lock"
         ]
       }
+    },
+    "maxPassages": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxEntries": {
+      "type": "integer",
+      "minimum": 1
     }
   },
   "required": [
@@ -101,7 +109,9 @@
       },
       "then": {
         "properties": {
-          "processes": false
+          "processes": false,
+          "maxPassages": false,
+          "maxEntries": false
         }
       }
     }
@@ -131,6 +141,8 @@
             "accent-levels",
             "lanes",
             "arrangement",
+            "passages",
+            "entries",
             "period",
             "pulse",
             "process"

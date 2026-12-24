@@ -1,0 +1,26 @@
+{
+  "case": "capability-entries-arrangement-not-declared",
+  "description": "An engine that states limits and says nothing of arrangements performs none, and is told only that.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}
+    },
+    "arrangement": [{"passage": "A", "bars": 1}, {"passage": "B", "bars": 1}]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["residue"], "maxPassages": 1, "maxEntries": 1},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "arrangement",
+        "name": "",
+        "needs": 0,
+        "limit": 0
+      }
+    ]
+  }
+}

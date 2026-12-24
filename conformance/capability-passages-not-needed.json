@@ -1,0 +1,17 @@
+{
+  "case": "capability-passages-not-needed",
+  "description": "A document with `statements` has no passages and no entries.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["residue"],
+    "arrangement": true,
+    "maxPassages": 1,
+    "maxEntries": 1
+  },
+  "expect": {"lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}}}
+}

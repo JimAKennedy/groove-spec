@@ -461,6 +461,15 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
     missing.push_back(Missing{std::nullopt, "", "lanes", "", laneCount, *caps.maxLanes});
   if (!doc.arrangement.empty() && !caps.arrangement)
     missing.push_back(Missing{std::nullopt, "", "arrangement", "", 0, 0});
+  if (caps.arrangement) {
+    const auto atMost = [&](const char* what, std::size_t count, std::optional<std::int64_t> limit) {
+      const auto needs = static_cast<std::int64_t>(count);
+      if (limit && needs > *limit)
+        missing.push_back(Missing{std::nullopt, "", what, "", needs, *limit});
+    };
+    atMost("passages", doc.passages.size(), caps.maxPassages);
+    atMost("entries", doc.arrangement.size(), caps.maxEntries);
+  }
 
   // Each name comes after the names it refers to, so their lists are ready.
   std::unordered_map<std::string, Operators> ofNames;
@@ -546,6 +555,10 @@ std::string describe(const Missing& m) {
   const std::string limit = "; this engine's limit is " + std::to_string(m.limit);
   if (m.unsupported == "lanes")
     return "the document has " + std::to_string(m.needs) + " lanes" + limit;
+  if (m.unsupported == "passages")
+    return "the document has " + std::to_string(m.needs) + " passages" + limit;
+  if (m.unsupported == "entries")
+    return "the document's arrangement has " + std::to_string(m.needs) + " entries" + limit;
   if (m.unsupported == "arrangement")
     return "the document has an arrangement, which this engine does not support";
   if (m.unsupported == "period")
@@ -579,7 +592,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   if (root.type != Value::Type::Object) return refuse("", "a declaration is an object");
 
   static const char* const kKeys[] = {"capabilitiesVersion", "operators", "accent", "accentLevels", "arrangement",
-                                      "processes", "maxLanes", "maxPeriod", "pulses"};
+                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses"};
   for (const auto& m : root.members) {
     if (std::find_if(std::begin(kKeys), std::end(kKeys),
                      [&](const char* k) { return m.key == k; }) == std::end(kKeys))
@@ -600,8 +613,9 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     return refuse("/accentLevels", "accentLevels needs capabilitiesVersion 2");
   if (version->integer == 1 && find("arrangement"))
     return refuse("/arrangement", "arrangement needs capabilitiesVersion 2");
-  if (version->integer < 3 && find("processes"))
-    return refuse("/processes", "processes needs capabilitiesVersion 3");
+  for (const char* key : {"processes", "maxPassages", "maxEntries"})
+    if (version->integer < 3 && find(key))
+      return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 3");
 
   Capabilities caps;
   const Value* ops = find("operators");
@@ -646,15 +660,17 @@ Result<Capabilities> readCapabilities(std::string_view text) {
         return refuse(ptr, "'" + item.text + "' is listed twice");
     }
   }
-  if (const Value* v = find("maxLanes")) {
+  const std::pair<const char*, std::optional<std::int64_t>*> limits[] = {
+      {"maxLanes", &caps.maxLanes},
+      {"maxPeriod", &caps.maxPeriod},
+      {"maxPassages", &caps.maxPassages},
+      {"maxEntries", &caps.maxEntries}};
+  for (const auto& [key, limit] : limits) {
+    const Value* v = find(key);
+    if (!v) continue;
     if (v->type != Value::Type::Integer || v->integer < 1)
-      return refuse("/maxLanes", "maxLanes must be a positive integer");
-    caps.maxLanes = v->integer;
-  }
-  if (const Value* v = find("maxPeriod")) {
-    if (v->type != Value::Type::Integer || v->integer < 1)
-      return refuse("/maxPeriod", "maxPeriod must be a positive integer");
-    caps.maxPeriod = v->integer;
+      return refuse("/" + std::string(key), std::string(key) + " must be a positive integer");
+    *limit = v->integer;
   }
   if (const Value* v = find("pulses")) {
     if (v->type != Value::Type::Array)

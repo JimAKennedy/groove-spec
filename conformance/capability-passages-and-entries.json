@@ -1,0 +1,61 @@
+{
+  "case": "capability-passages-and-entries",
+  "description": "Both limits are reported, the passages first, after the lanes and before the statements.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}, "b": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"euclid": [1, 1]}}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"euclid": [1, 1]}}}]}
+    },
+    "arrangement": [{"passage": "A", "bars": 1}, {"passage": "B", "bars": 1}, {"passage": "A", "bars": 1}]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["residue"],
+    "arrangement": true,
+    "maxLanes": 1,
+    "maxPassages": 1,
+    "maxEntries": 2
+  },
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "unsupported": "lanes", "name": "", "needs": 2, "limit": 1},
+      {
+        "kind": "missing-capability",
+        "unsupported": "passages",
+        "name": "",
+        "needs": 2,
+        "limit": 1
+      },
+      {
+        "kind": "missing-capability",
+        "unsupported": "entries",
+        "name": "",
+        "needs": 3,
+        "limit": 2
+      },
+      {
+        "kind": "missing-capability",
+        "name": "euclid",
+        "passage": "A",
+        "statement": 0,
+        "lane": "a",
+        "unsupported": "operator",
+        "needs": 0,
+        "limit": 0
+      },
+      {
+        "kind": "missing-capability",
+        "name": "euclid",
+        "passage": "B",
+        "statement": 0,
+        "lane": "a",
+        "unsupported": "operator",
+        "needs": 0,
+        "limit": 0
+      }
+    ]
+  }
+}

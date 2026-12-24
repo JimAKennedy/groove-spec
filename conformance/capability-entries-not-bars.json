@@ -1,0 +1,21 @@
+{
+  "case": "capability-entries-not-bars",
+  "description": "An entry counts once, however many bars it lasts.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [{"passage": "A", "bars": 8}]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["residue"], "arrangement": true, "maxEntries": 1},
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "8/1"}]
+  }
+}

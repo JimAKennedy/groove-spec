@@ -1,0 +1,24 @@
+{
+  "case": "capability-entries-after-evaluation",
+  "description": "A document that fails to evaluate is refused for that and not for its size.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"ref": "x"}}}]}
+    },
+    "arrangement": [{"passage": "A", "bars": 1}, {"passage": "B", "bars": 1}]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["residue"],
+    "arrangement": true,
+    "maxPassages": 1,
+    "maxEntries": 1
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/passages/B/statements/0/play/pattern", "name": "x"}]
+  }
+}

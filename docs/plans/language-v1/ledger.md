@@ -472,19 +472,19 @@ It depends on S03 only so that one slice at a time changes the same files.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S04.md
 **Plan:** M004-S04-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design says how an engine declares the most passages and the most entries it
+- [x] The design says how an engine declares the most passages and the most entries it
       holds, what counts, and where in the order the refusals come
-- [ ] A document with more of either than an engine declares is refused with the number it
+- [x] A document with more of either than an engine declares is refused with the number it
       needs and the number the engine holds, and one with as many is not
-- [ ] An engine that says nothing has no limit, and declarations of versions 1 and 2 keep
+- [x] An engine that says nothing has no limit, and declarations of versions 1 and 2 keep
       their meaning
-- [ ] The two evaluators agree on every new case
+- [x] The two evaluators agree on every new case
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS64 | An engine that plays arrangements cannot say how many passages it can hold (raised from Poly's work, 2026-12-24; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
-| GS65 | Nor how many entries of an arrangement it can hold (Poly's version 2 vision, which proposes limits on both; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
+| GS64 | An engine that plays arrangements cannot say how many passages it can hold (raised from Poly's work, 2026-12-24; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
+| GS65 | Nor how many entries of an arrangement it can hold (Poly's version 2 vision, which proposes limits on both; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |

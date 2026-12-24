@@ -1,0 +1,32 @@
+{
+  "case": "capability-passages-without-arrangement",
+  "description": "An engine that performs no arrangement is told only that.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}
+    },
+    "arrangement": [{"passage": "A", "bars": 1}, {"passage": "B", "bars": 1}, {"passage": "A", "bars": 1}]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["residue"],
+    "arrangement": false,
+    "maxPassages": 1,
+    "maxEntries": 1
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "arrangement",
+        "name": "",
+        "needs": 0,
+        "limit": 0
+      }
+    ]
+  }
+}

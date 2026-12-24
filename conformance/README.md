@@ -102,7 +102,7 @@ where it is located.
 | `unknown-name` | `pointer`, `name` |
 | `circular-name` | `pointer`, `name` |
 | `passage-length` | `pointer`, `name`, `lane` |
-| `missing-capability` | `passage`, `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes` and `arrangement`, no `passage`, `statement` or `lane`; for `process` of type `break`, no `lane`; `passage` only with an arrangement |
+| `missing-capability` | `passage`, `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes`, `arrangement`, `passages` and `entries`, no `passage`, `statement` or `lane`; for `process` of type `break`, no `lane`; `passage` only with an arrangement |
 
 `period-too-long` and `too-much-work` are not kinds of the language, so no case
 expects them.

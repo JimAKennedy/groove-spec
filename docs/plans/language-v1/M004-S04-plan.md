@@ -9,17 +9,17 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — `maxPassages` and `maxEntries`, in both evaluators, and the slice closed
+- [x] Task 1 — `maxPassages` and `maxEntries`, in both evaluators, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design says how an engine declares the most passages and the most entries it
+- [x] The design says how an engine declares the most passages and the most entries it
       holds, what counts, and where in the order the refusals come
-- [ ] A document with more of either than an engine declares is refused with the number it
+- [x] A document with more of either than an engine declares is refused with the number it
       needs and the number the engine holds, and one with as many is not
-- [ ] An engine that says nothing has no limit, and declarations of versions 1 and 2 keep
+- [x] An engine that says nothing has no limit, and declarations of versions 1 and 2 keep
       their meaning
-- [ ] The two evaluators agree on every new case
+- [x] The two evaluators agree on every new case
 
 ## Design
 
