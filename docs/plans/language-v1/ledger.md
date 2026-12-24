@@ -466,18 +466,19 @@ It depends on S03 only so that one slice at a time changes the same files.
 | GS62 | `korvai-cadence`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
 | GS63 | Poly performs processes. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
 
-### Slice M004/S04 — An engine says how many passages it holds
+### Slice M004/S04 — An engine says how long an arrangement it holds
 
 **Depends:** M004/S03
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S04.md
-**Status:** open
+**Plan:** M004-S04-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
-- [ ] The design says how an engine declares the most passages it holds, which passages
-      count, and where in the order the refusal comes
-- [ ] A document with more passages than an engine declares is refused with the number it
+- [ ] The design says how an engine declares the most passages and the most entries it
+      holds, what counts, and where in the order the refusals come
+- [ ] A document with more of either than an engine declares is refused with the number it
       needs and the number the engine holds, and one with as many is not
 - [ ] An engine that says nothing has no limit, and declarations of versions 1 and 2 keep
       their meaning
@@ -486,3 +487,4 @@ It depends on S03 only so that one slice at a time changes the same files.
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GS64 | An engine that plays arrangements cannot say how many passages it can hold (raised from Poly's work, 2026-12-24; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
+| GS65 | Nor how many entries of an arrangement it can hold (Poly's version 2 vision, which proposes limits on both; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |

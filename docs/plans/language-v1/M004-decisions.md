@@ -74,3 +74,16 @@ rule of the language settled it.
   arrangements, but not how many passages it can hold."
 - **Decision:** a fourth slice, after S03 — **Why:** it changes no process, so adding it to
   S03 would widen that slice.
+
+## 2026-12-24 — planning M004/S04
+
+- **Decision:** the slice limits entries as well as passages — **Why:** the feedback names
+  passages. Poly's version 2 vision, which it comes from, says that a declaration can state
+  neither passages nor entries, and proposes limits on both.
+- **Decision:** a limit on an arrangement's length in time is left out — **Why:** neither
+  the feedback nor that sentence of the vision asks for it. For the user to raise if Poly
+  needs it.
+- **Decision:** every passage counts, one that no entry names included — **Why:** §3.7
+  evaluates and checks those as it does the others.
+- **Decision:** an engine that performs no arrangement is not also told of the two limits —
+  **Why:** §4.1 does the same for `accent` and its levels.
