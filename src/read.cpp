@@ -123,7 +123,7 @@ struct Reader {
     for (const Member& m : v.members)
       if (!isName(m.key))
         return fail(m.value, child(pointer, m.key),
-                    "a name is a letter, then letters, digits, _ and -: " + m.key);
+                    "a name is a letter, then letters, digits, _ and -, at most 128 in all: " + m.key);
     return true;
   }
 

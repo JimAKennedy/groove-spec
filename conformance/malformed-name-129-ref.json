@@ -1,0 +1,32 @@
+{
+  "case": "malformed-name-129-ref",
+  "description": "A ref to a name of 129 characters is malformed, not an unknown name.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {
+          "pulse": "1/4"
+        }
+      }
+    },
+    "statements": [
+      {
+        "play": {
+          "lane": "a",
+          "pattern": {
+            "ref": "naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "malformed",
+        "pointer": "/statements/0/play/pattern/ref"
+      }
+    ]
+  }
+}

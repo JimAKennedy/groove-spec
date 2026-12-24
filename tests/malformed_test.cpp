@@ -155,6 +155,19 @@ TEST(Malformed, Names) {
            Pointer("/patterns/1st"));
 }
 
+// Every reserved construct is reported with the names it is under, so 10,000 of
+// them under a name of 60,000 characters used to take over a gigabyte.
+TEST(Malformed, LongNameIsOneProblem) {
+  const std::string name(60000, 'p');
+  std::string uses;
+  for (int i = 0; i < 10000; ++i) uses += i ? R"(,{"archetype":1})" : R"({"archetype":1})";
+  Result r = groovespec::read(R"({"schemaVersion":1,"ensemble":{"lanes":{}},"patterns":{")" + name +
+                              R"(":{"union":[)" + uses + R"(]}},"statements":[]})");
+  if (const Problem* p = refused(r, "a pattern name of 60,000 characters")) {
+    EXPECT_EQ(p->pointer, Pointer("/patterns/" + name));
+  }
+}
+
 TEST(Malformed, Pulse) {
   expectFile("pulse-zero-denominator.json", Pointer("/ensemble/lanes/kick/pulse"), 2, 43);
   expectFile("pulse-trailing-newline.json", Pointer("/ensemble/lanes/kick/pulse"), 2, 43);

@@ -1,0 +1,42 @@
+{
+  "case": "malformed-name-129-pattern",
+  "description": "A pattern's name has at most 128 characters, and the fault is where it is declared, before any use.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {
+          "pulse": "1/4"
+        }
+      }
+    },
+    "patterns": {
+      "naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+        "residue": [
+          1,
+          [
+            0
+          ]
+        ]
+      }
+    },
+    "statements": [
+      {
+        "play": {
+          "lane": "a",
+          "pattern": {
+            "ref": "naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "malformed",
+        "pointer": "/patterns/naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  }
+}

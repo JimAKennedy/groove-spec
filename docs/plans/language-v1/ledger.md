@@ -9,7 +9,8 @@ Status: current (2026-12-24)
 **Source:** docs/plans/language-v1/vision.md
 
 Assessed on 2026-12-21, and again on 2026-12-23 for the vision's meter and
-arrangement milestone. The vision is the input and `docs/language-design.md`
+arrangement milestone. M003 was added on 2026-12-24, by decision of the user after
+M002's review, and not from the vision. The vision is the input and `docs/language-design.md`
 defines the language; this file is the plan of record. Section numbers in the
 rows refer to the language design.
 
@@ -281,3 +282,45 @@ meter defines, and a passage may carry its own meter.
 | GS44 | The vision's demo arrangement, and a README section from one passage to an arrangement | `conformance/`, `README.md` | Its case, and the README's arrangement example as a case, under token `conformance` | `done` |
 | GS46 | An engine declares whether it performs arrangements, and a refusal says which passage it concerns (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
 | GS45 | Poly performs meter, accent levels and arrangements. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
+
+## Milestone M003 — A name has a greatest length
+
+**Vision:** A short document cannot make a reader use a great deal of memory through
+the length of its names, and the length allowed is a rule of the language that a
+person can look up.
+**Branch:** milestone/M003-name-limit
+**Status:** done
+**Demo:** A document whose pattern name has 128 characters is read; the same document
+with one more character is refused as malformed, with the location of the name. Both
+evaluators agree.
+
+`read` reports each reserved construct with a pointer that holds the name it is under,
+and before this milestone no rule limited the length of a name. M002's report gives a document of 220 KB that
+peaked at 1,269 MB. Decided on 2026-12-24: a name has at most 128 characters. This is
+a rule of the language, not an engine's limit, so it belongs in the schema. It refuses
+documents that `v2.0.0` reads, and is to be released as `v2.1.0`.
+
+### Slice M003/S01 — Names have at most 128 characters
+
+**Depends:** M002/S03
+**Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
+**Evidence:** evidence/M003-S01.md
+**Plan:** M003-S01-plan.md
+**Status:** done
+
+**Definition of Done**
+
+- [x] The design states the limit, the names it covers (lane, pattern, passage and
+      meter level) and the `schemaVersion`s it applies to
+- [x] A name of 128 characters is read and one of 129 is refused as malformed, for
+      each kind of name, where it is declared and where it is referred to
+- [x] The schema and both evaluators agree on every new case
+- [x] Every existing conformance case passes unchanged
+- [x] The document from M002's report is refused, and its peak memory, before and
+      after, is in the evidence, with that of the same document using a name of 128
+      characters
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS47 | A name has at most 128 characters, and a longer one is malformed (§4) | `docs/language-design.md`, `schema/groove-spec.schema.json`, `src/expression.cpp`, `python/groovespec/reading.py` | Tokens `schema` and `conformance` over the slice's cases, at 128 and 129 characters | `done` |
+| GS48 | A small document cannot use a great deal of memory through long names | `src/read.cpp` | A test under token `unit` that the report's document is refused with one problem; peak memory in the evidence | `done` |

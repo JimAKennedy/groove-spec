@@ -156,20 +156,24 @@ TEST(Arrangement, WorkIsCounted) {
 
 TEST(Arrangement, LongNamesAreCounted) {
     // Every refusal of a passage's statement names the passage, so a long name used by
-    // many statements is work, whatever the statements are.
-    const std::string name(20000, 'n');
+    // many statements is work, whatever the statements are. No document that is read has
+    // one (§4.2), but a document built in code may.
     std::string lanes, plays;
     for (int i = 0; i < 1000; ++i) {
         const std::string lane = "l" + std::to_string(i);
         lanes += (i > 0 ? ", \"" : "\"") + lane + R"(": {"pulse": "1/16"})";
         plays += (i > 0 ? ", " : "") + play(lane, R"({"cells": [1]})");
     }
-    const Refusal r = refusal(perform(R"({"schemaVersion": 2, "ensemble": {"lanes": {)" + lanes +
-                                          R"(}}, "passages": {")" + name + R"(": {"statements": [)" + plays +
-                                          R"(]}}, "arrangement": [{"passage": ")" + name +
-                                          R"(", "pulses": 1, "of": "l0"}]})",
-                                      Capabilities{}));
-    EXPECT_EQ(r.kind, "too-much-work");
+    auto read = groovespec::read(R"({"schemaVersion": 2, "ensemble": {"lanes": {)" + lanes +
+                                 R"(}}, "passages": {"A": {"statements": [)" + plays +
+                                 R"(]}}, "arrangement": [{"passage": "A", "pulses": 1, "of": "l0"}]})");
+    ASSERT_TRUE(std::holds_alternative<Document>(read));
+    Document d = std::get<Document>(std::move(read));
+    EXPECT_TRUE(std::holds_alternative<std::vector<Missing>>(check(d, Capabilities{})));
+    d.passages[0].name = d.arrangement[0].passage = std::string(20000, 'n');
+    const auto r = check(d, Capabilities{});
+    ASSERT_TRUE(std::holds_alternative<Error>(r));
+    EXPECT_EQ(std::get<Error>(r).kind, Error::Kind::TooMuchWork);
 }
 
 TEST(Arrangement, UnlimitedHitsStillReturnAnError) {

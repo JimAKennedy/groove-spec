@@ -1,0 +1,41 @@
+{
+  "case": "malformed-name-129-accent-level",
+  "description": "An accent that names a level by 129 characters is malformed, not an unknown name.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {
+          "pulse": "1/4"
+        }
+      }
+    },
+    "meter": "4/4",
+    "statements": [
+      {
+        "play": {
+          "lane": "a",
+          "pattern": {
+            "residue": [
+              1,
+              [
+                0
+              ]
+            ]
+          },
+          "accent": {
+            "meter": "naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "malformed",
+        "pointer": "/statements/0/play/accent/meter"
+      }
+    ]
+  }
+}
