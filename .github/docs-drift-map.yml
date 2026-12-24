@@ -72,6 +72,8 @@ cannot_drift:
     reason: "Record of the milestone at its review gate, generated from the ledger, git and the decisions file at one commit; later work does not change what it records."
   - doc: "docs/plans/language-v1/M004-decisions.md"
     reason: "Append-only record of decisions taken on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/language-v1/M004-S01-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/language-v1/M004-S01-design.md"
     reason: "Design input to one slice; the language design carries the enduring rules."
   - doc: "docs/plans/language-v1/M004-S02-design.md"

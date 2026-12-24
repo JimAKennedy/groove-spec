@@ -345,7 +345,7 @@ documents that `v2.0.0` reads, and is to be released as `v2.1.0`.
 builds up or thins out, and that one lane slides against another; anyone can compute
 exactly which pulses are hit at every moment, without reading Poly.
 **Branch:** milestone/M004-grooves-change
-**Status:** planned
+**Status:** in-progress
 **Demo:** A 4/4 spec whose toms build up to their pattern over 8 bars, whose cymbals
 break for the last bar of every 8, and whose second cymbal then moves one pulse against
 the first. Both evaluators give the same hits at every pulse.
@@ -372,7 +372,8 @@ a construction, has a span with a before and an after, and S02 settles what hold
 **Depends:** M002/S03
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S01.md
-**Status:** open
+**Plan:** M004-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
