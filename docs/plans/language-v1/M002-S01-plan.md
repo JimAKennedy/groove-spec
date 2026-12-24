@@ -11,21 +11,21 @@ class: gated
 
 - [x] Task 1 — A result can carry each hit's accent level
 - [x] Task 2 — Version 2, accent lists, and an engine's accent levels
-- [ ] Task 3 — The README's major and minor accents, and the slice closed
+- [x] Task 3 — The README's major and minor accents, and the slice closed
 
 ## Definition of Done
 
-- [ ] A version 2 document can give `accent` as an ordered list of patterns, and
+- [x] A version 2 document can give `accent` as an ordered list of patterns, and
       each hit takes the level of the first pattern that contains it
-- [ ] A single accent pattern means the same as a list holding only it, in both
+- [x] A single accent pattern means the same as a list holding only it, in both
       versions
-- [ ] Every version 1 conformance case still passes unchanged, read by a version 2
+- [x] Every version 1 conformance case still passes unchanged, read by a version 2
       reader
-- [ ] An engine declares how many accent levels it renders, and a document needing
+- [x] An engine declares how many accent levels it renders, and a document needing
       more is refused with the level count it needs and the engine's limit
-- [ ] A performance gives each hit's accent level, with no level meaning unaccented
-- [ ] The two evaluators agree on every new case, including refusals
-- [ ] The README shows major and minor accents written by hand
+- [x] A performance gives each hit's accent level, with no level meaning unaccented
+- [x] The two evaluators agree on every new case, including refusals
+- [x] The README shows major and minor accents written by hand
 
 ## Validation
 

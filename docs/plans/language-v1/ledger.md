@@ -183,21 +183,21 @@ meter defines, and a passage may carry its own meter.
 **Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
 **Evidence:** evidence/M002-S01.md
 **Plan:** M002-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A version 2 document can give `accent` as an ordered list of patterns, and
+- [x] A version 2 document can give `accent` as an ordered list of patterns, and
       each hit takes the level of the first pattern that contains it
-- [ ] A single accent pattern means the same as a list holding only it, in both
+- [x] A single accent pattern means the same as a list holding only it, in both
       versions
-- [ ] Every version 1 conformance case still passes unchanged, read by a version 2
+- [x] Every version 1 conformance case still passes unchanged, read by a version 2
       reader
-- [ ] An engine declares how many accent levels it renders, and a document needing
+- [x] An engine declares how many accent levels it renders, and a document needing
       more is refused with the level count it needs and the engine's limit
-- [ ] A performance gives each hit's accent level, with no level meaning unaccented
-- [ ] The two evaluators agree on every new case, including refusals
-- [ ] The README shows major and minor accents written by hand
+- [x] A performance gives each hit's accent level, with no level meaning unaccented
+- [x] The two evaluators agree on every new case, including refusals
+- [x] The README shows major and minor accents written by hand
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
@@ -205,7 +205,7 @@ meter defines, and a passage may carry its own meter.
 | GS29 | Version 2 documents are read, and version 1 documents keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `conformance` and `schema` over every M001 case and the slice's version 2 cases | `done` |
 | GS30 | An engine declares the accent levels it renders; a refusal names the levels needed and the limit (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
 | GS31 | A performance gives each hit's accent level (§4.3) | `src/perform.cpp`, `python/groovespec/perform.py` | Token `conformance`; the C++ perform tests under token `unit` | `done` |
-| GS32 | Major and minor accents written by hand are shown to a first reader | `README.md` | The README's new example is a case, extracted by the `conformance` token | `open` |
+| GS32 | Major and minor accents written by hand are shown to a first reader | `README.md` | The README's new example is a case, extracted by the `conformance` token | `done` |
 | GS33 | A version 1 reader refuses a version 2 document as unsupported. **Accepted:** already satisfied by M001 | — | Case `newer-version` | `accepted` |
 
 ### Slice M002/S02 — A spec has a meter

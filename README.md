@@ -137,6 +137,33 @@ accented:
           "accented": [2, 6, 10, 14]}}}
 ```
 
+### Major and minor accents
+
+Some accents are stronger than others. From version 2 of the language, `accent` can
+be a list of patterns, strongest first. Write `"schemaVersion": 2` to use it. A hit
+takes its level from the first pattern in the list that has its pulse: level 1 for the
+first pattern, level 2 for the second.
+
+Here the hat plays every eighth note. Beat 1, pulse 0, gets the major accent, and
+beat 3, pulse 8, the minor one:
+
+<!-- case: readme-4 document -->
+```json
+{"schemaVersion": 2,
+ "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"residue": [2, [0]]},
+             "accent": [{"residue": [16, [0]]}, {"residue": [16, [8]]}]}}]}
+```
+
+The result lists the accented hits as before, and `levels` gives the level of each:
+
+<!-- case: readme-4 expect -->
+```json
+{"lanes": {"hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14],
+                   "accented": [0, 8], "levels": [1, 2]}}}
+```
+
 ### Checking a spec
 
 To check a spec of your own, save it as `my-spec.json`. From the root of this
