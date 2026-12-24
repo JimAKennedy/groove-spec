@@ -370,6 +370,44 @@ whole notes. The first comes after two bars, and the last when the span ends:
 - A `reduction` is the same backwards: the lane starts whole and loses its last hit first,
   until it is silent. A lane may have several of either, if their spans do not overlap.
 
+### Shift
+
+A lane can move against another that plays the same pattern. The process is a
+`phase-shift-lock`: over its `span` the lane moves to an `offset`, a number of its own
+pulses, and it stays there. Here the second cymbal ends up one pulse late after four bars:
+
+<!-- case: readme-11 document -->
+```json
+{"schemaVersion": 3,
+ "ensemble": {"lanes": {"cym_a": {"pulse": "1/16"}, "cym_b": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "cym_a", "pattern": {"euclid": [3, 8]}}},
+   {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+   {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 4], "offset": 1}}]}
+```
+
+The result gives both patterns as written, and beside the second the moment it moves:
+
+<!-- case: readme-11 expect -->
+```json
+{"lanes": {"cym_a": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [],
+                     "sounds": {"from": 48, "to": 80,
+                                "pulses": [48, 51, 54, 56, 59, 62,
+                                           64, 67, 70, 72, 75, 78]}},
+           "cym_b": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [],
+                     "shifts": [{"at": "4/1", "offset": 1}],
+                     "sounds": {"from": 48, "to": 80,
+                                "pulses": [48, 51, 54, 56, 59, 62,
+                                           65, 68, 71, 73, 76, 79]}}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- The lane moves in whole pulses, at the start of a bar. An `offset` of 4 over the same four
+  bars would move it by one pulse after each.
+- A negative `offset` is earlier, and a later shift to 0 brings the lane back.
+- Accents move with their hits.
+
 ### Checking a spec
 
 To check a spec of your own, save it as `my-spec.json`. From the root of this

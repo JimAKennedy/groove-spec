@@ -10,20 +10,20 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A lane moves, and processes combine, in both evaluators
-- [ ] Task 2 — The README's shift, and the slice closed
+- [x] Task 2 — The README's shift, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the user approves before code: whether the shift is made in
+- [x] The design settles, and the user approves before code: whether the shift is made in
       whole pulses at stated moments, its direction, and whether accents move with the
       hits
-- [ ] A shift arrives at its stated offset at the end of its span and holds it, and from
+- [x] A shift arrives at its stated offset at the end of its span and holds it, and from
       there the lane equals its pattern under `rotate`
-- [ ] A shift of 0, one of a whole period, and a negative one are each a case
-- [ ] A lane with a shift, a break and a construction has one result, by S01's order,
+- [x] A shift of 0, one of a whole period, and a negative one are each a case
+- [x] A lane with a shift, a break and a construction has one result, by S01's order,
       and it is a case
-- [ ] The milestone's demo is a case
-- [ ] The two evaluators agree on every new case, and the README shows a lane shifting
+- [x] The milestone's demo is a case
+- [x] The two evaluators agree on every new case, and the README shows a lane shifting
 
 ## Validation
 

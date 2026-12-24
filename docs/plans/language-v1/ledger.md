@@ -442,26 +442,26 @@ It depends on S03 only so that one slice at a time changes the same files.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S03.md
 **Plan:** M004-S03-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the user approves before code: whether the shift is made in
+- [x] The design settles, and the user approves before code: whether the shift is made in
       whole pulses at stated moments, its direction, and whether accents move with the
       hits
-- [ ] A shift arrives at its stated offset at the end of its span and holds it, and from
+- [x] A shift arrives at its stated offset at the end of its span and holds it, and from
       there the lane equals its pattern under `rotate`
-- [ ] A shift of 0, one of a whole period, and a negative one are each a case
-- [ ] A lane with a shift, a break and a construction has one result, by S01's order,
+- [x] A shift of 0, one of a whole period, and a negative one are each a case
+- [x] A lane with a shift, a break and a construction has one result, by S01's order,
       and it is a case
-- [ ] The milestone's demo is a case
-- [ ] The two evaluators agree on every new case, and the README shows a lane shifting
+- [x] The milestone's demo is a case
+- [x] The two evaluators agree on every new case, and the README shows a lane shifting
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GS58 | `phase-shift-lock`: a lane moves to an offset over a span and holds it (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's shift cases | `done` |
 | GS59 | Processes combine on one lane in one defined way, shown by the milestone's demo | `conformance/` | Token `conformance` over the demo and the combined case | `done` |
-| GS60 | A lane shifting is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+| GS60 | A lane shifting is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `done` |
 | GS61 | `konnakol-transform`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
 | GS62 | `korvai-cadence`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
 | GS63 | Poly performs processes. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
