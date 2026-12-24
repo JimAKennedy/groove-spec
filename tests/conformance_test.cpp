@@ -313,8 +313,8 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       for (const auto& c : given->items) {
         wantChanges += required(c, "type", json::Value::Type::String).text + " from " +
                        required(c, "start", json::Value::Type::String).text + " at";
-        for (const auto& at : required(c, "at", json::Value::Type::Array).items) {
-          wantChanges += " " + at.text;
+        for (const auto& time : required(c, "at", json::Value::Type::Array).items) {
+          wantChanges += " " + time.text;
         }
         wantChanges += "; ";
       }
@@ -322,8 +322,8 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     for (const auto& c : lane->changes) {
       changes += (c.type == groovespec::Change::Type::Construction ? "construction" : "reduction") +
                  (" from " + timeText(c.start)) + " at";
-      for (const auto& at : c.at) {
-        changes += " " + timeText(at);
+      for (const auto& time : c.at) {
+        changes += " " + timeText(time);
       }
       changes += "; ";
     }
@@ -364,7 +364,7 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       return line(file, base + "breaks", showBreaks(wantBreaks), showBreaks(breaks));
     }
     if (const json::Value* window = member(*want, "sounds")) {
-      std::vector<std::int64_t> heard, levels;
+      std::vector<std::int64_t> heard, heardAt;
       const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
       for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
         const auto level = groovespec::heard(*lane, p);
@@ -373,7 +373,7 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
         }
         if (level) {
           heard.push_back(p);
-          levels.push_back(*level);
+          heardAt.push_back(*level);
         }
       }
       const std::vector<std::int64_t> pulses =
@@ -381,9 +381,9 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       if (pulses != heard) {
         return line(file, base + "sounds", showInts(pulses), showInts(heard));
       }
-      const json::Value* wantLevels = member(*window, "levels");
-      if (wantLevels && intsOf(*wantLevels) != levels) {
-        return line(file, base + "sounds", showInts(intsOf(*wantLevels)), showInts(levels));
+      const json::Value* wantHeardAt = member(*window, "levels");
+      if (wantHeardAt && intsOf(*wantHeardAt) != heardAt) {
+        return line(file, base + "sounds", showInts(intsOf(*wantHeardAt)), showInts(heardAt));
       }
     }
   }

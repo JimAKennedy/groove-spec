@@ -54,7 +54,8 @@ target_include_directories(groovespec_json
 if(MSVC)
   set(_groovespec_warnings /W4 $<$<BOOL:${GROOVESPEC_WARNINGS_AS_ERRORS}>:/WX>)
 else()
-  set(_groovespec_warnings -Wall -Wextra -Wpedantic
+  # -Wshadow, because /W4 refuses a name that hides another and -Wextra does not.
+  set(_groovespec_warnings -Wall -Wextra -Wpedantic -Wshadow
       $<$<BOOL:${GROOVESPEC_WARNINGS_AS_ERRORS}>:-Werror>)
 endif()
 target_compile_options(groovespec PRIVATE ${_groovespec_warnings})
