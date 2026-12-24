@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — `groovespec json`, the same as Python for every case
+- [x] Task 1 — `groovespec json`, the same as Python for every case
 - [ ] Task 2 — `groovespec check`, every refusal with a place and a sentence
 
 ## Definition of Done

@@ -13,6 +13,7 @@ else()
 endif()
 
 option(GROOVESPEC_BUILD_TESTS "Build the groovespec tests" ${_groovespec_top_level})
+option(GROOVESPEC_BUILD_TOOLS "Build the groovespec command" ${_groovespec_top_level})
 # Off inside another project, whose compiler may warn where ours do not.
 option(GROOVESPEC_WARNINGS_AS_ERRORS "Fail the build on a compiler warning"
        ${_groovespec_top_level})
@@ -60,6 +61,10 @@ else()
 endif()
 target_compile_options(groovespec PRIVATE ${_groovespec_warnings})
 target_compile_options(groovespec_json PRIVATE ${_groovespec_warnings})
+
+if(GROOVESPEC_BUILD_TOOLS)
+  add_subdirectory(tools/groovespec)
+endif()
 
 if(GROOVESPEC_BUILD_TESTS)
   enable_testing()

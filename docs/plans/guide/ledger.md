@@ -63,7 +63,7 @@ wait for S04.
 |---|---|---|---|---|
 | GG01 | A spec is checked from the command line, and a refusal is explained in a sentence at its place (source, part 1) | `tools/` | Token `unit` over a document of each kind of refusal | `open` |
 | GG02 | It is checked against an engine's declaration. Partly there: both evaluators do it, from code | `tools/` | Token `unit` over the capability cases | `open` |
-| GG03 | A result is written as JSON, from C++ | `tools/` | Token `conformance`, the command's output compared with Python's over every case | `open` |
+| GG03 | A result is written as JSON, from C++ | `tools/` | Token `conformance`, the command's output compared with Python's over every case | `done` |
 | GG04 | Scripts and hooks can use it: standard input and exit codes | `tools/` | Token `unit` over the command's exit codes | `open` |
 
 ### Slice M005/S02 — A command shows what plays, and what it needs

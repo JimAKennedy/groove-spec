@@ -14,6 +14,8 @@ mappings:
     reason: "The design defines the language. A change to the schema or the evaluator that alters what a spec means must change the definition too."
 
 cannot_drift:
+  - doc: "docs/plans/guide/evidence/M005-S01.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
   - doc: "docs/plans/guide/M005-decisions.md"
     reason: "Append-only record of decisions taken on a date; nothing later can make an entry stale."
   - doc: "docs/plans/guide/M005-S01-plan.md"

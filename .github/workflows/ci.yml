@@ -144,7 +144,8 @@ jobs:
       - run: pip install -r tools/requirements.txt
       - run: python3 tools/check_schema.py
 
-  # The conformance cases, run by an implementation that contains no C++.
+  # The conformance cases, run by an implementation that contains no C++. Then the
+  # groovespec command, whose JSON must be the same for every case.
   conformance:
     runs-on: ubuntu-latest
     steps:
@@ -154,6 +155,11 @@ jobs:
           python-version: '3.12'
       - run: pip install -r tools/requirements.txt
       - run: python3 tools/run_conformance.py
+      - name: Build the command
+        run: |
+          cmake -S . -B build-command -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUILD_TESTS=OFF
+          cmake --build build-command --parallel
+      - run: python3 tools/compare_command.py build-command/tools/groovespec/groovespec
 
   # The one check the main ruleset requires. Add every new job to `needs`; the
   # condition covers them all, and a skipped job counts as a failure.
