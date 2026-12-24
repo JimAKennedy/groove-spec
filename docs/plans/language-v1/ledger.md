@@ -408,31 +408,31 @@ a construction, has a span with a before and an after, and S02 settles what hold
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S02.md
 **Plan:** M004-S02-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the user approves before code: the order in which hits
+- [x] The design settles, and the user approves before code: the order in which hits
       arrive and leave, how they are spread over the span, and what the lane plays before
       and after it
-- [ ] A construction goes from no hits to the lane's whole pattern over its span, and
+- [x] A construction goes from no hits to the lane's whole pattern over its span, and
       never plays a hit the pattern does not have
-- [ ] A reduction over the same span is defined by the same order, and the relation
+- [x] A reduction over the same span is defined by the same order, and the relation
       between the two is a named test
-- [ ] The state at any bar is computed without playing the bars before it
-- [ ] A span with fewer bars than hits, one with more, and a pattern with no hits are
+- [x] The state at any bar is computed without playing the bars before it
+- [x] A span with fewer bars than hits, one with more, and a pattern with no hits are
       each a case
-- [ ] A hit keeps the accent level the whole pattern gives it
-- [ ] The result stays small however long the span is, or the evaluator refuses it by
+- [x] A hit keeps the accent level the whole pattern gives it
+- [x] The result stays small however long the span is, or the evaluator refuses it by
       its own limit
-- [ ] The two evaluators agree on every new case, and the README shows a pattern building
+- [x] The two evaluators agree on every new case, and the README shows a pattern building
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GS54 | `construction`: a lane gains its hits over a span (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's construction cases | `done` |
 | GS55 | `reduction`: a lane loses its hits over a span (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's reduction cases; a law test under token `unit` | `done` |
 | GS56 | A performance describes a lane that changes, so that an engine can start anywhere (§4.3) | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Tokens `conformance` and `unit` | `done` |
-| GS57 | A pattern building up is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+| GS57 | A pattern building up is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `done` |
 
 ### Slice M004/S03 — One lane moves against another
 

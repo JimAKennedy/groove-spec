@@ -334,6 +334,42 @@ is silent, in whole notes: the last `length` of every `every`.
 - In a passage the bars count from the start of the entry, each time it plays. A break in
   every eight bars is not heard in an entry of four.
 
+### Build
+
+A lane can gain its hits one after another. The process is a `construction`, and its
+`span` says at which bars it starts and ends. Here four hits arrive over eight bars:
+
+<!-- case: readme-10 document -->
+```json
+{"schemaVersion": 3,
+ "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+   {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}}]}
+```
+
+The result gives the whole pattern, and beside it the time at which each hit arrives, in
+whole notes. The first comes after two bars, and the last when the span ends:
+
+<!-- case: readme-10 expect -->
+```json
+{"lanes": {"toms": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [],
+                    "changes": [{"type": "construction", "start": "0/1",
+                                 "at": ["2/1", "4/1", "6/1", "8/1"]}],
+                    "sounds": {"from": 0, "to": 144,
+                               "pulses": [32, 48,
+                                          64, 68, 80, 84,
+                                          96, 100, 104, 112, 116, 120,
+                                          128, 132, 136, 140]}}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- The hits arrive in the order they are played, earliest first, spread evenly over the span.
+- Before its span the lane is silent, and after it the lane plays its whole pattern.
+- A `reduction` is the same backwards: the lane starts whole and loses its last hit first,
+  until it is silent. A lane may have several of either, if their spans do not overlap.
+
 ### Checking a spec
 
 To check a spec of your own, save it as `my-spec.json`. From the root of this

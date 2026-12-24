@@ -10,24 +10,24 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A lane builds up and thins out, in both evaluators
-- [ ] Task 2 — The README's build, and the slice closed
+- [x] Task 2 — The README's build, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the user approves before code: the order in which hits
+- [x] The design settles, and the user approves before code: the order in which hits
       arrive and leave, how they are spread over the span, and what the lane plays before
       and after it
-- [ ] A construction goes from no hits to the lane's whole pattern over its span, and
+- [x] A construction goes from no hits to the lane's whole pattern over its span, and
       never plays a hit the pattern does not have
-- [ ] A reduction over the same span is defined by the same order, and the relation
+- [x] A reduction over the same span is defined by the same order, and the relation
       between the two is a named test
-- [ ] The state at any bar is computed without playing the bars before it
-- [ ] A span with fewer bars than hits, one with more, and a pattern with no hits are
+- [x] The state at any bar is computed without playing the bars before it
+- [x] A span with fewer bars than hits, one with more, and a pattern with no hits are
       each a case
-- [ ] A hit keeps the accent level the whole pattern gives it
-- [ ] The result stays small however long the span is, or the evaluator refuses it by
+- [x] A hit keeps the accent level the whole pattern gives it
+- [x] The result stays small however long the span is, or the evaluator refuses it by
       its own limit
-- [ ] The two evaluators agree on every new case, and the README shows a pattern building
+- [x] The two evaluators agree on every new case, and the README shows a pattern building
 
 ## Validation
 
