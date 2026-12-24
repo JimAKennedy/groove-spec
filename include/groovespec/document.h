@@ -25,19 +25,9 @@
 #include <vector>
 
 #include "groovespec/pattern.h"
+#include "groovespec/pulse.h"
 
 namespace groovespec {
-
-// The length of one pattern pulse as a fraction of a whole note, reduced:
-// "2/32" reads as 1/16.
-struct Pulse {
-  std::int64_t num, den;
-};
-
-inline bool operator==(const Pulse& a, const Pulse& b) {
-  return a.num == b.num && a.den == b.den;
-}
-inline bool operator!=(const Pulse& a, const Pulse& b) { return !(a == b); }
 
 // "p/q", as a document writes it.
 std::string toString(const Pulse&);
@@ -54,9 +44,10 @@ struct Lane {
   std::optional<std::string> stratum;  // "low", "mid" or "high"
 };
 
-// One pattern of a play's `accent`.
+// One item of a play's `accent`: a pattern, or the name of a level of the meter.
 struct Accent {
-  Pattern pattern;
+  std::optional<Pattern> pattern;  // empty when the item names a level
+  std::string level = {};          // the level's name; empty when it is a pattern
   Position at = {};
 };
 
@@ -72,8 +63,24 @@ struct Play {
   Position at = {}, patternAt = {};  // of the play and its pattern
 };
 
+struct MeterLevel {
+  std::string name;
+  Pattern pattern;  // counted in the meter's pulse
+  Position at = {};
+};
+
+// A meter as its levels, strongest first. A short form reads as the levels it stands
+// for (design §3.6).
+struct Meter {
+  Pulse pulse;
+  std::vector<MeterLevel> levels;  // names all different, "bar" among them
+  bool shortForm = false;          // written "4/4" or as groups, so no level has a place
+  Position at = {};
+};
+
 struct Document {
   std::int64_t version = 1;                 // `schemaVersion`: 1 or 2
+  std::optional<Meter> meter;
   std::vector<Lane> lanes;                  // in the order written
   PatternTable patterns;                    // sorted by name
   // Every key of `patterns` exactly once, in the order written; `check` evaluates

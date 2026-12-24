@@ -1,0 +1,14 @@
+{
+  "case": "meter-period-as-written",
+  "description": "The bar is the shortest length its pattern repeats after, while the meter's and the lane's periods are those written.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"fixed": [0, 4], "steps": 8}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 8, "onsets": [0, 1, 2, 3, 4, 5, 6, 7], "accented": [0, 4]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [1, 0, 0, 0, 1, 0, 0, 0]}
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "case": "malformed-meter-string-space",
+  "description": "A meter's string has nothing around it.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": " 4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/meter"}]
+  }
+}

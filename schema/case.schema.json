@@ -74,6 +74,9 @@
           "items": {
             "$ref": "#/$defs/refusal"
           }
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
         }
       },
       "oneOf": [
@@ -85,7 +88,12 @@
         {
           "required": [
             "refused"
-          ]
+          ],
+          "not": {
+            "required": [
+              "meter"
+            ]
+          }
         }
       ],
       "additionalProperties": false
@@ -341,6 +349,33 @@
           }
         }
       ]
+    },
+    "meter": {
+      "type": "object",
+      "properties": {
+        "pulse": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+        },
+        "bar": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "weights": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "pulse",
+        "bar",
+        "weights"
+      ],
+      "additionalProperties": false
     }
   }
 }

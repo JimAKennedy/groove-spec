@@ -1,0 +1,14 @@
+{
+  "case": "meter-fifths",
+  "description": "Times are compared exactly: three fifths is three of the meter's pulses of a fifth.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "3/5"}}},
+    "meter": {"pulse": "1/5", "levels": [{"name": "bar", "pattern": {"residue": [2, [0]]}}, {"name": "off", "pattern": {"residue": [2, [1]]}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "off"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "3/5", "period": 2, "onsets": [0, 1], "accented": [1]}},
+    "meter": {"pulse": "1/5", "bar": 2, "weights": [1, 1]}
+  }
+}

@@ -37,33 +37,112 @@ void addOperators(const Pattern& p, const std::unordered_map<std::string, Operat
   for (const Pattern& part : p.operands()) addOperators(part, ofNames, to);
 }
 
-}  // namespace
+// A meter in force, and each of its levels in its own pulse.
+struct MeterInForce {
+  const Meter* written = nullptr;  // null when there is none
+  std::vector<Onsets> levels;
+  EvaluatedMeter evaluated = {};
+};
 
-namespace detail {
+std::optional<detail::LocatedError> evaluateMeter(const Meter& meter, const std::string& pointer,
+                                                  Evaluator& evaluator, MeterInForce& out) {
+  out.written = &meter;
+  out.evaluated.pulse = meter.pulse;
+  for (std::size_t i = 0; i < meter.levels.size(); ++i) {
+    const MeterLevel& level = meter.levels[i];
+    const std::string at =
+        meter.shortForm ? pointer : pointer + "/levels/" + std::to_string(i) + "/pattern";
+    auto onsets = evaluator.evaluate(level.pattern);
+    if (auto* e = std::get_if<Error>(&onsets))
+      return detail::LocatedError{std::move(*e), at, level.at};
+    if (level.name == "bar") {
+      const Onsets bar = reduce(std::get<Onsets>(onsets));
+      if (bar.pulses != std::vector<std::int64_t>{0}) {
+        Error e;
+        e.message = "the level 'bar' must be every so many pulses, counted from pulse 0";
+        return detail::LocatedError{std::move(e), at, level.at};
+      }
+      out.evaluated.bar = bar.period;
+    }
+    out.levels.push_back(std::get<Onsets>(std::move(onsets)));
+  }
+  auto weights = evaluator.weights(out.levels);
+  if (auto* e = std::get_if<Error>(&weights))
+    return detail::LocatedError{std::move(*e), pointer, meter.at};
+  out.evaluated.weights = std::get<std::vector<std::int64_t>>(std::move(weights));
+  return std::nullopt;
+}
 
-std::variant<std::vector<Hits>, LocatedError> evaluateDocument(const Document& doc,
-                                                               Evaluator& evaluator) {
-  std::vector<Hits> lanes;
-  lanes.reserve(doc.plays.size());
-  for (const Play& play : doc.plays) {
-    const std::string base = "/statements/" + std::to_string(play.statement) + "/play";
+// The pulses of a lane that `accent` holds.
+Result<Onsets> evaluateAccent(const Accent& accent, const MeterInForce& meter, Pulse lane,
+                              Evaluator& evaluator) {
+  if (accent.pattern) return evaluator.evaluate(*accent.pattern);
+  if (meter.written) {
+    for (std::size_t i = 0; i < meter.levels.size(); ++i)
+      if (meter.written->levels[i].name == accent.level)
+        return evaluator.inLanePulses(meter.levels[i], meter.written->pulse, lane);
+  }
+  Error e;
+  e.kind = Error::Kind::UnknownName;
+  e.name = accent.level;
+  e.message = meter.written ? "the meter has no level named '" + accent.level + "'"
+                            : "there is no meter to have a level named '" + accent.level + "'";
+  return e;
+}
+
+using LanePulses = std::unordered_map<std::string, Pulse>;
+
+std::optional<detail::LocatedError> evaluatePlays(const std::vector<Play>& plays,
+                                                  const std::string& pointer,
+                                                  const LanePulses& pulses,
+                                                  const MeterInForce& meter, Evaluator& evaluator,
+                                                  std::vector<Hits>& out) {
+  out.reserve(plays.size());
+  for (const Play& play : plays) {
+    const std::string base = pointer + "/statements/" + std::to_string(play.statement) + "/play";
     auto hits = evaluator.evaluate(play.pattern);
     if (auto* e = std::get_if<Error>(&hits))
-      return LocatedError{std::move(*e), base + "/pattern", play.patternAt};
+      return detail::LocatedError{std::move(*e), base + "/pattern", play.patternAt};
+    // A play on an undeclared lane cannot come from `read`, so the lane is found.
+    const auto pulse = pulses.find(play.lane);
     std::vector<Onsets> accents;
     for (std::size_t i = 0; i < play.accents.size(); ++i) {
-      auto accent = evaluator.evaluate(play.accents[i].pattern);
+      auto accent = evaluateAccent(play.accents[i], meter,
+                                   pulse != pulses.end() ? pulse->second : Pulse{1, 1}, evaluator);
       if (auto* e = std::get_if<Error>(&accent))
-        return LocatedError{std::move(*e),
-                            base + "/accent" + (play.accentIsList ? "/" + std::to_string(i) : ""),
-                            play.accents[i].at};
+        return detail::LocatedError{
+            std::move(*e), base + "/accent" + (play.accentIsList ? "/" + std::to_string(i) : ""),
+            play.accents[i].at};
       accents.push_back(std::get<Onsets>(std::move(accent)));
     }
     auto lane = evaluator.lane(std::get<Onsets>(hits), accents);
     if (auto* e = std::get_if<Error>(&lane))
-      return LocatedError{std::move(*e), base, play.at};
-    lanes.push_back(std::get<Hits>(std::move(lane)));
+      return detail::LocatedError{std::move(*e), base, play.at};
+    out.push_back(std::get<Hits>(std::move(lane)));
   }
+  return std::nullopt;
+}
+
+LanePulses pulsesOf(const Document& doc) {
+  LanePulses pulses;
+  for (const Lane& lane : doc.lanes) pulses.emplace(lane.name, lane.pulse);
+  return pulses;
+}
+
+}  // namespace
+
+namespace detail {
+
+std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
+                                                               Evaluator& evaluator) {
+  EvaluatedDocument out;
+  MeterInForce meter;
+  if (doc.meter) {
+    if (auto e = evaluateMeter(*doc.meter, "/meter", evaluator, meter)) return *std::move(e);
+    out.meter = meter.evaluated;
+  }
+  if (auto e = evaluatePlays(doc.plays, "", pulsesOf(doc), meter, evaluator, out.lanes))
+    return *std::move(e);
   for (std::size_t i = 0; i < doc.patternOrder.size(); ++i) {
     const std::string& name = doc.patternOrder[i];
     if (auto e = evaluator.evaluateName(name)) {
@@ -72,7 +151,7 @@ std::variant<std::vector<Hits>, LocatedError> evaluateDocument(const Document& d
       return LocatedError{std::move(*e), "/patterns/" + json::pointerToken(name), at};
     }
   }
-  return lanes;
+  return out;
 }
 
 std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
@@ -89,14 +168,14 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
     addOperators(doc.patterns.at(name), ofNames, ops);
     ofNames.emplace(name, std::move(ops));
   }
-  std::unordered_map<std::string, Pulse> pulses;
-  for (const Lane& lane : doc.lanes) pulses.emplace(lane.name, lane.pulse);
+  const LanePulses pulses = pulsesOf(doc);
 
   for (std::size_t i = 0; i < doc.plays.size(); ++i) {
     const Play& p = doc.plays[i];
     Operators used;
     addOperators(p.pattern, ofNames, used);
-    for (const Accent& accent : p.accents) addOperators(accent.pattern, ofNames, used);
+    for (const Accent& accent : p.accents)
+      if (accent.pattern) addOperators(*accent.pattern, ofNames, used);
     for (Pattern::Op op : used) {
       const std::string name = kOperatorNames[static_cast<std::size_t>(op)];
       if (!caps.operators.count(name))
@@ -131,7 +210,8 @@ Result<std::vector<Missing>> check(const Document& doc, const Capabilities& caps
   Evaluator evaluator(doc.patterns, limits);
   auto evaluated = detail::evaluateDocument(doc, evaluator);
   if (auto* e = std::get_if<detail::LocatedError>(&evaluated)) return std::move(e->error);
-  return detail::missingFrom(doc, caps, std::get<std::vector<Hits>>(evaluated), evaluator);
+  return detail::missingFrom(doc, caps, std::get<detail::EvaluatedDocument>(evaluated).lanes,
+                             evaluator);
 }
 
 std::string describe(const Missing& m) {

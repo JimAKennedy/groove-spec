@@ -1,0 +1,13 @@
+{
+  "case": "malformed-meter-level-depth-5",
+  "description": "A level's pattern nested five levels is malformed at the fifth.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "x", "pattern": {"complement": {"complement": {"complement": {"complement": {"residue": [2, [0]]}}}}}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/meter/levels/1/pattern/complement/complement/complement/complement"}]
+  }
+}

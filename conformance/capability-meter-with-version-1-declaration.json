@@ -1,0 +1,15 @@
+{
+  "case": "capability-meter-with-version-1-declaration",
+  "description": "A version 1 declaration is no reason to refuse a meter.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["residue"]},
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

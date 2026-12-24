@@ -1,0 +1,3 @@
+{"schemaVersion": 2, "ensemble": {"lanes": {"bell": {"pulse": "1/8"}}},
+ "meter": {"groups": [2, 2, 3], "pulse": "1/8"},
+ "statements": [{"play": {"lane": "bell", "pattern": {"euclid": [7, 7]}, "accent": {"meter": "beat"}}}]}

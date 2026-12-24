@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "reduce.h"
+#include "steps.h"
 
 namespace groovespec {
 
@@ -581,6 +582,72 @@ std::optional<Error> Evaluator::evaluateName(const std::string& name) {
 
 const std::vector<std::string>& Evaluator::evaluatedNames() const {
     return state_->names.order;
+}
+
+Result<std::vector<std::int64_t>> Evaluator::weights(const std::vector<Onsets>& levels) {
+    Names& names = state_->names;
+    std::int64_t period = 1;
+    for (const Onsets& level : levels) {
+        const Result<std::int64_t> l = lcmWithin(period, level.period, names.limits);
+        if (std::holds_alternative<Error>(l)) {
+            return std::get<Error>(l);
+        }
+        period = std::get<std::int64_t>(l);
+    }
+    for (std::size_t i = 0; i < std::max<std::size_t>(levels.size(), 1); ++i) {
+        if (std::optional<Error> e = spend(period, names)) {
+            return *std::move(e);
+        }
+    }
+    std::vector<std::int64_t> out(static_cast<std::size_t>(period), 0);
+    for (const Onsets& level : levels) {
+        for (const std::int64_t pulse : unrolled(level, period)) {
+            ++out[static_cast<std::size_t>(pulse)];
+        }
+    }
+    return out;
+}
+
+Result<Onsets> Evaluator::inLanePulses(const Onsets& level, Pulse meter, Pulse lane) {
+    Names& names = state_->names;
+    const detail::Steps steps(lane, meter);
+    // One lane pulse is x/y meter pulses, so only every y-th falls on one, and they
+    // come round to the same place in the level after period / gcd(period, x) of those.
+    const std::int64_t x = steps.xModulo(level.period);
+    const std::int64_t count = level.period / std::gcd(level.period, x);
+    if (!steps.y || count > names.limits.maxPeriod / *steps.y) {
+        if (!steps.y || count > std::numeric_limits<std::int64_t>::max() / *steps.y) {
+            return tooLongBeyond64(names.limits);
+        }
+        return tooLong(count * *steps.y, names.limits);
+    }
+    Onsets out{count * *steps.y, {}};
+    if (std::optional<Error> e = spend(out.period, names)) {
+        return *std::move(e);
+    }
+    const std::vector<bool> in = bitsOf(level);
+    std::int64_t at = 0;
+    for (std::int64_t i = 0; i < count; ++i) {
+        if (in[static_cast<std::size_t>(at)]) {
+            out.pulses.push_back(i * *steps.y);
+        }
+        at = at >= level.period - x ? at - (level.period - x) : at + x;
+    }
+    return out;
+}
+
+std::int64_t weightAt(const EvaluatedMeter& meter, Pulse lane, std::int64_t p) {
+    const detail::Steps steps(lane, meter.pulse);
+    if (p == 0) {
+        return meter.weights[0];
+    }
+    if (!steps.y || p % *steps.y != 0) {
+        return 0;
+    }
+    const auto period = static_cast<std::int64_t>(meter.weights.size());
+    const std::int64_t at =
+        detail::mulModulo(p / *steps.y % period, steps.xModulo(period), period);
+    return meter.weights[static_cast<std::size_t>(at)];
 }
 
 Result<Hits> Evaluator::lane(const Onsets& hits, const std::vector<Onsets>& accents) {

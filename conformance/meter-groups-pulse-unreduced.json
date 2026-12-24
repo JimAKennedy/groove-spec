@@ -1,0 +1,14 @@
+{
+  "case": "meter-groups-pulse-unreduced",
+  "description": "A meter's pulse is given reduced.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"groups": [3, 2], "pulse": "2/8"},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/16", "period": 1, "onsets": [0], "accented": []}},
+    "meter": {"pulse": "1/4", "bar": 5, "weights": [2, 0, 0, 1, 0]}
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "invalid-play-before-unreached-pattern-with-meter",
+  "description": "With a meter too, a play is evaluated before a named pattern nothing reaches.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "patterns": {"x": {"euclid": [9, 8]}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [7, 6]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

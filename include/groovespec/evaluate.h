@@ -29,6 +29,7 @@
 
 #include <groovespec/onsets.h>
 #include <groovespec/pattern.h>
+#include <groovespec/pulse.h>
 
 #include <cstdint>
 #include <memory>
@@ -105,6 +106,17 @@ Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& acc
 // Allocates, in proportion to the period; not for an audio thread.
 Hits reduce(const Hits& hits);
 
+// A meter, evaluated (design §3.6).
+struct EvaluatedMeter {
+    Pulse pulse;
+    std::int64_t bar = 1;               // the bar's length, in the meter's pulses
+    std::vector<std::int64_t> weights;  // of each pulse in the meter's period
+};
+
+// The metric weight of pulse `p`, 0 or later, of a lane whose pulse is `lane`: the
+// number of levels it falls in, and 0 when it falls between the meter's pulses.
+std::int64_t weightAt(const EvaluatedMeter& meter, Pulse lane, std::int64_t p);
+
 // Evaluates many patterns against one table, keeping each name's value, so that a
 // chain of names costs its length once and not once for each pattern that reaches it.
 // `Limits::maxWork` is for the whole life of an Evaluator. The table must outlive it.
@@ -124,6 +136,14 @@ public:
     // position, from 1, of the first accent that holds its pulse. The lane's period is
     // the lcm of them all, taken and refused against the limits in that order.
     Result<Hits> lane(const Onsets& hits, const std::vector<Onsets>& accents);
+
+    // The weight of each pulse in the lcm of the periods of a meter's evaluated `levels`.
+    Result<std::vector<std::int64_t>> weights(const std::vector<Onsets>& levels);
+
+    // The pulses of a lane whose pulse is `lane` that fall in `level`, an evaluated
+    // level of a meter whose pulse is `meter`. The period is the least number of the
+    // lane's pulses that lasts a whole number of the level's periods.
+    Result<Onsets> inLanePulses(const Onsets& level, Pulse meter, Pulse lane);
 
     // Evaluates the pattern the table names `name`, which must be in the table,
     // unless it has been already. As §3.1 says, the name itself is met only when a

@@ -235,10 +235,10 @@ meter defines, and a passage may carry its own meter.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS34 | A meter has its own pulse and an ordered list of levels, each a pattern expression | `docs/language-design.md`, `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over the slice's meter cases | `open` |
-| GS35 | Short forms `4/4`, `3/4`, `6/8` and additive groupings expand to levels | `src/read.cpp`, `python/groovespec/reading.py` | One conformance case per short form, token `conformance` | `open` |
-| GS36 | A pulse's metric weight is the number of levels containing it, and a meter by itself accents nothing | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance`, including a case with a meter and no opt-in | `open` |
-| GS37 | A lane's accent can name meter levels; hits are weighed by their time in whole notes, and one between the meter's pulses has the lowest weight | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance`, including a lane whose pulse differs from the meter's | `open` |
+| GS34 | A meter has its own pulse and an ordered list of levels, each a pattern expression | `docs/language-design.md`, `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over the slice's meter cases | `done` |
+| GS35 | Short forms `4/4`, `3/4`, `6/8` and additive groupings expand to levels | `src/read.cpp`, `python/groovespec/reading.py` | One conformance case per short form, token `conformance` | `done` |
+| GS36 | A pulse's metric weight is the number of levels containing it, and a meter by itself accents nothing | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance`, including a case with a meter and no opt-in | `done` |
+| GS37 | A lane's accent can name meter levels; hits are weighed by their time in whole notes, and one between the meter's pulses has the lowest weight | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance`, including a lane whose pulse differs from the meter's | `done` |
 | GS38 | An additive meter: the 7/8 grouping 2+2+3, and a README section on meter | `conformance/`, `README.md` | Its case, and the README's meter example as a case, under token `conformance` | `open` |
 
 ### Slice M002/S03 — A groove is an arrangement of passages

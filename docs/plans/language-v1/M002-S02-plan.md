@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A meter is read, evaluated and given, and accents can name its levels
+- [x] Task 1 — A meter is read, evaluated and given, and accents can name its levels
 - [ ] Task 2 — The README's meter, and the slice closed
 
 ## Definition of Done

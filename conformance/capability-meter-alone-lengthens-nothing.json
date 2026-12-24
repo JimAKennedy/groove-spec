@@ -1,0 +1,15 @@
+{
+  "case": "capability-meter-alone-lengthens-nothing",
+  "description": "A meter no accent names has no part in the period checked.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [3, 8]}}}]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid"], "maxPeriod": 8},
+  "expect": {
+    "lanes": {"a": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": []}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

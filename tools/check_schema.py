@@ -22,7 +22,7 @@ DESIGN = ROOT / "docs" / "language-design.md"
 DOCUMENTS = ROOT / "tests" / "documents"
 CASES = ROOT / "conformance"
 
-KINDS = ("document", "statement", "pattern", "capabilities", "refusal", "later")
+KINDS = ("document", "statement", "meter", "pattern", "capabilities", "refusal", "later")
 LABEL = re.compile(r"^<!-- example: (\S+) -->$")
 
 
@@ -40,6 +40,7 @@ Validator = validators.extend(Draft202012Validator, {"pattern": _pattern})
 TARGETS = {
     "document": ("groove-spec", None),
     "statement": ("groove-spec", "statement2"),
+    "meter": ("groove-spec", "meter"),
     "pattern": ("groove-spec", "pattern4"),
     "capabilities": ("capabilities", None),
     "refusal": ("capabilities", "refusal"),
@@ -60,6 +61,7 @@ BEYOND_SCHEMA = {
 CASES_BEYOND_SCHEMA = {
     "malformed-undeclared-lane.json": "a reference between parts of the document",
     "malformed-two-plays.json": "a rule across statements",
+    "malformed-meter-level-twice.json": "a rule across the levels of a meter",
     "malformed-pulse-beyond-64-bits.json": "a pulse whose parts exceed 64 bits",
     "malformed-pulse-5000-digit-denominator.json": "a pulse whose parts exceed 64 bits",
 }

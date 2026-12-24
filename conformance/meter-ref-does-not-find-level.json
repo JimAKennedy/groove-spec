@@ -1,0 +1,13 @@
+{
+  "case": "meter-ref-does-not-find-level",
+  "description": "A ref finds named patterns and never a level.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"ref": "half"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/pattern", "name": "half"}]
+  }
+}

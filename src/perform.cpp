@@ -68,7 +68,8 @@ std::variant<Performance, std::vector<Refusal>> perform(
   if (const auto* e = std::get_if<detail::LocatedError>(&evaluated)) {
     return std::vector<Refusal>{fromError(*e)};
   }
-  auto& hits = std::get<std::vector<Hits>>(evaluated);
+  auto& document = std::get<detail::EvaluatedDocument>(evaluated);
+  std::vector<Hits>& hits = document.lanes;
 
   if (capabilities) {
     std::vector<Refusal> refusals;
@@ -90,6 +91,7 @@ std::variant<Performance, std::vector<Refusal>> perform(
   std::unordered_map<std::string, std::size_t> playOf;
   for (std::size_t i = 0; i < doc.plays.size(); ++i) playOf.emplace(doc.plays[i].lane, i);
   Performance performance;
+  performance.meter = std::move(document.meter);
   performance.lanes.reserve(doc.lanes.size());
   for (const Lane& lane : doc.lanes) {
     // `read` refuses a lane no `play` names, so there is one.

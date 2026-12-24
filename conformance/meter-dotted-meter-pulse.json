@@ -1,0 +1,14 @@
+{
+  "case": "meter-dotted-meter-pulse",
+  "description": "A meter pulse's numerator counts: four of three sixteenths last twelve sixteenths.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"pulse": "3/16", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/16", "period": 12, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "accented": [0]}},
+    "meter": {"pulse": "3/16", "bar": 4, "weights": [1, 0, 0, 0]}
+  }
+}

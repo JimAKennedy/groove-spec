@@ -1,0 +1,14 @@
+{
+  "case": "meter-levels-in-the-order-of-the-list",
+  "description": "The accent list's order decides the levels, not the meter's.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "beat"}, {"meter": "bar"}]}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 4, "onsets": [0, 1, 2, 3], "accented": [0, 1, 2, 3]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

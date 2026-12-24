@@ -245,8 +245,8 @@ to a cycle; it takes no part in equality.
 1001. That is legal. An evaluator may refuse a period beyond its declared limit,
 and must name the limit when it does.
 
-Pattern expressions appear only in *pattern positions* of statements and in the
-`patterns` block — they are not themselves statements.
+Pattern expressions appear only in *pattern positions* of statements, in the `patterns`
+block and in the levels of a meter — they are not themselves statements.
 
 ### 3.2 Structure stratum — relations
 
@@ -385,6 +385,67 @@ strongest first:
 the kernel form for pattern identity. That form needed the descriptor vocabulary
 to exist before a spec could name a rhythm.
 
+### 3.6 Meter (version 2)
+
+A meter says where the strong beats are. It is a reference laid over the pulses: it
+moves no hit and accents nothing by itself. A document may have one, `meter` at its
+root, written in one of three forms:
+
+<!-- example: meter -->
+```json
+{"pulse": "1/16", "levels": [{"name": "bar", "pattern": {"residue": [16, [0]]}}, {"name": "half", "pattern": {"residue": [8, [0]]}}, {"name": "beat", "pattern": {"residue": [4, [0]]}}]}
+{"groups": [2, 2, 3], "pulse": "1/8"}
+"4/4"
+```
+
+The first is the kernel form: a pulse, and **levels**, strongest first, each a name and
+a pattern expression counted in the meter's pulse. The other two stand for it:
+
+| Written | Pulse | Levels, strongest first |
+| --- | --- | --- |
+| `"4/4"` | 1/4 | `bar` `residue [4, [0]]`, `half` `residue [2, [0]]`, `beat` `residue [1, [0]]` |
+| `"3/4"` | 1/4 | `bar` `residue [3, [0]]`, `beat` `residue [1, [0]]` |
+| `"6/8"` | 1/8 | `bar` `residue [6, [0]]`, `beat` `residue [3, [0]]` |
+| `groups` *g* | as given | `bar` `residue [`sum of *g*`, [0]]`, `beat` `cells` *g* |
+
+There are no other strings. Any other signature is written with `groups`, which also
+says how its beats fall: 5/4 is `[3, 2]` or `[2, 3]` in quarter notes. The language does not
+bound a bar's length; one beyond 64 bits meets the evaluator's own limit (§4.3).
+
+- **The bar.** Every meter has a level named `bar`, whose pattern must denote exactly
+  the multiples of one number of pulses, pulse 0 among them. That number is the bar's
+  length. Any other pattern there is an `invalid-argument`. A level may stand above
+  `bar`, for groups of bars.
+- **Metric weight.** The weight of one of the meter's pulses is the number of levels
+  that contain it. In 4/4 beat 1 has 3, beat 3 has 2, and beats 2 and 4 have 1. A time
+  that falls between the meter's pulses has weight 0. Weights repeat with the meter's
+  period, the lcm of its levels' periods as written.
+
+**Accenting from the meter.** Where `accent` takes a pattern, alone or in a list, it
+may take the name of a level instead:
+
+<!-- example: statement -->
+```json
+{"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}, "accent": [{"meter": "bar"}, {"meter": "half"}]}}
+```
+
+- `{"meter": name}` is not a pattern expression, so it stands only there and never
+  inside an operator or under `patterns`.
+- It holds a hit when the level contains the hit's time. Pulse *p* of a lane falls *p*
+  times the lane's pulse after the start, and pulse *q* of the meter *q* times the
+  meter's pulse; the level contains the hit when the two times are equal for some *q* in
+  the level's pattern. So a lane of any pulse can use any meter, and a hit between the
+  meter's pulses is in no level.
+- Its period, in the lane's pulses, is the least positive number of them that lasts a
+  whole number of the level's periods as written. That period counts in the lane's
+  period (§3.5) as an accent pattern's does. A level of period 4 in quarter notes has a
+  period of 16 for a lane in sixteenths and 6 for one in 1/6.
+- A name the meter has no level for, or any name in a document with no meter, is an
+  `unknown-name`.
+
+A lane that does not name a level performs the same whether the document has a meter or
+not.
+
 ---
 
 ## 4. Top-level spec shape
@@ -414,6 +475,7 @@ to exist before a spec could name a rhythm.
 | `schemaVersion`, `ensemble.lanes`, `patterns` | version 1 |
 | `statements`: `play`, including `accent` | version 1 |
 | `accent` as a list of patterns | version 2 |
+| `meter`, and `accent` naming its levels | version 2 |
 | `statements`: `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock` | reserved |
 | `statements`: `law`; process type `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
@@ -431,9 +493,10 @@ to exist before a spec could name a rhythm.
   patterns refer to with `ref` (§3.1). Reading a document does not evaluate it.
   When a document is checked or performed, every named pattern is evaluated, used
   or not: the document is refused when any named pattern is invalid, whether or
-  not a statement uses it. One problem is reported, the first met: each
-  statement's `play` is evaluated in statement order, its pattern and then its
-  accent, a list's patterns in order, and then each named pattern that no statement reaches, in the order the
+  not a statement uses it. One problem is reported, the first met: the meter's
+  levels are evaluated first, in order, `bar` being judged by its own rule (§3.6) as
+  soon as it is evaluated, then each statement's `play` is evaluated in statement order, its pattern and then its
+  accent, a list's patterns in order, and then each named pattern that neither the meter nor a statement reaches, in the order the
   names are written. The problem's kind is reported and, for an unknown or
   circular name, the name; it is located as §4.3 says.
 
@@ -505,7 +568,8 @@ A declaration of either version is checked against a document of either version.
   first. Then, for each `play` in statement order, that play's refusals
   together: each operator it uses that is not listed, once, in the order first
   met reading depth-first and left to right through the pattern and then the
-  accent, a `ref` counting as the operator `ref` and then read as its target;
+  accent, a `ref` counting as the operator `ref` and then read as its target, and a
+  meter level counting as nothing;
   then that play's `accent`, then its `accent-levels`, then its `pulse`, then its
   `period`. Then the next
   `play`. So two plays that each lack an operator and `accent` are reported as
@@ -522,6 +586,9 @@ A declaration of either version is checked against a document of either version.
   accent meets a hit. Likewise it needs as many accent levels as its list has patterns,
   whether or not a hit takes each. An engine without `accent` is not also
   told of the levels; its other refusals for that play stand.
+- A meter needs no capability, and the operators in its levels are not counted: an
+  engine performs the hits, and their levels, and not the meter. A named level counts in
+  `accent`, `accent-levels` and `period` as a pattern in its place would.
 - References are followed, so an operator in a named pattern counts against each
   statement that uses it.
 - A document that fails to evaluate, including through a named pattern no
@@ -611,6 +678,9 @@ these holds, each a case in the test suite `Malformed`:
 | `statements` is present and is an array of objects with exactly one key | `[{}]` |
 | A `play` names a declared lane and has a `pattern` | `"lane": "cowbell"` |
 | An `accent` list is written only from version 2, and is not empty | `"accent": []` |
+| A `meter` is written only from version 2, in one of §3.6's forms | `"meter": "5/4"` |
+| A meter's levels have different names, `bar` among them | `"levels": []` |
+| An accent names a level only from version 2, by a name standing alone | `"accent": {"meter": 4}` |
 | A lane has at most one `play` | two `play`s for `kick` |
 | No other key appears anywhere | `"colour": "red"` |
 
@@ -675,9 +745,9 @@ root, so a document with no `schemaVersion` and a stray key reports the missing
 version. Then a `schemaVersion` above 2 ends reading with the one unsupported
 problem `schemaVersion N`; it comes after the integer check and before the root's
 keys, so nothing else in a newer document is reported. Then the root's keys in the
-order written, each one of `schemaVersion`, `ensemble`, `patterns` or
-`statements`, or the reserved `style` or `hints`; then `ensemble` and `statements`, in that
-order, must be present. Then `ensemble`, `patterns` and `statements` are read in
+order written, each one of `schemaVersion`, `ensemble`, `patterns` or `statements`, from
+version 2 `meter`, or the reserved `style` or `hints`; then `ensemble` and `statements`, in that
+order, must be present. Then `ensemble`, `patterns`, `meter` and `statements` are read in
 that order, whatever order they are written in, so a fault in `ensemble` is
 reported before one in an earlier-written `statements`. Within every object
 below the root, its keys in the order written come first, each of them allowed
@@ -698,11 +768,26 @@ pattern's fault first. Each `pattern` and `accent` is an expression read at leve
 items is an expression read at level 1, in order. In version 1 an array is the fault,
 as any value that is not an object is.
 
+In version 2 an accent, alone or in a list, that is an object with the key `meter`
+names a level. Any other key in it is the fault, at that key's value, and then a value
+of `meter` that is not a name. Everywhere else, and in version 1, `meter` is a key that
+is not an operator.
+
+A `meter` that is a string must be `4/4`, `3/4` or `6/8`. Otherwise it must be an
+object, its keys among `pulse`, `levels` and `groups`; it is the fault itself when
+`pulse` is missing, or when it has both or neither of the others. Its values are then
+read in the order written. A `pulse` is as a lane's. `groups` is an array, not empty, of
+integers of at least 1. `levels` is an array of objects with the keys `name` and
+`pattern`, both required, read in the order written: `name` is a name as a lane's is,
+and one an earlier level has makes this level the fault; `pattern` is an expression read
+at level 1. When every level has been read, `levels` is the fault if none is named
+`bar`.
+
 **Schema.** `schema/groove-spec.schema.json` checks every rule of this section
 except these, which a reader checks: duplicate keys; integers written as `4.0`; a
 `play` naming an undeclared lane; two `play`s for one lane; a pulse whose parts
 exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
-unconstrained lane; nesting beyond 64 levels and integers beyond 64 bits inside
+unconstrained lane; two levels of a meter with one name; nesting beyond 64 levels and integers beyond 64 bits inside
 reserved content, which the schema accepts whole; and the JSON text rules,
 including those inside a document whose `schemaVersion` is above 2: the byte
 order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
@@ -732,9 +817,12 @@ accented, and the accent level of each that is (§3.5). The pulse is reduced, so
 it nobody could tell how long a step lasts: two lanes with the same hits and
 different pulses are different rhythms. The period as written may be longer than the
 one §4.1 checks, so an engine with a limit reduces the lane before filling its steps.
-Lanes are given in the order `ensemble.lanes`
-writes them. That order is for display and does not change the rhythm: two documents
-that differ only in it perform the same.
+Lanes are given in the order
+`ensemble.lanes` writes them. That order is for display and does not change the rhythm: two documents that differ only in it perform the
+same.
+
+A performance of a document with a meter also gives the meter: its pulse, reduced, the
+length of its bar in its own pulses, and the weight of each pulse in its period (§3.6).
 
 A refusal has a kind. Six kinds are part of the language, not of one evaluator:
 
@@ -742,8 +830,8 @@ A refusal has a kind. Six kinds are part of the language, not of one evaluator:
 | --- | --- | --- |
 | `malformed` | the document is not well formed (§4.2) | `pointer` (absent when the text is not JSON), `line`, `column` |
 | `unsupported` | the document uses a reserved or newer construct (§4, §4.2) | `pointer`, `construct`, `line`, `column` |
-| `invalid-argument` | a pattern's operator is given arguments it does not accept (§3.1) | `pointer` |
-| `unknown-name` | a `ref` names a pattern that is not declared | `pointer`, `name` |
+| `invalid-argument` | a pattern's operator is given arguments it does not accept (§3.1), or a meter's `bar` a pattern that is not one length repeated (§3.6) | `pointer` |
+| `unknown-name` | a `ref` names a pattern that is not declared, or an accent names a level the meter does not have, or names one where there is no meter | `pointer`, `name` |
 | `circular-name` | named patterns refer to each other in a cycle | `pointer`, `name` |
 | `missing-capability` | the engine lacks something the document needs (§4.1) | the six fields of §4.1; no `pointer`, since §4.1's refusal names its statement by index |
 
@@ -763,16 +851,19 @@ informative: the pointer locates the refusal, and cases compare the pointer. Lin
 and column locate only a refusal that has no pointer.
 
 **Where an evaluation refusal is.** Evaluation reports one refusal, the first met
-in §4's order, located where its evaluation started: a statement's pattern at
+in §4's order, located where its evaluation started: a level of the meter at
+`/meter/levels/<i>/pattern`, a statement's pattern at
 `/statements/<i>/play/pattern`, its accent at `/statements/<i>/play/accent`, or, in a
-list, at `/statements/<i>/play/accent/<k>` for the item it starts from, and a
-named pattern no statement reaches at `/patterns/<name>`, even when the fault lies
+list, at `/statements/<i>/play/accent/<k>` for the item it starts from, and a named pattern neither the meter nor a statement reaches at
+`/patterns/<name>`, even when the fault lies
 in a pattern it refers to. A lane whose combined period exceeds the evaluator's
-limit is located at `/statements/<i>/play`. Within that expression, which fault is
+limit is located at `/statements/<i>/play`, and a meter whose own does at `/meter`, as is
+one written in a short form whose level does. A level too long in a lane's pulses is
+located at the accent that names it. Within that expression, which fault is
 reported is §3.1's rule, and for a cycle the name reported is §3.1's too: the first
 name met again while still being read (§3.1), reading depth-first and left to right from the pattern evaluated,
-which is the statement's pattern or accent, or the named pattern no statement
-reaches. Why: the expression where evaluation started is the one a
+which is the meter's level, the statement's pattern or accent, or the named pattern
+neither reaches. Why: the expression where evaluation started is the one a
 person or a tool reading the refusal edits or replaces; S01's evaluation reports
 what failed and not where, and locating a fault inside a chain of names would
 require every implementation to track a path through them, which no case needs to
@@ -1034,9 +1125,9 @@ has strong ancestors to borrow from — several license-compatible.
 3. **Negative relations** ("nothing on the anchor's downbeats except kick") —
    expressible as `avoid-overlap` + protect today; decide whether a dedicated
    exclusion construct earns kernel status via the corpus.
-4. **Tempo/meter** — the spec deliberately does not set host tempo or
-   signature (host-owned); confirm no corpus utterance needs it beyond
-   cycle-length selection.
+4. **Tempo.** A spec does not set tempo, which the host owns. A meter (§3.6) says where
+   the strong beats are and does not change the host's time signature. Open: whether a
+   spec should ever suggest a tempo.
 5. **Graded dynamics.** Version 2 grades accents by a list of patterns. Ghost notes and
    crescendos go beyond that, and whether those are further patterns, a weight per
    pulse or a process over time is undecided.

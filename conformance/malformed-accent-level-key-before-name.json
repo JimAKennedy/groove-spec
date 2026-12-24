@@ -1,0 +1,13 @@
+{
+  "case": "malformed-accent-level-key-before-name",
+  "description": "A key beside a level's name is judged before the name.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": 4, "euclid": [1, 4]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/accent/euclid"}]
+  }
+}

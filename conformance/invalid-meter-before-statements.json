@@ -1,0 +1,13 @@
+{
+  "case": "invalid-meter-before-statements",
+  "description": "The meter is evaluated before any statement.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"ref": "nowhere"}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [9, 8]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/meter/levels/0/pattern", "name": "nowhere"}]
+  }
+}

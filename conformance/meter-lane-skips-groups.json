@@ -1,0 +1,14 @@
+{
+  "case": "meter-lane-skips-groups",
+  "description": "A lane slower than the groups meets them only where the times agree.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": {"groups": [2, 2, 3], "pulse": "1/8"},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "beat"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 7, "onsets": [0, 1, 2, 3, 4, 5, 6], "accented": [0, 1, 2]}},
+    "meter": {"pulse": "1/8", "bar": 7, "weights": [2, 0, 1, 0, 1, 0, 0]}
+  }
+}

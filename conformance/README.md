@@ -24,7 +24,7 @@ most 64 deep, counting the root. A runner refuses a case file that breaks this.
 | `documentText` | The text of the document, a string, encoded as UTF-8. |
 | `documentHex` | The document's bytes as lowercase hexadecimal pairs with no spaces, for text that is not UTF-8. |
 | `capabilities` | Optional. An engine's declaration in §4.1's JSON form. When present, the document is checked against it as well. |
-| `expect` | Required. An object with exactly one of `lanes` and `refused`. |
+| `expect` | Required. An object with exactly one of `lanes` and `refused`. `meter` may stand beside `lanes`. |
 | `source` | Optional. A string naming where an expected result was checked from. |
 
 Exactly one of `document`, `documentText` and `documentHex` is present. No other
@@ -55,6 +55,13 @@ the only one that may be left out:
 - `levels`: each accented hit's accent level, 1 for the strongest, in the order of
   `accented`. Left out of a case, it is 1 for every accented hit; a
   result always has it.
+
+**`meter`** is there exactly when the document has a meter (§3.6), an object with
+exactly:
+
+- `pulse`: the meter's pulse as `"p/q"`, reduced;
+- `bar`: the length of its bar, in its own pulses;
+- `weights`: the metric weight of each pulse from 0 to the end of the meter's period.
 
 The order of the lanes and their strata, which a performance also gives (§4.3), are
 not part of a case: neither changes the rhythm.
@@ -94,7 +101,9 @@ with `<value>` written as compact JSON.
    `"lanes"` or `"refused"`, and for a result of `refused` its first refusal.
 2. For `lanes`: the lane names, sorted, at path `/expect/lanes`; then each lane in
    name order, its `pulse`, `period`, `onsets`, `accented` and `levels`, at path
-   `/expect/lanes/<lane>/<field>`.
+   `/expect/lanes/<lane>/<field>`; then `meter`, at path `/expect/meter`, written
+   `absent` where there is none, and its `pulse`, `bar` and `weights`, each at path
+   `/expect/meter/<field>`.
 3. For `refused`: for each index `i` below both lengths, `kind`, then the case's
    fields in the table's order, at path `/expect/refused/<i>/<field>`. Every field
    the case gives must be equal. A field the case leaves out must be absent in the

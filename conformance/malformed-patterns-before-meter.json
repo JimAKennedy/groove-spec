@@ -1,0 +1,14 @@
+{
+  "case": "malformed-patterns-before-meter",
+  "description": "Named patterns are read before the meter, wherever they are written.",
+  "document": {
+    "schemaVersion": 2,
+    "meter": "5/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"x": 5},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/patterns/x"}]
+  }
+}

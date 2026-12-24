@@ -1,0 +1,14 @@
+{
+  "case": "meter-groups-wrap",
+  "description": "A lane slower than the meter goes through its groups several times before the two line up.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": {"groups": [3, 2], "pulse": "1/8"},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "beat"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 5, "onsets": [0, 1, 2, 3, 4], "accented": [0, 4]}},
+    "meter": {"pulse": "1/8", "bar": 5, "weights": [2, 0, 0, 1, 0]}
+  }
+}

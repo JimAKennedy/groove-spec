@@ -1,0 +1,13 @@
+{
+  "case": "invalid-meter-bar-offset",
+  "description": "The bar starts at pulse 0.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [1]]}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/meter/levels/0/pattern"}]
+  }
+}

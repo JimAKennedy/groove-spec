@@ -1,0 +1,14 @@
+{
+  "case": "meter-dotted-lane-in-3-4",
+  "description": "A lane pulse's numerator counts: three sixteenths meet a bar of three quarters every fourth pulse.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "3/16"}}},
+    "meter": "3/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "3/16", "period": 4, "onsets": [0, 1, 2, 3], "accented": [0]}},
+    "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}
+  }
+}

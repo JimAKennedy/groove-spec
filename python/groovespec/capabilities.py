@@ -3,7 +3,7 @@
 language design."""
 
 from .jsontext import TextFault, parse
-from .reading import OPERATORS, read_pulse
+from .reading import OPERATORS, LevelName, read_pulse
 from .patterns import lane_repeats_after
 
 
@@ -91,7 +91,8 @@ def check(document, evaluator, performed, declaration):
     """Every missing capability, in section 4.1's order.
 
     performed maps a play's index to its (pattern, accents): the hits' Pattern and
-    the list of its accents' Patterns, empty when the play has none."""
+    the list of its accents' Patterns, empty when the play has none. A meter's level
+    is among them like any other accent, but uses no operator (section 4.1)."""
     refusals = []
     if declaration.max_lanes is not None and len(document.lanes) > declaration.max_lanes:
         refusals.append(
@@ -101,7 +102,8 @@ def check(document, evaluator, performed, declaration):
     for play in document.plays:
         used = evaluator.operators(play.pattern)
         for accent in play.accents:
-            used += evaluator.operators(accent)
+            if not isinstance(accent, LevelName):
+                used += evaluator.operators(accent)
         reported = []
         for op in used:
             if op not in declaration.operators and op not in reported:

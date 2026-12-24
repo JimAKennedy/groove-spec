@@ -1,0 +1,14 @@
+{
+  "case": "meter-hits-between-pulses",
+  "description": "A hit between the meter's pulses is in no level.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "beat"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/16", "period": 4, "onsets": [0, 1, 2, 3], "accented": [0]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

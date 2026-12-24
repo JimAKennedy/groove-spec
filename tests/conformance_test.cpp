@@ -315,6 +315,30 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
   return "";
 }
 
+std::string compareMeter(const std::string& file, const json::Value* want,
+                         const std::optional<groovespec::EvaluatedMeter>& got) {
+  if (want == nullptr || !got) {
+    if (want == nullptr && !got) {
+      return "";
+    }
+    return line(file, "/expect/meter", want ? "a meter" : "absent", got ? "a meter" : "absent");
+  }
+  const std::string pulse = groovespec::toString(got->pulse);
+  const json::Value& wantPulse = required(*want, "pulse", json::Value::Type::String);
+  if (wantPulse.text != pulse) {
+    return line(file, "/expect/meter/pulse", quoted(wantPulse.text), quoted(pulse));
+  }
+  const json::Value& bar = required(*want, "bar", json::Value::Type::Integer);
+  if (bar.integer != got->bar) {
+    return line(file, "/expect/meter/bar", std::to_string(bar.integer), std::to_string(got->bar));
+  }
+  const json::Value& weights = required(*want, "weights", json::Value::Type::Array);
+  if (intsOf(weights) != got->weights) {
+    return line(file, "/expect/meter/weights", showInts(intsOf(weights)), showInts(got->weights));
+  }
+  return "";
+}
+
 std::string compareRefusals(const std::string& file, const json::Value& refused,
                             const std::vector<Refusal>& got) {
   const std::size_t shared = std::min(refused.items.size(), got.size());
@@ -477,7 +501,8 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
       }
       return line(file, "/expect", first, "\"lanes\"");
     }
-    return compareLanes(file, *expectLanes, *performance);
+    const std::string lanes = compareLanes(file, *expectLanes, *performance);
+    return lanes.empty() ? compareMeter(file, member(expect, "meter"), performance->meter) : lanes;
   }
   const auto& refusals = std::get<std::vector<Refusal>>(result);
   if (expectRefused == nullptr) {

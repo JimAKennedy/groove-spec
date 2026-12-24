@@ -1,0 +1,15 @@
+{
+  "case": "meter-level-beside-pattern-of-same-name",
+  "description": "A level and a named pattern may have one name, and each is found where its own kind is asked for.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "patterns": {"half": {"residue": [3, [0]]}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "half"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 2, "onsets": [0, 1], "accented": [0]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

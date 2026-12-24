@@ -222,7 +222,7 @@ def _check_shape(case):
     if "capabilities" in case and not isinstance(case["capabilities"], dict):
         raise BadCase("capabilities is not an object")
     expect = case.get("expect")
-    if not isinstance(expect, dict) or len(expect) != 1:
+    if not isinstance(expect, dict) or len(set(expect) - {"meter"}) != 1:
         raise BadCase("expect is not an object with exactly one of lanes and refused")
     if "lanes" in expect:
         lanes = expect["lanes"]
@@ -302,7 +302,7 @@ def compare(expect, result):
             b = got[lane].get("levels", ABSENT)
             if a != b:
                 return "/expect/lanes/%s/levels" % lane, a, b
-        return None
+        return _compare_meter(expect.get("meter", ABSENT), result.get("meter", ABSENT))
     want, got = expect["refused"], result["refused"]
     for index in range(min(len(want), len(got))):
         difference = _compare_refusal(index, want[index], got[index])
@@ -310,6 +310,15 @@ def compare(expect, result):
             return difference
     if len(want) != len(got):
         return "/expect/refused", len(want), len(got)
+    return None
+
+
+def _compare_meter(want, got):
+    if want is ABSENT or got is ABSENT:
+        return None if want is got else ("/expect/meter", want, got)
+    for field in ("pulse", "bar", "weights"):
+        if want[field] != got.get(field, ABSENT):
+            return "/expect/meter/" + field, want[field], got.get(field, ABSENT)
     return None
 
 
@@ -415,18 +424,23 @@ def coverage(cases):
 
 
 def _collect_operators(document, keys):
-    """The keys of every expression in a document: its named patterns, and each
-    play's pattern and accent, read down through the operators that hold
+    """The keys of every expression in a document: its named patterns, its meter's
+    levels, and each play's pattern and accents, read down through the operators that hold
     expressions. A lane or pattern that happens to be named like an operator is
     not counted."""
     pending = []
     if isinstance(document.get("patterns"), dict):
         pending += list(document["patterns"].values())
+    meter = document.get("meter")
+    levels = meter.get("levels") if isinstance(meter, dict) else None
+    for level in levels if isinstance(levels, list) else []:
+        pending += [level.get("pattern")] if isinstance(level, dict) else []
     statements = document.get("statements")
     for statement in statements if isinstance(statements, list) else []:
         play = statement.get("play") if isinstance(statement, dict) else None
         if isinstance(play, dict):
-            pending += [play[key] for key in ("pattern", "accent") if key in play]
+            accent = play.get("accent")
+            pending += [play.get("pattern")] + (accent if isinstance(accent, list) else [accent])
     while pending:
         expr = pending.pop()
         if not isinstance(expr, dict):

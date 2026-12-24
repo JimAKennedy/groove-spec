@@ -5,6 +5,7 @@
 // includes it.
 #pragma once
 
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -22,10 +23,15 @@ struct LocatedError {
   Position at;
 };
 
-// Every play's lane, in the order of `doc.plays`, or the first error in §4's order:
-// each play's pattern, its accent and its lane's period, then each named pattern in
-// the order written.
-std::variant<std::vector<Hits>, LocatedError> evaluateDocument(const Document& doc,
+struct EvaluatedDocument {
+  std::optional<EvaluatedMeter> meter;
+  std::vector<Hits> lanes;  // every play's lane, in the order of `doc.plays`
+};
+
+// The document, or the first error in §4's order: the meter's levels; each play's
+// pattern, its accents and its lane's period; then each named pattern in the order
+// written.
+std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
                                                                Evaluator& evaluator);
 
 // Everything `caps` lacks, in §4.1's order. `lanes` and `evaluator` are what

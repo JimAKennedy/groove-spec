@@ -1,0 +1,13 @@
+{
+  "case": "meter-unknown-level-in-list-order",
+  "description": "A list's names are looked up in order with its patterns.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "3/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "half"}, {"euclid": [9, 8]}]}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/accent/0", "name": "half"}]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "case": "meter-lanes-of-different-pulses",
+  "description": "Each lane meets the meter by its own pulse.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}, "b": {"pulse": "1/8"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}},
+      {"play": {"lane": "b", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/4", "period": 4, "onsets": [0, 1, 2, 3], "accented": [0]},
+      "b": {"pulse": "1/8", "period": 8, "onsets": [0, 1, 2, 3, 4, 5, 6, 7], "accented": [0]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

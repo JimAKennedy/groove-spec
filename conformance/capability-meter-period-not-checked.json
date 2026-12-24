@@ -1,0 +1,15 @@
+{
+  "case": "capability-meter-period-not-checked",
+  "description": "The meter's own period is not checked.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["residue"], "maxPeriod": 2},
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

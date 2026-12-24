@@ -6,7 +6,7 @@
 // `perform` works in this order, and each stage runs only when the one before
 // refused nothing. First it reads the text (§4.2): the problems of a refused
 // read, in the order `read` returns them. Then it evaluates, and the first
-// error met ends it with that one refusal: each `play` in statement order, its
+// error met ends it with that one refusal: the meter, then each `play` in statement order, its
 // pattern, then its accent, then the lane's own period, and then each named
 // pattern in the order the names are written. Then, only when `capabilities` is
 // given, it checks the document (§4.1) and returns every missing capability.
@@ -47,6 +47,7 @@ struct Performance {
   // and two `play`s for one lane (malformed), so no declared lane is missing and
   // none appears twice. The order is for display and does not change the rhythm.
   std::vector<PerformedLane> lanes;
+  std::optional<EvaluatedMeter> meter;  // when the document has one
 };
 
 struct Refusal {
