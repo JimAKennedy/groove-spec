@@ -59,8 +59,8 @@ class Play:
 
 
 class Document:
-    """lanes: [(name, (p, q) reduced)] as written; patterns: {name: Expr} as written;
-    plays: [Play] in statement order."""
+    """lanes: [(name, (p, q) reduced, stratum or None)] in the order written;
+    patterns: {name: Expr} as written; plays: [Play] in statement order."""
 
     def __init__(self, lanes, patterns, plays):
         self.lanes = lanes
@@ -157,11 +157,13 @@ class _DocumentReader:
         patterns = self._patterns(patterns_value) if patterns_value is not None else {}
         plays = self._statements(statements, lanes)
         played = {play.lane for play in plays}
-        for name, (_, value) in lanes.items():
+        for name, (_, _, value) in lanes.items():
             if name not in played:
                 self._report(value, "unconstrained lane")
         return Document(
-            [(name, pulse) for name, (pulse, _) in lanes.items()], patterns, plays
+            [(name, pulse, stratum) for name, (pulse, stratum, _) in lanes.items()],
+            patterns,
+            plays,
         )
 
     # -- ensemble --
@@ -191,10 +193,11 @@ class _DocumentReader:
                 raise _Malformed(value)
         lanes = {}
         for name, value in lanes_value.value:
-            lanes[name] = (self._lane(value), value)
+            lanes[name] = (*self._lane(value), value)
         return lanes
 
     def _lane(self, lane):
+        """The lane's pulse, reduced, and its stratum, None when it states none."""
         if lane.kind != "object":
             raise _Malformed(lane)
         for key, value in lane.value:
@@ -202,7 +205,7 @@ class _DocumentReader:
                 raise _Malformed(value)
         if lane.member("pulse") is None:
             raise _Malformed(lane)
-        pulse = None
+        pulse = stratum = None
         for key, value in lane.value:
             if key == "pulse":
                 pulse = read_pulse(value.value) if value.kind == "string" else None
@@ -211,9 +214,10 @@ class _DocumentReader:
             elif key == "stratum":
                 if value.kind != "string" or value.value not in ("low", "mid", "high"):
                     raise _Malformed(value)
+                stratum = value.value
             else:
                 self._report(value, "lanes.*.articulation")
-        return pulse
+        return pulse, stratum
 
     # -- patterns --
 

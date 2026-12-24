@@ -4,7 +4,7 @@ language design."""
 
 from .jsontext import TextFault, parse
 from .reading import OPERATORS, read_pulse
-from .patterns import lcm
+from .patterns import lane_repeats_after
 
 
 class Declaration:
@@ -89,7 +89,7 @@ def check(document, evaluator, performed, declaration):
         refusals.append(
             _missing("lanes", needs=len(document.lanes), limit=declaration.max_lanes)
         )
-    pulses = dict(document.lanes)
+    pulses = {name: pulse for name, pulse, _ in document.lanes}
     for play in document.plays:
         used = evaluator.operators(play.pattern)
         if play.accent is not None:
@@ -105,10 +105,7 @@ def check(document, evaluator, performed, declaration):
         if declaration.pulses is not None and pulse not in declaration.pulses:
             refusals.append(_missing("pulse", name="%d/%d" % pulse, play=play))
         if declaration.max_period is not None:
-            pattern, accent = performed[play.index]
-            needs = pattern.reduced_period()
-            if accent is not None:
-                needs = lcm(needs, accent.reduced_period())
+            needs = lane_repeats_after(*performed[play.index])
             if needs > declaration.max_period:
                 refusals.append(
                     _missing("period", needs=needs, limit=declaration.max_period, play=play)

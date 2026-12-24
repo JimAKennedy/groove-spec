@@ -180,6 +180,7 @@
   "expect": {
     "lanes": {
       "b2": {
+        "pulse": "1/16",
         "period": 40,
         "onsets": [
           0,
@@ -213,6 +214,7 @@
         "accented": []
       },
       "b1": {
+        "pulse": "1/16",
         "period": 40,
         "onsets": [
           2,
@@ -232,6 +234,7 @@
         "accented": []
       },
       "b3": {
+        "pulse": "1/16",
         "period": 40,
         "onsets": [
           1,

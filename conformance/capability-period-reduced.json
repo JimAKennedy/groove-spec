@@ -15,7 +15,7 @@
   "capabilities": {"capabilitiesVersion": 1, "operators": ["fixed"], "maxPeriod": 64},
   "expect": {
     "lanes": {
-      "a": {"period": 80, "onsets": [0, 40], "accented": []}
+      "a": {"pulse": "1/16", "period": 80, "onsets": [0, 40], "accented": []}
     }
   }
 }

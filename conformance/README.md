@@ -1,7 +1,7 @@
 # Conformance cases
 
 A conformance case is a JSON file that pairs a document of the language with what
-performing it gives: each lane's hits and accents, or the reasons it is refused.
+performing it gives: each lane's pulse, hits and accents, or the reasons it is refused.
 An implementation conforms when it passes every case here. The cases need no
 particular language to use: read a case, perform its document, compare, and
 report the first difference.
@@ -46,9 +46,14 @@ not part of the case. Text that breaks a JSON text rule cannot be written as a
 
 **`lanes`** maps every declared lane to an object with exactly:
 
+- `pulse`: the lane's pulse as `"p/q"`, reduced (§4.3), so a lane written `"2/32"`
+  is expected as `"1/16"`;
 - `period`: the lane's period as written (§3.5);
 - `onsets`: the hits in `[0, period)`, ascending;
 - `accented`: the accented hits, ascending, a subset of `onsets`.
+
+The order of the lanes and their strata, which a performance also gives (§4.3), are
+not part of a case: neither changes the rhythm.
 
 **`refused`** is the list of refusals, in order. Each is an object with `kind` and
 exactly the fields its kind carries in a case. §4.3 gives each kind's meaning and
@@ -63,7 +68,8 @@ where it is located.
 | `circular-name` | `pointer`, `name` |
 | `missing-capability` | `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes`, no `statement` and no `lane` |
 
-`period-too-long` is not a kind of the language, so no case expects it.
+`period-too-long` and `too-much-work` are not kinds of the language, so no case
+expects them.
 
 ## Size
 
@@ -83,7 +89,7 @@ with `<value>` written as compact JSON.
 1. Whether the result is `lanes` or `refused`: path `/expect`. The values are
    `"lanes"` or `"refused"`, and for a result of `refused` its first refusal.
 2. For `lanes`: the lane names, sorted, at path `/expect/lanes`; then each lane in
-   name order, its `period`, `onsets` and `accented`, at path
+   name order, its `pulse`, `period`, `onsets` and `accented`, at path
    `/expect/lanes/<lane>/<field>`.
 3. For `refused`: for each index `i` below both lengths, `kind`, then the case's
    fields in the table's order, at path `/expect/refused/<i>/<field>`. Every field

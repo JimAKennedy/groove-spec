@@ -1,0 +1,20 @@
+{
+  "case": "pulse-unreduced",
+  "description": "A pulse written 2/32 is given reduced, as 1/16.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "2/32"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+    }
+  }
+}

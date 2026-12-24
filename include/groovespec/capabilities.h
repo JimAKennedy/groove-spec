@@ -6,7 +6,7 @@
 //
 // `check` does its work in this order. First it evaluates every `play`, hits
 // and then accent, in statement order, then every named pattern in
-// `Document::patternOrder`, and returns the first evaluation error unchanged:
+// `Document::patternOrder`, each name once, and returns the first evaluation error unchanged:
 // a document that does not evaluate is not a capability problem. The
 // evaluator's `Limits` are not the engine's `maxPeriod`, which applies only to
 // played lanes. Then it lists everything missing: first `lanes`, when the
@@ -15,7 +15,8 @@
 // once, in the order first met reading depth-first and left to right through
 // the pattern and then the accent (a `ref` counts as the operator `ref` and is
 // then read as its target); then `accent`, `pulse`, and `period`. The period
-// is the lcm of the reduced periods of the pattern and the accent.
+// is the shortest after which the lane repeats, hits and accents together, as
+// `reduce(const Hits&)` finds it.
 #pragma once
 
 #include <cstddef>
@@ -34,7 +35,7 @@ namespace groovespec {
 struct Capabilities {
   std::set<std::string> operators;           // the §3.1 names it performs
   bool accent = true;
-  std::optional<std::size_t> maxLanes;
+  std::optional<std::int64_t> maxLanes;
   std::optional<std::int64_t> maxPeriod;     // pulses per cycle
   std::optional<std::vector<Pulse>> pulses;  // absent: any
 };
@@ -52,6 +53,10 @@ inline bool operator==(const Missing& a, const Missing& b) {
          a.name == b.name && a.needs == b.needs && a.limit == b.limit;
 }
 inline bool operator!=(const Missing& a, const Missing& b) { return !(a == b); }
+
+// What is missing in one sentence for a person, naming the lane and the numbers:
+// "lane 'b2' needs a period of 77 pulses; this engine's limit is 64".
+std::string describe(const Missing&);
 
 Result<std::vector<Missing>> check(const Document&, const Capabilities&, Limits = {});
 

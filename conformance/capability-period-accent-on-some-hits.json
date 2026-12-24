@@ -1,0 +1,21 @@
+{
+  "case": "capability-period-accent-on-some-hits",
+  "description": "An accent that meets every third hit lengthens the period needed to the accented hits' own, 6.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [2, [0]]}, "accent": {"residue": [12, [0, 6]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["residue"], "maxPeriod": 5},
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 6, "limit": 5}
+    ]
+  }
+}

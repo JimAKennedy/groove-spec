@@ -33,6 +33,7 @@ namespace json = groovespec::json;
 using groovespec::Capabilities;
 using groovespec::Error;
 using groovespec::Performance;
+using groovespec::PerformedLane;
 using groovespec::Refusal;
 
 // A case file that is itself wrong: reported as a failure of that case.
@@ -255,9 +256,10 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
   }
   std::sort(expected.begin(), expected.end());
   std::vector<std::string> got;
-  for (const auto& kv : p.lanes) {
-    got.push_back(kv.first);
+  for (const auto& lane : p.lanes) {
+    got.push_back(lane.name);
   }
+  std::sort(got.begin(), got.end());
   if (expected != got) {
     const auto names = [](const std::vector<std::string>& v) {
       std::string out = "[";
@@ -268,13 +270,20 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
     };
     return line(file, "/expect/lanes", names(expected), names(got));
   }
-  for (const auto& kv : p.lanes) {
-    const json::Value* want = member(lanes, kv.first);
+  for (const std::string& name : got) {
+    const auto lane = std::find_if(p.lanes.begin(), p.lanes.end(),
+                                   [&](const PerformedLane& l) { return l.name == name; });
+    const json::Value* want = member(lanes, name);
     if (want == nullptr || want->type != json::Value::Type::Object) {
-      throw CaseFileError("lane `" + kv.first + "` is not an object");
+      throw CaseFileError("lane `" + name + "` is not an object");
     }
-    const std::string base = "/expect/lanes/" + kv.first + "/";
-    const auto& hits = kv.second;
+    const std::string base = "/expect/lanes/" + name + "/";
+    const auto& hits = lane->hits;
+    const std::string pulse = groovespec::toString(lane->pulse);
+    const json::Value* wantPulse = &required(*want, "pulse", json::Value::Type::String);
+    if (wantPulse->text != pulse) {
+      return line(file, base + "pulse", quoted(wantPulse->text), quoted(pulse));
+    }
     std::vector<std::int64_t> accented;
     for (std::size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
       if (hits.accented[i]) {

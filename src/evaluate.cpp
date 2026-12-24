@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "reduce.h"
+
 namespace groovespec {
 
 namespace {
@@ -55,7 +57,7 @@ Result<std::int64_t> lcmWithin(std::int64_t a, std::int64_t b, const Limits& lim
     return q * b;
 }
 
-// The names met so far in one evaluation. Names are resolved by an explicit stack
+// The names met so far by one Evaluator. Names are resolved by an explicit stack
 // (see periodOf), never by recursion, and each is resolved once.
 struct Names {
     struct Entry {
@@ -63,7 +65,7 @@ struct Names {
         std::int64_t period = 0;
     };
     const PatternTable& table;
-    const Limits& limits;
+    const Limits limits;
     std::unordered_map<std::string, Entry> entries;
     std::vector<std::string> order;  // names in the order they finished: dependencies first
     // A name whose own check failed, and why. checkedPeriod reports that error where
@@ -72,11 +74,43 @@ struct Names {
     Error failure;
     // Pass two: the onsets of each finished name, one bit per pulse.
     std::unordered_map<std::string, std::vector<bool>> bits;
+    std::int64_t work = 0;  // counted so far, never above limits.maxWork
 };
 
+// Counts `pulses` of work, or returns the Error of having none left.
+std::optional<Error> spend(std::int64_t pulses, Names& names) {
+    if (names.limits.maxWork == INT64_MAX) {
+        return std::nullopt;
+    }
+    if (pulses <= names.limits.maxWork - names.work) {
+        names.work += pulses;
+        return std::nullopt;
+    }
+    Error e;
+    e.kind = Error::Kind::TooMuchWork;
+    e.message = "evaluating this takes more work than the limit of " +
+                std::to_string(names.limits.maxWork) + " pulses";
+    e.limit = names.limits.maxWork;
+    return e;
+}
+
+Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names);
+
 // Pass one. Checks the arguments and returns the period, allocating nothing
-// proportional to it. Returns an Error when the pattern is illegal or too long.
+// proportional to it. Returns an Error when the pattern is illegal, too long, or
+// more work than is left; pass two does the work counted here.
 Result<std::int64_t> checkedPeriod(const Pattern& p, Names& names) {
+    Result<std::int64_t> r = uncountedPeriod(p, names);
+    if (const auto* period = std::get_if<std::int64_t>(&r)) {
+        if (std::optional<Error> e = spend(*period, names)) {
+            return *std::move(e);
+        }
+    }
+    return r;
+}
+
+// checkedPeriod without this expression's own work; its parts' work is counted.
+Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names) {
     const Limits& limits = names.limits;
     switch (p.op()) {
     case Pattern::Op::Euclid: {
@@ -181,6 +215,9 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, Names& names) {
                 return l;
             }
             a = std::get<std::int64_t>(l);
+            if (std::optional<Error> e = spend(a, names)) {
+                return *std::move(e);
+            }
         }
         return a;
     }
@@ -284,7 +321,7 @@ void collectRefs(const Pattern& p, std::vector<const std::string*>& out) {
     }
 }
 
-// Pass one over the whole document. Resolves the names reachable from `root`
+// Pass one, over everything `root` reaches. Resolves the names reachable from `root`
 // with an explicit stack, so the depth of a chain of names cannot overflow the
 // call stack, and each name is checked once however often it is referred to.
 // A name on the stack is in progress; meeting it again is a cycle, and the name
@@ -308,6 +345,14 @@ Result<std::int64_t> periodOf(const Pattern& root, Names& names) {
         return f;
     };
     std::vector<Frame> stack;
+    // On an error, the names in progress are forgotten: they have no value, and a
+    // later evaluation must not take them for a cycle.
+    const auto forget = [&names](const std::vector<std::string>& unfinished) {
+        for (const std::string& name : unfinished) {
+            names.entries.erase(name);
+        }
+        names.failedName.clear();
+    };
     stack.push_back(open(root, std::string()));
     for (;;) {
         Frame& top = stack.back();
@@ -339,6 +384,10 @@ Result<std::int64_t> periodOf(const Pattern& root, Names& names) {
         Result<std::int64_t> r = checkedPeriod(*top.expr, names);
         if (std::holds_alternative<Error>(r)) {
             // This name failed; each frame below reports it where it is referred to.
+            std::vector<std::string> unfinished;
+            for (const Frame& frame : stack) {
+                unfinished.push_back(frame.name);
+            }
             while (stack.back().name.size() != 0) {
                 names.failedName = stack.back().name;
                 names.failure = std::get<Error>(r);
@@ -348,6 +397,7 @@ Result<std::int64_t> periodOf(const Pattern& root, Names& names) {
                     break;  // unreachable: the failed name is in this expression
                 }
             }
+            forget(unfinished);
             return r;
         }
         if (top.name.empty()) {
@@ -474,58 +524,136 @@ Onsets build(const Pattern& p, const Names& names) {
     return out;
 }
 
+std::vector<bool> bitsOf(const Onsets& o) {
+    std::vector<bool> bits(static_cast<std::size_t>(o.period), false);
+    for (const std::int64_t pulse : o.pulses) {
+        bits[static_cast<std::size_t>(pulse)] = true;
+    }
+    return bits;
+}
+
 }  // namespace
 
-Result<Onsets> evaluate(const Pattern& pattern, const PatternTable& table, Limits limits) {
-    Names names{table, limits, {}, {}, {}, {}, {}};
+struct Evaluator::State {
+    Names names;
+    std::size_t built = 0;  // how many of names.order have their bits
+};
+
+Evaluator::Evaluator(const PatternTable& table, Limits limits)
+    : state_(new State{Names{table, limits, {}, {}, {}, {}, {}}}) {}
+
+Evaluator::~Evaluator() = default;
+
+Result<Onsets> Evaluator::evaluate(const Pattern& pattern) {
+    Names& names = state_->names;
     const Result<std::int64_t> period = periodOf(pattern, names);
+    // Pass two, names first: each is built once, from the names it refers to. The
+    // names that finished before an error are built too, since they are kept.
+    for (; state_->built < names.order.size(); ++state_->built) {
+        const std::string& name = names.order[state_->built];
+        names.bits.emplace(name, bitsOf(build(names.table.at(name), names)));
+    }
     if (std::holds_alternative<Error>(period)) {
         return std::get<Error>(period);
-    }
-    // Pass two, names first: each is built once, from the names it refers to.
-    for (const std::string& name : names.order) {
-        const Onsets o = build(table.at(name), names);
-        std::vector<bool> b(static_cast<std::size_t>(o.period), false);
-        for (const std::int64_t pulse : o.pulses) {
-            b[static_cast<std::size_t>(pulse)] = true;
-        }
-        names.bits.emplace(name, std::move(b));
     }
     return build(pattern, names);
 }
 
-Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& accent,
-                          const PatternTable& table, Limits limits) {
-    Result<Onsets> h = evaluate(hits, table, limits);
-    if (std::holds_alternative<Error>(h)) {
-        return std::get<Error>(h);
+std::optional<Error> Evaluator::evaluateName(const std::string& name) {
+    Names& names = state_->names;
+    if (names.entries.count(name) != 0) {
+        return std::nullopt;
     }
-    const Onsets& base = std::get<Onsets>(h);
-    if (!accent) {
-        return Hits{base, std::vector<bool>(base.pulses.size(), false)};
+    Result<Onsets> r = evaluate(names.table.at(name));
+    if (std::holds_alternative<Error>(r)) {
+        return std::get<Error>(std::move(r));
     }
-    Result<Onsets> a = evaluate(*accent, table, limits);
-    if (std::holds_alternative<Error>(a)) {
-        return std::get<Error>(a);
+    const Onsets& onsets = std::get<Onsets>(r);
+    Names::Entry entry;
+    entry.done = true;
+    entry.period = onsets.period;
+    names.entries.emplace(name, entry);
+    names.bits.emplace(name, bitsOf(onsets));
+    names.order.push_back(name);
+    ++state_->built;
+    return std::nullopt;
+}
+
+const std::vector<std::string>& Evaluator::evaluatedNames() const {
+    return state_->names.order;
+}
+
+Result<Hits> Evaluator::lane(const Onsets& hits, const std::optional<Onsets>& accent) {
+    Names& names = state_->names;
+    std::int64_t period = hits.period;
+    if (accent) {
+        const Result<std::int64_t> l = lcmWithin(hits.period, accent->period, names.limits);
+        if (std::holds_alternative<Error>(l)) {
+            return std::get<Error>(l);
+        }
+        period = std::get<std::int64_t>(l);
     }
-    const Onsets& stress = std::get<Onsets>(a);
-    const Result<std::int64_t> l = lcmWithin(base.period, stress.period, limits);
-    if (std::holds_alternative<Error>(l)) {
-        return std::get<Error>(l);
-    }
-    const std::int64_t period = std::get<std::int64_t>(l);
-    std::vector<bool> accentBits(static_cast<std::size_t>(stress.period), false);
-    for (const std::int64_t pulse : stress.pulses) {
-        accentBits[static_cast<std::size_t>(pulse)] = true;
+    if (std::optional<Error> e = spend(period, names)) {
+        return *std::move(e);
     }
     Hits out;
     out.onsets.period = period;
-    for (std::int64_t offset = 0; offset < period; offset += base.period) {
-        for (const std::int64_t pulse : base.pulses) {
-            const std::int64_t at = offset + pulse;
-            out.onsets.pulses.push_back(at);
-            out.accented.push_back(accentBits[static_cast<std::size_t>(at % stress.period)]);
+    out.onsets.pulses = unrolled(hits, period);
+    out.accented.assign(out.onsets.pulses.size(), false);
+    if (accent) {
+        const std::vector<bool> stressed = bitsOf(*accent);
+        for (std::size_t i = 0; i < out.accented.size(); ++i) {
+            out.accented[i] =
+                stressed[static_cast<std::size_t>(out.onsets.pulses[i] % accent->period)];
         }
+    }
+    return out;
+}
+
+Result<Onsets> evaluate(const Pattern& pattern, const PatternTable& table, Limits limits) {
+    return Evaluator(table, limits).evaluate(pattern);
+}
+
+Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& accent,
+                          const PatternTable& table, Limits limits) {
+    Evaluator evaluator(table, limits);
+    const Result<Onsets> h = evaluator.evaluate(hits);
+    if (std::holds_alternative<Error>(h)) {
+        return std::get<Error>(h);
+    }
+    std::optional<Onsets> stress;
+    if (accent) {
+        Result<Onsets> a = evaluator.evaluate(*accent);
+        if (std::holds_alternative<Error>(a)) {
+            return std::get<Error>(std::move(a));
+        }
+        stress = std::get<Onsets>(std::move(a));
+    }
+    return evaluator.lane(std::get<Onsets>(h), stress);
+}
+
+Hits reduce(const Hits& hits) {
+    const std::int64_t period = hits.onsets.period;
+    const std::vector<std::int64_t>& pulses = hits.onsets.pulses;
+    // What each pulse holds: nothing, a hit, or an accented hit.
+    std::vector<unsigned char> at(static_cast<std::size_t>(period), 0);
+    for (std::size_t i = 0; i < pulses.size(); ++i) {
+        at[static_cast<std::size_t>(pulses[i])] = hits.accented[i] ? 2 : 1;
+    }
+    // Moving the hits onto hits, one to one, leaves the rests on rests.
+    const std::int64_t shortest = detail::shortestPeriod(period, [&](std::int64_t d) {
+        for (const std::int64_t p : pulses) {
+            if (at[static_cast<std::size_t>((p + d) % period)] != at[static_cast<std::size_t>(p)]) {
+                return false;
+            }
+        }
+        return true;
+    });
+    Hits out;
+    out.onsets.period = shortest;
+    for (std::size_t i = 0; i < pulses.size() && pulses[i] < shortest; ++i) {
+        out.onsets.pulses.push_back(pulses[i]);
+        out.accented.push_back(hits.accented[i]);
     }
     return out;
 }

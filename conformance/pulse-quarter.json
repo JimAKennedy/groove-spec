@@ -1,0 +1,20 @@
+{
+  "case": "pulse-quarter",
+  "description": "A pulse of a quarter note is given with the lane's hits.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [4, 4]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/4", "period": 4, "onsets": [0, 1, 2, 3], "accented": []}
+    }
+  }
+}

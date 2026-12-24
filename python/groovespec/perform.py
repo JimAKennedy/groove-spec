@@ -51,17 +51,23 @@ def _evaluate(document, evaluator):
     return performed, None
 
 
-def _lane(pattern, accent):
+def _lane(pulse, stratum, pattern, accent):
     period = pattern.period if accent is None else lcm(pattern.period, accent.period)
     onsets = pattern.over(period)
     accented = onsets & accent.over(period) if accent is not None else set()
-    return {"period": period, "onsets": sorted(onsets), "accented": sorted(accented)}
+    lane = {"pulse": "%d/%d" % pulse}
+    if stratum is not None:
+        lane["stratum"] = stratum
+    lane.update(period=period, onsets=sorted(onsets), accented=sorted(accented))
+    return lane
 
 
 def perform(text, capabilities=None):
     """Perform a document given as bytes.
 
-    Returns {"lanes": {name: {"period", "onsets", "accented"}}} or
+    Returns {"lanes": {name: {"pulse", "stratum", "period", "onsets", "accented"}}},
+    the lanes in the order the document writes them, pulse a reduced "p/q" and
+    stratum there only when the document states one; or
     {"refused": [refusal, ...]}, each refusal holding its kind and the fields its
     kind carries in section 4.3. capabilities, when given, is a declaration in
     section 4.1's JSON form, as bytes."""
@@ -77,7 +83,9 @@ def perform(text, capabilities=None):
         refusals = check(document, evaluator, performed, declaration)
         if refusals:
             return {"refused": refusals}
-    lanes = {}
-    for play in document.plays:
-        lanes[play.lane] = _lane(*performed[play.index])
+    # Every lane has exactly one play: reading refuses a document otherwise.
+    played = {play.lane: performed[play.index] for play in document.plays}
+    lanes = {
+        name: _lane(pulse, stratum, *played[name]) for name, pulse, stratum in document.lanes
+    }
     return {"lanes": lanes}

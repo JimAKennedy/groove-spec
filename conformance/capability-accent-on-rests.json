@@ -1,0 +1,21 @@
+{
+  "case": "capability-accent-on-rests",
+  "description": "An accent that no hit meets still needs the accent capability.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [2, [0]]}, "accent": {"residue": [2, [1]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["residue"], "accent": false},
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent", "name": "", "needs": 0, "limit": 0}
+    ]
+  }
+}

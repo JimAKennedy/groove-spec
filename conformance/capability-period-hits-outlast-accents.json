@@ -1,0 +1,21 @@
+{
+  "case": "capability-period-hits-outlast-accents",
+  "description": "The hits must repeat as well as the accented hits: here the accented hits alone repeat every 4 pulses and the lane every 8.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"fixed": [0, 1, 4], "steps": 8}, "accent": {"residue": [4, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["fixed", "residue"], "maxPeriod": 4},
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 8, "limit": 4}
+    ]
+  }
+}

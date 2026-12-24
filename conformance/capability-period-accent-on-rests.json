@@ -1,0 +1,21 @@
+{
+  "case": "capability-period-accent-on-rests",
+  "description": "An accent that no hit meets does not lengthen the period checked, so hits on every second pulse fit a limit of 64 with an accent of period 70.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [2, [0]]}, "accent": {"fixed": [1], "steps": 70}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["residue", "fixed"], "maxPeriod": 64},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 70, "onsets": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68], "accented": []}
+    }
+  }
+}

@@ -30,13 +30,46 @@ class Pattern:
 
     def reduced_period(self):
         """The shortest period that repeats: the least d dividing the period
-        for which shifting by d gives the same set."""
-        for d in range(1, self.period + 1):
-            if self.period % d == 0 and all(
-                (onset + d) % self.period in self.onsets for onset in self.onsets
-            ):
-                return d
-        return self.period
+        for which shifting by d gives the same set.
+
+        The shifts that change nothing are the multiples of that d, so it is
+        found by dividing the period by its prime factors while the set still
+        repeats."""
+        least, rest, factor = self.period, self.period, 2
+        while rest > 1:
+            if factor * factor > rest:
+                factor = rest
+            if rest % factor:
+                factor += 1
+                continue
+            rest //= factor
+            if self._repeats_after(least // factor):
+                least //= factor
+        return least
+
+    def _repeats_after(self, d):
+        return all((onset + d) % self.period in self.onsets for onset in self.onsets)
+
+
+def lane_repeats_after(pattern, accent):
+    """The shortest period after which a lane repeats, hits and accents together
+    (section 4.1); accent is None when the lane has none.
+
+    That is the lcm of the hits' shortest period and the accented hits'. The
+    accented hits are where the two patterns meet, and a hit and an accent ever
+    meet when they agree modulo the gcd of the two periods. Leave out of each
+    pattern the onsets that never meet one of the other's: a shift then keeps the
+    accented hits exactly when it keeps both remainders, so their shortest period
+    is the lcm of the remainders' and the lane need not be written out in full."""
+    needs = pattern.reduced_period()
+    if accent is None:
+        return needs
+    common = gcd(pattern.period, accent.period)
+    meeting = {o % common for o in pattern.onsets} & {o % common for o in accent.onsets}
+    for part in (pattern, accent):
+        met = Pattern(part.period, [o for o in part.onsets if o % common in meeting])
+        needs = lcm(needs, met.reduced_period())
+    return needs
 
 
 class EvaluationFault(Exception):

@@ -7,6 +7,6 @@
     "statements": [{"play": {"lane": "a", "pattern": {"rotate": [{"euclid": [1, 4]}, 9223372036854775807]}}}]
   },
   "expect": {
-    "lanes": {"a": {"period": 4, "onsets": [3], "accented": []}}
+    "lanes": {"a": {"pulse": "1/16", "period": 4, "onsets": [3], "accented": []}}
   }
 }

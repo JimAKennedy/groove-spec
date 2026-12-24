@@ -39,6 +39,15 @@ inline bool operator==(const Pulse& a, const Pulse& b) {
 }
 inline bool operator!=(const Pulse& a, const Pulse& b) { return !(a == b); }
 
+// "p/q", as a document writes it.
+std::string toString(const Pulse&);
+
+// Where a value starts in the text, counting from 1; 0 when unknown, as in a
+// Document built in code.
+struct Position {
+  std::size_t line = 0, column = 0;
+};
+
 struct Lane {
   std::string name;
   Pulse pulse;
@@ -51,6 +60,7 @@ struct Play {
   std::string lane;
   Pattern pattern;
   std::optional<Pattern> accent;
+  Position at = {}, patternAt = {}, accentAt = {};  // of the play and those values
 };
 
 struct Document {
@@ -59,6 +69,7 @@ struct Document {
   // Every key of `patterns` exactly once, in the order written; `check` evaluates
   // only the names listed here.
   std::vector<std::string> patternOrder;
+  std::vector<Position> patternsAt;         // of each name's pattern, as patternOrder
   std::vector<Play> plays;                  // in the order written
 };
 

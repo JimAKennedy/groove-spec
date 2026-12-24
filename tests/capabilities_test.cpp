@@ -232,7 +232,7 @@ TEST(Capabilities, ReadsDeclaration) {
   Capabilities c = readCaps(documentText("capabilities/design-example.json"));
   EXPECT_EQ(c.operators, (std::set<std::string>{"euclid", "fixed", "rotate"}));
   EXPECT_TRUE(c.accent);
-  EXPECT_EQ(c.maxLanes, std::optional<std::size_t>(8));
+  EXPECT_EQ(c.maxLanes, std::optional<std::int64_t>(8));
   EXPECT_EQ(c.maxPeriod, std::optional<std::int64_t>(64));
   ASSERT_TRUE(c.pulses.has_value());
   EXPECT_EQ(*c.pulses, (std::vector<Pulse>{Pulse{1, 16}, Pulse{1, 8}}));

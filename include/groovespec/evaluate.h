@@ -5,10 +5,11 @@
 // Evaluation allocates, in proportion to the period, and must not run on an audio
 // thread. Evaluate when a document is loaded and play from the result.
 //
-// Names are resolved without recursion, and each is checked and built once per call
-// however often it is referred to; the work is linear in the size of the
-// expressions reached. Recursion depth is proportional to the nesting of one
-// expression, not to the length of a chain of names.
+// Names are resolved without recursion, and each is checked and built once however
+// often it is referred to: once per call of the free functions, and once in the life
+// of an Evaluator, which is what to use for more than one pattern of a document.
+// Recursion depth is proportional to the nesting of one expression, not to the
+// length of a chain of names.
 //
 // Memory, beyond the result, grows in proportion to: one bit per pulse of each name
 // reached, so to (names reached) x maxPeriod at most; and, while an expression is
@@ -30,6 +31,7 @@
 #include <groovespec/pattern.h>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <variant>
@@ -44,10 +46,17 @@ struct Limits {
     // must be positive and small enough that a period of that many pulses can be
     // allocated; the guarantee that evaluation throws nothing holds within that.
     std::int64_t maxPeriod = 65536;
+    // The most work one Evaluator does, so that a small document cannot ask for
+    // minutes of it. Work is counted in pulses: each expression counts its period,
+    // each part of a union or an intersection counts the period so far once more, and
+    // each lane counts its period. The default allows 4,096 expressions of 4,096 pulses.
+    // Counted before memory is allocated for onsets, so it bounds memory too.
+    // INT64_MAX means no limit.
+    std::int64_t maxWork = std::int64_t{1} << 24;
 };
 
 struct Error {
-    enum class Kind { InvalidArgument, UnknownName, CircularName, PeriodTooLong };
+    enum class Kind { InvalidArgument, UnknownName, CircularName, PeriodTooLong, TooMuchWork };
     Kind kind = Kind::InvalidArgument;
     std::string message;
     // UnknownName, CircularName: the name concerned. Empty otherwise.
@@ -55,6 +64,8 @@ struct Error {
     // PeriodTooLong: the period of the first step that exceeded the limit (not
     // necessarily the period of the whole expression), and the limit it exceeded.
     // `needs` is 0 when that period does not fit in 64 bits, on every path.
+    // TooMuchWork: `limit` is Limits::maxWork, and `needs` is 0, since evaluation
+    // stops before it knows how much was needed.
     std::int64_t needs = 0;
     std::int64_t limit = 0;
 };
@@ -85,5 +96,43 @@ struct Hits {
 // Allocates, in proportion to the period; not for an audio thread.
 Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& accent,
                           const PatternTable& table = {}, Limits limits = {});
+
+// The same lane over the shortest period after which it repeats, hits and accents
+// together (design §4.1). A lane with no hits reduces to period 1. An engine that
+// fills a fixed number of steps fills them from this, since a lane's own period is
+// the period as written and may be longer than its rhythm.
+// Allocates, in proportion to the period; not for an audio thread.
+Hits reduce(const Hits& hits);
+
+// Evaluates many patterns against one table, keeping each name's value, so that a
+// chain of names costs its length once and not once for each pattern that reaches it.
+// `Limits::maxWork` is for the whole life of an Evaluator. The table must outlive it.
+// After an Error an Evaluator may still be used, and has forgotten only what it was
+// in the middle of; work already counted stays counted.
+class Evaluator {
+public:
+    explicit Evaluator(const PatternTable& table, Limits limits = {});
+    ~Evaluator();
+    Evaluator(const Evaluator&) = delete;
+    Evaluator& operator=(const Evaluator&) = delete;
+
+    // As the free function `evaluate`.
+    Result<Onsets> evaluate(const Pattern& pattern);
+
+    // The lane of evaluated `hits` and `accent`, as `evaluateLane` describes.
+    Result<Hits> lane(const Onsets& hits, const std::optional<Onsets>& accent);
+
+    // Evaluates the pattern the table names `name`, which must be in the table,
+    // unless it has been already. As §3.1 says, the name itself is met only when a
+    // ref to it is read. Empty when it evaluates.
+    std::optional<Error> evaluateName(const std::string& name);
+
+    // The names evaluated so far, each after every name it refers to.
+    const std::vector<std::string>& evaluatedNames() const;
+
+private:
+    struct State;
+    std::unique_ptr<State> state_;
+};
 
 }  // namespace groovespec

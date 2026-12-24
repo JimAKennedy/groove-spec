@@ -1,0 +1,20 @@
+{
+  "case": "pulse-dotted",
+  "description": "A pulse need not be one over a whole number: 3/16 is a dotted eighth.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "3/16"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [2, 4]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "3/16", "period": 4, "onsets": [0, 2], "accented": []}
+    }
+  }
+}
