@@ -5,16 +5,20 @@
 #include <groovespec/document.h>
 #include <groovespec/perform.h>
 
+#include <charconv>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <istream>
 #include <iterator>
 #include <optional>
 #include <ostream>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <variant>
 
+#include "grid.h"
 #include "json_writer.h"
 #include "needs.h"
 #include "place.h"
@@ -26,20 +30,26 @@ constexpr const char* kUsage =
     "usage: groovespec check SPEC [--engine DECLARATION]\n"
     "       groovespec json  SPEC [--engine DECLARATION]\n"
     "       groovespec needs SPEC\n"
+    "       groovespec show  SPEC [--bars A-B | --whole-notes A-B]\n"
     "\n"
     "  check   say whether a spec is valid, or what is wrong and where\n"
     "  json    print what a spec plays, or why it is refused, as JSON\n"
     "  needs   print what an engine must have to play a spec, as its declaration\n"
+    "  show    print what sounds, bar by bar\n"
     "\n"
     "SPEC is a file, or - for standard input.\n"
     "\n"
     "  --engine DECLARATION   refuse what the engine that file declares cannot play\n"
+    "  --bars A-B             show these bars, counted from 1 through the whole piece\n"
+    "  --whole-notes A-B      the same for a spec with no meter, which has no bars\n"
     "\n"
     "Exit code: 0 for a valid spec, 1 for a refused one, 2 for wrong use.\n";
 
 struct Request {
   std::string command, spec;
   std::optional<std::string> engine;
+  std::optional<Range> range;
+  std::string counted;  // the option that gave the range
 };
 
 // Wrong use of the command: a sentence for a person.
@@ -47,11 +57,29 @@ struct Misuse {
   std::string message;
 };
 
+// "A-B", or "A" for one, from 1.
+std::optional<Range> rangeOf(const std::string& text) {
+  const auto number = [](std::string_view digits) -> std::optional<std::int64_t> {
+    std::int64_t value = 0;
+    const char* const end = digits.data() + digits.size();
+    const auto read = std::from_chars(digits.data(), end, value);
+    if (read.ec != std::errc() || read.ptr != end || value < 1) return std::nullopt;
+    return value;
+  };
+  const std::string_view whole = text;
+  const std::size_t dash = whole.find('-');
+  const auto from = number(whole.substr(0, dash));
+  const auto to = dash == std::string_view::npos ? from : number(whole.substr(dash + 1));
+  if (!from || !to || *from > *to) return std::nullopt;
+  return Range{*from, *to};
+}
+
 std::variant<Request, Misuse> parse(const std::vector<std::string>& arguments) {
   Request request;
   request.command = arguments[0];
   const bool takesEngine = request.command == "check" || request.command == "json";
-  if (!takesEngine && request.command != "needs")
+  const bool takesRange = request.command == "show";
+  if (!takesEngine && !takesRange && request.command != "needs")
     return Misuse{"there is no command '" + request.command + "'"};
   std::optional<std::string> spec;
   for (std::size_t i = 1; i < arguments.size(); ++i) {
@@ -60,6 +88,11 @@ std::variant<Request, Misuse> parse(const std::vector<std::string>& arguments) {
       if (request.engine) return Misuse{a + " is given twice"};
       if (++i == arguments.size()) return Misuse{a + " needs a file"};
       request.engine = arguments[i];
+    } else if ((a == "--bars" || a == "--whole-notes") && takesRange) {
+      if (request.range) return Misuse{"one range at a time: " + request.counted + " and " + a};
+      request.range = ++i < arguments.size() ? rangeOf(arguments[i]) : std::nullopt;
+      if (!request.range) return Misuse{a + " needs a range such as 1-16"};
+      request.counted = a;
     } else if (a.size() > 1 && a[0] == '-') {
       return Misuse{"'" + request.command + "' has no option '" + a + "'"};
     } else if (spec) {
@@ -152,7 +185,18 @@ int run(const std::vector<std::string>& arguments, std::istream& in, std::ostrea
     out << toJson(needsOf(std::get<Document>(read(*text))));
     return kValid;
   }
-  out << toJson(std::get<Performance>(result)) << "\n";
+  const Performance& performance = std::get<Performance>(result);
+  if (request.command == "show") {
+    if (request.range && hasMeter(performance) != (request.counted == "--bars"))
+      return misuse(hasMeter(performance)
+                        ? "this spec has a meter; use --bars"
+                        : "this spec has no meter, so it has no bars; use --whole-notes");
+    const auto shown = grid(performance, request.range);
+    if (const auto* none = std::get_if<NoGrid>(&shown)) return misuse(none->reason);
+    out << std::get<std::string>(shown);
+    return kValid;
+  }
+  out << toJson(performance) << "\n";
   return kValid;
 }
 

@@ -1,0 +1,309 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// `groovespec show`: what sounds, bar by bar.
+#include <gtest/gtest.h>
+
+#include <groovespec/perform.h>
+
+#include <cstdint>
+#include <map>
+#include <regex>
+#include <sstream>
+#include <string>
+#include <variant>
+#include <vector>
+
+#include "cases.h"
+#include "command.h"
+
+namespace {
+
+using groovespec::PerformedLane;
+using groovespec::Performance;
+
+struct Ran {
+  int code;
+  std::string out, err;
+};
+
+Ran show(const std::string& spec, std::vector<std::string> options = {}) {
+  options.insert(options.begin(), {"show", "-"});
+  std::istringstream in(spec);
+  std::ostringstream out, err;
+  const int code = groovespec::command::run(options, in, out, err);
+  return Ran{code, out.str(), err.str()};
+}
+
+// What a printed grid says of one entry: each lane's pulses in order, from its first.
+struct Read {
+  std::map<std::string, std::string> lanes;
+  std::int64_t units = 0;
+};
+
+// Reads a grid back, writing each block out as many times as it says. The entries are
+// numbered from 1; a piece without an arrangement is entry 0.
+std::map<std::size_t, Read> readBack(const std::string& grid) {
+  static const std::regex heading(
+      R"((?:entry (\d+), [^,]+, )?(?:bar|whole note)s? (\d+)(?:-(\d+))?(?: of \d+)?(?: \((\d+) times\))?(?:, .*)?)");
+  std::map<std::size_t, Read> entries;
+  Read* entry = nullptr;
+  std::int64_t times = 0;
+  std::istringstream lines(grid);
+  for (std::string line; std::getline(lines, line) && !line.empty();) {
+    std::smatch m;
+    if (line[0] != ' ') {
+      if (!std::regex_match(line, m, heading)) {
+        ADD_FAILURE() << "not a heading: " << line;
+        return entries;
+      }
+      entry = &entries[m[1].matched ? std::stoul(m[1]) : 0];
+      const std::int64_t from = std::stoll(m[2]), to = m[3].matched ? std::stoll(m[3]) : from;
+      times = to - from + 1;
+      EXPECT_EQ(m[4].matched ? std::stoll(m[4]) : 1, times) << line;
+      EXPECT_EQ(from, entry->units + 1) << line;
+      entry->units = to;
+    } else if (line != "  (no lanes)") {
+      const std::size_t end = line.find(' ', 2);
+      std::string cells;
+      for (const char c : line.substr(end == std::string::npos ? line.size() : end))
+        if (c != ' ') cells += c;
+      for (std::int64_t i = 0; i < times; ++i) entry->lanes[line.substr(2, end - 2)] += cells;
+    }
+  }
+  return entries;
+}
+
+char mark(const PerformedLane& lane, std::int64_t pulse) {
+  const auto level = groovespec::heard(lane, pulse);
+  if (!level) return '.';
+  if (*level == 0) return 'x';
+  return *level == 1 ? 'X' : *level < 10 ? static_cast<char>('0' + *level) : '+';
+}
+
+// Whether `cells` are the lane's pulses from its first, as `heard` gives them.
+void expectHeard(const std::string& where, const PerformedLane& lane, const std::string& cells) {
+  std::string heard;
+  for (std::size_t p = 0; p < cells.size(); ++p) heard += mark(lane, static_cast<std::int64_t>(p));
+  EXPECT_EQ(cells, heard) << where << ", " << lane.name;
+}
+
+TEST(CommandShow, AgreesWithHeardOverEveryCase) {
+  std::size_t shown = 0, tooLong = 0;
+  for (const auto& c : groovespec::testing::performingCases()) {
+    const Performance p = std::get<Performance>(groovespec::perform(c.text));
+    Ran ran = show(c.text);
+    if (ran.code != 0) {
+      // Longer than can be shown whole. Its start can be.
+      EXPECT_EQ(ran.code, 2) << c.name;
+      EXPECT_NE(ran.err.find("choose fewer with --"), std::string::npos) << c.name << ran.err;
+      ++tooLong;
+      const std::string option = ran.err.substr(ran.err.find("--"));
+      ran = show(c.text, {option.substr(0, option.find_first_of(" \n")), "1-2"});
+    }
+    ASSERT_EQ(ran.code, 0) << c.name << ran.err;
+    ++shown;
+    const auto entries = readBack(ran.out);
+    if (p.arrangement.empty()) {
+      ASSERT_EQ(entries.size(), 1u) << c.name;
+      for (const PerformedLane& lane : p.lanes) {
+        const auto cells = entries.at(0).lanes.find(lane.name);
+        ASSERT_NE(cells, entries.at(0).lanes.end()) << c.name;
+        expectHeard(c.name, lane, cells->second);
+      }
+      continue;
+    }
+    for (const auto& [number, entry] : entries) {
+      const auto& placed = p.arrangement.at(number - 1);
+      for (const auto& passage : p.passages) {
+        if (passage.name != placed.passage) continue;
+        EXPECT_EQ(entry.lanes.size(), passage.lanes.size()) << c.name;
+        for (const PerformedLane& lane : passage.lanes) {
+          const std::string& cells = entry.lanes.at(lane.name);
+          expectHeard(c.name, lane, cells);
+          // All of it: as many pulses as the entry lasts.
+          if (ran.out.find("--") == std::string::npos && show(c.text).code == 0) {
+            const double pulses = double(placed.length.num) / double(placed.length.den) /
+                                  (double(lane.pulse.num) / double(lane.pulse.den));
+            EXPECT_DOUBLE_EQ(double(cells.size()), pulses) << c.name << ", " << lane.name;
+          }
+        }
+      }
+    }
+  }
+  EXPECT_GT(shown, 100u);
+  EXPECT_LT(tooLong, 20u);
+}
+
+// Lanes of 1/16 and 1/8 line up. The toms build over three bars of four.
+const char* const kPiece = R"({"schemaVersion": 3, "meter": "4/4",
+ "ensemble": {"lanes": {"ride": {"pulse": "1/8"}, "kick": {"pulse": "1/16"},
+                        "toms": {"pulse": "1/16"}}},
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "ride", "pattern": {"euclid": [8, 8]}, "accent": {"meter": "beat"}}},
+     {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]},
+   "B": {"statements": [
+     {"play": {"lane": "ride", "pattern": {"euclid": [8, 8]},
+               "accent": [{"meter": "bar"}, {"meter": "beat"}]}},
+     {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+     {"process": {"type": "construction", "lane": "toms", "span": [0, 3]}}]}},
+ "arrangement": [{"passage": "A", "bars": 8}, {"passage": "B", "bars": 5}]})";
+
+TEST(CommandShow, APieceThatBuilds) {
+  EXPECT_EQ(show(kPiece).out, R"(entry 1, A, bars 1-8 of 8 (8 times)
+  ride  X x X x X x X x
+  kick  x...x...x...x...
+entry 2, B, bar 1 of 5
+  ride  X x 2 x 2 x 2 x
+  toms  ................
+entry 2, B, bar 2 of 5
+  ride  X x 2 x 2 x 2 x
+  toms  x...............
+entry 2, B, bar 3 of 5
+  ride  X x 2 x 2 x 2 x
+  toms  x..x..x.........
+entry 2, B, bars 4-5 of 5 (2 times)
+  ride  X x 2 x 2 x 2 x
+  toms  x..x..x..x..x...
+
+X strongest accent, 2 weaker accent, x hit, . silent
+)");
+}
+
+TEST(CommandShow, ARangeCountsThroughThePiece) {
+  EXPECT_EQ(show(kPiece, {"--bars", "7-9"}).out, R"(entry 1, A, bars 7-8 of 8 (2 times)
+  ride  X x X x X x X x
+  kick  x...x...x...x...
+entry 2, B, bar 1 of 5
+  ride  X x 2 x 2 x 2 x
+  toms  ................
+
+X strongest accent, 2 weaker accent, x hit, . silent
+)");
+  EXPECT_EQ(show(kPiece, {"--bars", "13"}).out, show(kPiece, {"--bars", "13-99"}).out);
+  const Ran after = show(kPiece, {"--bars", "14-20"});
+  EXPECT_EQ(after.code, 2);
+  EXPECT_EQ(after.err, "groovespec: there is no bar 14: the piece has 13 bars\n");
+}
+
+TEST(CommandShow, TwoMetersAndABarCutShort) {
+  EXPECT_EQ(show(R"({"schemaVersion": 2, "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [1, 2]}}}]},
+      "B": {"meter": "3/4", "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [1, 2]}}}]}},
+    "arrangement": [{"passage": "A", "pulses": 21, "of": "kick"}, {"passage": "B", "bars": 2}]})")
+                .out,
+            R"(entry 1, A, bars 1-2 of 3 (2 times)
+  kick  x.x.x.x.
+entry 1, A, bar 3 of 3, cut short
+  kick  x.x.x
+entry 2, B, bars 1-2 of 2 (2 times)
+  kick  x.x.x.
+
+x hit, . silent
+)");
+}
+
+std::string twoLanes(const std::string& first, const std::string& second, const std::string& meter) {
+  return R"({"schemaVersion": 2, )" + meter + R"("ensemble": {"lanes": {"a": {"pulse": ")" + first +
+         R"("}, "bb": {"pulse": ")" + second + R"("}}}, "statements": [
+    {"play": {"lane": "a", "pattern": {"euclid": [1, 3]}}},
+    {"play": {"lane": "bb", "pattern": {"euclid": [2, 5]}}}]})";
+}
+
+TEST(CommandShow, WithoutAMeterCountsWholeNotes) {
+  const std::string spec = twoLanes("1/4", "1/8", "");
+  EXPECT_EQ(show(spec, {"--whole-notes", "1-2"}).out, R"(whole note 1
+  a   x . . x
+  bb  x.x..x.x
+whole note 2
+  a   . . x .
+  bb  ..x.x..x
+
+x hit, . silent
+)");
+  EXPECT_NE(show(spec).out.find("\nwhole note 16\n"), std::string::npos);
+  EXPECT_EQ(show(spec).out.find("\nwhole note 17\n"), std::string::npos);
+  const Ran bars = show(spec, {"--bars", "1"});
+  EXPECT_EQ(bars.code, 2);
+  EXPECT_EQ(bars.err, "groovespec: this spec has no meter, so it has no bars; use --whole-notes\n");
+  const Ran notes = show(kPiece, {"--whole-notes", "1"});
+  EXPECT_EQ(notes.code, 2);
+  EXPECT_EQ(notes.err, "groovespec: this spec has a meter; use --bars\n");
+}
+
+// Three against four, in columns of a forty-eighth note, and two pulses that share too
+// little to line up.
+TEST(CommandShow, LanesLineUpWhereTheyCan) {
+  EXPECT_EQ(show(twoLanes("1/12", "1/16", "\"meter\": \"3/4\", "), {"--bars", "1"}).out, R"(bar 1
+  a   x   .   .   x   .   .   x   .   .
+  bb  x  .  x  .  .  x  .  x  .  .  x  .
+
+x hit, . silent
+)");
+  const std::string apart =
+      show(twoLanes("1/7", "1/64", "\"meter\": \"4/4\", "), {"--bars", "1"}).out;
+  EXPECT_EQ(apart.rfind("bar 1, columns do not line up\n  a   x..x..x\n  bb  x.x..x", 0), 0u)
+      << apart;
+}
+
+// A pulse of three sixteenths does not start again with each bar.
+TEST(CommandShow, APulseThatCrossesTheBarLine) {
+  EXPECT_EQ(show(twoLanes("3/16", "1/16", "\"meter\": \"4/4\", "), {"--bars", "1-2"}).out, R"(bar 1
+  a   x  .  .  x  .  .
+  bb  x.x..x.x..x.x..x
+bar 2
+  a     x  .  .  x  .
+  bb  .x..x.x..x.x..x.
+
+x hit, . silent
+)");
+}
+
+TEST(CommandShow, ABarCutShortStandsAloneInSilence) {
+  EXPECT_EQ(show(R"({"schemaVersion": 2, "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/8"}}}, "passages": {"rest": {"statements": []},
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [1, 2]}}}]}},
+    "arrangement": [{"passage": "rest", "pulses": 21, "of": "kick"}]})").out,
+            "entry 1, rest, bars 1-2 of 3 (2 times)\n  (no lanes)\n"
+            "entry 1, rest, bar 3 of 3, cut short\n  (no lanes)\n");
+}
+
+TEST(CommandShow, RefusesWhatIsTooLongBeforeWorkingItOut) {
+  const char* const kLongest = R"({"schemaVersion": 2, "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}},
+    "arrangement": [{"passage": "A", "bars": 9000000000000000000}]})";
+  const Ran ran = show(kLongest);
+  EXPECT_EQ(ran.code, 2);
+  EXPECT_EQ(ran.out, "");
+  EXPECT_EQ(ran.err,
+            "groovespec: that is more than 1048576 pulses to show; choose fewer with --bars\n");
+  // The start of the same piece.
+  EXPECT_EQ(show(kLongest, {"--bars", "1-3"}).out,
+            "entry 1, A, bars 1-3 of 9000000000000000000 (3 times)\n  kick  x...x...x...x...\n\n"
+            "x hit, . silent\n");
+  // Its end is at a pulse that 64 bits do not hold.
+  EXPECT_EQ(show(kLongest, {"--bars", "9000000000000000000"}).err,
+            "groovespec: the times in this spec are too long to work out here\n");
+}
+
+TEST(CommandShow, RangesThatAreNotOne) {
+  for (const char* range : {"", "0", "0-3", "4-2", "a", "1-", "-2", "1-2-3", "1.5", " 1",
+                            "99999999999999999999"}) {
+    const Ran ran = show(kPiece, {"--bars", range});
+    EXPECT_EQ(ran.code, 2) << range;
+    EXPECT_NE(ran.err.find("--bars needs a range such as 1-16"), std::string::npos) << ran.err;
+  }
+  EXPECT_EQ(show(kPiece, {"--bars"}).code, 2);
+  EXPECT_EQ(show(kPiece, {"--bars", "1", "--bars", "2"}).code, 2);
+  EXPECT_EQ(show(kPiece, {"--bars", "1", "--whole-notes", "2"}).code, 2);
+}
+
+TEST(CommandShow, AnEmptySpec) {
+  EXPECT_EQ(show(R"({"schemaVersion": 1, "ensemble": {"lanes": {}}, "statements": []})").out,
+            "whole notes 1-16 (16 times)\n  (no lanes)\n");
+}
+
+}  // namespace

@@ -72,19 +72,19 @@ wait for S04.
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance
 **Evidence:** evidence/M005-S02.md
 **Plan:** M005-S02-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `groovespec show` gives a grid of what sounds for any range of bars, with accents, and it agrees with `heard` at every pulse of every conformance case that performs
-- [ ] Bars are those of the meter in force, an entry's bars are counted from its own start and named with it, and a bar cut short is a bar
-- [ ] Without a meter, lengths are given in whole notes and called that; nothing supposes 4/4
-- [ ] `groovespec needs` writes a declaration. An engine that declares it passes the check, and one with any item removed, or any number above 1 lowered, does not, over every case that performs
+- [x] `groovespec show` gives a grid of what sounds for any range of bars, with accents, and it agrees with `heard` at every pulse of every conformance case that performs
+- [x] Bars are those of the meter in force, an entry's bars are counted from its own start and named with it, and a bar cut short is a bar
+- [x] Without a meter, lengths are given in whole notes and called that; nothing supposes 4/4
+- [x] `groovespec needs` writes a declaration. An engine that declares it passes the check, and one with any item removed, or any number above 1 lowered, does not, over every case that performs
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG05 | What sounds is shown lane by lane and bar by bar | `tools/` | Token `unit` over every case that performs | `open` |
-| GG06 | Bars are counted in one stated way, with a meter, without one, and across entries | `tools/` | Token `unit` over specs with no meter, two meters and an entry cut short | `open` |
+| GG05 | What sounds is shown lane by lane and bar by bar | `tools/` | Token `unit` over every case that performs | `done` |
+| GG06 | Bars are counted in one stated way, with a meter, without one, and across entries | `tools/` | Token `unit` over specs with no meter, two meters and an entry cut short | `done` |
 | GG07 | What an engine must have to play a spec is written as a declaration | `tools/` | Token `unit` over every case that performs, each item removed in turn | `done` |
 
 ### Slice M005/S03 — An example engine writes a MIDI file

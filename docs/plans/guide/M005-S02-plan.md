@@ -10,14 +10,14 @@ class: gated
 ## Task status
 
 - [x] Task 1 — `groovespec needs`
-- [ ] Task 2 — `groovespec show`
+- [x] Task 2 — `groovespec show`
 
 ## Definition of Done
 
-- [ ] `groovespec show` gives a grid of what sounds for any range of bars, with accents, and it agrees with `heard` at every pulse of every conformance case that performs
-- [ ] Bars are those of the meter in force, an entry's bars are counted from its own start and named with it, and a bar cut short is a bar
-- [ ] Without a meter, lengths are given in whole notes and called that; nothing supposes 4/4
-- [ ] `groovespec needs` writes a declaration. An engine that declares it passes the check, and one with any item removed, or any number above 1 lowered, does not, over every case that performs
+- [x] `groovespec show` gives a grid of what sounds for any range of bars, with accents, and it agrees with `heard` at every pulse of every conformance case that performs
+- [x] Bars are those of the meter in force, an entry's bars are counted from its own start and named with it, and a bar cut short is a bar
+- [x] Without a meter, lengths are given in whole notes and called that; nothing supposes 4/4
+- [x] `groovespec needs` writes a declaration. An engine that declares it passes the check, and one with any item removed, or any number above 1 lowered, does not, over every case that performs
 
 ## Validation
 

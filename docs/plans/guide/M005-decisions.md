@@ -24,3 +24,19 @@ and every choice made on the user's behalf.
   the slices before them write.
 - **Deferred to M005/S05:** does the owner approve each of the three pieces by ear? It waits until
   the example engine can write them as MIDI files.
+
+## 2026-12-24 — executing M005/S01, M005/S02
+
+Calls made without asking, where the approved design left a detail open.
+
+- **Decision:** a declaration that is itself wrong is exit code 2, not 1 — **Why:** the spec has not been
+  judged, so nothing can be said of it.
+- **Decision:** `--bars` is refused for a spec with no meter and `--whole-notes` for one with a meter — **Why:**
+  either would otherwise count something other than what it is called.
+- **Decision:** in a piece where only some entries have a meter, a range counts bars and, in the entries
+  without one, whole notes — **Why:** each heading says which it is, and a piece needs one count.
+- **Decision:** a range that ends after the piece does is cut to it, and one that starts after it is refused —
+  **Why:** the first still shows what was asked for.
+- **Q:** (the owner, while S01 was being built) Raise issues against jk-standards for any gaps identified. —
+  **A:** Three raised in that repository: an excuse should be able to name its document; a document root that is a file or
+  does not exist is ignored in silence; a slice cannot record that it waits for something outside its ledger.
