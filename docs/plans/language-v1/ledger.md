@@ -4,7 +4,7 @@ class: gated
 
 # Groove spec, version 1 — delivery ledger
 
-Status: current (2026-12-23)
+Status: current (2026-12-24)
 
 **Source:** docs/plans/language-v1/vision.md
 
@@ -154,7 +154,7 @@ them and how strongly, and lay the groove out as passages of given lengths; anyo
 can compute exactly when every hit falls and at what accent level, without reading
 Poly.
 **Branch:** milestone/M002-accents-meter-arrangement
-**Status:** in-progress
+**Status:** done
 **Demo:** A 4/4 spec whose hats take major accents on beat 1 and minor accents on
 beat 3 from the meter, played through an arrangement of A for 8 bars, B for 12 and
 A for 4, whose passages start at pulses 0, 128 and 320; and a passage in 7/8
