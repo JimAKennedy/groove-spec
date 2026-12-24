@@ -10,28 +10,28 @@ class: gated
 ## Task status
 
 - [x] Task 1 — Passages and an arrangement are read, evaluated, placed in time and checked
-- [ ] Task 2 — The README's arrangement, and the slice closed
+- [x] Task 2 — The README's arrangement, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles the vision's five open questions (lengths in pulses,
+- [x] The design settles the vision's five open questions (lengths in pulses,
       repeats, local pattern names, a different pulse per passage, and the
       reserved `section` statement), and the user approves it before code
-- [ ] An arrangement names passages in order with lengths, and a passage named
+- [x] An arrangement names passages in order with lengths, and a passage named
       twice plays its one definition twice
-- [ ] Each passage counts pulses from its own start, so its first pulse is its own
+- [x] Each passage counts pulses from its own start, so its first pulse is its own
       pulse 0
-- [ ] A lane a passage does not play has no hits in it
-- [ ] A passage whose length is not a whole number of some playing lane's pulses is
+- [x] A lane a passage does not play has no hits in it
+- [x] A passage whose length is not a whole number of some playing lane's pulses is
       refused, naming the passage and the lane
-- [ ] A performance with an arrangement is finite, and gives each passage's start
+- [x] A performance with an arrangement is finite, and gives each passage's start
       and each hit's time and accent level
-- [ ] A document with no arrangement performs as M001 defines it
-- [ ] An engine declares whether it performs arrangements, and one that does not is
+- [x] A document with no arrangement performs as M001 defines it
+- [x] An engine declares whether it performs arrangements, and one that does not is
       told so by name
-- [ ] The A 8 / B 12 / A 4 arrangement is a case, with passages starting at pulses
+- [x] The A 8 / B 12 / A 4 arrangement is a case, with passages starting at pulses
       0, 128 and 320
-- [ ] The two evaluators agree on every new case, and the README takes a reader
+- [x] The two evaluators agree on every new case, and the README takes a reader
       from one passage to an arrangement
 
 ## Validation

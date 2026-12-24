@@ -247,28 +247,28 @@ meter defines, and a passage may carry its own meter.
 **Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
 **Evidence:** evidence/M002-S03.md
 **Plan:** M002-S03-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles the vision's five open questions (lengths in pulses,
+- [x] The design settles the vision's five open questions (lengths in pulses,
       repeats, local pattern names, a different pulse per passage, and the
       reserved `section` statement), and the user approves it before code
-- [ ] An arrangement names passages in order with lengths, and a passage named
+- [x] An arrangement names passages in order with lengths, and a passage named
       twice plays its one definition twice
-- [ ] Each passage counts pulses from its own start, so its first pulse is its own
+- [x] Each passage counts pulses from its own start, so its first pulse is its own
       pulse 0
-- [ ] A lane a passage does not play has no hits in it
-- [ ] A passage whose length is not a whole number of some playing lane's pulses is
+- [x] A lane a passage does not play has no hits in it
+- [x] A passage whose length is not a whole number of some playing lane's pulses is
       refused, naming the passage and the lane
-- [ ] A performance with an arrangement is finite, and gives each passage's start
+- [x] A performance with an arrangement is finite, and gives each passage's start
       and each hit's time and accent level
-- [ ] A document with no arrangement performs as M001 defines it
-- [ ] An engine declares whether it performs arrangements, and one that does not is
+- [x] A document with no arrangement performs as M001 defines it
+- [x] An engine declares whether it performs arrangements, and one that does not is
       told so by name
-- [ ] The A 8 / B 12 / A 4 arrangement is a case, with passages starting at pulses
+- [x] The A 8 / B 12 / A 4 arrangement is a case, with passages starting at pulses
       0, 128 and 320
-- [ ] The two evaluators agree on every new case, and the README takes a reader
+- [x] The two evaluators agree on every new case, and the README takes a reader
       from one passage to an arrangement
 
 | ID | Item | Lands in | Verification | Status |
@@ -278,6 +278,6 @@ meter defines, and a passage may carry its own meter.
 | GS41 | Each passage counts pulses from its own start, and a lane it does not play is silent | `src/perform.cpp`, `python/groovespec/perform.py` | Token `conformance` | `done` |
 | GS42 | A passage length that is not a whole number of a playing lane's pulses is refused, naming both | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's refusal cases | `done` |
 | GS43 | A performance with an arrangement is finite and gives passage starts; without one it is M001's | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Token `conformance`; every M001 case unchanged | `done` |
-| GS44 | The vision's demo arrangement, and a README section from one passage to an arrangement | `conformance/`, `README.md` | Its case, and the README's arrangement example as a case, under token `conformance` | `open` |
+| GS44 | The vision's demo arrangement, and a README section from one passage to an arrangement | `conformance/`, `README.md` | Its case, and the README's arrangement example as a case, under token `conformance` | `done` |
 | GS46 | An engine declares whether it performs arrangements, and a refusal says which passage it concerns (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
 | GS45 | Poly performs meter, accent levels and arrangements. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |

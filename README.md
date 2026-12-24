@@ -220,6 +220,80 @@ accent at the start of each group:
 You can also write the levels yourself, each a name and a pattern. Section 3.6 of the
 [language design](docs/language-design.md) shows how.
 
+### Arrangement
+
+So far each spec has been a loop, with no end. To write a piece with parts, give each
+part a name under `passages`, move its `statements` there, and list what to play, and
+for how long, in `arrangement`. One passage is enough to start:
+
+<!-- case: readme-7 document -->
+```json
+{"schemaVersion": 2,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}},
+ "arrangement": [{"passage": "A", "bars": 8}]}
+```
+
+This is the kick for eight bars, and then it is over. The result gives each passage
+once, as the loop it plays, and then where each entry starts and how long it lasts, in
+whole notes:
+
+<!-- case: readme-7 expect -->
+```json
+{"passages": {
+   "A": {"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}},
+         "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+ "arrangement": [{"passage": "A", "start": "0/1", "length": "8/1"}]}
+```
+
+Here is a second passage, and an arrangement that plays A for 8 bars, B for 12 and A
+again for 4:
+
+<!-- case: readme-8 document -->
+```json
+{"schemaVersion": 2,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "hat": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+     {"play": {"lane": "hat", "pattern": {"residue": [2, [0]]},
+               "accent": [{"meter": "bar"}, {"meter": "half"}]}}]},
+   "B": {"statements": [
+     {"play": {"lane": "hat", "pattern": {"residue": [4, [2]]}}}]}},
+ "arrangement": [
+   {"passage": "A", "bars": 8},
+   {"passage": "B", "bars": 12},
+   {"passage": "A", "bars": 4}]}
+```
+
+<!-- case: readme-8 expect -->
+```json
+{"passages": {
+   "A": {"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []},
+                   "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14],
+                           "accented": [0, 8], "levels": [1, 2]}},
+         "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+   "B": {"lanes": {"hat": {"pulse": "1/16", "period": 4, "onsets": [2], "accented": []}},
+         "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+ "arrangement": [{"passage": "A", "start": "0/1", "length": "8/1"},
+                 {"passage": "B", "start": "8/1", "length": "12/1"},
+                 {"passage": "A", "start": "20/1", "length": "4/1"}]}
+```
+
+In sixteenths, the three entries start at pulses 0, 128 and 320.
+
+- B does not name the kick, so the kick is silent in it.
+- Each entry counts from its own start, so A begins again from its first pulse the
+  second time.
+- A passage may have a `meter` of its own, which replaces the document's in it.
+- Where there is no meter, or a part is not a whole number of bars, count the length in
+  a lane's pulses instead: `{"passage": "A", "pulses": 40, "of": "kick"}`.
+- An entry must last a whole number of pulses of every lane its passage plays. If it
+  does not, the spec is refused, and the refusal names the passage and the lane.
+
 ### Checking a spec
 
 To check a spec of your own, save it as `my-spec.json`. From the root of this
@@ -230,7 +304,7 @@ nothing installed.
 python3 -c "import sys, json; sys.path.insert(0, 'python'); from groovespec import perform; print(json.dumps(perform(open(sys.argv[1], 'rb').read()), indent=2))" my-spec.json
 ```
 
-It prints each lane's hits, or the reasons your spec is refused.
+It prints what your spec plays, or the reasons it is refused.
 
 To run every conformance case, which includes the cases in this README:
 
