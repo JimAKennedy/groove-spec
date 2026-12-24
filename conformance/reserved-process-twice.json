@@ -1,0 +1,20 @@
+{
+  "case": "reserved-process-twice",
+  "description": "Every process of a reserved type is reported.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "konnakol-transform"}},
+      {"process": {"type": "konnakol-transform"}}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "unsupported", "pointer": "/statements/1/process", "construct": "konnakol-transform"},
+      {"kind": "unsupported", "pointer": "/statements/2/process", "construct": "konnakol-transform"}
+    ]
+  }
+}

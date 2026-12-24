@@ -1,0 +1,23 @@
+{
+  "case": "capability-entries",
+  "description": "An engine that holds two entries refuses three, though they play one passage.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [{"passage": "A", "bars": 1}, {"passage": "A", "bars": 1}, {"passage": "A", "bars": 1}]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["residue"], "arrangement": true, "maxEntries": 2},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "entries",
+        "name": "",
+        "needs": 3,
+        "limit": 2
+      }
+    ]
+  }
+}

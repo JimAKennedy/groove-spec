@@ -1,0 +1,28 @@
+{
+  "case": "break-in-thirds",
+  "description": "Times are exact, so a break whose edges are thirds of a whole note falls where it should.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/3"}}},
+    "meter": {"pulse": "1/3", "groups": [1]},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"residue": [1, [0]]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 3}, "length": {"bars": 2}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/3",
+        "period": 1,
+        "onsets": [0],
+        "accented": [],
+        "breaks": [{"every": "1/1", "length": "2/3"}],
+        "sounds": {"from": 0, "to": 7, "pulses": [0, 3, 6]}
+      }
+    },
+    "meter": {"pulse": "1/3", "bar": 1, "weights": [2]}
+  }
+}

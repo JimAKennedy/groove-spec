@@ -9,7 +9,8 @@
     "capabilitiesVersion": {
       "enum": [
         1,
-        2
+        2,
+        3
       ]
     },
     "operators": {
@@ -52,6 +53,26 @@
     },
     "arrangement": {
       "type": "boolean"
+    },
+    "processes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "break",
+          "construction",
+          "reduction",
+          "phase-shift-lock"
+        ]
+      }
+    },
+    "maxPassages": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxEntries": {
+      "type": "integer",
+      "minimum": 1
     }
   },
   "required": [
@@ -59,19 +80,42 @@
     "operators"
   ],
   "additionalProperties": false,
-  "if": {
-    "properties": {
-      "capabilitiesVersion": {
-        "const": 1
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "accentLevels": false,
+          "arrangement": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "enum": [
+              1,
+              2
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "processes": false,
+          "maxPassages": false,
+          "maxEntries": false
+        }
       }
     }
-  },
-  "then": {
-    "properties": {
-      "accentLevels": false,
-      "arrangement": false
-    }
-  },
+  ],
   "$defs": {
     "pulse": {
       "type": "string",
@@ -97,8 +141,11 @@
             "accent-levels",
             "lanes",
             "arrangement",
+            "passages",
+            "entries",
             "period",
-            "pulse"
+            "pulse",
+            "process"
           ]
         },
         "name": {

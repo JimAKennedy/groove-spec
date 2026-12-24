@@ -1,0 +1,110 @@
+{
+  "case": "capability-passages-no-limit",
+  "description": "An engine that states no limit holds any number.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "C": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "D": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "E": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "F": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "G": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "H": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "I": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "J": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 1},
+      {"passage": "C", "bars": 1},
+      {"passage": "D", "bars": 1},
+      {"passage": "E", "bars": 1},
+      {"passage": "F", "bars": 1},
+      {"passage": "G", "bars": 1},
+      {"passage": "H", "bars": 1},
+      {"passage": "I", "bars": 1},
+      {"passage": "J", "bars": 1},
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 1},
+      {"passage": "C", "bars": 1},
+      {"passage": "D", "bars": 1},
+      {"passage": "E", "bars": 1},
+      {"passage": "F", "bars": 1},
+      {"passage": "G", "bars": 1},
+      {"passage": "H", "bars": 1},
+      {"passage": "I", "bars": 1},
+      {"passage": "J", "bars": 1}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["residue"], "arrangement": true},
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "B": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "C": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "D": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "E": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "F": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "G": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "H": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "I": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "J": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "1/1"},
+      {"passage": "B", "start": "1/1", "length": "1/1"},
+      {"passage": "C", "start": "2/1", "length": "1/1"},
+      {"passage": "D", "start": "3/1", "length": "1/1"},
+      {"passage": "E", "start": "4/1", "length": "1/1"},
+      {"passage": "F", "start": "5/1", "length": "1/1"},
+      {"passage": "G", "start": "6/1", "length": "1/1"},
+      {"passage": "H", "start": "7/1", "length": "1/1"},
+      {"passage": "I", "start": "8/1", "length": "1/1"},
+      {"passage": "J", "start": "9/1", "length": "1/1"},
+      {"passage": "A", "start": "10/1", "length": "1/1"},
+      {"passage": "B", "start": "11/1", "length": "1/1"},
+      {"passage": "C", "start": "12/1", "length": "1/1"},
+      {"passage": "D", "start": "13/1", "length": "1/1"},
+      {"passage": "E", "start": "14/1", "length": "1/1"},
+      {"passage": "F", "start": "15/1", "length": "1/1"},
+      {"passage": "G", "start": "16/1", "length": "1/1"},
+      {"passage": "H", "start": "17/1", "length": "1/1"},
+      {"passage": "I", "start": "18/1", "length": "1/1"},
+      {"passage": "J", "start": "19/1", "length": "1/1"}
+    ]
+  }
+}

@@ -32,11 +32,12 @@ sys.path.insert(0, str(ROOT / "python"))
 # as an edited source would run the old code.
 sys.dont_write_bytecode = True
 
-from groovespec import perform  # noqa: E402
+from groovespec import heard, perform  # noqa: E402
 from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
-LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required; `levels` may stand beside them
+LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required
+OPTIONAL_LANE_FIELDS = {"levels", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
 INT64_MAX = 2**63 - 1
 ENTRY_FIELDS = ("passage", "start", "length")
 
@@ -72,6 +73,8 @@ RESERVED = (
     "lock",
     "law",
     "transition",
+    "konnakol-transform",
+    "korvai-cadence",
     "ensemble.template",
     "lanes.*.articulation",
     "style",
@@ -258,7 +261,7 @@ def _check_lanes(lanes, where):
     if not isinstance(lanes, dict):
         raise BadCase("%s is not an object" % where)
     for name, lane in lanes.items():
-        if not isinstance(lane, dict) or sorted(set(lane) - {"levels"}) != LANE_FIELDS:
+        if not isinstance(lane, dict) or sorted(set(lane) - OPTIONAL_LANE_FIELDS) != LANE_FIELDS:
             raise BadCase("%s/%s is not a lane" % (where, name))
 
 
@@ -339,6 +342,19 @@ def _compare_part(base, expect, result):
         b = got[lane].get("levels", ABSENT)
         if a != b:
             return "%slanes/%s/levels" % (base, lane), a, b
+        for field in ("changes", "shifts", "breaks"):  # left out where there are none
+            a, b = want[lane].get(field, []), got[lane].get(field, [])
+            if a != b:
+                return "%slanes/%s/%s" % (base, lane, field), a, b
+        window = want[lane].get("sounds")
+        if window:
+            asked = [(p, heard(got[lane], p)) for p in range(window["from"], window["to"])]
+            pulses = [p for p, level in asked if level is not None]
+            if window["pulses"] != pulses:
+                return "%slanes/%s/sounds" % (base, lane), window["pulses"], pulses
+            levels = [level for _, level in asked if level is not None]
+            if window.get("levels", levels) != levels:
+                return "%slanes/%s/sounds" % (base, lane), window["levels"], levels
     want, got = expect.get("meter", ABSENT), result.get("meter", ABSENT)
     if want is ABSENT or got is ABSENT:
         return None if want is got else (base + "meter", want, got)

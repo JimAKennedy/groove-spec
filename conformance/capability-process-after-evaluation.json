@@ -1,0 +1,17 @@
+{
+  "case": "capability-process-after-evaluation",
+  "description": "A document that does not evaluate is refused for that before any capability is checked.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}
+      },
+      {"play": {"lane": "toms", "pattern": {"ref": "x"}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid"]},
+  "expect": {"refused": [{"kind": "unknown-name", "pointer": "/statements/1/play/pattern", "name": "x"}]}
+}

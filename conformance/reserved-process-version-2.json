@@ -1,0 +1,18 @@
+{
+  "case": "reserved-process-version-2",
+  "description": "`process` is reserved before version 3, whatever its type.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "process"}]
+  }
+}

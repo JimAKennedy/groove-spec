@@ -1,0 +1,31 @@
+{
+  "case": "capability-construction-period-of-hits-that-come-together",
+  "description": "Hits that all come at once need no more steps than they do without the construction.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 1]}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue"],
+    "processes": ["construction"],
+    "maxPeriod": 4
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "1/1", "1/1", "1/1"]}]
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

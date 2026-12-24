@@ -1,0 +1,14 @@
+{
+  "case": "malformed-process-values-before-comparison",
+  "description": "A length is compared with `every` only when every value has been read.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "break", "every": {"bars": 2}, "length": {"bars": 2}, "lanes": []}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/lanes"}]}
+}

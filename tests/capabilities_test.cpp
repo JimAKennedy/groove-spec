@@ -244,6 +244,15 @@ TEST(Capabilities, ReadsDeclaration) {
   EXPECT_EQ(readCaps(R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": 3})").accentLevels, 3);
   EXPECT_FALSE(bare.arrangement);
   EXPECT_TRUE(readCaps(R"({"capabilitiesVersion": 2, "operators": [], "arrangement": true})").arrangement);
+  EXPECT_TRUE(bare.processes.empty());
+  EXPECT_EQ(readCaps(R"({"capabilitiesVersion": 3, "operators": [], "processes": ["break"]})").processes,
+            (std::set<std::string>{"break"}));
+  const Capabilities held = readCaps(
+      R"({"capabilitiesVersion": 3, "operators": [], "maxPassages": 8, "maxEntries": 64})");
+  EXPECT_EQ(held.maxPassages, std::optional<std::int64_t>(8));
+  EXPECT_EQ(held.maxEntries, std::optional<std::int64_t>(64));
+  EXPECT_FALSE(bare.maxPassages.has_value());
+  EXPECT_FALSE(bare.maxEntries.has_value());
   EXPECT_FALSE(bare.maxLanes.has_value());
   EXPECT_FALSE(bare.maxPeriod.has_value());
   EXPECT_FALSE(bare.pulses.has_value());
@@ -257,12 +266,24 @@ TEST(Capabilities, DeclarationRefusals) {
       "not json",
       "[]",
       R"({"operators": []})",
-      R"({"capabilitiesVersion": 3, "operators": []})",
+      R"({"capabilitiesVersion": 4, "operators": []})",
       R"({"capabilitiesVersion": 1, "operators": [], "accentLevels": 1})",
       R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": 0})",
       R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": "2"})",
       R"({"capabilitiesVersion": 1, "operators": [], "arrangement": true})",
       R"({"capabilitiesVersion": 2, "operators": [], "arrangement": 1})",
+      R"({"capabilitiesVersion": 2, "operators": [], "processes": []})",
+      R"({"capabilitiesVersion": 3, "operators": [], "processes": "break"})",
+      R"({"capabilitiesVersion": 3, "operators": [], "processes": [1]})",
+      R"({"capabilitiesVersion": 3, "operators": [], "processes": ["transition"]})",
+      R"({"capabilitiesVersion": 3, "operators": [], "processes": ["break", "break"]})",
+      R"({"capabilitiesVersion": 1, "operators": [], "maxPassages": 8})",
+      R"({"capabilitiesVersion": 2, "operators": [], "maxPassages": 8})",
+      R"({"capabilitiesVersion": 2, "operators": [], "maxEntries": 8})",
+      R"({"capabilitiesVersion": 3, "operators": [], "maxPassages": 0})",
+      R"({"capabilitiesVersion": 3, "operators": [], "maxPassages": "8"})",
+      R"({"capabilitiesVersion": 3, "operators": [], "maxEntries": -1})",
+      R"({"capabilitiesVersion": 3, "operators": [], "maxEntries": null})",
       R"({"capabilitiesVersion": "1", "operators": []})",
       R"({"capabilitiesVersion": 1})",
       R"({"capabilitiesVersion": 1, "operators": "euclid"})",
@@ -283,6 +304,13 @@ TEST(Capabilities, DeclarationRefusals) {
     ASSERT_NE(e, nullptr) << text;
     EXPECT_EQ(e->kind, Error::Kind::InvalidArgument) << text;
   }
+}
+
+TEST(Capabilities, DescribesTheLimitsOnAnArrangement) {
+  EXPECT_EQ(groovespec::describe(Missing{std::nullopt, "", "passages", "", 9, 8}),
+            "the document has 9 passages; this engine's limit is 8");
+  EXPECT_EQ(groovespec::describe(Missing{std::nullopt, "", "entries", "", 65, 64}),
+            "the document's arrangement has 65 entries; this engine's limit is 64");
 }
 
 }  // namespace

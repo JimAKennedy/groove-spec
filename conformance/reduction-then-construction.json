@@ -1,0 +1,37 @@
+{
+  "case": "reduction-then-construction",
+  "description": "A lane that thins out and builds up again without a pause between.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"fixed": [0, 3, 6, 9, 12], "steps": 16}}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [0, 4]}},
+      {"process": {"type": "construction", "lane": "toms", "span": [4, 8]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 3, 6, 9, 12],
+        "accented": [],
+        "changes": [
+          {"type": "reduction", "start": "0/1", "at": ["4/1", "3/1", "2/1", "1/1", "1/1"]},
+          {"type": "construction", "start": "4/1", "at": ["5/1", "6/1", "7/1", "8/1", "8/1"]}
+        ],
+        "sounds": {
+          "from": 0,
+          "to": 146,
+          "pulses": [
+            0, 3, 6, 9, 12, 16, 19, 22, 32, 35, 48, 80, 96, 99, 112, 115, 118, 128, 131, 134,
+            137, 140, 144
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "case": "shift-written-out-of-order",
+  "description": "Each shift starts from the one before it in time, whatever order they are written in.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [4, 6], "offset": 5}},
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 2}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [
+          {"at": "1/1", "offset": 1},
+          {"at": "2/1", "offset": 2},
+          {"at": "5/1", "offset": 3},
+          {"at": "6/1", "offset": 5}
+        ],
+        "sounds": {
+          "from": 0,
+          "to": 110,
+          "pulses": [
+            0, 3, 6, 8, 11, 14, 17, 20, 23, 25, 28, 31, 32, 34, 37, 40, 42, 45, 48, 50, 53, 56,
+            58, 61, 64, 66, 69, 72, 74, 77, 81, 83, 86, 89, 91, 94, 96, 99, 101, 104, 107, 109
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

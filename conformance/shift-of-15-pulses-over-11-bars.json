@@ -1,0 +1,42 @@
+{
+  "case": "shift-of-15-pulses-over-11-bars",
+  "description": "The offset after each bar is found exactly, where floating point can fall a pulse short at the end.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 11], "offset": 15}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [
+          {"at": "1/1", "offset": 1},
+          {"at": "2/1", "offset": 2},
+          {"at": "3/1", "offset": 4},
+          {"at": "4/1", "offset": 5},
+          {"at": "5/1", "offset": 6},
+          {"at": "6/1", "offset": 8},
+          {"at": "7/1", "offset": 9},
+          {"at": "8/1", "offset": 10},
+          {"at": "9/1", "offset": 12},
+          {"at": "10/1", "offset": 13},
+          {"at": "11/1", "offset": 15}
+        ],
+        "sounds": {
+          "from": 160,
+          "to": 200,
+          "pulses": [160, 163, 165, 168, 171, 173, 178, 181, 183, 186, 189, 191, 194, 197, 199]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "case": "malformed-process-in-a-passage",
+  "description": "A fault in a passage's process is located under the passage.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+          {
+            "process": {"type": "break", "lanes": ["hat"], "every": {"bars": 8}, "length": {"bars": 1}}
+          }
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 8}]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/passages/A/statements/1/process/lanes/0"}]}
+}

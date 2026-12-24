@@ -1,0 +1,15 @@
+{
+  "case": "malformed-process-without-meter",
+  "description": "A process counts in bars, so a meter must be in force.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/every/bars"}]}
+}

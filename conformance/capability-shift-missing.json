@@ -1,0 +1,31 @@
+{
+  "case": "capability-shift-missing",
+  "description": "A refused shift gives its lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue"],
+    "processes": ["break", "construction", "reduction"]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "name": "phase-shift-lock",
+        "needs": 0,
+        "limit": 0,
+        "statement": 1,
+        "lane": "cym_b",
+        "unsupported": "process"
+      }
+    ]
+  }
+}

@@ -345,16 +345,16 @@ documents that `v2.0.0` reads, and is to be released as `v2.1.0`.
 builds up or thins out, and that one lane slides against another; anyone can compute
 exactly which pulses are hit at every moment, without reading Poly.
 **Branch:** milestone/M004-grooves-change
-**Status:** planned
+**Status:** done
 **Demo:** A 4/4 spec whose toms build up to their pattern over 8 bars, whose cymbals
 break for the last bar of every 8, and whose second cymbal then moves one pulse against
 the first. Both evaluators give the same hits at every pulse.
 
-**M004 is planned now and held.** It starts when Poly performs version 2 specs (GS45),
-for the reason M002 waited: a flaw in meter or passages costs less to fix before
-processes are built on them. This was proposed on 2026-12-24 and is the user's to change.
-`Depends` can name only slices in this ledger, so `jk-standards ledger` does not check it;
-whoever starts M004 must.
+**groove-spec and Poly are developed alongside one another.** So some of what M004 delivers
+may not work in Poly yet. On 2026-12-24 Poly reads version 2 documents but performs one
+accent level and no arrangements (GS45), and it performs no processes (GS63); it refuses a
+spec that needs them, with the reason. Until it performs them, only this repository's two
+evaluators have tested M004, and what Poly's work shows may still change it, as it did in S04.
 
 Everything M004 adds arrives as `schemaVersion` 3; a document without it keeps its
 meaning. Each slice changes the design first, as an approved design, then the schema,
@@ -365,98 +365,126 @@ determines output and playback can start anywhere.
 
 **Why the slices run in this order.** S02 depends on S01 because S01 introduces version
 3 and settles what a process's bars count from. S03 depends on S02 because a shift, like
-a construction, has a span with a before and an after, and S02 settles what holds there.
+a construction, has a span with a before and an after, and S02 settles what holds there. S04 came last, from Poly's work on arrangements while M004 was being built. It belongs here
+because it adds to the version 3 declaration, which is not released until M004 ships.
+It depends on S03 only so that one slice at a time changes the same files.
 
 ### Slice M004/S01 — Lanes break off
 
 **Depends:** M002/S03
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S01.md
-**Status:** open
+**Plan:** M004-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the user approves before code: what a process's bars count
+- [x] The design settles, and the user approves before code: what a process's bars count
       from, with and without an arrangement; what a process does when its passage is
       played again or cut short; which meter gives the bar; and the order in which
       several processes act on one lane
-- [ ] §3.4 no longer counts bars from the start of the spec or describes compiling to an
+- [x] §3.4 no longer counts bars from the start of the spec or describes compiling to an
       engine's mechanisms
-- [ ] A document can say that named lanes are silent for a length of bars in every so
+- [x] A document can say that named lanes are silent for a length of bars in every so
       many, and the hits inside a break are gone, with their accents
-- [ ] A lane the break does not name is unchanged
-- [ ] A break whose edges do not fall on a lane's pulses, or that is not shorter than
+- [x] A lane the break does not name is unchanged
+- [x] A break whose edges do not fall on a lane's pulses, or that is not shorter than
       what it repeats in, has one meaning or one refusal, each a case
-- [ ] Every version 1 and version 2 case passes unchanged
-- [ ] The process types not yet built are still reported as unsupported, by name
-- [ ] An engine declares which processes it performs, and one that lacks a process is
+- [x] Every version 1 and version 2 case passes unchanged
+- [x] The process types not yet built are still reported as unsupported, by name
+- [x] An engine declares which processes it performs, and one that lacks a process is
       told so by name
-- [ ] The two evaluators agree on every new case, and the README shows a break
+- [x] The two evaluators agree on every new case, and the README shows a break
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS49 | What a process's bars count from, now that there are passages, is settled before code (§3.4) | `docs/language-design.md` | The slice's approved design | `open` |
-| GS50 | Version 3 documents are read, and earlier versions keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over every earlier case and the slice's version 3 cases | `open` |
-| GS51 | `break`: named lanes fall silent for a length in every so many bars | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's break cases | `open` |
-| GS52 | An engine declares the processes it performs; a refusal names the one it lacks (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
-| GS53 | A break is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+| GS49 | What a process's bars count from, now that there are passages, is settled before code (§3.4) | `docs/language-design.md` | The slice's approved design | `done` |
+| GS50 | Version 3 documents are read, and earlier versions keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over every earlier case and the slice's version 3 cases | `done` |
+| GS51 | `break`: named lanes fall silent for a length in every so many bars | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's break cases | `done` |
+| GS52 | An engine declares the processes it performs; a refusal names the one it lacks (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
+| GS53 | A break is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `done` |
 
 ### Slice M004/S02 — A pattern builds up and thins out
 
 **Depends:** M004/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S02.md
-**Status:** open
+**Plan:** M004-S02-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the user approves before code: the order in which hits
+- [x] The design settles, and the user approves before code: the order in which hits
       arrive and leave, how they are spread over the span, and what the lane plays before
       and after it
-- [ ] A construction goes from no hits to the lane's whole pattern over its span, and
+- [x] A construction goes from no hits to the lane's whole pattern over its span, and
       never plays a hit the pattern does not have
-- [ ] A reduction over the same span is defined by the same order, and the relation
+- [x] A reduction over the same span is defined by the same order, and the relation
       between the two is a named test
-- [ ] The state at any bar is computed without playing the bars before it
-- [ ] A span with fewer bars than hits, one with more, and a pattern with no hits are
+- [x] The state at any bar is computed without playing the bars before it
+- [x] A span with fewer bars than hits, one with more, and a pattern with no hits are
       each a case
-- [ ] A hit keeps the accent level the whole pattern gives it
-- [ ] The result stays small however long the span is, or the evaluator refuses it by
+- [x] A hit keeps the accent level the whole pattern gives it
+- [x] The result stays small however long the span is, or the evaluator refuses it by
       its own limit
-- [ ] The two evaluators agree on every new case, and the README shows a pattern building
+- [x] The two evaluators agree on every new case, and the README shows a pattern building
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS54 | `construction`: a lane gains its hits over a span (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's construction cases | `open` |
-| GS55 | `reduction`: a lane loses its hits over a span (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's reduction cases; a law test under token `unit` | `open` |
-| GS56 | A performance describes a lane that changes, so that an engine can start anywhere (§4.3) | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Tokens `conformance` and `unit` | `open` |
-| GS57 | A pattern building up is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+| GS54 | `construction`: a lane gains its hits over a span (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's construction cases | `done` |
+| GS55 | `reduction`: a lane loses its hits over a span (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's reduction cases; a law test under token `unit` | `done` |
+| GS56 | A performance describes a lane that changes, so that an engine can start anywhere (§4.3) | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Tokens `conformance` and `unit` | `done` |
+| GS57 | A pattern building up is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `done` |
 
 ### Slice M004/S03 — One lane moves against another
 
 **Depends:** M004/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S03.md
-**Status:** open
+**Plan:** M004-S03-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the user approves before code: whether the shift is made in
+- [x] The design settles, and the user approves before code: whether the shift is made in
       whole pulses at stated moments, its direction, and whether accents move with the
       hits
-- [ ] A shift arrives at its stated offset at the end of its span and holds it, and from
+- [x] A shift arrives at its stated offset at the end of its span and holds it, and from
       there the lane equals its pattern under `rotate`
-- [ ] A shift of 0, one of a whole period, and a negative one are each a case
-- [ ] A lane with a shift, a break and a construction has one result, by S01's order,
+- [x] A shift of 0, one of a whole period, and a negative one are each a case
+- [x] A lane with a shift, a break and a construction has one result, by S01's order,
       and it is a case
-- [ ] The milestone's demo is a case
-- [ ] The two evaluators agree on every new case, and the README shows a lane shifting
+- [x] The milestone's demo is a case
+- [x] The two evaluators agree on every new case, and the README shows a lane shifting
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS58 | `phase-shift-lock`: a lane moves to an offset over a span and holds it (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's shift cases | `open` |
-| GS59 | Processes combine on one lane in one defined way, shown by the milestone's demo | `conformance/` | Token `conformance` over the demo and the combined case | `open` |
-| GS60 | A lane shifting is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+| GS58 | `phase-shift-lock`: a lane moves to an offset over a span and holds it (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's shift cases | `done` |
+| GS59 | Processes combine on one lane in one defined way, shown by the milestone's demo | `conformance/` | Token `conformance` over the demo and the combined case | `done` |
+| GS60 | A lane shifting is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `done` |
 | GS61 | `konnakol-transform`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
 | GS62 | `korvai-cadence`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
 | GS63 | Poly performs processes. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
+
+### Slice M004/S04 — An engine says how long an arrangement it holds
+
+**Depends:** M004/S03
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
+**Evidence:** evidence/M004-S04.md
+**Plan:** M004-S04-plan.md
+**Status:** done
+
+**Definition of Done**
+
+- [x] The design says how an engine declares the most passages and the most entries it
+      holds, what counts, and where in the order the refusals come
+- [x] A document with more of either than an engine declares is refused with the number it
+      needs and the number the engine holds, and one with as many is not
+- [x] An engine that says nothing has no limit, and declarations of versions 1 and 2 keep
+      their meaning
+- [x] The two evaluators agree on every new case
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS64 | An engine that plays arrangements cannot say how many passages it can hold (raised from Poly's work, 2026-12-24; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
+| GS65 | Nor how many entries of an arrangement it can hold (Poly's version 2 vision, which proposes limits on both; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-construction-lane-and-lanes",
+  "description": "`lanes` is no key of a construction, even beside `lane`.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 8], "lanes": ["toms"]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/lanes"}]}
+}

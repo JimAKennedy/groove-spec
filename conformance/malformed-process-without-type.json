@@ -1,0 +1,11 @@
+{
+  "case": "malformed-process-without-type",
+  "description": "A process without a type is refused at the process, before its other keys.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}, {"process": {"colour": "red"}}]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process"}]}
+}

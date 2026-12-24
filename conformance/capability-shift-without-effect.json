@@ -1,0 +1,35 @@
+{
+  "case": "capability-shift-without-effect",
+  "description": "A shift of a lane its passage does not play is refused all the same.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_a": {"pulse": "1/16"}, "cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "cym_a", "pattern": {"euclid": [3, 8]}}},
+          {
+            "process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 1}
+          }
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid", "residue"], "arrangement": true},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "process",
+        "name": "phase-shift-lock",
+        "needs": 0,
+        "limit": 0,
+        "passage": "A",
+        "statement": 1,
+        "lane": "cym_b"
+      }
+    ]
+  }
+}

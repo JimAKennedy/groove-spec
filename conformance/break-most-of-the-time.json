@@ -1,0 +1,28 @@
+{
+  "case": "break-most-of-the-time",
+  "description": "A break may last longer than what is heard between two of them.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 4}, "length": {"bars": 3}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "breaks": [{"every": "4/1", "length": "3/1"}],
+        "sounds": {"from": 0, "to": 130, "pulses": [0, 4, 8, 12, 64, 68, 72, 76, 128]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

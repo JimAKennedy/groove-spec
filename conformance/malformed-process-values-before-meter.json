@@ -1,0 +1,15 @@
+{
+  "case": "malformed-process-values-before-meter",
+  "description": "A wrong value is the fault before the missing meter.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 0}}
+      }
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/length/bars"}]}
+}

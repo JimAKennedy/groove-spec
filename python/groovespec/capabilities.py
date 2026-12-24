@@ -3,26 +3,40 @@
 language design."""
 
 from .jsontext import TextFault, parse
-from .reading import OPERATORS, LevelName, read_pulse
-from .patterns import lane_repeats_after
+from .reading import OPERATORS, PROCESSES, Break, LevelName, Play, read_pulse
+from .patterns import changes_repeat_after, lane_repeats_after, lcm
 
 
 class Declaration:
     def __init__(
-        self, operators, accent, accent_levels, arrangement, max_lanes, max_period, pulses
+        self,
+        operators,
+        accent,
+        accent_levels,
+        arrangement,
+        processes,
+        max_lanes,
+        max_period,
+        max_passages,
+        max_entries,
+        pulses,
     ):
         self.operators = operators
         self.accent = accent
         self.accent_levels = accent_levels
         self.arrangement = arrangement
+        self.processes = processes
         self.max_lanes = max_lanes
         self.max_period = max_period
+        self.max_passages = max_passages
+        self.max_entries = max_entries
         self.pulses = pulses
 
 
 # The keys each version of a declaration allows.
 _KEYS_1 = ("capabilitiesVersion", "operators", "accent", "maxLanes", "maxPeriod", "pulses")
-_KEYS = {1: _KEYS_1, 2: _KEYS_1 + ("accentLevels", "arrangement")}
+_KEYS_2 = _KEYS_1 + ("accentLevels", "arrangement")
+_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_2 + ("processes", "maxPassages", "maxEntries")}
 
 
 def read_declaration(text):
@@ -38,7 +52,7 @@ def read_declaration(text):
         raise ValueError("capabilities: not an object")
     version = root.member("capabilitiesVersion")
     if version is None or version.kind != "integer" or version.value not in _KEYS:
-        raise ValueError("capabilities: capabilitiesVersion is not 1 or 2")
+        raise ValueError("capabilities: capabilitiesVersion is not 1, 2 or 3")
     for key in root.keys():
         if key not in _KEYS[version.value]:
             raise ValueError(
@@ -52,6 +66,17 @@ def read_declaration(text):
         if item.kind != "string" or item.value not in OPERATORS:
             raise ValueError("capabilities: %r is not an operator" % item.pointer)
         operators.add(item.value)
+    processes = set()
+    processes_value = root.member("processes")
+    if processes_value is not None:
+        if processes_value.kind != "array":
+            raise ValueError("capabilities: processes is not an array")
+        for item in processes_value.value:
+            if item.kind != "string" or item.value not in PROCESSES or item.value in processes:
+                raise ValueError(
+                    "capabilities: %r is not a process type, or is one listed twice" % item.pointer
+                )
+            processes.add(item.value)
     # Each is the default when the key is absent.
     booleans = {"accent": True, "arrangement": False}
     for key in booleans:
@@ -61,7 +86,7 @@ def read_declaration(text):
                 raise ValueError("capabilities: %s is not a boolean" % key)
             booleans[key] = value.value
     limits = {}
-    for key in ("accentLevels", "maxLanes", "maxPeriod"):
+    for key in ("accentLevels", "maxLanes", "maxPeriod", "maxPassages", "maxEntries"):
         value = root.member(key)
         if value is not None and (value.kind != "integer" or value.value < 1):
             raise ValueError("capabilities: %s is not a positive integer" % key)
@@ -83,20 +108,25 @@ def read_declaration(text):
         booleans["accent"],
         accent_levels,
         booleans["arrangement"],
+        processes,
         limits["maxLanes"],
         limits["maxPeriod"],
+        limits["maxPassages"],
+        limits["maxEntries"],
         pulses,
     )
 
 
-def _missing(unsupported, name="", needs=0, limit=0, play=None, passage=None):
-    """passage is the name of the passage play is in, None at the document's root."""
+def _missing(unsupported, name="", needs=0, limit=0, statement=None, passage=None):
+    """statement is a Play or a process, and passage the name of the passage it is in,
+    None at the document's root. A Break may name several lanes, so its refusal has none."""
     refusal = {"kind": "missing-capability"}
     if passage is not None:
         refusal["passage"] = passage
-    if play is not None:
-        refusal["statement"] = play.index
-        refusal["lane"] = play.lane
+    if statement is not None:
+        refusal["statement"] = statement.index
+        if not isinstance(statement, Break):
+            refusal["lane"] = statement.lane
     refusal.update({"unsupported": unsupported, "name": name, "needs": needs, "limit": limit})
     return refusal
 
@@ -113,23 +143,40 @@ def check(document, evaluator, performed, declaration):
         refusals.append(
             _missing("lanes", needs=len(document.lanes), limit=declaration.max_lanes)
         )
-    if document.arrangement is not None and not declaration.arrangement:
-        refusals.append(_missing("arrangement"))
+    if document.arrangement is not None:
+        if declaration.arrangement:
+            held = (
+                ("passages", len(document.passages), declaration.max_passages),
+                ("entries", len(document.arrangement), declaration.max_entries),
+            )
+            for unsupported, needs, limit in held:
+                if limit is not None and needs > limit:
+                    refusals.append(_missing(unsupported, needs=needs, limit=limit))
+        else:
+            refusals.append(_missing("arrangement"))
     pulses = {name: pulse for name, pulse, _ in document.lanes}
     for passage in document.passages:
-        refusals += _check_plays(passage, evaluator, performed[passage.name], pulses, declaration)
+        refusals += _check_statements(
+            passage, evaluator, performed[passage.name], pulses, declaration
+        )
     return refusals
 
 
-def _check_plays(passage, evaluator, performed, pulses, declaration):
-    """What each play of a passage lacks, in statement order; performed holds the
+def _check_statements(passage, evaluator, performed, pulses, declaration):
+    """What each statement of a passage lacks, in statement order; performed holds the
     passage's plays and pulses maps each lane to its pulse."""
     refusals = []
 
     def refuse(unsupported, **fields):
-        refusals.append(_missing(unsupported, play=play, passage=passage.name, **fields))
+        refusals.append(_missing(unsupported, statement=statement, passage=passage.name, **fields))
 
-    for play in passage.plays:
+    processes = passage.breaks + passage.changes + passage.shifts
+    for statement in sorted(passage.plays + processes, key=lambda s: s.index):
+        if not isinstance(statement, Play):
+            if statement.type not in declaration.processes:
+                refuse("process", name=statement.type)
+            continue
+        play = statement
         used = evaluator.operators(play.pattern)
         for accent in play.accents:
             if not isinstance(accent, LevelName):
@@ -148,7 +195,11 @@ def _check_plays(passage, evaluator, performed, pulses, declaration):
         if declaration.pulses is not None and pulse not in declaration.pulses:
             refuse("pulse", name="%d/%d" % pulse)
         if declaration.max_period is not None:
-            needs = lane_repeats_after(*performed[play.index])
+            pattern, accents = performed[play.index]
+            changes = [(c.type, c.end - c.begin) for c in passage.changes if c.lane == play.lane]
+            needs = lcm(
+                lane_repeats_after(pattern, accents), changes_repeat_after(pattern, changes)
+            )
             if needs > declaration.max_period:
                 refuse("period", needs=needs, limit=declaration.max_period)
     return refusals

@@ -1,0 +1,34 @@
+{
+  "case": "construction-one-lane-of-two",
+  "description": "A construction changes only its own lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 4]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "kick": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "sounds": {"from": 0, "to": 34, "pulses": [0, 4, 8, 12, 16, 20, 24, 28, 32]}
+      },
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "2/1", "3/1", "4/1"]}],
+        "sounds": {"from": 0, "to": 34, "pulses": [16, 32]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

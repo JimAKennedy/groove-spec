@@ -1,0 +1,38 @@
+{
+  "case": "shift-by-a-period",
+  "description": "Once it has arrived, a shift by the lane's whole period sounds the same as none.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 4], "offset": 8}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [
+          {"at": "1/1", "offset": 2},
+          {"at": "2/1", "offset": 4},
+          {"at": "3/1", "offset": 6},
+          {"at": "4/1", "offset": 8}
+        ],
+        "sounds": {
+          "from": 0,
+          "to": 90,
+          "pulses": [
+            0, 3, 6, 8, 11, 14, 16, 18, 21, 24, 26, 29, 34, 36, 39, 42, 44, 47, 49, 52, 54, 57,
+            60, 62, 64, 67, 70, 72, 75, 78, 80, 83, 86, 88
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // The algebraic laws of docs/language-design.md §3.1, each held over patterns
-// generated from a fixed seed and compared with sameRhythm.
+// generated from a fixed seed and compared with sameRhythm, and those of §3.4 over
+// what sounds in each bar.
 #include <groovespec/evaluate.h>
 #include <groovespec/onsets.h>
 #include <groovespec/pattern.h>
+#include <groovespec/perform.h>
 
 #include <gtest/gtest.h>
 
@@ -274,4 +276,66 @@ TEST(Laws, CoprimeClassesMeetOnce) {
     // The worked example of §3.1.
     EXPECT_TRUE(same(Pattern::intersect({Pattern::residue(8, {3}), Pattern::residue(5, {1})}),
                      Pattern::residue(40, {11})));
+}
+
+// The lane of `p` under one process, in a meter whose bar is one period of `p`.
+PerformedLane performedUnder(const Pattern& p, const std::string& process) {
+    const Onsets onsets = onsetsOf(p);
+    const auto r = perform(
+        R"({"schemaVersion": 3, "ensemble": {"lanes": {"a": {"pulse": "1/16"}}}, "meter": {"pulse": "1/16", "groups": [)" +
+        std::to_string(onsets.period) + R"(]}, "statements": [{"play": {"lane": "a", "pattern": {"fixed": )" +
+        join(onsets.pulses) + R"(, "steps": )" + std::to_string(onsets.period) +
+        R"(}}}, {"process": )" + process + "}]}");
+    if (!std::holds_alternative<Performance>(r)) {
+        ADD_FAILURE() << process;
+        return {};
+    }
+    return std::get<Performance>(r).lanes.at(0);
+}
+
+TEST(Laws, ReductionIsConstructionBackwards) {
+    Generator g;
+    for (int i = 0; i < kCases; ++i) {
+        const auto p = g.pattern();
+        const auto period = onsetsOf(p).period;
+        const auto bars = g.between(1, 9);
+        const std::string rest = R"(", "lane": "a", "span": [0, )" + std::to_string(bars) + "]}";
+        const auto building = performedUnder(p, R"({"type": "construction)" + rest);
+        const auto thinning = performedUnder(p, R"({"type": "reduction)" + rest);
+        for (std::int64_t bar = 0; bar <= bars; ++bar) {
+            for (std::int64_t q = 0; q < period; ++q) {
+                ASSERT_EQ(sounds(building, bar * period + q), sounds(thinning, (bars - bar) * period + q))
+                    << show(p) << " over " << bars << " bars, bar " << bar << ", pulse " << q;
+            }
+        }
+    }
+}
+
+TEST(Laws, AShiftArrivesAtRotate) {
+    Generator g;
+    for (int i = 0; i < kCases; ++i) {
+        const auto written = [](const Pattern& p) {
+            const Onsets onsets = onsetsOf(p);
+            return R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" +
+                   std::to_string(onsets.period) + "}";
+        };
+        const std::string hits = written(g.pattern()), accents = written(g.pattern());
+        const auto offset = g.between(-60, 60);
+        const auto bars = g.between(1, 9);
+        const auto turned = [&](const std::string& p) {
+            return R"({"rotate": [)" + p + ", " + std::to_string(offset) + "]}";
+        };
+        const auto r = perform(
+            R"({"schemaVersion": 3, "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "b": {"pulse": "1/16"}}}, "meter": "4/4",
+                "statements": [{"play": {"lane": "a", "pattern": )" + hits + R"(, "accent": )" + accents +
+            R"(}}, {"play": {"lane": "b", "pattern": )" + turned(hits) + R"(, "accent": )" + turned(accents) +
+            R"(}}, {"process": {"type": "phase-shift-lock", "lane": "a", "span": [0, )" + std::to_string(bars) +
+            R"(], "offset": )" + std::to_string(offset) + "}}]}");
+        ASSERT_TRUE(std::holds_alternative<Performance>(r));
+        const auto& lanes = std::get<Performance>(r).lanes;
+        for (std::int64_t p = 16 * bars; p < 16 * bars + 200; ++p) {
+            ASSERT_EQ(heard(lanes[0], p), heard(lanes[1], p))
+                << hits << " accented by " << accents << " to " << offset << ", pulse " << p;
+        }
+    }
 }

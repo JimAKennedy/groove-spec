@@ -1,0 +1,32 @@
+{
+  "case": "capability-construction-period",
+  "description": "Hits that come in one at a time need the steps to tell them apart.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 4]}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue"],
+    "processes": ["construction"],
+    "maxPeriod": 4
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "name": "",
+        "needs": 16,
+        "limit": 4,
+        "statement": 0,
+        "lane": "toms",
+        "unsupported": "period"
+      }
+    ]
+  }
+}

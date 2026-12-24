@@ -1,0 +1,14 @@
+{
+  "case": "malformed-process-values-in-the-order-written",
+  "description": "A break's values are read in the order written, whichever is first.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "break", "length": {"bars": 0}, "lanes": [], "every": {"bars": 0}}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/length/bars"}]}
+}

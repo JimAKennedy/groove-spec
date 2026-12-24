@@ -1,0 +1,15 @@
+{
+  "case": "malformed-process-without-meter-before-length",
+  "description": "That no meter is in force is the fault before a length that is too long.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 8}}
+      }
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/every/bars"}]}
+}

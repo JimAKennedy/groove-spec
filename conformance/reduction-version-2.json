@@ -1,0 +1,16 @@
+{
+  "case": "reduction-version-2",
+  "description": "Before version 3 a reduction is reported as `process`, not by its type.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "process"}]
+  }
+}

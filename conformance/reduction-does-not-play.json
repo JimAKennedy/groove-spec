@@ -1,0 +1,22 @@
+{
+  "case": "reduction-does-not-play",
+  "description": "Nor does a reduction play its lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "reduction", "lane": "kick", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "unsupported",
+        "pointer": "/ensemble/lanes/kick",
+        "construct": "unconstrained lane"
+      }
+    ]
+  }
+}

@@ -175,6 +175,114 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        "breaks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "every": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+              },
+              "length": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "every",
+              "length"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sounds": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pulses": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "levels": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "pulses"
+          ],
+          "additionalProperties": false
+        },
+        "changes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "construction",
+                  "reduction"
+                ]
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+              },
+              "at": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "start",
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "shifts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+              },
+              "offset": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "at",
+              "offset"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -365,8 +473,11 @@
                 "accent-levels",
                 "lanes",
                 "arrangement",
+                "passages",
+                "entries",
                 "period",
-                "pulse"
+                "pulse",
+                "process"
               ]
             },
             "name": {
@@ -394,7 +505,9 @@
               "unsupported": {
                 "enum": [
                   "lanes",
-                  "arrangement"
+                  "arrangement",
+                  "passages",
+                  "entries"
                 ]
               }
             },
@@ -424,10 +537,27 @@
             }
           },
           "else": {
-            "required": [
-              "statement",
-              "lane"
-            ]
+            "if": {
+              "properties": {
+                "unsupported": {
+                  "const": "process"
+                }
+              },
+              "required": [
+                "unsupported"
+              ]
+            },
+            "then": {
+              "required": [
+                "statement"
+              ]
+            },
+            "else": {
+              "required": [
+                "statement",
+                "lane"
+              ]
+            }
           }
         }
       ]

@@ -1,0 +1,53 @@
+{
+  "case": "shift-between-the-greatest-offsets",
+  "description": "The largest offsets either way are held, moved between and played exactly.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"residue": [3, [0]]}}},
+      {
+        "process": {
+          "type": "phase-shift-lock",
+          "lane": "cym_b",
+          "span": [0, 3],
+          "offset": 9223372036854775807
+        }
+      },
+      {
+        "process": {
+          "type": "phase-shift-lock",
+          "lane": "cym_b",
+          "span": [3, 4],
+          "offset": -9223372036854775808
+        }
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 3,
+        "onsets": [0],
+        "accented": [],
+        "shifts": [
+          {"at": "1/1", "offset": 3074457345618258602},
+          {"at": "2/1", "offset": 6148914691236517204},
+          {"at": "3/1", "offset": 9223372036854775807},
+          {"at": "4/1", "offset": -9223372036854775808}
+        ],
+        "sounds": {
+          "from": 0,
+          "to": 80,
+          "pulses": [
+            0, 3, 6, 9, 12, 15, 17, 20, 23, 26, 29, 34, 37, 40, 43, 46, 49, 52, 55, 58, 61, 64,
+            67, 70, 73, 76, 79
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "case": "construction-of-a-lane-its-passage-does-not-play",
+  "description": "A construction has no effect on a lane its passage does not play.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+          {"process": {"type": "construction", "lane": "toms", "span": [0, 4]}}
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "case": "break-additive-meter",
+  "description": "A bar is that of the meter, here seven eighths.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": {"groups": [2, 2, 3], "pulse": "1/8"},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "breaks": [{"every": "7/4", "length": "7/8"}],
+        "sounds": {"from": 0, "to": 58, "pulses": [0, 4, 8, 12, 28, 32, 36, 40, 56]}
+      }
+    },
+    "meter": {"pulse": "1/8", "bar": 7, "weights": [2, 0, 1, 0, 1, 0, 0]}
+  }
+}

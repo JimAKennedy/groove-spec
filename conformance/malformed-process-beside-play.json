@@ -1,0 +1,16 @@
+{
+  "case": "malformed-process-beside-play",
+  "description": "A statement has one key, so a play and a process are two statements.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "play": {"lane": "toms", "pattern": {"euclid": [4, 16]}},
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/0"}]}
+}

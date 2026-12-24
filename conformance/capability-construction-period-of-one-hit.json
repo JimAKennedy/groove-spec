@@ -1,0 +1,33 @@
+{
+  "case": "capability-construction-period-of-one-hit",
+  "description": "A pattern of one hit brings in all its repeats together, whatever period an accent gives the lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "play": {"lane": "toms", "pattern": {"residue": [2, [0]]}, "accent": {"residue": [8, [1]]}}
+      },
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 2]}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue"],
+    "processes": ["construction"],
+    "maxPeriod": 2
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 2, 4, 6],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["2/1", "2/1", "2/1", "2/1"]}]
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

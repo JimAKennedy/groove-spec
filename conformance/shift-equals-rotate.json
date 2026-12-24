@@ -1,0 +1,52 @@
+{
+  "case": "shift-equals-rotate",
+  "description": "A lane that has arrived is its pattern and its accents under `rotate`.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "play": {
+          "lane": "a",
+          "pattern": {"rotate": [{"euclid": [3, 8]}, 3]},
+          "accent": {"rotate": [{"residue": [16, [0]]}, 3]}
+        }
+      },
+      {
+        "play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}, "accent": {"residue": [16, [0]]}}
+      },
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 3}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [1, 3, 6, 9, 11, 14],
+        "accented": [3],
+        "sounds": {
+          "from": 16,
+          "to": 64,
+          "pulses": [17, 19, 22, 25, 27, 30, 33, 35, 38, 41, 43, 46, 49, 51, 54, 57, 59, 62],
+          "levels": [0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]
+        }
+      },
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 3, 6, 8, 11, 14],
+        "accented": [0],
+        "shifts": [{"at": "1/1", "offset": 3}],
+        "sounds": {
+          "from": 16,
+          "to": 64,
+          "pulses": [17, 19, 22, 25, 27, 30, 33, 35, 38, 41, 43, 46, 49, 51, 54, 57, 59, 62],
+          "levels": [0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

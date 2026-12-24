@@ -239,6 +239,10 @@ std::string line(const std::string& file, const std::string& path, const std::st
   return file + ": " + path + ": expected " + expected + ", got " + got;
 }
 
+std::string timeText(const groovespec::Time& t) {
+  return std::to_string(t.num) + "/" + std::to_string(t.den);
+}
+
 // The first difference between a case's expectation and what perform returned.
 std::string compareLanes(const std::string& file, const std::string& at, const json::Value& lanes,
                          const std::vector<PerformedLane>& performed) {
@@ -297,11 +301,90 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       return line(file, base + "accented", showInts(intsOf(*acc)), showInts(accented));
     }
     // A case that leaves `levels` out expects level 1 for every accented hit.
-    const json::Value* given = member(*want, "levels");
+    const json::Value* wantedLevels = member(*want, "levels");
     const std::vector<std::int64_t> wantLevels =
-        given == nullptr ? std::vector<std::int64_t>(accented.size(), 1) : intsOf(*given);
+        wantedLevels == nullptr ? std::vector<std::int64_t>(accented.size(), 1)
+                                : intsOf(*wantedLevels);
     if (wantLevels != levels) {
       return line(file, base + "levels", showInts(wantLevels), showInts(levels));
+    }
+    std::string wantChanges, changes;
+    if (const json::Value* given = member(*want, "changes")) {
+      for (const auto& c : given->items) {
+        wantChanges += required(c, "type", json::Value::Type::String).text + " from " +
+                       required(c, "start", json::Value::Type::String).text + " at";
+        for (const auto& time : required(c, "at", json::Value::Type::Array).items) {
+          wantChanges += " " + time.text;
+        }
+        wantChanges += "; ";
+      }
+    }
+    for (const auto& c : lane->changes) {
+      changes += (c.type == groovespec::Change::Type::Construction ? "construction" : "reduction") +
+                 (" from " + timeText(c.start)) + " at";
+      for (const auto& time : c.at) {
+        changes += " " + timeText(time);
+      }
+      changes += "; ";
+    }
+    if (wantChanges != changes) {
+      return line(file, base + "changes", wantChanges, changes);
+    }
+    std::string wantShifts, shifts;
+    if (const json::Value* given = member(*want, "shifts")) {
+      for (const auto& s : given->items) {
+        wantShifts += required(s, "at", json::Value::Type::String).text + " to " +
+                      std::to_string(required(s, "offset", json::Value::Type::Integer).integer) + "; ";
+      }
+    }
+    for (const auto& s : lane->shifts) {
+      shifts += timeText(s.at) + " to " + std::to_string(s.offset) + "; ";
+    }
+    if (wantShifts != shifts) {
+      return line(file, base + "shifts", wantShifts, shifts);
+    }
+    const auto showBreaks = [](const std::vector<std::pair<std::string, std::string>>& v) {
+      std::string out = "[";
+      for (std::size_t i = 0; i < v.size(); ++i) {
+        out += (i > 0 ? ", " : "") + v[i].second + " in " + v[i].first;
+      }
+      return out + "]";
+    };
+    std::vector<std::pair<std::string, std::string>> wantBreaks, breaks;
+    if (const json::Value* given = member(*want, "breaks")) {
+      for (const auto& b : given->items) {
+        wantBreaks.emplace_back(required(b, "every", json::Value::Type::String).text,
+                                required(b, "length", json::Value::Type::String).text);
+      }
+    }
+    for (const auto& b : lane->breaks) {
+      breaks.emplace_back(timeText(b.every), timeText(b.length));
+    }
+    if (wantBreaks != breaks) {
+      return line(file, base + "breaks", showBreaks(wantBreaks), showBreaks(breaks));
+    }
+    if (const json::Value* window = member(*want, "sounds")) {
+      std::vector<std::int64_t> heard, heardAt;
+      const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
+      for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
+        const auto level = groovespec::heard(*lane, p);
+        if (level.has_value() != groovespec::sounds(*lane, p)) {
+          return line(file, base + "sounds", "sounds as heard", std::to_string(p));
+        }
+        if (level) {
+          heard.push_back(p);
+          heardAt.push_back(*level);
+        }
+      }
+      const std::vector<std::int64_t> pulses =
+          intsOf(required(*window, "pulses", json::Value::Type::Array));
+      if (pulses != heard) {
+        return line(file, base + "sounds", showInts(pulses), showInts(heard));
+      }
+      const json::Value* wantHeardAt = member(*window, "levels");
+      if (wantHeardAt && intsOf(*wantHeardAt) != heardAt) {
+        return line(file, base + "sounds", showInts(intsOf(*wantHeardAt)), showInts(heardAt));
+      }
     }
   }
   return "";
@@ -367,13 +450,10 @@ std::string comparePassages(const std::string& file, const json::Value& expect, 
     }
   }
   const auto& entries = required(expect, "arrangement", json::Value::Type::Array).items;
-  const auto text = [](const groovespec::Time& t) {
-    return std::to_string(t.num) + "/" + std::to_string(t.den);
-  };
   for (std::size_t i = 0; i < std::min(entries.size(), p.arrangement.size()); ++i) {
     const auto& entry = p.arrangement[i];
     const std::pair<const char*, std::string> fields[] = {
-        {"passage", entry.passage}, {"start", text(entry.start)}, {"length", text(entry.length)}};
+        {"passage", entry.passage}, {"start", timeText(entry.start)}, {"length", timeText(entry.length)}};
     for (const auto& [field, value] : fields) {
       const std::string& expected = required(entries[i], field, json::Value::Type::String).text;
       if (expected != value) {

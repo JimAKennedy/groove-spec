@@ -1,0 +1,23 @@
+{
+  "case": "break-alone-in-a-passage",
+  "description": "A passage that holds only a break plays no lane, so its length is judged against none.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"b": {"pulse": "3/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {
+            "process": {"type": "break", "lanes": ["b"], "every": {"bars": 2}, "length": {"bars": 1}}
+          }
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}]
+  }
+}

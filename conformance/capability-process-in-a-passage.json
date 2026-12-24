@@ -1,0 +1,35 @@
+{
+  "case": "capability-process-in-a-passage",
+  "description": "A refused process in a passage names the passage, even where it has no effect.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]},
+      "B": {
+        "statements": [
+          {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+          {
+            "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+          }
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid"], "arrangement": true},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "name": "break",
+        "needs": 0,
+        "limit": 0,
+        "statement": 1,
+        "unsupported": "process",
+        "passage": "B"
+      }
+    ]
+  }
+}

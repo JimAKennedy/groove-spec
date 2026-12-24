@@ -1,0 +1,14 @@
+{
+  "case": "malformed-overlap-after-meter",
+  "description": "That no meter is in force is the fault before an overlap can be.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [7, 9]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/span"}]}
+}

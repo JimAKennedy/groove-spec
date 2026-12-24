@@ -1,0 +1,28 @@
+{
+  "case": "shift-with-a-reduction",
+  "description": "The hits that leave are the pattern's, wherever they have moved to.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "reduction", "lane": "cym_b", "span": [0, 3]}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 3}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "changes": [{"type": "reduction", "start": "0/1", "at": ["3/1", "2/1", "1/1"]}],
+        "shifts": [{"at": "1/1", "offset": 3}],
+        "sounds": {"from": 0, "to": 60, "pulses": [0, 3, 6, 8, 11, 14, 19, 22, 27, 30, 35, 43]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

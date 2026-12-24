@@ -1,0 +1,14 @@
+{
+  "case": "malformed-process-lanes-empty",
+  "description": "A break names at least one lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "break", "lanes": [], "every": {"bars": 8}, "length": {"bars": 1}}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/lanes"}]}
+}

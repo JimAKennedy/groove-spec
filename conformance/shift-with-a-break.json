@@ -1,0 +1,37 @@
+{
+  "case": "shift-with-a-break",
+  "description": "A break stays on its bars however the lane has moved.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "process": {"type": "break", "lanes": ["cym_b"], "every": {"bars": 2}, "length": {"bars": 1}}
+      },
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 3], "offset": 3}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [{"at": "1/1", "offset": 1}, {"at": "2/1", "offset": 2}, {"at": "3/1", "offset": 3}],
+        "breaks": [{"every": "2/1", "length": "1/1"}],
+        "sounds": {
+          "from": 0,
+          "to": 120,
+          "pulses": [
+            0, 3, 6, 8, 11, 14, 32, 34, 37, 40, 42, 45, 65, 67, 70, 73, 75, 78, 97, 99, 102,
+            105, 107, 110
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

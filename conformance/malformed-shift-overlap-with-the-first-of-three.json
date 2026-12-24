@@ -1,0 +1,16 @@
+{
+  "case": "malformed-shift-overlap-with-the-first-of-three",
+  "description": "A span is judged against every earlier shift on its lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 4], "offset": 1}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [6, 8], "offset": 2}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [3, 5], "offset": 3}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/3"}]}
+}

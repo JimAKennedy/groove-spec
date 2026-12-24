@@ -1,0 +1,28 @@
+{
+  "case": "capability-process-version-2",
+  "description": "A version 2 declaration has no processes.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid"]},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "process",
+        "name": "break",
+        "needs": 0,
+        "limit": 0,
+        "statement": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "case": "shift-by-more-than-32-bits",
+  "description": "An offset has no limit but that of an integer.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {
+        "process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 1099511627777}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [{"at": "1/1", "offset": 1099511627777}],
+        "sounds": {
+          "from": 0,
+          "to": 48,
+          "pulses": [0, 3, 6, 8, 11, 14, 17, 20, 23, 25, 28, 31, 33, 36, 39, 41, 44, 47]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

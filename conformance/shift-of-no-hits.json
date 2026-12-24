@@ -1,0 +1,26 @@
+{
+  "case": "shift-of-no-hits",
+  "description": "A lane with no hits still says where it is.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"fixed": [], "steps": 4}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 4,
+        "onsets": [],
+        "accented": [],
+        "shifts": [{"at": "2/1", "offset": 1}],
+        "sounds": {"from": 0, "to": 50, "pulses": []}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "malformed-overlap-same-span",
+  "description": "A build and a thinning over the same span overlap.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [0, 8]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/2"}]}
+}

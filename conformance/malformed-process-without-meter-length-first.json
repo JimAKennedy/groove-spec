@@ -1,0 +1,15 @@
+{
+  "case": "malformed-process-without-meter-length-first",
+  "description": "The missing meter is reported at the bars of `every`, even when `length` is written first.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "length": {"bars": 1}, "every": {"bars": 8}}
+      }
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/every/bars"}]}
+}

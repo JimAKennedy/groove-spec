@@ -1,0 +1,48 @@
+{
+  "case": "break-two-lanes",
+  "description": "One break may name several lanes, whose pulses differ.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/12"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}},
+      {
+        "process": {"type": "break", "lanes": ["b", "a"], "every": {"bars": 2}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {
+        "pulse": "1/8",
+        "period": 1,
+        "onsets": [0],
+        "accented": [],
+        "breaks": [{"every": "2/1", "length": "1/1"}],
+        "sounds": {
+          "from": 0,
+          "to": 33,
+          "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23, 32]
+        }
+      },
+      "b": {
+        "pulse": "1/12",
+        "period": 1,
+        "onsets": [0],
+        "accented": [],
+        "breaks": [{"every": "2/1", "length": "1/1"}],
+        "sounds": {
+          "from": 0,
+          "to": 49,
+          "pulses": [
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+            35, 48
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

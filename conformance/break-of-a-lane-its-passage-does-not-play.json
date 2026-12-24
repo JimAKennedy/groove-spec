@@ -1,0 +1,59 @@
+{
+  "case": "break-of-a-lane-its-passage-does-not-play",
+  "description": "A break has no effect on a lane its passage does not play, and gives the lane no place in it.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+          {
+            "process": {
+              "type": "break",
+              "lanes": ["toms", "kick"],
+              "every": {"bars": 2},
+              "length": {"bars": 1}
+            }
+          }
+        ]
+      },
+      "B": {"statements": [{"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}]}
+    },
+    "arrangement": [{"passage": "A", "bars": 2}, {"passage": "B", "bars": 2}]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {
+          "kick": {
+            "pulse": "1/16",
+            "period": 16,
+            "onsets": [0, 4, 8, 12],
+            "accented": [],
+            "breaks": [{"every": "2/1", "length": "1/1"}],
+            "sounds": {"from": 0, "to": 40, "pulses": [0, 4, 8, 12, 32, 36]}
+          }
+        },
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "B": {
+        "lanes": {
+          "toms": {
+            "pulse": "1/16",
+            "period": 16,
+            "onsets": [0, 4, 8, 12],
+            "accented": [],
+            "sounds": {"from": 0, "to": 40, "pulses": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36]}
+          }
+        },
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "2/1"},
+      {"passage": "B", "start": "2/1", "length": "2/1"}
+    ]
+  }
+}

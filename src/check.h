@@ -5,6 +5,8 @@
 // includes it.
 #pragma once
 
+#include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <variant>
@@ -30,12 +32,16 @@ struct LocatedError {
 struct Part {
   const Passage* passage;  // null for the document's own statements
   const std::vector<Play>& plays;
+  const std::vector<Process>& processes;
 };
 std::vector<Part> partsOf(const Document& doc);
 
 struct EvaluatedPart {
   std::optional<EvaluatedMeter> meter;  // the one in force
   std::vector<Hits> lanes;              // every play's lane, in the order of its plays
+  std::vector<std::vector<Break>> breaks;    // of each of `lanes`
+  std::vector<std::vector<Change>> changes;  // of each of `lanes`, by start
+  std::vector<std::vector<Shift>> shifts;    // of each of `lanes`, by time
 };
 
 struct EvaluatedDocument {
@@ -43,8 +49,16 @@ struct EvaluatedDocument {
   std::vector<PlacedPassage> arrangement;
 };
 
+// The names of the types of process, as Process::Type orders them.
+constexpr std::array<const char*, 4> kProcessNames = {"break", "construction", "reduction",
+                                                      "phase-shift-lock"};
+
+// The shortest period of `hits` with `changes`, each as long as its onsets.
+std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes);
+
 // The document, or the first error in §4's order: the document's meter; each part, its
-// own meter and then each play's pattern, its accents and its lane's period; each named
+// own meter, then each play's pattern, its accents and its lane's period, and then its
+// processes; each named
 // pattern in the order written; then each entry's length.
 std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
                                                                Evaluator& evaluator);

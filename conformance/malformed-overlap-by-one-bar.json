@@ -1,0 +1,15 @@
+{
+  "case": "malformed-overlap-by-one-bar",
+  "description": "Two spans that share one bar overlap.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [4, 8]}},
+      {"process": {"type": "construction", "lane": "toms", "span": [7, 9]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/2"}]}
+}

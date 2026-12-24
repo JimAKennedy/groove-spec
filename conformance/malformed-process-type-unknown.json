@@ -1,0 +1,16 @@
+{
+  "case": "malformed-process-type-unknown",
+  "description": "A type the language does not name is malformed.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "pause", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/type"}]}
+}

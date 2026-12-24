@@ -1,0 +1,29 @@
+{
+  "case": "capability-process-period-too-long",
+  "description": "A lane with a break is still checked for its period.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid"], "processes": ["break"], "maxPeriod": 2},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "period",
+        "name": "",
+        "needs": 4,
+        "limit": 2,
+        "statement": 0,
+        "lane": "toms"
+      }
+    ]
+  }
+}

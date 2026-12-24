@@ -1,0 +1,16 @@
+{
+  "case": "malformed-overlap-with-the-first-of-three",
+  "description": "A span is judged against every earlier one on its lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [9, 12]}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [7, 9]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/3"}]}
+}

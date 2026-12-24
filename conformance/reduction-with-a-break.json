@@ -1,0 +1,30 @@
+{
+  "case": "reduction-with-a-break",
+  "description": "The bars of a break count from the start and not from that of a span, and a break is silent before and during a reduction.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [1, 5]}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 3}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "reduction", "start": "1/1", "at": ["5/1", "4/1", "3/1", "2/1"]}],
+        "breaks": [{"every": "3/1", "length": "1/1"}],
+        "sounds": {"from": 0, "to": 100, "pulses": [0, 4, 8, 12, 16, 20, 24, 28, 48, 52, 64]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

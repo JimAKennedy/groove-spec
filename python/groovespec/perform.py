@@ -3,11 +3,12 @@
 it, and, when a declaration is given, check it. Each stage runs only when the one
 before refused nothing."""
 
+from bisect import bisect_right
 from fractions import Fraction
 
 from .capabilities import check, read_declaration
 from .meter import EvaluatedMeter, bar_length
-from .patterns import EvaluationFault, Evaluator, accent_levels, lcm
+from .patterns import EvaluationFault, Evaluator, accent_levels, change_bars, lcm, shift_moments
 from .reading import LevelName, read_document
 
 
@@ -154,7 +155,40 @@ def _evaluate_arrangement(document, pulses, meters):
     return entries, None
 
 
-def _lane(pulse, stratum, pattern, accents):
+def _changes(onsets, pattern, changes, bar):
+    """What a result says of a lane's changes, in the order their spans begin. onsets
+    are the lane's hits in order, and bar the length of a bar in whole notes."""
+    order = {onset: position for position, onset in enumerate(sorted(pattern.onsets))}
+    told = []
+    for change in sorted(changes, key=lambda c: c.begin):
+        bars = change_bars(change.type, len(order), change.end - change.begin)
+        times = [_time((change.begin + b) * bar) for b in bars]
+        told.append(
+            {
+                "type": change.type,
+                "start": _time(change.begin * bar),
+                "at": [times[order[onset % pattern.period]] for onset in onsets],
+            }
+        )
+    return told
+
+
+def _shifts(shifts, bar):
+    """The moments at which a lane's offset changes, in order. Each shift starts from
+    where the one before it in time ends, the first from 0 (section 3.4)."""
+    told = []
+    offset = 0
+    for shift in sorted(shifts, key=lambda s: s.begin):
+        for bars, reached in shift_moments(offset, shift.offset, shift.end - shift.begin):
+            told.append({"at": _time((shift.begin + bars) * bar), "offset": reached})
+        offset = shift.offset
+    return told
+
+
+def _lane(pulse, stratum, pattern, accents, breaks, changes, shifts, bar):
+    """breaks, changes and shifts are the Breaks, the Changes and the Shifts that name the
+    lane; bar is the length of a bar as a Fraction of a whole note, None where no meter is
+    in force and there are none of them."""
     period = pattern.period
     for accent in accents:
         period = lcm(period, accent.period)
@@ -170,6 +204,15 @@ def _lane(pulse, stratum, pattern, accents):
         accented=accented,
         levels=[levels[hit] for hit in accented],
     )
+    if changes:
+        lane["changes"] = _changes(lane["onsets"], pattern, changes, bar)
+    moments = _shifts(shifts, bar)
+    if moments:
+        lane["shifts"] = moments
+    if breaks:
+        lane["breaks"] = [
+            {"every": _time(b.every * bar), "length": _time(b.length * bar)} for b in breaks
+        ]
     return lane
 
 
@@ -177,9 +220,18 @@ def _passage(document, passage, meter, performed):
     """A passage's result: the lanes it plays, in the order the document declares
     them, and the meter in force when there is one."""
     played = {play.lane: performed[play.index] for play in passage.plays}
+    bar = None if meter is None else meter.bar * Fraction(*meter.pulse)
     result = {
         "lanes": {
-            name: _lane(pulse, stratum, *played[name])
+            name: _lane(
+                pulse,
+                stratum,
+                *played[name],
+                [b for b in passage.breaks if name in b.lanes],
+                [c for c in passage.changes if c.lane == name],
+                [s for s in passage.shifts if s.lane == name],
+                bar,
+            )
             for name, pulse, stratum in document.lanes
             if name in played
         }
@@ -212,6 +264,14 @@ def perform(text, capabilities=None):
     one is in force in it; then each entry in order, start and length in whole notes
     as a reduced "p/q".
 
+    A lane that breaks name has beside those "breaks": [{"every", "length"}], one for
+    each in statement order, in whole notes as a reduced "p/q". One with constructions
+    or reductions has "changes": [{"type", "start", "at"}], in the order their spans
+    begin, at holding for each of the lane's onsets when it comes or goes. One that
+    phase-shift-locks move has "shifts": [{"at", "offset"}], each moment at which it
+    moves and where it is from then on. Its hits are given as if there were none of
+    these; heard and sounds take them into account.
+
     A refused document gives {"refused": [refusal, ...]}, each refusal holding its
     kind and the fields its kind carries in section 4.3. capabilities, when given, is
     a declaration in section 4.1's JSON form, as bytes."""
@@ -243,3 +303,40 @@ def perform(text, capabilities=None):
             for name, start, length in entries
         ],
     }
+
+
+def _offset(shifts, time):
+    """Where a lane is at a time: the offset of the last of its shifts by then."""
+    begun = bisect_right(shifts, time, key=lambda shift: Fraction(shift["at"]))
+    return shifts[begun - 1]["offset"] if begun else 0
+
+
+def heard(lane, pulse):
+    """The accent level at which a pulse of a lane sounds (sections 3.4 and 4.3): 1 the
+    strongest, 0 for a hit that is not accented, and None when the pulse does not sound.
+
+    lane is a lane of a result of perform, at its root or in a passage; pulse is an
+    int of 0 or more, counted from where the lane's pulses do."""
+    time = pulse * Fraction(lane["pulse"])
+    for silence in lane.get("breaks", []):
+        every, length = Fraction(silence["every"]), Fraction(silence["length"])
+        if time % every >= every - length:
+            return None
+    onset = (pulse - _offset(lane.get("shifts", []), time)) % lane["period"]
+    if onset not in lane["onsets"]:
+        return None
+    if "changes" in lane:
+        # The change whose span began last decides, or the first before any has begun.
+        begun = [c for c in lane["changes"] if Fraction(c["start"]) <= time]
+        change = begun[-1] if begun else lane["changes"][0]
+        came_or_went = time >= Fraction(change["at"][lane["onsets"].index(onset)])
+        if came_or_went != (change["type"] == "construction"):
+            return None
+    if onset not in lane["accented"]:
+        return 0
+    return lane["levels"][lane["accented"].index(onset)]
+
+
+def sounds(lane, pulse):
+    """Whether a pulse of a lane sounds, at any level: see heard."""
+    return heard(lane, pulse) is not None

@@ -1,0 +1,26 @@
+{
+  "case": "construction-counts-the-pattern-as-written",
+  "description": "The hits counted are those of the pattern as written, so four that repeat every four pulses come in one at a time.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 4]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "2/1", "3/1", "4/1"]}],
+        "sounds": {"from": 0, "to": 82, "pulses": [16, 32, 36, 48, 52, 56, 64, 68, 72, 76, 80]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

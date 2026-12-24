@@ -1,0 +1,32 @@
+{
+  "case": "construction-over-a-long-span",
+  "description": "A span of any length gives as many times as the lane has hits.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 1000000000000]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [
+          {
+            "type": "construction",
+            "start": "0/1",
+            "at": ["250000000000/1", "500000000000/1", "750000000000/1", "1000000000000/1"]
+          }
+        ],
+        "sounds": {"from": 0, "to": 32, "pulses": []}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

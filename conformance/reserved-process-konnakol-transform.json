@@ -1,0 +1,22 @@
+{
+  "case": "reserved-process-konnakol-transform",
+  "description": "In version 3 the type `konnakol-transform` is reserved: it is reported by name, and nothing beside it is read.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"lanes": 5, "type": "konnakol-transform"}}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "unsupported",
+        "pointer": "/statements/1/process",
+        "construct": "konnakol-transform"
+      }
+    ]
+  }
+}

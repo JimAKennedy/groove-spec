@@ -1,0 +1,24 @@
+{
+  "case": "malformed-process-meter-only-in-another-passage",
+  "description": "A meter in another passage is not in force here.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+          {
+            "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+          }
+        ]
+      },
+      "B": {
+        "meter": "4/4",
+        "statements": [{"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}]
+      }
+    },
+    "arrangement": [{"passage": "B", "bars": 8}]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/passages/A/statements/1/process/every/bars"}]}
+}

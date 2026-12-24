@@ -1,0 +1,22 @@
+{
+  "case": "version-3-play",
+  "description": "A version 3 document without a process performs as a version 2 one does.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}, "accent": [{"meter": "bar"}]}}]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [0],
+        "sounds": {"from": 0, "to": 32, "pulses": [0, 4, 8, 12, 16, 20, 24, 28]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "case": "shift-more-pulses-than-bars",
+  "description": "With more pulses than bars the lane moves by several at once.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 3], "offset": 7}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [{"at": "1/1", "offset": 2}, {"at": "2/1", "offset": 4}, {"at": "3/1", "offset": 7}],
+        "sounds": {
+          "from": 0,
+          "to": 70,
+          "pulses": [
+            0, 3, 6, 8, 11, 14, 16, 18, 21, 24, 26, 29, 34, 36, 39, 42, 44, 47, 50, 53, 55, 58,
+            61, 63, 66, 69
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

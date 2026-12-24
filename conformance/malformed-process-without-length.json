@@ -1,0 +1,14 @@
+{
+  "case": "malformed-process-without-length",
+  "description": "A break without `length` is refused at the process.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process"}]}
+}

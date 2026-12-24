@@ -1,0 +1,15 @@
+{
+  "case": "reserved-process-without-meter",
+  "description": "A reserved type is not read further, so it needs no meter.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "konnakol-transform"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "konnakol-transform"}]
+  }
+}

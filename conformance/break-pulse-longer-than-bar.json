@@ -1,0 +1,28 @@
+{
+  "case": "break-pulse-longer-than-bar",
+  "description": "A lane whose pulse is longer than a bar loses the hits whose own time is in the silence.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "3/2"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"residue": [1, [0]]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 4}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "3/2",
+        "period": 1,
+        "onsets": [0],
+        "accented": [],
+        "breaks": [{"every": "4/1", "length": "1/1"}],
+        "sounds": {"from": 0, "to": 20, "pulses": [0, 1, 3, 4, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 19]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

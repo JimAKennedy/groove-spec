@@ -1,0 +1,70 @@
+{
+  "case": "shift-starts-again-in-each-passage",
+  "description": "A shift in one passage leaves the lane at 0 for the next.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+          {
+            "process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 5}
+          }
+        ]
+      },
+      "B": {
+        "statements": [
+          {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+          {
+            "process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 2}
+          }
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}, {"passage": "B", "bars": 2}]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {
+          "cym_b": {
+            "pulse": "1/16",
+            "period": 8,
+            "onsets": [0, 3, 6],
+            "accented": [],
+            "shifts": [{"at": "1/1", "offset": 5}],
+            "sounds": {
+              "from": 0,
+              "to": 48,
+              "pulses": [0, 3, 6, 8, 11, 14, 16, 19, 21, 24, 27, 29, 32, 35, 37, 40, 43, 45]
+            }
+          }
+        },
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "B": {
+        "lanes": {
+          "cym_b": {
+            "pulse": "1/16",
+            "period": 8,
+            "onsets": [0, 3, 6],
+            "accented": [],
+            "shifts": [{"at": "1/1", "offset": 1}, {"at": "2/1", "offset": 2}],
+            "sounds": {
+              "from": 0,
+              "to": 48,
+              "pulses": [0, 3, 6, 8, 11, 14, 17, 20, 23, 25, 28, 31, 32, 34, 37, 40, 42, 45]
+            }
+          }
+        },
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "1/1"},
+      {"passage": "B", "start": "1/1", "length": "2/1"}
+    ]
+  }
+}

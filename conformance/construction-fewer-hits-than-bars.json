@@ -1,0 +1,26 @@
+{
+  "case": "construction-fewer-hits-than-bars",
+  "description": "With more bars than hits, in some bars no hits arrive.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"fixed": [2, 9], "steps": 16}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 7]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [2, 9],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["4/1", "7/1"]}],
+        "sounds": {"from": 0, "to": 130, "pulses": [66, 82, 98, 114, 121]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

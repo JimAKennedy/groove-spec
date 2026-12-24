@@ -1,0 +1,12 @@
+{
+  "case": "reserved-process-version-1-any-shape",
+  "description": "In version 1 a process of any shape is unsupported, not malformed.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}, {"process": 5}]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "process"}]
+  }
+}

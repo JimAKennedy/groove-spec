@@ -1,0 +1,38 @@
+{
+  "case": "capability-passages-as-many",
+  "description": "A document with as many passages and entries as an engine holds is performed.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}
+    },
+    "arrangement": [{"passage": "A", "bars": 1}, {"passage": "B", "bars": 1}, {"passage": "A", "bars": 1}]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["residue"],
+    "arrangement": true,
+    "maxPassages": 2,
+    "maxEntries": 3
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "B": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "1/1"},
+      {"passage": "B", "start": "1/1", "length": "1/1"},
+      {"passage": "A", "start": "2/1", "length": "1/1"}
+    ]
+  }
+}

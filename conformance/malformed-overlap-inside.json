@@ -1,0 +1,15 @@
+{
+  "case": "malformed-overlap-inside",
+  "description": "A span inside another on the same lane overlaps it.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [2, 4]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/2"}]}
+}

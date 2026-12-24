@@ -1,0 +1,30 @@
+{
+  "case": "capability-passages-silent",
+  "description": "A passage that plays nothing counts, and so does one with its own meter.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "B": {"statements": []},
+      "C": {
+        "meter": "3/4",
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["residue"], "arrangement": true, "maxPassages": 1},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "passages",
+        "name": "",
+        "needs": 3,
+        "limit": 1
+      }
+    ]
+  }
+}

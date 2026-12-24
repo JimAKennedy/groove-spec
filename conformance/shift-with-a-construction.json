@@ -1,0 +1,35 @@
+{
+  "case": "shift-with-a-construction",
+  "description": "The hits that arrive are the pattern's, wherever they have moved to.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 4], "offset": 3}},
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "construction", "lane": "cym_b", "span": [0, 6]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["2/1", "4/1", "6/1"]}],
+        "shifts": [{"at": "2/1", "offset": 1}, {"at": "3/1", "offset": 2}, {"at": "4/1", "offset": 3}],
+        "sounds": {
+          "from": 0,
+          "to": 120,
+          "pulses": [
+            33, 41, 50, 58, 67, 70, 75, 78, 83, 86, 91, 94, 97, 99, 102, 105, 107, 110, 113,
+            115, 118
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

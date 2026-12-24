@@ -1,0 +1,14 @@
+{
+  "case": "malformed-construction-offset",
+  "description": "A construction has no offset.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "construction", "lane": "cym_b", "span": [0, 8], "offset": 1}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/offset"}]}
+}

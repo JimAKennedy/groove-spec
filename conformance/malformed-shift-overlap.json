@@ -1,0 +1,16 @@
+{
+  "case": "malformed-shift-overlap",
+  "description": "The spans of two shifts on one lane do not overlap.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 8], "offset": 1}},
+      {"process": {"type": "construction", "lane": "cym_b", "span": [0, 8]}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [7, 9], "offset": 2}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/3"}]}
+}

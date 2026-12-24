@@ -1,0 +1,32 @@
+{
+  "case": "shift-where-one-construction-follows-another",
+  "description": "Which construction decides follows from the time a hit sounds at, not from where it would have been.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "construction", "lane": "cym_b", "span": [0, 2]}},
+      {"process": {"type": "construction", "lane": "cym_b", "span": [2, 4]}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 3}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "changes": [
+          {"type": "construction", "start": "0/1", "at": ["1/1", "2/1", "2/1"]},
+          {"type": "construction", "start": "2/1", "at": ["3/1", "4/1", "4/1"]}
+        ],
+        "shifts": [{"at": "1/1", "offset": 3}],
+        "sounds": {"from": 0, "to": 80, "pulses": [19, 27, 51, 59, 65, 67, 70, 73, 75, 78]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -33,14 +33,60 @@
 
 namespace groovespec {
 
+// A stretch in which a lane is silent: the last `length` of every `every`, counting from
+// the lane's pulse 0 (design §3.4).
+struct Break {
+  Time every, length;  // in whole notes
+  // The same in whole numbers: pulse p is silent when p * step modulo cycle is `from`
+  // or more.
+  std::int64_t step = 1, cycle = 1, from = 1;
+};
+
+// A construction or a reduction of a lane (design §3.4): when each of its hits comes, or
+// goes. At any time the change that started last decides, and before any has the first.
+struct Change {
+  enum class Type { Construction, Reduction };
+  Type type = Type::Construction;
+  Time start;
+  std::vector<Time> at;  // for each of the lane's onsets
+  // The same in the lane's pulses: the first pulse at or after each time.
+  std::int64_t startPulse = 0;
+  std::vector<std::int64_t> atPulse;
+};
+
+// A moment at which the offset of a lane changes (design §3.4). From then on, its pulse p
+// plays what its pulse p - offset would without the shift.
+struct Shift {
+  Time at;
+  std::int64_t offset = 0;
+  std::int64_t atPulse = 0;  // the lane's first pulse at or after `at`
+};
+
 struct PerformedLane {
   std::string name;
   Pulse pulse;                         // the length of one pulse, reduced
   std::optional<std::string> stratum;  // "low", "mid" or "high", when stated
   // Over the period as written (§3.5), which may be longer than the rhythm;
-  // `reduce` gives the shortest.
+  // `reduce` of the lane gives the shortest.
   Hits hits;
+  std::vector<Break> breaks = {};    // in statement order; `hits` is as if there were none
+  std::vector<Change> changes = {};  // by `start`; `hits` is as if there were none
+  std::vector<Shift> shifts = {};    // by `at`; `hits` and `changes` are as if there were none
 };
+
+// The accent level at which pulse `pulse`, 0 or later, of `lane` sounds, 0 for a hit that is
+// not accented, and empty when it does not sound (design §3.4). Pulses count on past the
+// lane's period. It allocates nothing and takes no lock, and its time grows only with the
+// number of breaks and the logarithm of the numbers of hits, changes and shifts.
+std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse);
+
+// Whether it sounds at all.
+bool sounds(const PerformedLane& lane, std::int64_t pulse);
+
+// The same lane over the shortest period after which its hits, their levels and their
+// times of change all repeat (design §4.1). An engine that fills a fixed number of steps
+// fills them from this. Allocates, in proportion to the period; not for an audio thread.
+PerformedLane reduce(const PerformedLane& lane);
 
 // One passage of an arrangement: what it plays, over and over from pulse 0, wherever an
 // entry plays it.
@@ -96,9 +142,10 @@ struct TimedHit {
   std::int32_t level;  // as in Hits: 1 for the strongest accent, 0 for none
 };
 
-// Every hit of `lane` while `entry` plays, in order. `lane` is one of the lanes of the
+// Every hit of `lane` that sounds while `entry` plays, in order. `lane` is one of the lanes of the
 // passage `entry` names, both as `perform` gave them. An arrangement can last far
-// longer than its text suggests, so more hits than `limits.maxWork` is TooMuchWork,
+// longer than its text suggests, so more hits than `limits.maxWork`, silent ones
+// included, is TooMuchWork,
 // found before any memory is allocated; a time whose working
 // 64 bits do not hold is PeriodTooLong. With maxWork INT64_MAX the caller must be able to
 // hold them all.

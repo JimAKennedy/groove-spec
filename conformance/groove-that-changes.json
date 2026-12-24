@@ -1,0 +1,77 @@
+{
+  "case": "groove-that-changes",
+  "description": "Toms build up over eight bars, the cymbals leave out the last bar of every eight, and the second cymbal then moves one pulse against the first.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {
+      "lanes": {"toms": {"pulse": "1/16"}, "cym_a": {"pulse": "1/16"}, "cym_b": {"pulse": "1/16"}}
+    },
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"play": {"lane": "cym_a", "pattern": {"euclid": [3, 8]}}},
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+      {
+        "process": {
+          "type": "break",
+          "lanes": ["cym_a", "cym_b"],
+          "every": {"bars": 8},
+          "length": {"bars": 1}
+        }
+      },
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [8, 24], "offset": 1}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 3, 6, 9, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["2/1", "4/1", "5/1", "7/1", "8/1"]}],
+        "sounds": {
+          "from": 0,
+          "to": 150,
+          "pulses": [
+            32, 48, 64, 67, 80, 83, 86, 96, 99, 102, 112, 115, 118, 121, 128, 131, 134, 137,
+            140, 144, 147
+          ]
+        }
+      },
+      "cym_a": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "breaks": [{"every": "8/1", "length": "1/1"}],
+        "sounds": {
+          "from": 352,
+          "to": 420,
+          "pulses": [
+            352, 355, 358, 360, 363, 366, 384, 387, 390, 392, 395, 398, 400, 403, 406, 408,
+            411, 414, 416, 419
+          ]
+        }
+      },
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [{"at": "24/1", "offset": 1}],
+        "breaks": [{"every": "8/1", "length": "1/1"}],
+        "sounds": {
+          "from": 352,
+          "to": 420,
+          "pulses": [
+            352, 355, 358, 360, 363, 366, 385, 388, 391, 393, 396, 399, 401, 404, 407, 409,
+            412, 415, 417
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}
