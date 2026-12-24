@@ -294,6 +294,46 @@ In sixteenths, the three entries start at pulses 0, 128 and 320.
 - An entry must last a whole number of pulses of every lane its passage plays. If it
   does not, the spec is refused, and the refusal names the passage and the lane.
 
+### Break
+
+A break is a stretch where some lanes stop. It is the first *process*: a statement that
+changes what a lane plays as time goes by. Processes came with version 3, so write
+`"schemaVersion": 3`. Here the toms leave out the last bar of every eight, and the kick
+plays on:
+
+<!-- case: readme-9 document -->
+```json
+{"schemaVersion": 3,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+   {"play": {"lane": "toms", "pattern": {"residue": [4, [2]]}}},
+   {"process": {"type": "break", "lanes": ["toms"],
+                "every": {"bars": 8}, "length": {"bars": 1}}}]}
+```
+
+The result gives each lane's loop as before. Beside the toms' loop it says when the loop
+is silent, in whole notes: the last `length` of every `every`.
+
+<!-- case: readme-9 expect -->
+```json
+{"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []},
+           "toms": {"pulse": "1/16", "period": 4, "onsets": [2], "accented": [],
+                    "breaks": [{"every": "8/1", "length": "1/1"}],
+                    "sounds": {"from": 104, "to": 136, "pulses": [106, 110, 130, 134]}}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+`sounds` is not part of the result. It is a check these examples make: of the pulses from
+104 up to 136, the toms are heard at only these four. The eighth bar is pulses 112 to 127.
+
+- A break counts bars, so it needs a meter.
+- The pattern keeps its place through the silence, and comes back where it would have
+  been.
+- In a passage the bars count from the start of the entry, each time it plays. A break in
+  every eight bars is not heard in an entry of four.
+
 ### Checking a spec
 
 To check a spec of your own, save it as `my-spec.json`. From the root of this

@@ -10,26 +10,26 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A break is read, evaluated, performed and checked, under version 3
-- [ ] Task 2 — The README's break, and the slice closed
+- [x] Task 2 — The README's break, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the user approves before code: what a process's bars count
+- [x] The design settles, and the user approves before code: what a process's bars count
       from, with and without an arrangement; what a process does when its passage is
       played again or cut short; which meter gives the bar; and the order in which
       several processes act on one lane
-- [ ] §3.4 no longer counts bars from the start of the spec or describes compiling to an
+- [x] §3.4 no longer counts bars from the start of the spec or describes compiling to an
       engine's mechanisms
-- [ ] A document can say that named lanes are silent for a length of bars in every so
+- [x] A document can say that named lanes are silent for a length of bars in every so
       many, and the hits inside a break are gone, with their accents
-- [ ] A lane the break does not name is unchanged
-- [ ] A break whose edges do not fall on a lane's pulses, or that is not shorter than
+- [x] A lane the break does not name is unchanged
+- [x] A break whose edges do not fall on a lane's pulses, or that is not shorter than
       what it repeats in, has one meaning or one refusal, each a case
-- [ ] Every version 1 and version 2 case passes unchanged
-- [ ] The process types not yet built are still reported as unsupported, by name
-- [ ] An engine declares which processes it performs, and one that lacks a process is
+- [x] Every version 1 and version 2 case passes unchanged
+- [x] The process types not yet built are still reported as unsupported, by name
+- [x] An engine declares which processes it performs, and one that lacks a process is
       told so by name
-- [ ] The two evaluators agree on every new case, and the README shows a break
+- [x] The two evaluators agree on every new case, and the README shows a break
 
 ## Validation
 

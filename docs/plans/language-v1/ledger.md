@@ -373,26 +373,26 @@ a construction, has a span with a before and an after, and S02 settles what hold
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S01.md
 **Plan:** M004-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the user approves before code: what a process's bars count
+- [x] The design settles, and the user approves before code: what a process's bars count
       from, with and without an arrangement; what a process does when its passage is
       played again or cut short; which meter gives the bar; and the order in which
       several processes act on one lane
-- [ ] §3.4 no longer counts bars from the start of the spec or describes compiling to an
+- [x] §3.4 no longer counts bars from the start of the spec or describes compiling to an
       engine's mechanisms
-- [ ] A document can say that named lanes are silent for a length of bars in every so
+- [x] A document can say that named lanes are silent for a length of bars in every so
       many, and the hits inside a break are gone, with their accents
-- [ ] A lane the break does not name is unchanged
-- [ ] A break whose edges do not fall on a lane's pulses, or that is not shorter than
+- [x] A lane the break does not name is unchanged
+- [x] A break whose edges do not fall on a lane's pulses, or that is not shorter than
       what it repeats in, has one meaning or one refusal, each a case
-- [ ] Every version 1 and version 2 case passes unchanged
-- [ ] The process types not yet built are still reported as unsupported, by name
-- [ ] An engine declares which processes it performs, and one that lacks a process is
+- [x] Every version 1 and version 2 case passes unchanged
+- [x] The process types not yet built are still reported as unsupported, by name
+- [x] An engine declares which processes it performs, and one that lacks a process is
       told so by name
-- [ ] The two evaluators agree on every new case, and the README shows a break
+- [x] The two evaluators agree on every new case, and the README shows a break
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
@@ -400,7 +400,7 @@ a construction, has a span with a before and an after, and S02 settles what hold
 | GS50 | Version 3 documents are read, and earlier versions keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over every earlier case and the slice's version 3 cases | `done` |
 | GS51 | `break`: named lanes fall silent for a length in every so many bars | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's break cases | `done` |
 | GS52 | An engine declares the processes it performs; a refusal names the one it lacks (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
-| GS53 | A break is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+| GS53 | A break is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `done` |
 
 ### Slice M004/S02 — A pattern builds up and thins out
 
