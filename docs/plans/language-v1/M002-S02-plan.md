@@ -10,24 +10,24 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A meter is read, evaluated and given, and accents can name its levels
-- [ ] Task 2 — The README's meter, and the slice closed
+- [x] Task 2 — The README's meter, and the slice closed
 
 ## Definition of Done
 
-- [ ] A meter declares its own pulse and an ordered list of levels, each a pattern
+- [x] A meter declares its own pulse and an ordered list of levels, each a pattern
       expression in that pulse
-- [ ] Each short form (`4/4`, `3/4`, `6/8` and an additive grouping such as
+- [x] Each short form (`4/4`, `3/4`, `6/8` and an additive grouping such as
       `[2, 2, 3]`) expands to the levels the design gives it, each checked by a case
-- [ ] A pulse's metric weight is the number of levels that contain it, and in 4/4
+- [x] A pulse's metric weight is the number of levels that contain it, and in 4/4
       beat 1 outweighs beat 3, which outweighs beats 2 and 4
-- [ ] Declaring a meter changes no hit's accent: a case with a meter and no accent
+- [x] Declaring a meter changes no hit's accent: a case with a meter and no accent
       opt-in performs exactly as the same case without the meter
-- [ ] A lane's accent can name meter levels, and a lane whose pulse differs from
+- [x] A lane's accent can name meter levels, and a lane whose pulse differs from
       the meter's is weighed by each hit's time in whole notes
-- [ ] A hit between the meter's pulses has the lowest weight
-- [ ] The 7/8 passage counted 2+2+3 is a case, with its accents on the start of
+- [x] A hit between the meter's pulses has the lowest weight
+- [x] The 7/8 passage counted 2+2+3 is a case, with its accents on the start of
       each group
-- [ ] The two evaluators agree on every new case
+- [x] The two evaluators agree on every new case
 
 ## Validation
 

@@ -214,24 +214,24 @@ meter defines, and a passage may carry its own meter.
 **Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
 **Evidence:** evidence/M002-S02.md
 **Plan:** M002-S02-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A meter declares its own pulse and an ordered list of levels, each a pattern
+- [x] A meter declares its own pulse and an ordered list of levels, each a pattern
       expression in that pulse
-- [ ] Each short form (`4/4`, `3/4`, `6/8` and an additive grouping such as
+- [x] Each short form (`4/4`, `3/4`, `6/8` and an additive grouping such as
       `[2, 2, 3]`) expands to the levels the design gives it, each checked by a case
-- [ ] A pulse's metric weight is the number of levels that contain it, and in 4/4
+- [x] A pulse's metric weight is the number of levels that contain it, and in 4/4
       beat 1 outweighs beat 3, which outweighs beats 2 and 4
-- [ ] Declaring a meter changes no hit's accent: a case with a meter and no accent
+- [x] Declaring a meter changes no hit's accent: a case with a meter and no accent
       opt-in performs exactly as the same case without the meter
-- [ ] A lane's accent can name meter levels, and a lane whose pulse differs from
+- [x] A lane's accent can name meter levels, and a lane whose pulse differs from
       the meter's is weighed by each hit's time in whole notes
-- [ ] A hit between the meter's pulses has the lowest weight
-- [ ] The 7/8 passage counted 2+2+3 is a case, with its accents on the start of
+- [x] A hit between the meter's pulses has the lowest weight
+- [x] The 7/8 passage counted 2+2+3 is a case, with its accents on the start of
       each group
-- [ ] The two evaluators agree on every new case
+- [x] The two evaluators agree on every new case
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
@@ -239,7 +239,7 @@ meter defines, and a passage may carry its own meter.
 | GS35 | Short forms `4/4`, `3/4`, `6/8` and additive groupings expand to levels | `src/read.cpp`, `python/groovespec/reading.py` | One conformance case per short form, token `conformance` | `done` |
 | GS36 | A pulse's metric weight is the number of levels containing it, and a meter by itself accents nothing | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance`, including a case with a meter and no opt-in | `done` |
 | GS37 | A lane's accent can name meter levels; hits are weighed by their time in whole notes, and one between the meter's pulses has the lowest weight | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance`, including a lane whose pulse differs from the meter's | `done` |
-| GS38 | An additive meter: the 7/8 grouping 2+2+3, and a README section on meter | `conformance/`, `README.md` | Its case, and the README's meter example as a case, under token `conformance` | `open` |
+| GS38 | An additive meter: the 7/8 grouping 2+2+3, and a README section on meter | `conformance/`, `README.md` | Its case, and the README's meter example as a case, under token `conformance` | `done` |
 
 ### Slice M002/S03 — A groove is an arrangement of passages
 

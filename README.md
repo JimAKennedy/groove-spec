@@ -164,6 +164,62 @@ The result lists the accented hits as before, and `levels` gives the level of ea
                    "accented": [0, 8], "levels": [1, 2]}}}
 ```
 
+### Meter
+
+Instead of counting pulses for each accent, you can say where the strong beats are and
+accent from them. `meter` gives a piece its bar. `"4/4"` stands for three levels,
+strongest first: `bar` (beat 1), `half` (beats 1 and 3) and `beat` (all four). A level
+can stand in `accent` wherever a pattern can, as `{"meter": "bar"}`.
+
+<!-- case: readme-5 document -->
+```json
+{"schemaVersion": 2,
+ "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"residue": [2, [0]]},
+             "accent": [{"meter": "bar"}, {"meter": "half"}]}}]}
+```
+
+This is the hat from the last example: a major accent on beat 1 and a minor one on
+beat 3. The result also gives the meter: its own pulse, a quarter note; the length of
+its bar, four of them; and each beat's weight, the number of levels it belongs to. Beat
+1 weighs most, then beat 3, then beats 2 and 4.
+
+<!-- case: readme-5 expect -->
+```json
+{"lanes": {"hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14],
+                   "accented": [0, 8], "levels": [1, 2]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+A meter never accents anything by itself. A lane that does not name a level plays as if
+there were no meter.
+
+`"3/4"` and `"6/8"` can be written the same way, with the levels `bar` and `beat`. For
+any other meter, list how its beats are grouped. This is 7/8 counted 2+2+3, with an
+accent at the start of each group:
+
+<!-- case: readme-6 document -->
+```json
+{"schemaVersion": 2,
+ "ensemble": {"lanes": {"bell": {"pulse": "1/8"}}},
+ "meter": {"groups": [2, 2, 3], "pulse": "1/8"},
+ "statements": [
+   {"play": {"lane": "bell", "pattern": {"residue": [1, [0]]},
+             "accent": {"meter": "beat"}}}]}
+```
+
+<!-- case: readme-6 expect -->
+```json
+{"lanes": {"bell": {"pulse": "1/8", "period": 7, "onsets": [0, 1, 2, 3, 4, 5, 6],
+                    "accented": [0, 2, 4]}},
+ "meter": {"pulse": "1/8", "bar": 7, "weights": [2, 0, 1, 0, 1, 0, 0]}}
+```
+
+You can also write the levels yourself, each a name and a pattern. Section 3.6 of the
+[language design](docs/language-design.md) shows how.
+
 ### Checking a spec
 
 To check a spec of your own, save it as `my-spec.json`. From the root of this
