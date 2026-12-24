@@ -141,18 +141,18 @@ wait for S04.
 **Validation:** format, doc-discipline, examples, conformance
 **Evidence:** evidence/M005-S05.md
 **Plan:** M005-S05-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] There is a spec of about 64 bars for each piece: phasing, a club track, and polymetric
-- [ ] Both evaluators perform each and give the same hits, and the example engine writes its MIDI file
-- [ ] Between them they use every pattern operator, accent levels, meters, passages, and all four kinds of process
-- [ ] The owner of the repository has listened to each and approved it, and the approval is in the decisions file
+- [x] There is a spec of about 64 bars for each piece: phasing, a club track, and polymetric
+- [x] Both evaluators perform each and give the same hits, and the example engine writes its MIDI file
+- [x] Between them they use every pattern operator, accent levels, meters, passages, and all four kinds of process
+- [x] The owner of the repository has listened to each and approved it, and the approval is in the decisions file
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG16 | Three whole pieces exist before the chapters that teach them, and are worth writing (source, chapters 9 to 11) | `examples/pieces/` | Tokens `conformance` and `examples`; the owner's approval by ear, recorded in `M005-decisions.md` | `open` |
+| GG16 | Three whole pieces exist before the chapters that teach them, and are worth writing (source, chapters 9 to 11) | `examples/pieces/` | Tokens `conformance` and `examples`; the owner's approval by ear, recorded in `M005-decisions.md` | `done` |
 
 ## Milestone M006 — Anyone can learn the language
 

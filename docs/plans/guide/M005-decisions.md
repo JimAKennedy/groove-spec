@@ -61,3 +61,16 @@ Calls made without asking, where the approved design left a detail open.
   it — **Why:** jk-standards takes only a directory as a document root. One of the issues raised there asks for this.
 - **Decision:** the example engine fetches the library by its release, as another project would, with this repository's
   copy set in its place — **Why:** the build instructions shown to readers are then the ones that run.
+
+## 2026-12-24 — executing M005/S05
+
+- **Q:** (deferred from planning) Does the owner approve each of the three pieces, by ear? — **A:** Yes. "The hi-hat needs
+  to be a bit louder in each case, but everything else sounds fine. Tempo is good, phasing sounds good. The club lacking
+  variation in the 16 bar drop is totally fine."
+- **Decision:** the hat was raised by about 4 dB in the drum sounds of the recordings, and the pieces were not changed — **Why:** a
+  spec has accents and no volume, so how loud a drum is belongs to whatever plays it. The recordings and the script
+  that makes them are not in the repository. The example engine's MIDI is unchanged.
+- **For M006/S03:** the guide's own drums need a hat as clear as this, and good tempos to open the pieces at are 112 for
+  phasing, 126 for the club track and 108 for polymetric, in quarter notes a minute.
+- **Decision:** the specs in `examples/` go through both comparisons with Python, beside the conformance cases — **Why:** a piece
+  that a chapter teaches must mean the same to both evaluators, for as long as it is there.
