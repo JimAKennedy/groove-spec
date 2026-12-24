@@ -138,7 +138,7 @@ This stands alone: it needs no change to Poly, no measurement and no search.
 Poly reads a spec, configures its lanes and reports anything it cannot perform.
 This includes the first real capability declaration (at most 8 lanes and 64 steps
 per cycle today). It does not include the complement defect found above: a spec's
-complements are resolved before Poly sees them, so that is a separate Poly issue.
+complements are resolved before Poly sees them. Poly fixed the defect separately.
 
 **This lands in Poly's repository with its own ledger.** A milestone lands on one
 branch, so a milestone cannot span two repositories.

@@ -135,7 +135,7 @@ case is a whole document plus its expected result, including refusals.
 | GS14 | Conformance cases any implementation can run | `conformance/` | Token `conformance`; test `Conformance.AllCases` | `done` |
 | GS15 | *Psappha* is written as its formula, with its other layers as relationships to the first | `conformance/psappha.json` | Case `psappha`, whose `source` field names the publication | `done` |
 | GS16 | A person writing by hand is the first reader | `README.md` | The README's example is case `readme`, extracted by the `conformance` token | `done` |
-| GS17 | Poly performs a spec. Complements of fixed patterns need no fix in Poly for this, because this library resolves them before Poly sees them; the defect in Poly's own interlock setting is a separate Poly issue. **Accepted here:** it changes Poly, and a milestone lands on one branch, so it gets a ledger in Poly's repository | Poly | Row in Poly's ledger | `accepted` |
+| GS17 | Poly performs a spec. Complements of fixed patterns need no fix in Poly for this, because this library resolves them before Poly sees them; the defect in Poly's own interlock setting was Poly's to fix, and its M001 fixed it. **Accepted here:** it changes Poly, and a milestone lands on one branch, so it gets a ledger in Poly's repository | Poly | Row in Poly's ledger | `accepted` |
 | GS18 | Lanes relate and grooves change (vision GS4). **Accepted:** the vision puts it after meter and arrangement, M002 | — | Reserved names, GS11 | `accepted` |
 | GS19 | A spec states what it is aiming for (vision GS5). **Accepted:** needs measurement definitions that do not exist, and M002's metric weights | — | Reserved names, GS11 | `accepted` |
 | GS20 | A spec states a probability law, or a probabilistic transition between passages (vision GS6). **Accepted:** later milestone, after M002 | — | Reserved names, GS11 | `accepted` |
@@ -161,9 +161,9 @@ A for 4, whose passages start at pulses 0, 128 and 320; and a passage in 7/8
 counted 2+2+3. Both evaluators give the same result.
 
 M002 depends on M001, which is done, and on M001 of Poly's groove-spec ledger, the
-first milestone of the vision's GS2 (row GS17), which is not. **Do not start M002
-until that milestone is done in Poly's own ledger.** The rest of GS2 does not hold
-M002. A flaw in version 1 costs less to fix before meter and
+first milestone of the vision's GS2 (row GS17), which is done too: Poly renders every
+version 1 case that uses a pulse it has, and it merged on 2026-12-23. The rest of GS2
+does not hold M002. A flaw in version 1 costs less to fix before meter and
 arrangement are built on it. `Depends` can name only slices in this ledger, so
 `jk-standards ledger` does not check this; whoever starts M002 must.
 
