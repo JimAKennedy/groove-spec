@@ -246,7 +246,8 @@ meter defines, and a passage may carry its own meter.
 **Depends:** M002/S02
 **Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
 **Evidence:** evidence/M002-S03.md
-**Status:** open
+**Plan:** M002-S03-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
