@@ -67,13 +67,14 @@ struct Play {
 // One `process` statement (design §3.4). Its bars count from the start of what holds the
 // statement and are those of the meter in force there.
 struct Process {
-  enum class Type { Break, Construction, Reduction };
+  enum class Type { Break, Construction, Reduction, PhaseShiftLock };
   std::size_t statement = 0;  // index in "statements"
   Type type = Type::Break;
   std::vector<std::string> lanes = {};  // all different, in the order written; one but for a break
   std::int64_t every = 2, length = 1;  // of a break, in bars; `length` is the less
-  // Of the others, in bars. On one lane, no two of them overlap.
+  // Of the others, in bars. On one lane, no two shifts overlap, and no two of the rest.
   std::int64_t from = 0, to = 1;
+  std::int64_t offset = 0;  // of a shift, in the lane's pulses; positive is later
   Position at = {};
 };
 

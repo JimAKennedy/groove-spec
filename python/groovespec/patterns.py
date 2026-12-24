@@ -91,6 +91,19 @@ def change_bars(kind, hits, bars):
     return comes if kind == "construction" else [bars - bar + 1 for bar in comes]
 
 
+def shift_moments(start, end, bars):
+    """[(bars passed, offset)]: when a lane that moves from the offset start to end over
+    a span of bars is at a new offset, and which (section 3.4).
+
+    After i bars it has moved by the whole part of moves * i / bars pulses. So it reaches
+    pulse m of them at the first i for which that is m, and where it moves more pulses
+    than there are bars, it is somewhere new at every bar."""
+    moves, way = abs(end - start), 1 if end > start else -1
+    if moves > bars:
+        return [(i, start + way * (moves * i // bars)) for i in range(1, bars + 1)]
+    return [(-(-m * bars // moves), start + way * m) for m in range(1, moves + 1)]
+
+
 def changes_repeat_after(pattern, changes):
     """The shortest period after which the hits of pattern repeat, each with the same
     times in every one of changes (section 4.1), which are (kind, bars of the span).

@@ -1,0 +1,16 @@
+{
+  "case": "shift-version-2",
+  "description": "Before version 3 a phase shift is reported as `process`, not by its type.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "process"}]
+  }
+}

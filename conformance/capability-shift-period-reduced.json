@@ -1,0 +1,31 @@
+{
+  "case": "capability-shift-period-reduced",
+  "description": "A lane that moves by several pulses still needs only the shortest period of its pattern.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 3}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue"],
+    "processes": ["phase-shift-lock", "construction"],
+    "maxPeriod": 4
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "shifts": [{"at": "1/1", "offset": 3}]
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

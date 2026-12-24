@@ -1,0 +1,26 @@
+{
+  "case": "shift-in-thirds",
+  "description": "A lane whose pulses are thirds moves exactly at a bar that falls on one of them.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/3"}}},
+    "meter": {"pulse": "1/3", "groups": [1]},
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"residue": [2, [0]]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/3",
+        "period": 2,
+        "onsets": [0],
+        "accented": [],
+        "shifts": [{"at": "2/3", "offset": 1}],
+        "sounds": {"from": 0, "to": 8, "pulses": [0, 3, 5, 7]}
+      }
+    },
+    "meter": {"pulse": "1/3", "bar": 1, "weights": [2]}
+  }
+}

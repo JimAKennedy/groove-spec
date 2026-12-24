@@ -1,0 +1,31 @@
+{
+  "case": "capability-shift-period",
+  "description": "A shift does not lengthen the lane an engine has to hold.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue"],
+    "processes": ["phase-shift-lock"],
+    "maxPeriod": 8
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [{"at": "2/1", "offset": 1}]
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

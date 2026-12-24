@@ -54,6 +54,14 @@ struct Change {
   std::vector<std::int64_t> atPulse;
 };
 
+// A moment at which the offset of a lane changes (design §3.4). From then on, its pulse p
+// plays what its pulse p - offset would without the shift.
+struct Shift {
+  Time at;
+  std::int64_t offset = 0;
+  std::int64_t atPulse = 0;  // the lane's first pulse at or after `at`
+};
+
 struct PerformedLane {
   std::string name;
   Pulse pulse;                         // the length of one pulse, reduced
@@ -63,12 +71,16 @@ struct PerformedLane {
   Hits hits;
   std::vector<Break> breaks = {};    // in statement order; `hits` is as if there were none
   std::vector<Change> changes = {};  // by `start`; `hits` is as if there were none
+  std::vector<Shift> shifts = {};    // by `at`; `hits` and `changes` are as if there were none
 };
 
-// Whether pulse `pulse`, 0 or later, of `lane` is a hit, is there at that time and is silenced
-// by no break. Pulses count on past the lane's period. It allocates nothing and takes no
-// lock, and its time grows only with the number of breaks and of changes and the logarithm of
-// the number of hits.
+// The accent level at which pulse `pulse`, 0 or later, of `lane` sounds, 0 for a hit that is
+// not accented, and empty when it does not sound (design §3.4). Pulses count on past the
+// lane's period. It allocates nothing and takes no lock, and its time grows only with the
+// number of breaks and the logarithm of the numbers of hits, changes and shifts.
+std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse);
+
+// Whether it sounds at all.
 bool sounds(const PerformedLane& lane, std::int64_t pulse);
 
 // The same lane over the shortest period after which its hits, their levels and their

@@ -33,8 +33,8 @@ struct Reserved {
 constexpr std::int64_t kNewestVersion = 3;
 
 // The types of `process` the design reserves (§3.4).
-constexpr const char* kReservedProcesses[] = {"phase-shift-lock", "konnakol-transform",
-                                              "korvai-cadence", "transition"};
+constexpr const char* kReservedProcesses[] = {"konnakol-transform", "korvai-cadence",
+                                              "transition"};
 
 Position position(const Value& v) {
   return Position{v.line, v.column};
@@ -46,8 +46,9 @@ struct Reader {
   std::vector<Problem> unsupported;  // collected across the whole document
   std::set<std::string> declared;    // lanes
   std::set<std::string> played;      // lanes some play names, whatever its pattern yields
-  // The spans of the constructions and reductions of each lane, `from` and then `to`.
-  std::map<std::string, std::map<std::int64_t, std::int64_t>> spans;
+  // The spans of each lane's shifts, and those of its constructions and reductions: `from`
+  // and then `to`.
+  std::map<std::pair<std::string, bool>, std::map<std::int64_t, std::int64_t>> spans;
 
   void unsupport(const Value& at, const std::string& pointer, std::string construct) {
     Problem p;
@@ -356,13 +357,17 @@ struct Reader {
     return true;
   }
 
-  // The rest of a construction or a reduction.
+  // The rest of a construction, a reduction or a shift.
   bool change(const Value& statement, const std::string& at, const std::string& pointer,
               bool metered, Process& p) {
     const Value& v = statement.members[0].value;
-    if (!keys(v, pointer, {"type", "lane", "span"}, "a construction or a reduction")) return false;
+    const bool shift = p.type == Process::Type::PhaseShiftLock;
+    if (!(shift ? keys(v, pointer, {"type", "lane", "span", "offset"}, "a phase-shift-lock")
+                : keys(v, pointer, {"type", "lane", "span"}, "a construction or a reduction")))
+      return false;
     const Value* span = find(v, "span");
     if (!find(v, "lane") || !span) return fail(v, pointer, "a process needs a lane and a span");
+    if (shift && !find(v, "offset")) return fail(v, pointer, "a phase-shift-lock needs an offset");
     for (const Member& m : v.members) {
       const std::string where = child(pointer, m.key);
       if (m.key == "lane") {
@@ -370,11 +375,15 @@ struct Reader {
         p.lanes = {m.value.text};
       } else if (m.key == "span") {
         if (!spanOf(m.value, where, p)) return false;
+      } else if (m.key == "offset") {
+        if (m.value.type != Value::Type::Integer)
+          return fail(m.value, where, "an offset is an integer, a number of the lane's pulses");
+        p.offset = m.value.integer;
       }
     }
     if (!metered)
       return fail(*span, child(pointer, "span"), "there is no meter to say how long a bar is");
-    auto& taken = spans[p.lanes[0]];
+    auto& taken = spans[{p.lanes[0], shift}];
     const auto next = taken.lower_bound(p.from);  // the first that starts no earlier
     if ((next != taken.end() && next->first < p.to) ||
         (next != taken.begin() && std::prev(next)->second > p.from))

@@ -41,6 +41,7 @@ struct EvaluatedPart {
   std::vector<Hits> lanes;              // every play's lane, in the order of its plays
   std::vector<std::vector<Break>> breaks;    // of each of `lanes`
   std::vector<std::vector<Change>> changes;  // of each of `lanes`, by start
+  std::vector<std::vector<Shift>> shifts;    // of each of `lanes`, by time
 };
 
 struct EvaluatedDocument {
@@ -49,7 +50,8 @@ struct EvaluatedDocument {
 };
 
 // The names of the types of process, as Process::Type orders them.
-constexpr std::array<const char*, 3> kProcessNames = {"break", "construction", "reduction"};
+constexpr std::array<const char*, 4> kProcessNames = {"break", "construction", "reduction",
+                                                      "phase-shift-lock"};
 
 // The shortest period of `hits` with `changes`, each as long as its onsets.
 std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes);

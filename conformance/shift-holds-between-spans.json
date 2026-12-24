@@ -1,0 +1,40 @@
+{
+  "case": "shift-holds-between-spans",
+  "description": "Between two spans the lane holds.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 2}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [5, 7], "offset": 5}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [
+          {"at": "1/1", "offset": 1},
+          {"at": "2/1", "offset": 2},
+          {"at": "6/1", "offset": 3},
+          {"at": "7/1", "offset": 5}
+        ],
+        "sounds": {
+          "from": 0,
+          "to": 130,
+          "pulses": [
+            0, 3, 6, 8, 11, 14, 17, 20, 23, 25, 28, 31, 32, 34, 37, 40, 42, 45, 48, 50, 53, 56,
+            58, 61, 64, 66, 69, 72, 74, 77, 80, 82, 85, 88, 90, 93, 97, 99, 102, 105, 107, 110,
+            112, 115, 117, 120, 123, 125, 128
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

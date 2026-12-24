@@ -330,6 +330,19 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if (wantChanges != changes) {
       return line(file, base + "changes", wantChanges, changes);
     }
+    std::string wantShifts, shifts;
+    if (const json::Value* given = member(*want, "shifts")) {
+      for (const auto& s : given->items) {
+        wantShifts += required(s, "at", json::Value::Type::String).text + " to " +
+                      std::to_string(required(s, "offset", json::Value::Type::Integer).integer) + "; ";
+      }
+    }
+    for (const auto& s : lane->shifts) {
+      shifts += timeText(s.at) + " to " + std::to_string(s.offset) + "; ";
+    }
+    if (wantShifts != shifts) {
+      return line(file, base + "shifts", wantShifts, shifts);
+    }
     const auto showBreaks = [](const std::vector<std::pair<std::string, std::string>>& v) {
       std::string out = "[";
       for (std::size_t i = 0; i < v.size(); ++i) {
@@ -351,17 +364,26 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       return line(file, base + "breaks", showBreaks(wantBreaks), showBreaks(breaks));
     }
     if (const json::Value* window = member(*want, "sounds")) {
-      std::vector<std::int64_t> heard;
+      std::vector<std::int64_t> heard, levels;
       const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
       for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
-        if (groovespec::sounds(*lane, p)) {
+        const auto level = groovespec::heard(*lane, p);
+        if (level.has_value() != groovespec::sounds(*lane, p)) {
+          return line(file, base + "sounds", "sounds as heard", std::to_string(p));
+        }
+        if (level) {
           heard.push_back(p);
+          levels.push_back(*level);
         }
       }
       const std::vector<std::int64_t> pulses =
           intsOf(required(*window, "pulses", json::Value::Type::Array));
       if (pulses != heard) {
         return line(file, base + "sounds", showInts(pulses), showInts(heard));
+      }
+      const json::Value* wantLevels = member(*window, "levels");
+      if (wantLevels && intsOf(*wantLevels) != levels) {
+        return line(file, base + "sounds", showInts(intsOf(*wantLevels)), showInts(levels));
       }
     }
   }

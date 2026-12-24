@@ -1,0 +1,32 @@
+{
+  "case": "shift-over-a-long-span",
+  "description": "A long span gives as many moments as the lane moves pulses.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {
+        "process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 3000000000000], "offset": 2}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [{"at": "1500000000000/1", "offset": 1}, {"at": "3000000000000/1", "offset": 2}],
+        "sounds": {
+          "from": 47999999999998,
+          "to": 48000000000010,
+          "pulses": [47999999999999, 48000000000000, 48000000000002, 48000000000005, 48000000000008]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

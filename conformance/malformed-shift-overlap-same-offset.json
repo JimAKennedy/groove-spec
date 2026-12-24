@@ -1,0 +1,15 @@
+{
+  "case": "malformed-shift-overlap-same-offset",
+  "description": "Two spans overlap though both end at one offset.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 8], "offset": 1}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [7, 9], "offset": 1}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/2"}]}
+}

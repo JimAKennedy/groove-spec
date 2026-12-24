@@ -61,7 +61,8 @@
         "enum": [
           "break",
           "construction",
-          "reduction"
+          "reduction",
+          "phase-shift-lock"
         ]
       }
     }

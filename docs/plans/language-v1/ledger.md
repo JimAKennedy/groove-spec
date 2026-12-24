@@ -459,8 +459,8 @@ It depends on S03 only so that one slice at a time changes the same files.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS58 | `phase-shift-lock`: a lane moves to an offset over a span and holds it (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's shift cases | `open` |
-| GS59 | Processes combine on one lane in one defined way, shown by the milestone's demo | `conformance/` | Token `conformance` over the demo and the combined case | `open` |
+| GS58 | `phase-shift-lock`: a lane moves to an offset over a span and holds it (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's shift cases | `done` |
+| GS59 | Processes combine on one lane in one defined way, shown by the milestone's demo | `conformance/` | Token `conformance` over the demo and the combined case | `done` |
 | GS60 | A lane shifting is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
 | GS61 | `konnakol-transform`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
 | GS62 | `korvai-cadence`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |

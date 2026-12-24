@@ -313,8 +313,8 @@ the root or in a passage (§3.7), and its `type` is one of a closed list:
 
 | `type` | From |
 | --- | --- |
-| `break`, `construction`, `reduction` | version 3 |
-| `phase-shift-lock`, `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
+| `break`, `construction`, `reduction`, `phase-shift-lock` | version 3 |
+| `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 
 **What bars count from.** The bars of a process count from the start of whatever holds the
 statement: at the root the start of the spec, and in a passage the start of the entry, each
@@ -374,11 +374,47 @@ loses them:
   on one lane, of either type, may touch and not overlap, whatever the lengths; an overlap is malformed.
 - A lane that has no `play` in the same passage is silent there, and the process has no effect.
 
+**`phase-shift-lock`.** A lane moves against the others over a span, and then holds where it is:
+
+<!-- example: statement -->
+```json
+{"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [8, 24], "offset": 1}}
+```
+
+- `span` is as in a construction. `offset` is where the lane ends up, in its own pulses from its
+  pattern as written. As in `rotate`, positive is later and negative earlier. It may be 0, which brings
+  a lane that has moved back.
+- **The lane moves in whole pulses, at the start of a bar.** The first shift of a lane starts from 0,
+  and each later one from the `offset` of the one before it in time in the same `statements`. From *a* to *b* over *B* bars, when
+  *i* bars of the span have passed the lane is at *a* + (*b* − *a*)·*i* / *B*, rounded towards *a*. So it
+  arrives at *b* exactly when the span ends, and stays there. An `offset` of 1 over 16 bars waits
+  16 bars and moves once.
+- From 0 to 3 over eight bars, and then back over eight more:
+
+  | Bars passed | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | to 3 | 0 | 0 | 0 | 1 | 1 | 1 | 2 | 2 | 3 |
+  | back to 0 | 3 | 3 | 3 | 2 | 2 | 2 | 1 | 1 | 0 |
+
+- **What sounds.** While the lane is at an offset of *s*, its pulse *p* plays what pulse *p* − *s* of the lane
+  would without the shift, the lane repeating before pulse 0 as it does after. The offset is
+  the one at the time of pulse *p*. So a hit may be missed or heard twice where the lane moves.
+- **Accents move with the hits**, those taken from the meter too (§3.6). Once it has arrived the
+  lane is its `pattern` and each of its accents under `rotate` by `offset`, and a shift by the lane's
+  whole period then sounds the same as none.
+- The spans of two on one lane may touch and not overlap; an overlap is malformed. A shift may overlap a
+  construction or a reduction. On a lane that has no `play` in the same passage it has no effect.
+- A lane that slides smoothly, at times between its pulses, cannot be written.
+
 **Several processes on one lane** act in one order, whatever order they are written in, because
 the order of statements means nothing (§4). The lane's pattern and accents come first, then
-its constructions and reductions, and
-breaks last: a break is silent wherever it falls, whatever the lane was to play there. Of several breaks, a hit is
-silent when any one of them makes it so.
+its constructions and reductions, then its shifts, and breaks last. So pulse *p* sounds when:
+
+1. no break is silent at its time. Breaks stay on their bars however the lane has moved, and of several
+   any one is enough;
+2. the pattern has a hit at pulse *p* − *s*, where *s* is the offset at the time of pulse *p*;
+3. the constructions and reductions have that hit at the time of pulse *p*. What they add and take are the
+   hits of the pattern, wherever those have moved to.
 
 **Reserved — `transition`.** A process that moves between named sections with
 given probabilities, as in Xenakis's Markov "screens". The path is computed from
@@ -491,7 +527,7 @@ may take the name of a level instead:
 
 - `{"meter": name}` is not a pattern expression, so it stands only there and never
   inside an operator or under `patterns`.
-- It holds a hit when the level contains the hit's time. Pulse *p* of a lane falls *p*
+- It holds a hit when the level contains the hit's time, before any shift of the lane (§3.4). Pulse *p* of a lane falls *p*
   times the lane's pulse after the start, and pulse *q* of the meter *q* times the
   meter's pulse; the level contains the hit when the two times are equal for some *q* in
   the level's pattern. So a lane of any pulse can use any meter, and a hit between the
@@ -589,9 +625,9 @@ is not a passage.
 | `accent` as a list of patterns | version 2 |
 | `meter`, and `accent` naming its levels | version 2 |
 | `passages` and `arrangement`, in place of `statements` | version 2 |
-| `statements`: `process`, with `type` `break`, `construction` or `reduction` | version 3; `process` is reserved in versions 1 and 2 |
+| `statements`: `process`, with `type` `break`, `construction`, `reduction` or `phase-shift-lock` | version 3; `process` is reserved in versions 1 and 2 |
 | `statements`: `role`, `relation`, `section`, `require`, `prefer`, `lock` | reserved |
-| `statements`: `law`; process types `phase-shift-lock`, `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
+| `statements`: `law`; process types `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
 | pattern expressions: `archetype` | reserved |
 
@@ -726,7 +762,8 @@ A declaration of any version is checked against a document of any version.
   with an accent of period 70 that no hit meets, need 2. A break does not change it, for the lane goes on
   counting. A construction or a reduction may: moving every hit *d* pulses later must also give each
   the same times in `changes` (§4.3). So `euclid [4, 16]` needs 4 pulses, and with a construction that brings its
-  hits in one at a time it needs 16, whether or not the engine performs constructions. In a passage it is the same
+  hits in one at a time it needs 16, whether or not the engine performs constructions. A `phase-shift-lock`
+  does not change it, for every hit moves alike. In a passage it is the same
   period, even where every entry that plays the passage is shorter.
 - A `play` that states an `accent` needs the `accent` capability, whether or not the
   accent meets a hit. Likewise it needs as many accent levels as its list has patterns,
@@ -836,6 +873,7 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | A version 3 `process` is an object with a `type` that §3.4 gives | `"type": "pause"` |
 | A `break` has `lanes`, `every` and `length`; `lanes` is a list, not empty, of different declared lanes | `"lanes": []` |
 | A `construction` or `reduction` has `lane`, a declared lane, and `span`, two integers in order from 0, where a meter is in force; two on one lane do not overlap | `"span": [8, 8]` |
+| A `phase-shift-lock` has a `lane` and a `span` alike, and `offset`, an integer; two on one lane do not overlap | `"offset": "1"` |
 | `every` and `length` are each an object with only `bars`, at least 1, where a meter is in force; `length` is less than `every` | `"every": {"pulses": 4}` |
 | No other key appears anywhere | `"colour": "red"` |
 
@@ -888,7 +926,8 @@ that holds both reports only the malformed one.
 - `bars` where no meter is in force: the value of `bars`; in a process, that of `every`.
 - A break's `length` not less than its `every`: the value of `length`.
 - A `span` where no meter is in force: the value of `span`.
-- A construction or reduction that overlaps an earlier statement's on its lane: the later statement, `/statements/2`.
+- A construction or reduction that overlaps an earlier statement's on its lane, or a `phase-shift-lock` that
+  overlaps an earlier `phase-shift-lock`: the later statement, `/statements/2`.
 - Nesting beyond four levels: the expression that is the fifth level.
 - A repeated key: the second value.
 - Text that is not JSON: no pointer; the line and column where parsing failed.
@@ -973,7 +1012,8 @@ For a `construction` or a `reduction` the keys are `type`, `lane` and `span`, ju
 order is an integer, the first at least 0, else that item is the fault; then `span` is the fault when the
 second is not greater than the first. When both have been read, `span` is the fault where no meter is in force, and then
 the statement is when its span overlaps that of a construction or reduction of the same lane in an
-earlier statement of the same `statements`.
+earlier statement of the same `statements`. A `phase-shift-lock` is judged alike with one key more, `offset`, which is
+the fault when it is not an integer, and its span is compared only with those of others of its type.
 
 A passage allows `meter` and `statements` and requires `statements`. They are read in
 the order written, as the root's `meter` and `statements` are, and faults in them are
@@ -1039,8 +1079,15 @@ included, and in a reduction until it, that time not included. In five hits over
 eight bars of 4/4 they come at `2/1`, `4/1`, `5/1`, `7/1` and `8/1`. So the result is as long as the lane's hits,
 however long the span, and an engine need not know how the hits were spread.
 
+A lane with a `phase-shift-lock` gives its **shifts**: the moments at which its offset changes, in order, each
+with `at`, the time in whole notes as `p/q`, reduced, from where the lane's pulses count, and `offset`, what
+it is from then on, that time included. Before the first the lane is at 0. A shift that moves the lane by
+several pulses at once gives one, and one that ends where it starts gives none. Moving by 1 over the
+bars from 8 to 24 of 4/4 gives `24/1` and 1. The hits, and the times in `changes`, are given as if there were no
+shift. The number of moments counts towards an evaluator's limit on work.
+
 An implementation also gives a way to ask whether a given pulse of a lane
-**sounds**: whether it is a hit, is there at that time, and is silenced by no break.
+**sounds**, by the rule of §3.4, and at which accent level.
 
 A performance of a document with a meter also gives the meter: its pulse, reduced, the
 length of its bar in its own pulses, and the weight of each pulse in its period (§3.6).

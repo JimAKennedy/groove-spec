@@ -1,0 +1,34 @@
+{
+  "case": "shift-to-the-same-offset",
+  "description": "A second shift to the same offset adds no moment.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 3}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [4, 6], "offset": 3}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [{"at": "1/1", "offset": 1}, {"at": "2/1", "offset": 3}],
+        "sounds": {
+          "from": 0,
+          "to": 110,
+          "pulses": [
+            0, 3, 6, 8, 11, 14, 17, 20, 23, 25, 28, 31, 33, 35, 38, 41, 43, 46, 49, 51, 54, 57,
+            59, 62, 65, 67, 70, 73, 75, 78, 81, 83, 86, 89, 91, 94, 97, 99, 102, 105, 107
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

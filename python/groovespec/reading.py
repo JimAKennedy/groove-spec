@@ -28,9 +28,8 @@ RESERVED_STATEMENTS = (
     "law",
 )
 # The types of a process (section 3.4): those the language gives, and those it reserves.
-PROCESSES = ("break", "construction", "reduction")
+PROCESSES = ("break", "construction", "reduction", "phase-shift-lock")
 RESERVED_PROCESSES = (
-    "phase-shift-lock",
     "konnakol-transform",
     "korvai-cadence",
     "transition",
@@ -120,19 +119,35 @@ class Change:
         self.end = end
 
 
+class Shift:
+    """A process of type phase-shift-lock: the lane moves, from the bar begin to the bar
+    end, to offset pulses after its pattern as written (section 3.4)."""
+
+    __slots__ = ("index", "lane", "begin", "end", "offset")
+    type = "phase-shift-lock"
+
+    def __init__(self, index, lane, begin, end, offset):
+        self.index = index
+        self.lane = lane
+        self.begin = begin
+        self.end = end
+        self.offset = offset
+
+
 class Passage:
-    """name; meter, the passage's own Meter or None; plays: [Play], breaks: [Break] and
-    changes: [Change], each in statement order.
+    """name; meter, the passage's own Meter or None; plays: [Play], breaks: [Break],
+    changes: [Change] and shifts: [Shift], each in statement order.
     The statements at a document's root are held as a passage whose name is None."""
 
-    __slots__ = ("name", "meter", "plays", "breaks", "changes")
+    __slots__ = ("name", "meter", "plays", "breaks", "changes", "shifts")
 
-    def __init__(self, name, meter, plays, breaks, changes):
+    def __init__(self, name, meter, plays, breaks, changes, shifts):
         self.name = name
         self.meter = meter
         self.plays = plays
         self.breaks = breaks
         self.changes = changes
+        self.shifts = shifts
 
     @property
     def pointer(self):
@@ -430,10 +445,11 @@ class _DocumentReader:
     # -- statements --
 
     def _statements(self, statements, lanes, has_meter):
-        """The plays, the breaks and the changes. has_meter is whether a meter is in force."""
+        """The plays, the breaks, the changes and the shifts. has_meter is whether a meter
+        is in force."""
         if statements.kind != "array":
             raise _Malformed(statements)
-        plays, breaks, changes = [], [], []
+        plays, breaks, changes, shifts = [], [], [], []
         played = set()
         for index, statement in enumerate(statements.value):
             if statement.kind != "object":
@@ -456,18 +472,19 @@ class _DocumentReader:
                 process = self._process(index, value, lanes, has_meter)
                 if isinstance(process, Break):
                     breaks.append(process)
-                elif isinstance(process, Change):
-                    if any(self._overlap(process, earlier) for earlier in changes):
+                elif process is not None:
+                    alike = shifts if isinstance(process, Shift) else changes
+                    if any(self._overlap(process, earlier) for earlier in alike):
                         raise _Malformed(statement)
-                    changes.append(process)
-        return plays, breaks, changes
+                    alike.append(process)
+        return plays, breaks, changes, shifts
 
     @staticmethod
     def _overlap(a, b):
         return a.lane == b.lane and a.begin < b.end and b.begin < a.end
 
     def _process(self, index, process, lanes, has_meter):
-        """A Break or a Change, or None for a type the language reserves, which is
+        """A Break, a Change or a Shift, or None for a type the language reserves, which is
         reported."""
         if process.kind != "object":
             raise _Malformed(process)
@@ -481,7 +498,7 @@ class _DocumentReader:
             return None
         if kind.value == "break":
             return self._break(index, process, lanes, has_meter)
-        return self._change(index, kind.value, process, lanes, has_meter)
+        return self._spanned(index, kind.value, process, lanes, has_meter)
 
     @staticmethod
     def _process_keys(process, keys):
@@ -508,17 +525,22 @@ class _DocumentReader:
             raise _Malformed(process.member("length"))
         return Break(index, named, every, length)
 
-    def _change(self, index, kind, process, lanes, has_meter):
-        """A construction or a reduction."""
-        self._process_keys(process, ("type", "lane", "span"))
-        lane = begin = end = None
+    def _spanned(self, index, kind, process, lanes, has_meter):
+        """A process of one lane over a span: a Change or a Shift."""
+        shift = kind == Shift.type
+        self._process_keys(process, ("type", "lane", "span") + (("offset",) if shift else ()))
+        lane = begin = end = offset = None
         for key, value in process.value:
             if key == "lane":
                 lane = self._declared(value, lanes)
             elif key == "span":
                 begin, end = self._span(value)
+            elif key == "offset":
+                offset = self._integer(value)
         if not has_meter:
             raise _Malformed(process.member("span"))
+        if shift:
+            return Shift(index, lane, begin, end, offset)
         return Change(index, kind, lane, begin, end)
 
     def _span(self, value):
@@ -779,6 +801,7 @@ __all__ = [
     "Meter",
     "Passage",
     "Play",
+    "Shift",
     "is_name",
     "read_document",
     "read_pulse",

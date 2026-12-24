@@ -1,0 +1,45 @@
+{
+  "case": "shift-one-lane-of-two",
+  "description": "One lane moves against another that stays.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_a": {"pulse": "1/16"}, "cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_a", "pattern": {"euclid": [3, 8]}}},
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_a": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "sounds": {
+          "from": 0,
+          "to": 60,
+          "pulses": [
+            0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30, 32, 35, 38, 40, 43, 46, 48, 51, 54, 56,
+            59
+          ]
+        }
+      },
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 3, 6],
+        "accented": [],
+        "shifts": [{"at": "2/1", "offset": 1}],
+        "sounds": {
+          "from": 0,
+          "to": 60,
+          "pulses": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30, 33, 36, 39, 41, 44, 47, 49, 52, 55, 57]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

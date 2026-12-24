@@ -1,0 +1,22 @@
+{
+  "case": "shift-does-not-play",
+  "description": "A shift does not play its lane, which stays unconstrained.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [3, 8]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "unsupported",
+        "pointer": "/ensemble/lanes/cym_b",
+        "construct": "unconstrained lane"
+      }
+    ]
+  }
+}

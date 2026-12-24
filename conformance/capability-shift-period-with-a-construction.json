@@ -1,0 +1,33 @@
+{
+  "case": "capability-shift-period-with-a-construction",
+  "description": "A construction lengthens the period of a lane that is shifted too.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "cym_b", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 3}},
+      {"process": {"type": "construction", "lane": "cym_b", "span": [0, 4]}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue"],
+    "processes": ["phase-shift-lock", "construction"],
+    "maxPeriod": 4
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "period",
+        "name": "",
+        "needs": 16,
+        "limit": 4,
+        "statement": 0,
+        "lane": "cym_b"
+      }
+    ]
+  }
+}

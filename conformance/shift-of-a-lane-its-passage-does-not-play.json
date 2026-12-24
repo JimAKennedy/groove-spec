@@ -1,0 +1,29 @@
+{
+  "case": "shift-of-a-lane-its-passage-does-not-play",
+  "description": "A shift has no effect on a lane its passage does not play.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_a": {"pulse": "1/16"}, "cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "cym_a", "pattern": {"euclid": [3, 8]}}},
+          {
+            "process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 1], "offset": 1}
+          }
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"cym_a": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}]
+  }
+}

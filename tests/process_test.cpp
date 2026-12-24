@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <numeric>
 #include <string>
 #include <variant>
 #include <vector>
@@ -247,5 +248,104 @@ TEST(Process, ChangesBuiltInCode) {
     const auto r = check(doc, Capabilities{});
     ASSERT_TRUE(std::holds_alternative<Error>(r));
     EXPECT_EQ(std::get<Error>(r).kind, Error::Kind::InvalidArgument);
+  }
+}
+
+TEST(Process, HitsOfAnEntryAreThoseThatSound) {
+  // Every kind of process at once, over entries of different lengths.
+  const std::string patterns[] = {R"({"fixed": [0, 3, 4, 6], "steps": 7})", R"({"euclid": [1, 16]})",
+                                  R"({"euclid": [16, 16]})"};
+  for (const std::string& pattern : patterns) {
+    std::string text =
+        R"({"schemaVersion": 3, "ensemble": {"lanes": {"a": {"pulse": "1/16"}}}, "meter": "4/4",
+            "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": )" +
+        pattern + R"(, "accent": {"residue": [3, [0]]}}},
+            {"process": {"type": "phase-shift-lock", "lane": "a", "span": [0, 5], "offset": -9}},
+            {"process": {"type": "phase-shift-lock", "lane": "a", "span": [6, 8], "offset": 4}},
+            {"process": {"type": "construction", "lane": "a", "span": [0, 3]}},
+            {"process": {"type": "break", "lanes": ["a"], "every": {"bars": 4}, "length": {"bars": 1}}}]}},
+            "arrangement": [{"passage": "A", "bars": 1}, {"passage": "A", "pulses": 37, "of": "a"},
+                            {"passage": "A", "bars": 12}]})";
+    const Performance p = performed(text);
+    const PerformedLane& lane = p.passages.at(0).lanes.at(0);
+    for (const PlacedPassage& entry : p.arrangement) {
+      std::vector<TimedHit> want;
+      const std::int64_t count = entry.length.num * 16 / entry.length.den;
+      for (std::int64_t i = 0; i < count; ++i)
+        if (const auto level = heard(lane, i)) {
+          const std::int64_t at = entry.start.num * 16 / entry.start.den + i;
+          const std::int64_t g = std::gcd(at, std::int64_t{16});
+          want.push_back(TimedHit{Time{at / g, 16 / g}, *level});
+        }
+      const auto got = std::get<std::vector<TimedHit>>(hitsOf(entry, lane));
+      ASSERT_EQ(got.size(), want.size()) << pattern << " over " << count;
+      for (std::size_t i = 0; i < got.size(); ++i) {
+        EXPECT_EQ(got[i].at, want[i].at) << pattern << " hit " << i;
+        EXPECT_EQ(got[i].level, want[i].level) << pattern << " hit " << i;
+      }
+    }
+  }
+}
+
+TEST(Process, ShiftsBetweenTheFurthestOffsets) {
+  const auto shift = [](std::int64_t from, std::int64_t to, const std::string& offset) {
+    return R"({"process": {"type": "phase-shift-lock", "lane": "a", "span": [)" +
+           std::to_string(from) + ", " + std::to_string(to) + R"(], "offset": )" + offset + "}}";
+  };
+  const std::string least = "-9223372036854775808", most = "9223372036854775807";
+  const PerformedLane lane =
+      performed(document(shift(0, 1, least) + ", " + shift(1, 3, most))).lanes.at(0);
+  ASSERT_EQ(lane.shifts.size(), 3u);
+  EXPECT_EQ(lane.shifts[0].offset, std::numeric_limits<std::int64_t>::min());
+  EXPECT_EQ(lane.shifts[1].offset, -1);  // half of 2^64 - 1, rounded towards the start
+  EXPECT_EQ(lane.shifts[2].offset, kMost);
+  EXPECT_TRUE(sounds(lane, kMost));
+}
+
+TEST(Process, MomentsOfAShiftAreCounted) {
+  const auto shift = [](std::int64_t to, std::int64_t offset) {
+    return document(R"({"process": {"type": "phase-shift-lock", "lane": "a", "span": [0, )" +
+                    std::to_string(to) + R"(], "offset": )" + std::to_string(offset) + "}}");
+  };
+  const std::int64_t far = kMost / 16;
+  EXPECT_EQ(refused(shift(far, far)).kind, "too-much-work");
+  EXPECT_EQ(performed(shift(far, 1)).lanes.at(0).shifts.at(0).at, (Time{far, 1}));
+  EXPECT_EQ(performed(shift(1, far)).lanes.at(0).shifts.size(), 1u);
+  EXPECT_EQ(refused(shift(far + 1, 1)).kind, "period-too-long");
+}
+
+TEST(Process, ShiftsOfAVeryLongPeriod) {
+  PerformedLane lane;
+  lane.hits.onsets.period = kMost;
+  lane.hits.onsets.pulses = {kMost - 1};
+  lane.hits.levels = {0};
+  lane.shifts = {Shift{Time{1, 1}, -kMost, 16}};  // a whole period
+  EXPECT_TRUE(sounds(lane, kMost - 1));
+  EXPECT_FALSE(sounds(lane, kMost - 2));
+  lane.shifts[0].offset = 17 - kMost;  // which brings its one hit to pulse 16
+  EXPECT_TRUE(sounds(lane, 16));
+  EXPECT_FALSE(sounds(lane, 17));
+  EXPECT_FALSE(sounds(lane, kMost - 1));
+}
+
+TEST(Process, HitsOfAShiftedEntryAreCountedExactly) {
+  PerformedLane lane;
+  lane.pulse = Pulse{1, 16};
+  lane.hits.onsets.period = 7;
+  lane.hits.onsets.pulses = {0, 3, 4, 6};
+  lane.hits.levels = {0, 0, 0, 0};
+  lane.shifts = {Shift{Time{1, 1}, 3, 16}, Shift{Time{2, 1}, -2, 32}, Shift{Time{3, 1}, 5, 48}};
+  for (std::int64_t count = 1; count < 90; ++count) {
+    const std::int64_t g = std::gcd(count, std::int64_t{16});
+    const PlacedPassage entry{"A", Time{0, 1}, Time{count / g, 16 / g}};
+    std::int64_t hits = 0;
+    for (std::int64_t p = 0; p < count; ++p) hits += sounds(lane, p) ? 1 : 0;
+    Limits limits;
+    limits.maxWork = hits;
+    const auto all = hitsOf(entry, lane, limits);
+    ASSERT_TRUE(std::holds_alternative<std::vector<TimedHit>>(all)) << count;
+    EXPECT_EQ(static_cast<std::int64_t>(std::get<std::vector<TimedHit>>(all).size()), hits);
+    limits.maxWork = hits - 1;
+    EXPECT_TRUE(std::holds_alternative<Error>(hitsOf(entry, lane, limits))) << count;
   }
 }

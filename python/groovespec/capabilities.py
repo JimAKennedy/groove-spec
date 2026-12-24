@@ -3,7 +3,7 @@
 language design."""
 
 from .jsontext import TextFault, parse
-from .reading import OPERATORS, PROCESSES, Break, Change, LevelName, read_pulse
+from .reading import OPERATORS, PROCESSES, Break, LevelName, Play, read_pulse
 from .patterns import changes_repeat_after, lane_repeats_after, lcm
 
 
@@ -112,8 +112,8 @@ def read_declaration(text):
 
 
 def _missing(unsupported, name="", needs=0, limit=0, statement=None, passage=None):
-    """statement is a Play, a Break or a Change, and passage the name of the passage it is in, None
-    at the document's root. A Break may name several lanes, so its refusal has none."""
+    """statement is a Play or a process, and passage the name of the passage it is in,
+    None at the document's root. A Break may name several lanes, so its refusal has none."""
     refusal = {"kind": "missing-capability"}
     if passage is not None:
         refusal["passage"] = passage
@@ -155,10 +155,9 @@ def _check_statements(passage, evaluator, performed, pulses, declaration):
     def refuse(unsupported, **fields):
         refusals.append(_missing(unsupported, statement=statement, passage=passage.name, **fields))
 
-    for statement in sorted(
-        passage.plays + passage.breaks + passage.changes, key=lambda s: s.index
-    ):
-        if isinstance(statement, (Break, Change)):
+    processes = passage.breaks + passage.changes + passage.shifts
+    for statement in sorted(passage.plays + processes, key=lambda s: s.index):
+        if not isinstance(statement, Play):
             if statement.type not in declaration.processes:
                 refuse("process", name=statement.type)
             continue

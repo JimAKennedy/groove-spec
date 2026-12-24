@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A lane moves, and processes combine, in both evaluators
+- [x] Task 1 — A lane moves, and processes combine, in both evaluators
 - [ ] Task 2 — The README's shift, and the slice closed
 
 ## Definition of Done

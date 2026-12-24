@@ -310,3 +310,32 @@ TEST(Laws, ReductionIsConstructionBackwards) {
         }
     }
 }
+
+TEST(Laws, AShiftArrivesAtRotate) {
+    Generator g;
+    for (int i = 0; i < kCases; ++i) {
+        const auto written = [](const Pattern& p) {
+            const Onsets onsets = onsetsOf(p);
+            return R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" +
+                   std::to_string(onsets.period) + "}";
+        };
+        const std::string hits = written(g.pattern()), accents = written(g.pattern());
+        const auto offset = g.between(-60, 60);
+        const auto bars = g.between(1, 9);
+        const auto turned = [&](const std::string& p) {
+            return R"({"rotate": [)" + p + ", " + std::to_string(offset) + "]}";
+        };
+        const auto r = perform(
+            R"({"schemaVersion": 3, "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "b": {"pulse": "1/16"}}}, "meter": "4/4",
+                "statements": [{"play": {"lane": "a", "pattern": )" + hits + R"(, "accent": )" + accents +
+            R"(}}, {"play": {"lane": "b", "pattern": )" + turned(hits) + R"(, "accent": )" + turned(accents) +
+            R"(}}, {"process": {"type": "phase-shift-lock", "lane": "a", "span": [0, )" + std::to_string(bars) +
+            R"(], "offset": )" + std::to_string(offset) + "}}]}");
+        ASSERT_TRUE(std::holds_alternative<Performance>(r));
+        const auto& lanes = std::get<Performance>(r).lanes;
+        for (std::int64_t p = 16 * bars; p < 16 * bars + 200; ++p) {
+            ASSERT_EQ(heard(lanes[0], p), heard(lanes[1], p))
+                << hits << " accented by " << accents << " to " << offset << ", pulse " << p;
+        }
+    }
+}

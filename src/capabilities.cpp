@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <optional>
@@ -161,26 +162,40 @@ std::optional<Break> breakOf(const Process& process, const EvaluatedMeter& meter
   return Break{*every, *length, *steps.y, *cycle, *a * (process.every - process.length)};
 }
 
+// Where bars fall in a lane, in whole notes and in its pulses, up to bar `last`.
+struct BarLines {
+  Time bar;
+  std::int64_t a = 1, y = 1;  // one bar is a/y pulses
+
+  // Empty when 64 bits do not hold every one of them.
+  static std::optional<BarLines> upTo(std::int64_t last, const EvaluatedMeter& meter, Pulse lane) {
+    const auto bar = inWholeNotes(meter, 1);
+    if (!bar) return std::nullopt;
+    const detail::Steps steps(Pulse{bar->num, bar->den}, lane);
+    const auto a = detail::product(steps.xa, steps.xb);
+    if (!a || !steps.y || !detail::product(*a, last) || !detail::repeated(*bar, last))
+      return std::nullopt;
+    return BarLines{*bar, *a, *steps.y};
+  }
+  Time time(std::int64_t bars) const { return *detail::repeated(bar, bars); }
+  // The first pulse at or after it.
+  std::int64_t pulse(std::int64_t bars) const {
+    const std::int64_t scaled = a * bars;
+    return scaled / y + (scaled % y != 0 ? 1 : 0);
+  }
+};
+
 // A construction or a reduction of a lane of `onsets` hits, `written` of them in one period of
 // the pattern as written. Empty when 64 bits do not hold it.
 std::optional<Change> changeOf(const Process& process, const EvaluatedMeter& meter, Pulse lane,
                                std::size_t onsets, std::size_t written) {
-  const auto bar = inWholeNotes(meter, 1);
-  if (!bar) return std::nullopt;
-  const detail::Steps steps(Pulse{bar->num, bar->den}, lane);  // one bar is a/y pulses
-  const auto a = detail::product(steps.xa, steps.xb);
-  // Every time is `to` bars or less.
-  if (!a || !steps.y || !detail::product(*a, process.to) || !detail::repeated(*bar, process.to))
-    return std::nullopt;
-  const auto pulseAt = [&](std::int64_t bars) {  // rounded up
-    const std::int64_t scaled = *a * bars;
-    return scaled / *steps.y + (scaled % *steps.y != 0 ? 1 : 0);
-  };
+  const auto lines = BarLines::upTo(process.to, meter, lane);
+  if (!lines) return std::nullopt;
   Change change;
   const bool building = process.type == Process::Type::Construction;
   change.type = building ? Change::Type::Construction : Change::Type::Reduction;
-  change.start = *detail::repeated(*bar, process.from);
-  change.startPulse = pulseAt(process.from);
+  change.start = lines->time(process.from);
+  change.startPulse = lines->pulse(process.from);
   const std::int64_t length = process.to - process.from;
   const auto n = static_cast<std::int64_t>(written);
   change.at.reserve(onsets);
@@ -192,10 +207,53 @@ std::optional<Change> changeOf(const Process& process, const EvaluatedMeter& met
     const std::int64_t part = k * (length % n);
     const std::int64_t passed = k * (length / n) + part / n + (part % n != 0 ? 1 : 0);
     const std::int64_t bars = process.from + (building ? passed : length - passed + 1);
-    change.at.push_back(*detail::repeated(*bar, bars));
-    change.atPulse.push_back(pulseAt(bars));
+    change.at.push_back(lines->time(bars));
+    change.atPulse.push_back(lines->pulse(bars));
   }
   return change;
+}
+
+// How far apart two offsets are, which may take 64 bits unsigned.
+std::uint64_t distance(std::int64_t a, std::int64_t b) {
+  const auto x = static_cast<std::uint64_t>(a), y = static_cast<std::uint64_t>(b);
+  return a < b ? y - x : x - y;
+}
+
+// How many moments a shift from offset `start` has. No more than one falls on each bar.
+std::int64_t momentsOf(const Process& process, std::int64_t start) {
+  const auto bars = static_cast<std::uint64_t>(process.to - process.from);
+  return static_cast<std::int64_t>(std::min(bars, distance(start, process.offset)));
+}
+
+// The moments of a shift from offset `start`, added to `out`. False when 64 bits do not hold
+// their times.
+bool addShifts(const Process& process, std::int64_t start, const EvaluatedMeter& meter, Pulse lane,
+               std::vector<Shift>& out) {
+  const auto lines = BarLines::upTo(process.to, meter, lane);
+  if (!lines) return false;
+  const std::int64_t moments = momentsOf(process, start);
+  if (moments == 0) return true;
+  const auto bars = static_cast<std::uint64_t>(process.to - process.from);
+  const std::uint64_t pulses = distance(start, process.offset);
+  const auto n = static_cast<std::uint64_t>(moments);
+  // Of `bars` and `pulses` the lesser is n. After moment k, k * bars / n bars have passed,
+  // rounded up, and the lane has moved k * pulses / n pulses, rounded down. Both are kept
+  // as a whole part and a remainder below n, so nothing here passes 64 bits.
+  std::uint64_t passed = 0, passedRest = 0, moved = 0, movedRest = 0;
+  for (std::int64_t k = 0; k < moments; ++k) {
+    passed += bars / n;
+    passedRest += bars % n;
+    if (passedRest >= n) ++passed, passedRest -= n;
+    moved += pulses / n;
+    movedRest += pulses % n;
+    if (movedRest >= n) ++moved, movedRest -= n;
+    const std::int64_t bar =
+        process.from + static_cast<std::int64_t>(passed + (passedRest != 0 ? 1 : 0));
+    const auto from = static_cast<std::uint64_t>(start);
+    const auto offset = static_cast<std::int64_t>(start < process.offset ? from + moved : from - moved);
+    out.push_back(Shift{lines->time(bar), offset, lines->pulse(bar)});
+  }
+  return true;
 }
 
 std::optional<detail::LocatedError> evaluateProcesses(const detail::Part& part,
@@ -207,11 +265,20 @@ std::optional<detail::LocatedError> evaluateProcesses(const detail::Part& part,
   const std::optional<EvaluatedMeter>& meter = out.meter;
   out.breaks.resize(part.plays.size());
   out.changes.resize(part.plays.size());
+  out.shifts.resize(part.plays.size());
   // By the bar each starts at, whatever order the statements are in.
   std::vector<std::multimap<std::int64_t, Change>> changes(part.plays.size());
   std::unordered_map<std::string, std::size_t> playOf;
   for (std::size_t i = 0; i < part.plays.size() && !part.processes.empty(); ++i)
     playOf.emplace(part.plays[i].lane, i);
+  // Where each lane's shifts end up, so that each can start from the one before it.
+  std::vector<std::map<std::int64_t, std::int64_t>> offsets(part.plays.size());
+  std::vector<std::multimap<std::int64_t, std::vector<Shift>>> shifts(part.plays.size());
+  for (const Process& process : part.processes)
+    if (process.type == Process::Type::PhaseShiftLock)
+      for (const std::string& lane : process.lanes)
+        if (const auto play = playOf.find(lane); play != playOf.end())
+          offsets[play->second].emplace(process.from, process.offset);
   for (const Process& process : part.processes) {
     const auto refuse = [&](Error e) {
       return detail::LocatedError{
@@ -236,6 +303,16 @@ std::optional<detail::LocatedError> evaluateProcesses(const detail::Part& part,
         const auto made = breakOf(process, *meter, pulse->second);
         fits = made.has_value();
         if (made) out.breaks[i].push_back(*made);
+      } else if (process.type == Process::Type::PhaseShiftLock) {
+        const auto here = offsets[i].lower_bound(process.from);
+        const std::int64_t start = here == offsets[i].begin() ? 0 : std::prev(here)->second;
+        // Four numbers of 64 bits for each moment.
+        const auto work = detail::product(momentsOf(process, start), 4);
+        if (auto e = evaluator.countWork(work.value_or(std::numeric_limits<std::int64_t>::max())))
+          return refuse(*std::move(e));
+        std::vector<Shift> made;
+        fits = addShifts(process, start, *meter, pulse->second, made);
+        shifts[i].emplace(process.from, std::move(made));
       } else {
         const std::size_t onsets = out.lanes[i].onsets.pulses.size();
         // Three numbers of 64 bits for each hit.
@@ -252,6 +329,9 @@ std::optional<detail::LocatedError> evaluateProcesses(const detail::Part& part,
   }
   for (std::size_t i = 0; i < changes.size(); ++i)
     for (auto& [from, change] : changes[i]) out.changes[i].push_back(std::move(change));
+  for (std::size_t i = 0; i < shifts.size(); ++i)
+    for (const auto& [from, moments] : shifts[i])
+      out.shifts[i].insert(out.shifts[i].end(), moments.begin(), moments.end());
   return std::nullopt;
 }
 

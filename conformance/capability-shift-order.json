@@ -1,0 +1,48 @@
+{
+  "case": "capability-shift-order",
+  "description": "A refused shift stands in statement order among the rest.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}},
+      {
+        "play": {"lane": "cym_b", "pattern": {"euclid": [3, 8]}, "accent": {"residue": [8, [0]]}}
+      },
+      {"process": {"type": "construction", "lane": "cym_b", "span": [0, 2]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid", "residue"], "accent": false},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "process",
+        "name": "phase-shift-lock",
+        "needs": 0,
+        "limit": 0,
+        "statement": 0,
+        "lane": "cym_b"
+      },
+      {
+        "kind": "missing-capability",
+        "unsupported": "accent",
+        "name": "",
+        "needs": 0,
+        "limit": 0,
+        "statement": 1,
+        "lane": "cym_b"
+      },
+      {
+        "kind": "missing-capability",
+        "unsupported": "process",
+        "name": "construction",
+        "needs": 0,
+        "limit": 0,
+        "statement": 2,
+        "lane": "cym_b"
+      }
+    ]
+  }
+}

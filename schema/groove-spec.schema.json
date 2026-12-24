@@ -1077,6 +1077,18 @@
           "then": {
             "$ref": "#/$defs/change"
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "phase-shift-lock"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/shift"
+          }
         }
       ]
     },
@@ -1177,6 +1189,30 @@
           }
         ]
       }
+    },
+    "shift": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "phase-shift-lock"
+        },
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "offset": {
+          "$ref": "#/$defs/int64"
+        }
+      },
+      "required": [
+        "type",
+        "lane",
+        "span",
+        "offset"
+      ],
+      "additionalProperties": false
     }
   }
 }

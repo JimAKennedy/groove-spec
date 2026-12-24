@@ -1,0 +1,44 @@
+{
+  "case": "shift-moves-accents-from-the-meter",
+  "description": "An accent taken from the meter moves with its hit and leaves the beat.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"cym_b": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "play": {
+          "lane": "cym_b",
+          "pattern": {"euclid": [8, 16]},
+          "accent": [{"meter": "bar"}, {"meter": "half"}]
+        }
+      },
+      {"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [0, 2], "offset": 1}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cym_b": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 2, 4, 6, 8, 10, 12, 14],
+        "accented": [0, 8],
+        "levels": [1, 2],
+        "shifts": [{"at": "2/1", "offset": 1}],
+        "sounds": {
+          "from": 0,
+          "to": 60,
+          "pulses": [
+            0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 33, 35, 37, 39, 41, 43,
+            45, 47, 49, 51, 53, 55, 57, 59
+          ],
+          "levels": [
+            1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0,
+            2, 0
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}
