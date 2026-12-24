@@ -1,0 +1,365 @@
+---
+class: gated
+---
+
+# A guide to groove specs — delivery ledger
+
+Status: current (2026-12-24)
+
+**Source:** docs/plans/guide/vision.md
+
+Assessed on 2026-12-24 at `v3.0.0`. The source is the design, approved that day; this file is
+the plan of record. The milestones continue the numbers of `docs/plans/language-v1/ledger.md`,
+since commits name their slice by ID and a second M001 would be taken for the first. Rows are `GG`
+for the same reason.
+
+## Reconciliation
+
+The source holds 30 items. **One is satisfied:** every document under `docs/` must be in the
+drift map, so a new page cannot go unregistered (`doc-completeness`). **Four are partly
+satisfied:**
+
+- A spec can be checked against an engine's declaration, through code only.
+- The library compiles to WebAssembly and passes its tests there, and has no JavaScript interface.
+- Both evaluators run every document in the README, and no other page's.
+- The README introduces each construct, and is out of date about Poly.
+
+None is contradicted: a review of the design against the repository found six statements that
+were, and they were corrected before it was approved. The other 25 are outstanding.
+
+The design proposed two milestones. The second was too large to review on one branch, so it is
+M006 and M007 here, by agreement, and the guide is published at the end of M006.
+
+## Milestone M005 — Anyone can check a spec, and hear it
+
+**Vision:** A person with a spec in a file can find out whether it is right, what it plays, what an
+engine needs to play it, and how it sounds, without writing any code.
+**Branch:** milestone/M005-check-and-hear
+**Status:** planned
+**Demo:** A spec with a mistake is refused with a sentence and a place; corrected, it is shown bar by
+bar, and becomes a MIDI file that plays in a DAW.
+
+**Why the slices run in this order.** S02 and S03 depend on S01, which starts the command, its build
+and the way a refusal is placed and explained. S04 depends on S02 and S03 because it documents
+what they make. S05 depends on S03 because the pieces are heard through the example engine. S05 does not
+wait for S04.
+
+### Slice M005/S01 — A command explains a spec
+
+**Validation:** format, doc-discipline, unit, asan, gcc, conformance
+**Evidence:** evidence/M005-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] `groovespec check` says that a spec is valid, or gives each refusal's file, line, column and sentence
+- [ ] A refusal against an engine's declaration has a place too: the statement that needs the capability, or for one the whole document needs, what it counts
+- [ ] `groovespec json` gives what the Python evaluator gives for every conformance case, leaving out the places and sentences only the library has
+- [ ] It reads a file or standard input, and exits 0 for a valid spec, 1 for a refused one and 2 for wrong use
+- [ ] A project that includes the library does not build the command, and the library gains no dependency
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG01 | A spec is checked from the command line, and a refusal is explained in a sentence at its place (source, part 1) | `tools/` | Token `unit` over a document of each kind of refusal | `open` |
+| GG02 | It is checked against an engine's declaration. Partly there: both evaluators do it, from code | `tools/` | Token `unit` over the capability cases | `open` |
+| GG03 | A result is written as JSON, from C++ | `tools/` | Token `conformance`, the command's output compared with Python's over every case | `open` |
+| GG04 | Scripts and hooks can use it: standard input and exit codes | `tools/` | Token `unit` over the command's exit codes | `open` |
+
+### Slice M005/S02 — A command shows what plays, and what it needs
+
+**Depends:** M005/S01
+**Validation:** format, doc-discipline, unit, asan, gcc, conformance
+**Evidence:** evidence/M005-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] `groovespec show` gives a grid of what sounds for any range of bars, with accents, and it agrees with `heard` at every pulse of every conformance case that performs
+- [ ] Bars are those of the meter in force, an entry's bars are counted from its own start and named with it, and a bar cut short is a bar
+- [ ] Without a meter, lengths are given in whole notes and called that; nothing supposes 4/4
+- [ ] `groovespec needs` writes a declaration. An engine that declares it passes the check, and one with any item removed, or any number above 1 lowered, does not, over every case that performs
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG05 | What sounds is shown lane by lane and bar by bar | `tools/` | Token `unit` over every case that performs | `open` |
+| GG06 | Bars are counted in one stated way, with a meter, without one, and across entries | `tools/` | Token `unit` over specs with no meter, two meters and an entry cut short | `open` |
+| GG07 | What an engine must have to play a spec is written as a declaration | `tools/` | Token `unit` over every case that performs, each item removed in turn | `open` |
+
+### Slice M005/S03 — An example engine writes a MIDI file
+
+**Depends:** M005/S01
+**Validation:** format, doc-discipline, examples
+**Evidence:** evidence/M005-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] `midi-engine piece.json piece.mid` writes a file whose notes fall at the times the library gives, to the nearest tick, over every conformance case it declares it can play
+- [ ] Tempo, the number of bars of a spec that loops, and each lane's note are options with stated defaults; an accent level becomes a velocity
+- [ ] It states what it can play as a declaration, and refuses the rest with the library's sentences
+- [ ] Played ahead with `hitsOf` and played live with `heard`, a spec gives the same hits, and the live path allocates nothing
+- [ ] It is a project of its own that uses only the library's public headers, and CI builds it on Linux, macOS and Windows
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG08 | A spec becomes a MIDI file, with the choices the language leaves open as options (source, part 2) | `examples/midi-engine/` | Token `examples`, the file read back and compared with the library's times | `open` |
+| GG09 | It shows both ways an engine can play, ahead and live | `examples/midi-engine/` | Token `examples`, the two compared over the conformance cases, with allocations counted | `open` |
+| GG10 | It declares what it can play and refuses the rest | `examples/midi-engine/` | Token `examples` over specs beyond its declaration | `open` |
+
+### Slice M005/S04 — The documents of the new tools cannot drift
+
+**Depends:** M005/S02, M005/S03
+**Validation:** format, doc-discipline, conformance, examples
+**Evidence:** evidence/M005-S04.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The README teaches the command in place of the `python3 -c` line, and says of Poly only what Poly then does
+- [ ] The command's reference and every code excerpt are made from the code and the running command, and the build fails when the committed text differs
+- [ ] A sentence about behaviour can cite a test, and one that cites a test which does not exist fails
+- [ ] A count written in prose fails
+- [ ] A public function or an option that no page mentions fails
+- [ ] Each of those failures has been seen, by making the mistake on purpose, and is in the evidence
+- [ ] The local `doc-discipline` token and its CI job build the command they need
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG11 | The README is brought up to date and put under the drift map. Partly there: its specs already run in both evaluators | `README.md`, `.github/docs-drift-map.yml` | Token `doc-discipline`; token `conformance` over its documents | `open` |
+| GG12 | Excerpts and the command's reference are generated and compared | `jk-standards.yaml`, `tools/` | Check `generated-freshness`, seen failing on a changed excerpt | `open` |
+| GG13 | Claims about behaviour cite tests that exist | `jk-standards.yaml` | Check `behavioral-claims`, seen failing on a wrong name | `open` |
+| GG14 | Counts are not written in prose | `jk-standards.yaml` | Check `count-drift`, seen failing on one | `open` |
+| GG15 | No public function or option goes undocumented | `tools/` | Token `doc-discipline` or `conformance`, seen failing on one left out | `open` |
+
+### Slice M005/S05 — Three pieces are drafted and heard
+
+**Depends:** M005/S03
+**Validation:** format, doc-discipline, examples, conformance
+**Evidence:** evidence/M005-S05.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] There is a spec of about 64 bars for each piece: phasing, a club track, and polymetric
+- [ ] Both evaluators perform each and give the same hits, and the example engine writes its MIDI file
+- [ ] Between them they use every pattern operator, accent levels, meters, passages, and all four kinds of process
+- [ ] The owner of the repository has listened to each and approved it, and the approval is in the decisions file
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG16 | Three whole pieces exist before the chapters that teach them, and are worth writing (source, chapters 9 to 11) | `examples/pieces/` | Tokens `conformance` and `examples`; the owner's approval by ear, recorded in `M005-decisions.md` | `open` |
+
+## Milestone M006 — Anyone can learn the language
+
+**Vision:** A person who has never seen a groove spec can open a web page and learn to write one,
+seeing and hearing each change as they make it, and nothing on the page can quietly stop
+being true.
+**Branch:** milestone/M006-learn-the-language
+**Status:** planned
+**Demo:** On the published page, a reader works through chapters 1 to 8, passes the exercises, and then
+writes a spec of their own on the empty page and saves it.
+
+**S01 waits for another repository.** One `Docs-Not-Affected` line excuses every document a change
+affects. jk-standards has to let the line name the document it excuses, and to have a setting that
+requires it, in a release. `Depends` can name only slices in this ledger, so whoever starts S01
+must check. S02 does not wait for it.
+
+**Why the slices run in this order.** S03 depends on S02 because the page runs on the JavaScript
+interface, and on S01 because it holds the first chapter. The chapters, S04 and S05, depend on
+S03, which makes the page that shows them, and S05 on S04 because each chapter builds on the last.
+S06 publishes what the others made.
+
+### Slice M006/S01 — An excuse names the document it excuses
+
+**Validation:** format, doc-discipline
+**Evidence:** evidence/M006-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] This repository uses the jk-standards release that has the rule, in CI, pre-commit and `skills-lock.json` alike, and turns it on
+- [ ] A change that affects two documents and excuses one by name fails for the other, seen by making it
+- [ ] The commits already on `main` are not affected
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG17 | jk-standards lets an excuse name its document, and can require it. **Accepted here:** it changes jk-standards, so it is planned and released there | jk-standards | A release of jk-standards | `accepted` |
+| GG18 | The rule is on in this repository | `jk-standards.yaml`, `skills-lock.json`, `.pre-commit-config.yaml`, `.github/workflows/ci.yml` | Check `doc-drift`, seen failing on an excuse for another document | `open` |
+
+### Slice M006/S02 — The library can be called from JavaScript
+
+**Depends:** M005/S01
+**Validation:** format, doc-discipline, unit, conformance, wasm
+**Evidence:** evidence/M006-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A small module performs a text, with or without a declaration, and gives the result or the refusals with their places and sentences
+- [ ] It answers which hits sound between two times, at which accent level, in an arrangement and in a spec that loops
+- [ ] It gives what the Python evaluator gives for every conformance case
+- [ ] It has no dependency at run time, and works in a page and under Node
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG19 | A JavaScript interface to the library (source, part 4). Partly there: the library compiles to WebAssembly and passes its tests | `web/` | Token `wasm`, the module run over every conformance case | `open` |
+
+### Slice M006/S03 — A page where a spec is live
+
+**Depends:** M006/S01, M006/S02
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M006-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Chapter 1 works from end to end: its text reads well on GitHub, and on the page its specs can be changed, checked as they are typed, seen on a grid and heard
+- [ ] A refusal is marked at its place in the text, with the library's sentence
+- [ ] The grid follows the playback from any bar; tempo can be changed and a lane muted
+- [ ] An exercise accepts any answer that sounds the same as the model answer, refuses its own starting text, and can show a hint and the answer
+- [ ] The empty page opens and saves a file, keeps what was typed in the browser and sends it nowhere
+- [ ] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
+- [ ] A test in a real browser covers each of these, and fails when the page logs an error
+- [ ] Every spec, exercise and model answer in a chapter is run by both evaluators
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG20 | A live editor that checks as the reader types (source, part 3) | `web/` | Token `guide` | `open` |
+| GG21 | What plays is shown and follows the playback | `web/` | Token `guide`, the grid compared with the library | `open` |
+| GG22 | It is heard: synthesised drums, tempo and mute | `web/` | Token `guide`, the times of the scheduled sounds compared with the library | `open` |
+| GG23 | Exercises are marked by what they sound like | `web/`, `docs/guide/` | Token `guide`; token `conformance` over every answer and starting text | `open` |
+| GG24 | An empty page for the reader's own work | `web/` | Token `guide` | `open` |
+| GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `open` |
+| GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `open` |
+| GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `open` |
+
+### Slice M006/S04 — Chapters 2 to 4: patterns, accents, passages
+
+**Depends:** M006/S03
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M006-S04.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A reader can combine, rotate, name and invert patterns; accent from a pattern and from the meter; and put passages in order in different meters
+- [ ] Each of its chapters ends with an exercise, and its model answer passes
+- [ ] Each chapter is in the drift map against the sources it is about
+- [ ] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG28 | Chapters 2 to 4 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `open` |
+| GG29 | Each chapter is mapped to what it teaches | `.github/docs-drift-map.yml` | Checks `doc-drift` and `doc-completeness` | `open` |
+
+### Slice M006/S05 — Chapters 5 to 8: change over time, and checking
+
+**Depends:** M006/S04
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M006-S05.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A reader can write breaks, builds, reductions and shifts, and predict what they do together
+- [ ] Chapter 8 takes a reader through every command, reading refusals, completion from the schema in an editor, and checking a spec against an engine; each command shown was run to make its output
+- [ ] Each of its chapters ends with an exercise, and its model answer passes
+- [ ] Each chapter is in the drift map against the sources it is about
+- [ ] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG30 | Chapters 5 to 7 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `open` |
+| GG31 | Chapter 8, on using every tool to check a spec | `docs/guide/` | Check `generated-freshness` over its commands and their output | `open` |
+
+### Slice M006/S06 — The guide is published
+
+**Depends:** M006/S05
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M006-S06.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The guide is public on GitHub Pages, and published again from `main` whenever its tests pass there, and not when they fail
+- [ ] The page says which release it describes, or which release and later changes
+- [ ] The README links to it
+- [ ] The published page has been opened, and chapter 1 worked through on it
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG32 | The guide is public (source, decided by the owner) | `.github/workflows/` | The publishing job's run on `main`; the page opened and recorded in the evidence | `open` |
+| GG33 | It says what version it describes | `web/` | Token `guide` | `open` |
+
+## Milestone M007 — Anyone can write a piece, or build an engine
+
+**Vision:** A reader of the guide can plan and write a whole piece that evolves, and a programmer can
+take groove specs into an engine of their own from code that is known to work.
+**Branch:** milestone/M007-pieces-and-engines
+**Status:** planned
+**Demo:** A reader builds one of the three pieces a part at a time and hears it whole; a programmer
+finds in the guide the code to read a spec, refuse one and play one, and every line of it is
+from a program that CI builds.
+
+**Why the slices run in this order.** S01 needs the pieces M005/S05 approved and the published chapters they
+build on. S02 needs the same page. Neither needs the other. S03 needs S02, whose chapters its
+pages are linked from.
+
+### Slice M007/S01 — Chapters 9 to 11: three whole pieces
+
+**Depends:** M005/S05, M006/S06
+**Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Evidence:** evidence/M007-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Each chapter makes its approved piece as a composer works: a plan of the sections, one part at a time, listening between, with a mistake made and found on the way
+- [ ] Every stage of each piece is a spec that performs, except the mistake, which is refused or sounds as the text says
+- [ ] Each can be read without the other two
+- [ ] If a piece changed while its chapter was written, the owner has heard it again and approved it
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG34 | Three chapters that each make a piece of about 64 bars | `docs/guide/` | Tokens `guide` and `conformance` over every stage; the owner's approval, recorded in `M007-decisions.md` | `open` |
+
+### Slice M007/S02 — Chapters 12 and 13: your own engine, JavaScript and Python
+
+**Depends:** M005/S04, M006/S06
+**Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Evidence:** evidence/M007-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Chapter 12 follows the example engine through reading, refusing, declaring, playing ahead and playing live, and says which calls are safe in an audio callback
+- [ ] Chapter 13 calls the JavaScript module and the Python evaluator, and says what the second leaves out
+- [ ] Every excerpt is copied from code that CI compiles and runs, and none is typed into the page
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG35 | A chapter on using the library in an engine other than Poly | `docs/guide/`, `examples/midi-engine/` | Check `generated-freshness` over its excerpts; token `examples` | `open` |
+| GG36 | A chapter on calling it from JavaScript and Python | `docs/guide/` | Check `generated-freshness` over its excerpts; tokens `wasm` and `conformance` | `open` |
+
+### Slice M007/S03 — Reference pages
+
+**Depends:** M007/S02
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M007-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] There is a page for the C++ interface, made from the headers' own comments, and one for the JavaScript interface
+- [ ] There is a page of every kind of refusal, each with a spec that causes it and the sentence it gives, and one of what a declaration can say
+- [ ] All are generated, and each public name appears on one
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG37 | Generated reference pages for both interfaces, refusals and declarations | `docs/guide/`, `tools/` | Check `generated-freshness`; the check for undocumented names from M005/S04 | `open` |
+| GG38 | A graphical editor. **Accepted:** the guide teaches the text, and an editor is another product | — | Stated under "Limits on the work" in the source | `accepted` |
+| GG39 | Accounts, and sharing a spec by link. **Accepted:** the page has no server, and a spec is a file to send | — | Stated under "Limits on the work" in the source | `accepted` |
+| GG40 | Samples, and MIDI written by the page. **Accepted:** the example engine writes MIDI, and a DAW has the samples | — | Stated under "Limits on the work" in the source | `accepted` |
+| GG41 | Packages for npm and PyPI. **Accepted:** nothing asks for them yet, and a published name has to be kept | — | Stated under "Limits on the work" in the source | `accepted` |
+| GG42 | Translations. **Accepted:** the English text has to settle first | — | Stated under "Limits on the work" in the source | `accepted` |
+| GG43 | Changes to the language. **Accepted:** a flaw found by writing the guide is recorded, and decided in the language's own ledger | — | Stated under "Limits on the work" in the source | `accepted` |

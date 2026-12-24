@@ -14,6 +14,8 @@ mappings:
     reason: "The design defines the language. A change to the schema or the evaluator that alters what a spec means must change the definition too."
 
 cannot_drift:
+  - doc: "docs/plans/guide/ledger.md"
+    reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/guide/vision.md"
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
   - doc: "docs/plans/language-v1/vision.md"

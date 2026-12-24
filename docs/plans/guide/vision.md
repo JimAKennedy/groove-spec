@@ -4,7 +4,7 @@ class: gated
 
 # A guide to groove specs — design
 
-Status: proposed (2026-12-24)
+Status: approved (2026-12-24)
 
 **Input document for `/jk:assess`.** It says what is to be built, for whom and why. The
 assessment turns it into a ledger, and this document is not a plan.
@@ -206,12 +206,13 @@ The README comes under the same map. Its sentence about Poly is brought up to da
 
 ## Order
 
-Two milestones, each useful alone:
+Three milestones, each useful alone. The ledger beside this file has them in full.
 
 1. **Anyone can check a spec, and hear it.** The command, the example engine, the README, and the
    drift checks switched on for them. It ends with the drafts of the three pieces, to listen to.
-2. **Anyone can learn to write one.** The JavaScript interface, the page, the chapters, the reference
-   pages, and publication. It starts once jk-standards has the change above.
+2. **Anyone can learn the language.** The JavaScript interface, the page, chapters 1 to 8, and
+   publication. Its chapters start once jk-standards has the change above.
+3. **Anyone can write a piece, or build an engine.** Chapters 9 to 13 and the reference pages.
 
 ## Left to the builder
 
