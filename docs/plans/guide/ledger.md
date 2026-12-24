@@ -35,7 +35,7 @@ M006 and M007 here, by agreement, and the guide is published at the end of M006.
 **Vision:** A person with a spec in a file can find out whether it is right, what it plays, what an
 engine needs to play it, and how it sounds, without writing any code.
 **Branch:** milestone/M005-check-and-hear
-**Status:** planned
+**Status:** in-progress
 **Demo:** A spec with a mistake is refused with a sentence and a place; corrected, it is shown bar by
 bar, and becomes a MIDI file that plays in a DAW.
 
@@ -48,7 +48,8 @@ wait for S04.
 
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance
 **Evidence:** evidence/M005-S01.md
-**Status:** open
+**Plan:** M005-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
