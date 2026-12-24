@@ -1,0 +1,17 @@
+{
+  "case": "capability-accent-levels-weaker-repeats-later",
+  "description": "A weaker level that repeats later than the stronger one lengthens the period checked.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"residue": [2, [0]]},
+                "accent": [{"residue": [4, [0]]}, {"residue": [8, [2]]}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2, "maxPeriod": 4},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 8, "limit": 4}]
+  }
+}

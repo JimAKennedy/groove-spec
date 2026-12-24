@@ -8,15 +8,18 @@ from .patterns import lane_repeats_after
 
 
 class Declaration:
-    def __init__(self, operators, accent, max_lanes, max_period, pulses):
+    def __init__(self, operators, accent, accent_levels, max_lanes, max_period, pulses):
         self.operators = operators
         self.accent = accent
+        self.accent_levels = accent_levels
         self.max_lanes = max_lanes
         self.max_period = max_period
         self.pulses = pulses
 
 
-_KEYS = ("capabilitiesVersion", "operators", "accent", "maxLanes", "maxPeriod", "pulses")
+# The keys each version of a declaration allows.
+_KEYS_1 = ("capabilitiesVersion", "operators", "accent", "maxLanes", "maxPeriod", "pulses")
+_KEYS = {1: _KEYS_1, 2: _KEYS_1 + ("accentLevels",)}
 
 
 def read_declaration(text):
@@ -30,12 +33,14 @@ def read_declaration(text):
         raise ValueError("capabilities: bad value at %r" % fault.pointer)
     if root.kind != "object":
         raise ValueError("capabilities: not an object")
-    for key in root.keys():
-        if key not in _KEYS:
-            raise ValueError("capabilities: key %r is not allowed" % key)
     version = root.member("capabilitiesVersion")
-    if version is None or version.kind != "integer" or version.value != 1:
-        raise ValueError("capabilities: capabilitiesVersion is not 1")
+    if version is None or version.kind != "integer" or version.value not in _KEYS:
+        raise ValueError("capabilities: capabilitiesVersion is not 1 or 2")
+    for key in root.keys():
+        if key not in _KEYS[version.value]:
+            raise ValueError(
+                "capabilities: key %r is not allowed in version %d" % (key, version.value)
+            )
     operators_value = root.member("operators")
     if operators_value is None or operators_value.kind != "array":
         raise ValueError("capabilities: operators is not an array")
@@ -50,12 +55,12 @@ def read_declaration(text):
         if accent_value.kind != "boolean":
             raise ValueError("capabilities: accent is not a boolean")
         accent = accent_value.value
-    limits = []
-    for key in ("maxLanes", "maxPeriod"):
+    limits = {}
+    for key in ("accentLevels", "maxLanes", "maxPeriod"):
         value = root.member(key)
         if value is not None and (value.kind != "integer" or value.value < 1):
             raise ValueError("capabilities: %s is not a positive integer" % key)
-        limits.append(None if value is None else value.value)
+        limits[key] = None if value is None else value.value
     pulses = None
     pulses_value = root.member("pulses")
     if pulses_value is not None:
@@ -67,7 +72,10 @@ def read_declaration(text):
             if pulse is None:
                 raise ValueError("capabilities: %r is not a pulse" % item.pointer)
             pulses.add(pulse)
-    return Declaration(operators, accent, limits[0], limits[1], pulses)
+    accent_levels = 1 if limits["accentLevels"] is None else limits["accentLevels"]
+    return Declaration(
+        operators, accent, accent_levels, limits["maxLanes"], limits["maxPeriod"], pulses
+    )
 
 
 def _missing(unsupported, name="", needs=0, limit=0, play=None):
@@ -82,8 +90,8 @@ def _missing(unsupported, name="", needs=0, limit=0, play=None):
 def check(document, evaluator, performed, declaration):
     """Every missing capability, in section 4.1's order.
 
-    performed maps a play's index to its (pattern, accent) Patterns, accent None
-    when the play has none."""
+    performed maps a play's index to its (pattern, accents): the hits' Pattern and
+    the list of its accents' Patterns, empty when the play has none."""
     refusals = []
     if declaration.max_lanes is not None and len(document.lanes) > declaration.max_lanes:
         refusals.append(
@@ -92,15 +100,20 @@ def check(document, evaluator, performed, declaration):
     pulses = {name: pulse for name, pulse, _ in document.lanes}
     for play in document.plays:
         used = evaluator.operators(play.pattern)
-        if play.accent is not None:
-            used += evaluator.operators(play.accent)
+        for accent in play.accents:
+            used += evaluator.operators(accent)
         reported = []
         for op in used:
             if op not in declaration.operators and op not in reported:
                 reported.append(op)
                 refusals.append(_missing("operator", name=op, play=play))
-        if play.accent is not None and not declaration.accent:
+        levels = len(play.accents)
+        if levels and not declaration.accent:
             refusals.append(_missing("accent", play=play))
+        elif levels > declaration.accent_levels:
+            refusals.append(
+                _missing("accent-levels", needs=levels, limit=declaration.accent_levels, play=play)
+            )
         pulse = pulses[play.lane]
         if declaration.pulses is not None and pulse not in declaration.pulses:
             refusals.append(_missing("pulse", name="%d/%d" % pulse, play=play))

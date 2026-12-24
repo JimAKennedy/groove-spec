@@ -1,0 +1,18 @@
+{
+  "case": "accent-levels-item-depth-4",
+  "description": "Each item of an accent list starts at nesting level 1, so one may nest four levels.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"complement": {"complement": {"complement": {"euclid": [4, 16]}}}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+    }
+  }
+}

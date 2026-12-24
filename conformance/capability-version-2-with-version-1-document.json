@@ -1,0 +1,19 @@
+{
+  "case": "capability-version-2-with-version-1-document",
+  "description": "A version 2 declaration is checked against a version 1 document.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": {"residue": [16, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [0]}
+    }
+  }
+}

@@ -54,16 +54,26 @@ struct Lane {
   std::optional<std::string> stratum;  // "low", "mid" or "high"
 };
 
+// One pattern of a play's `accent`.
+struct Accent {
+  Pattern pattern;
+  Position at = {};
+};
+
 // One `play` statement. A lane is played when a `play` names it.
 struct Play {
   std::size_t statement;  // index in "statements"
   std::string lane;
   Pattern pattern;
-  std::optional<Pattern> accent;
-  Position at = {}, patternAt = {}, accentAt = {};  // of the play and those values
+  // Strongest first; empty when the play has no `accent`. One pattern written alone
+  // and a list holding only it mean the same and are located differently.
+  std::vector<Accent> accents;
+  bool accentIsList = false;
+  Position at = {}, patternAt = {};  // of the play and its pattern
 };
 
 struct Document {
+  std::int64_t version = 1;                 // `schemaVersion`: 1 or 2
   std::vector<Lane> lanes;                  // in the order written
   PatternTable patterns;                    // sorted by name
   // Every key of `patterns` exactly once, in the order written; `check` evaluates

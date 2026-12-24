@@ -1,0 +1,18 @@
+{
+  "case": "accent-levels-period",
+  "description": "The lane's period is the lcm of the pattern's period and every accent pattern's.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [2, 4]},
+                "accent": [{"residue": [3, [0]]}, {"residue": [8, [2]]}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 24, "onsets": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22], "accented": [0, 2, 6, 10, 12, 18], "levels": [1, 2, 1, 2, 1, 1]}
+    }
+  }
+}

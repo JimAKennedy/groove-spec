@@ -54,7 +54,7 @@ None of the three is needed to write a spec by hand and hear it.
 
 A spec denotes **a set of acceptable performances plus a preference ordering over
 them**. A performance is what an engine emits: timed onsets on named
-lanes, each accented or not. How an
+lanes, each accented at some level or not. How an
 engine reaches it, and what state it keeps, is outside the language. July defined
 this over Poly's `GrooveState`; a standalone language cannot.
 
@@ -345,7 +345,8 @@ The lane's onsets are exactly the pattern. It is a hard clause: it states what i
 true, not what to do, so it keeps to principle 1. A lane has at most one `play`
 statement.
 
-**Accents.** `accent` is optional and is any pattern expression:
+**Accents.** `accent` is optional and is any pattern expression, or from version 2 a
+list of them:
 
 <!-- example: statement -->
 ```json
@@ -358,11 +359,27 @@ statement.
   then move against the hits. When it differs, the lane's period is the lcm of the
   two, which is how long it takes for the accents to line up with the hits again.
   The periods are those as written, so against an accent of period 3, `euclid [2, 4]`
-  gives a lane of period 12 and `residue [2, [0]]` one of period 6. When both patterns are invalid,
-  the problem reported is the hit pattern's.
+  gives a lane of period 12 and `residue [2, [0]]` one of period 6. When several patterns are
+  invalid, the problem reported is the first, taking the hit pattern before the accents.
 - Without `accent`, no hit is accented.
+
+**Accent levels (version 2).** `accent` may be a list of pattern expressions,
+strongest first:
+
+<!-- example: statement -->
+```json
+{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}, "accent": [{"residue": [16, [0]]}, {"residue": [16, [8]]}]}}
+```
+
+- A hit's **accent level** is the position, counting from 1, of the first pattern in
+  the list that contains its pulse, so level 1 is the strongest. A hit in none of them
+  is not accented. Here the first hit of sixteen has level 1 and the ninth level 2.
+- One pattern written alone means the same as a list holding only it.
+- The lane's period is the lcm of the pattern's and every accent pattern's, as written.
+- The list is not empty: leaving `accent` out already says that nothing is accented.
 - How much an accent changes the sound belongs to the engine. An engine that
-  cannot stress a hit reports `accent` as unsupported.
+  cannot stress a hit reports `accent` as unsupported, and one that renders fewer
+  levels than a list has reports `accent-levels` (§4.1).
 
 `play` replaces July's `{"require": {"descriptor": "lane.kick.pattern", "is": …}}` as
 the kernel form for pattern identity. That form needed the descriptor vocabulary
@@ -392,14 +409,19 @@ to exist before a spec could name a rhythm.
 }
 ```
 
-| Part | Version 1 |
+| Part | From |
 | --- | --- |
-| `schemaVersion`, `ensemble.lanes`, `patterns` | yes |
-| `statements`: `play`, including `accent` | yes |
+| `schemaVersion`, `ensemble.lanes`, `patterns` | version 1 |
+| `statements`: `play`, including `accent` | version 1 |
+| `accent` as a list of patterns | version 2 |
 | `statements`: `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock` | reserved |
 | `statements`: `law`; process type `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
 | pattern expressions: `archetype` | reserved |
+
+- **Versions.** Version 2 has every rule of version 1 and adds what this document
+  marks as version 2. A version 1 document means what it always did, and using a
+  version 2 construct in it is malformed, as any key or shape it does not have is.
 
 - `pulse` is the length of one pattern pulse as a fraction of a whole note, so
   `"1/16"` is a sixteenth. It is required, and it may differ between lanes. Pulse
@@ -411,7 +433,7 @@ to exist before a spec could name a rhythm.
   or not: the document is refused when any named pattern is invalid, whether or
   not a statement uses it. One problem is reported, the first met: each
   statement's `play` is evaluated in statement order, its pattern and then its
-  accent, and then each named pattern that no statement reaches, in the order the
+  accent, a list's patterns in order, and then each named pattern that no statement reaches, in the order the
   names are written. The problem's kind is reported and, for an unknown or
   circular name, the name; it is located as §4.3 says.
 
@@ -443,12 +465,13 @@ A refusal has up to six fields, and an engine sets all that apply:
 - `statement` and `lane` name the statement (its index in `statements`) and its
   lane. For `lanes` both are absent, or empty in a reader that has no absent: the
   lane count belongs to no statement.
-- `unsupported` is one of `operator`, `accent`, `lanes`, `period` and `pulse`.
+- `unsupported` is one of `operator`, `accent`, `accent-levels`, `lanes`, `period` and
+  `pulse`.
 - `name` is the operator's name for `operator`, the lane's pulse reduced and
   written `p/q` for `pulse`, and empty otherwise.
 - `needs` and `limit` are set for `lanes`, the document's lane count and
-  `maxLanes`, and for `period`, the period needed and `maxPeriod`; they are 0
-  otherwise.
+  `maxLanes`, for `accent-levels`, the length of the accent list and `accentLevels`,
+  and for `period`, the period needed and `maxPeriod`; they are 0 otherwise.
 
 A declared pulse is compared with a lane's pulse reduced, so a declaration of
 `"2/32"` matches a lane of `"1/16"`.
@@ -461,30 +484,44 @@ An engine's declaration is a JSON object:
  "accent": true, "maxLanes": 8, "maxPeriod": 64, "pulses": ["1/16", "1/8"]}
 ```
 
-`capabilitiesVersion` is the integer 1 and `operators` is required; the other keys
-are optional and no key beyond these six is allowed.
+`capabilitiesVersion` is the integer 1 or 2 and `operators` is required; the other keys
+are optional and no key beyond these six is allowed in version 1. Version 2 adds
+`accentLevels`:
+
+<!-- example: capabilities -->
+```json
+{"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2}
+```
+
+A declaration of either version is checked against a document of either version.
 
 - `operators` lists the §3.1 names an engine performs, `ref` included.
 - `accent` defaults to true.
+- `accentLevels` is a positive integer, the number of accent levels an engine renders,
+  and is 1 when absent. It has no effect when `accent` is false, though it is
+  still read.
 - `maxLanes`, `maxPeriod` and `pulses`, when absent, mean no limit.
 - The check reports every missing capability, not the first. `lanes` comes
   first. Then, for each `play` in statement order, that play's refusals
   together: each operator it uses that is not listed, once, in the order first
   met reading depth-first and left to right through the pattern and then the
   accent, a `ref` counting as the operator `ref` and then read as its target;
-  then that play's `accent`, then its `pulse`, then its `period`. Then the next
+  then that play's `accent`, then its `accent-levels`, then its `pulse`, then its
+  `period`. Then the next
   `play`. So two plays that each lack an operator and `accent` are reported as
   the first play's operator and accent, then the second's, never all operators
   first.
 - The period checked is the shortest one after which the lane repeats, hits and
   accents together, never the period as written: the least divisor *d* of the lane's
-  period (§3.5) for which moving every hit *d* pulses later gives the same hits, each
-  accented as before. Both must repeat: the hits, and which of them are accented. It
-  is found from the lane they make, not from the periods of the two patterns, so an
+  period (§3.5) for which moving every hit *d* pulses later gives the same hits, each at the
+  same accent level, or at none, as before. Both must repeat: the hits, and the level of each. It
+  is found from the lane they make, not from the periods of the patterns, so an
   accent that falls only on rests does not lengthen it. Hits on every second pulse,
   with an accent of period 70 that no hit meets, need 2.
 - A `play` that states an `accent` needs the `accent` capability, whether or not the
-  accent meets a hit.
+  accent meets a hit. Likewise it needs as many accent levels as its list has patterns,
+  whether or not a hit takes each. An engine without `accent` is not also
+  told of the levels; its other refusals for that play stand.
 - References are followed, so an operator in a named pattern counts against each
   statement that uses it.
 - A document that fails to evaluate, including through a named pattern no
@@ -506,7 +543,7 @@ compared after escapes are read. An integer is written without a fraction or
 exponent, so `4.0` and `4e0` are not integers, and every integer in the text,
 inside a reserved construct too, fits in 64 bits, as a signed integer: from
 -9223372036854775808 to 9223372036854775807. Arrays and objects nest at most
-64 deep, counting the root, which no version 1 document approaches. A `\u`
+64 deep, counting the root, which no document of the language approaches. A `\u`
 escape of a surrogate that is not paired with the other half is not JSON text: a
 low surrogate with no high one before it, a high surrogate not followed by a `\u`
 escape, and a high surrogate followed by a `\u` escape that is not a low
@@ -573,6 +610,7 @@ these holds, each a case in the test suite `Malformed`:
 | An expression nests at most four levels, counting the leaf; a `ref` is a leaf | five nested `complement`s |
 | `statements` is present and is an array of objects with exactly one key | `[{}]` |
 | A `play` names a declared lane and has a `pattern` | `"lane": "cowbell"` |
+| An `accent` list is written only from version 2, and is not empty | `"accent": []` |
 | A lane has at most one `play` | two `play`s for `kick` |
 | No other key appears anywhere | `"colour": "red"` |
 
@@ -592,11 +630,11 @@ it. A reserved key is allowed where the table places it: at the root, in
 `ensemble`, in a lane, in a statement, and in an expression, where `archetype`
 counts as the expression's one operator, so it stands alone. `process` with type
 `transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
-of any other type, or of any other shape, is reported as `process`. A `schemaVersion` above 1 stops reading
+of any other type, or of any other shape, is reported as `process`. A `schemaVersion` above 2 stops reading
 with the one problem `schemaVersion N`, located at `/schemaVersion`, because a reader cannot know what else a
 newer version changed. A lane with no `play` is unsupported as `unconstrained
 lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
-a search version 1 does not have); a lane that a `play` names is played even when
+a search the language does not have); a lane that a `play` names is played even when
 that `play` holds an unsupported construct, whatever the order of its values. A
 document with no malformed fault is refused with every unsupported construct, in
 the order they appear in the text; reading continues so that every reserved
@@ -634,7 +672,7 @@ In a whole document the order is this. The text as JSON, then that the root is a
 object. Then `schemaVersion`: absent is the fault at the root, and not an integer
 of at least 1 is the fault at its value; it comes before any other check of the
 root, so a document with no `schemaVersion` and a stray key reports the missing
-version. Then a `schemaVersion` above 1 ends reading with the one unsupported
+version. Then a `schemaVersion` above 2 ends reading with the one unsupported
 problem `schemaVersion N`; it comes after the integer check and before the root's
 keys, so nothing else in a newer document is reported. Then the root's keys in the
 order written, each one of `schemaVersion`, `ensemble`, `patterns` or
@@ -655,7 +693,10 @@ reserved is reported as unsupported and is not read further. A `play` requires `
 the fault is at that value, and a lane that already has a `play` makes this
 statement the fault. A play's `lane`, `pattern` and `accent` are its values and are read in the
 order written, so a `pattern` written before an undeclared `lane` reports the
-pattern's fault first. Each `pattern` and `accent` is an expression read at level 1.
+pattern's fault first. Each `pattern` and `accent` is an expression read at level 1. In version 2 an
+`accent` that is an array is a list: empty, it is the fault, and otherwise each of its
+items is an expression read at level 1, in order. In version 1 an array is the fault,
+as any value that is not an object is.
 
 **Schema.** `schema/groove-spec.schema.json` checks every rule of this section
 except these, which a reader checks: duplicate keys; integers written as `4.0`; a
@@ -663,9 +704,9 @@ except these, which a reader checks: duplicate keys; integers written as `4.0`; 
 exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
 unconstrained lane; nesting beyond 64 levels and integers beyond 64 bits inside
 reserved content, which the schema accepts whole; and the JSON text rules,
-including those inside a document whose `schemaVersion` is above 1: the byte
+including those inside a document whose `schemaVersion` is above 2: the byte
 order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
-content, and any document whose `schemaVersion` is above 1. The declaration of
+content, and any document whose `schemaVersion` is above 2. The declaration of
 §4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
 JSON block in this document carries a label, and `tools/check_schema.py` validates
 each against the schema for its kind. `schema/case.schema.json` describes a
@@ -682,12 +723,12 @@ and one that fails to evaluate is never checked.
 A refusal of reading is final: a `malformed` refusal stands alone, and
 `unsupported` refusals come together, every reserved construct the document holds,
 in text order as §4.2 gives them, except that a document whose `schemaVersion` is
-above 1 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
+above 2 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
 reports every missing capability, in §4.1's order.
 
 **A performance** gives, for each lane, its name, its pulse, its stratum when the
-document states one, its period as written (§3.5), its hits, and which of them are
-accented. The pulse is reduced, so a lane written `"2/32"` is given as 1/16. Without
+document states one, its period as written (§3.5), its hits, which of them are
+accented, and the accent level of each that is (§3.5). The pulse is reduced, so a lane written `"2/32"` is given as 1/16. Without
 it nobody could tell how long a step lasts: two lanes with the same hits and
 different pulses are different rhythms. The period as written may be longer than the
 one §4.1 checks, so an engine with a limit reduces the lane before filling its steps.
@@ -723,7 +764,8 @@ and column locate only a refusal that has no pointer.
 
 **Where an evaluation refusal is.** Evaluation reports one refusal, the first met
 in §4's order, located where its evaluation started: a statement's pattern at
-`/statements/<i>/play/pattern`, its accent at `/statements/<i>/play/accent`, and a
+`/statements/<i>/play/pattern`, its accent at `/statements/<i>/play/accent`, or, in a
+list, at `/statements/<i>/play/accent/<k>` for the item it starts from, and a
 named pattern no statement reaches at `/patterns/<name>`, even when the fault lies
 in a pattern it refers to. A lane whose combined period exceeds the evaluator's
 limit is located at `/statements/<i>/play`. Within that expression, which fault is
@@ -995,9 +1037,9 @@ has strong ancestors to borrow from — several license-compatible.
 4. **Tempo/meter** — the spec deliberately does not set host tempo or
    signature (host-owned); confirm no corpus utterance needs it beyond
    cycle-length selection.
-5. **Graded dynamics.** Version 1 has accented and unaccented hits only. Ghost notes
-   and crescendos need more levels, and whether those are further patterns, a
-   weight per pulse or a process over time is undecided.
+5. **Graded dynamics.** Version 2 grades accents by a list of patterns. Ghost notes and
+   crescendos go beyond that, and whether those are further patterns, a weight per
+   pulse or a process over time is undecided.
 6. **Changing a sieve's moduli.** *Psappha*'s next section moves from moduli 8 and 5
    to 7 and 6, with adjustments by hand. Version 1 writes that as a second formula.
    Whether it deserves an operator needs more examples than one.

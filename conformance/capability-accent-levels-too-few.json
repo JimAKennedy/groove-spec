@@ -1,0 +1,17 @@
+{
+  "case": "capability-accent-levels-too-few",
+  "description": "A list with more patterns than the engine renders levels is refused with both counts, whether or not a hit takes each.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"residue": [16, [0]]}, {"residue": [16, [8]]}, {"residue": [16, [1]]}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent-levels", "name": "", "needs": 3, "limit": 2}]
+  }
+}

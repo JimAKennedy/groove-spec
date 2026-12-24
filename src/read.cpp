@@ -26,6 +26,8 @@ struct Reserved {
   const char* construct;
 };
 
+constexpr std::int64_t kNewestVersion = 2;
+
 Position position(const Value& v) {
   return Position{v.line, v.column};
 }
@@ -188,6 +190,22 @@ struct Reader {
     return true;
   }
 
+  // One pattern or, from version 2, a list of them that is not empty.
+  bool accent(const Value& v, const std::string& pointer, std::int64_t version, Play& p) {
+    p.accentIsList = version >= 2 && v.type == Value::Type::Array;
+    if (p.accentIsList && v.items.empty())
+      return fail(v, pointer, "an accent list is not empty");
+    const std::size_t count = p.accentIsList ? v.items.size() : 1;
+    for (std::size_t i = 0; i < count; ++i) {
+      const Value& item = p.accentIsList ? v.items[i] : v;
+      std::optional<Pattern> pattern;
+      if (!expression(item, p.accentIsList ? pointer + "/" + std::to_string(i) : pointer, pattern))
+        return false;
+      if (pattern) p.accents.push_back(Accent{std::move(*pattern), position(item)});
+    }
+    return true;
+  }
+
   bool play(const Value& statement, std::size_t index, const std::string& at, Document& doc) {
     if (!keys(statement, at, {"play"}, "a statement",
               {{"role", "role"},
@@ -206,9 +224,9 @@ struct Reader {
     if (!keys(v, pointer, {"lane", "pattern", "accent"}, "play")) return false;
     if (!find(v, "lane") || !find(v, "pattern"))
       return fail(v, pointer, "a play needs a lane and a pattern");
-    Play p{index, "", Pattern::ref("x"), std::nullopt};
+    Play p{index, "", Pattern::ref("x"), {}};
     p.at = position(v);
-    std::optional<Pattern> pattern, accent;
+    std::optional<Pattern> pattern;
     const std::size_t reportedBefore = unsupported.size();
     for (const Member& m : v.members) {
       const std::string where = child(pointer, m.key);
@@ -223,15 +241,13 @@ struct Reader {
         p.patternAt = position(m.value);
         if (!expression(m.value, where, pattern)) return false;
       } else {
-        p.accentAt = position(m.value);
-        if (!expression(m.value, where, accent)) return false;
+        if (!accent(m.value, where, doc.version, p)) return false;
       }
     }
     // A reserved construct in this play: the lane is played, but there is no
     // play to record, and the document is refused.
     if (unsupported.size() != reportedBefore) return true;
     p.pattern = std::move(*pattern);
-    p.accent = std::move(accent);
     doc.plays.push_back(std::move(p));
     return true;
   }
@@ -249,10 +265,11 @@ struct Reader {
     if (!version) return fail(root, "", "schemaVersion is required");
     if (version->type != Value::Type::Integer || version->integer < 1)
       return fail(*version, "/schemaVersion", "schemaVersion is an integer, 1 or greater");
-    if (version->integer > 1) {  // a newer version: nothing else is known about it
+    if (version->integer > kNewestVersion) {  // a newer version: nothing else is known about it
       unsupport(*version, "/schemaVersion", "schemaVersion " + std::to_string(version->integer));
       return false;
     }
+    doc.version = version->integer;
     if (!keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"}, "the document",
               {{"style", "style"}, {"hints", "hints"}}))
       return false;
@@ -264,7 +281,7 @@ struct Reader {
     if (const Value* pats = find(root, "patterns"))
       if (!patterns(*pats, doc)) return false;
     if (!statements(*stmts, doc)) return false;
-    // A lane no play names accepts any performance (§1); version 1 cannot choose one.
+    // A lane no play names accepts any performance (§1), and choosing one needs a search.
     for (const Member& m : find(*ens, "lanes")->members)
       if (!played.count(m.key))
         unsupport(m.value, child("/ensemble/lanes", m.key), "unconstrained lane");

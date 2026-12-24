@@ -53,7 +53,8 @@ the only one that may be left out:
 - `onsets`: the hits in `[0, period)`, ascending;
 - `accented`: the accented hits, ascending, a subset of `onsets`;
 - `levels`: each accented hit's accent level, 1 for the strongest, in the order of
-  `accented`. Left out, it is 1 for every accented hit.
+  `accented`. Left out of a case, it is 1 for every accented hit; a
+  result always has it.
 
 The order of the lanes and their strata, which a performance also gives (§4.3), are
 not part of a case: neither changes the rhythm.

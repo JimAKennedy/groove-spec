@@ -1,0 +1,17 @@
+{
+  "case": "capability-accent-levels-order",
+  "description": "A play's refusals come as operators, accent levels, pulse and period.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"residue": [16, [0]]}, {"cells": [8]}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "maxPeriod": 4, "pulses": ["1/8"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent-levels", "name": "", "needs": 2, "limit": 1}, {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "pulse", "name": "1/16", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 16, "limit": 4}]
+  }
+}

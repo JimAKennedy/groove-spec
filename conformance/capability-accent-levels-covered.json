@@ -1,0 +1,19 @@
+{
+  "case": "capability-accent-levels-covered",
+  "description": "A pattern whose every hit already has a stronger level does not lengthen the period checked, only the period as written.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"residue": [2, [0]]},
+                "accent": [{"residue": [4, [0]]}, {"residue": [12, [0]]}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2, "maxPeriod": 4},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 12, "onsets": [0, 2, 4, 6, 8, 10], "accented": [0, 4, 8], "levels": [1, 1, 1]}
+    }
+  }
+}

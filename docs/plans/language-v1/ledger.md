@@ -201,10 +201,10 @@ meter defines, and a passage may carry its own meter.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS28 | Accent is an ordered list of patterns, strongest first; a single pattern is a list of one (§3.5) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's accent-level cases | `open` |
-| GS29 | Version 2 documents are read, and version 1 documents keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `conformance` and `schema` over every M001 case and the slice's version 2 cases | `open` |
-| GS30 | An engine declares the accent levels it renders; a refusal names the levels needed and the limit (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
-| GS31 | A performance gives each hit's accent level (§4.3) | `src/perform.cpp`, `python/groovespec/perform.py` | Token `conformance`; the C++ perform tests under token `unit` | `open` |
+| GS28 | Accent is an ordered list of patterns, strongest first; a single pattern is a list of one (§3.5) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's accent-level cases | `done` |
+| GS29 | Version 2 documents are read, and version 1 documents keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `conformance` and `schema` over every M001 case and the slice's version 2 cases | `done` |
+| GS30 | An engine declares the accent levels it renders; a refusal names the levels needed and the limit (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
+| GS31 | A performance gives each hit's accent level (§4.3) | `src/perform.cpp`, `python/groovespec/perform.py` | Token `conformance`; the C++ perform tests under token `unit` | `done` |
 | GS32 | Major and minor accents written by hand are shown to a first reader | `README.md` | The README's new example is a case, extracted by the `conformance` token | `open` |
 | GS33 | A version 1 reader refuses a version 2 document as unsupported. **Accepted:** already satisfied by M001 | — | Case `newer-version` | `accepted` |
 

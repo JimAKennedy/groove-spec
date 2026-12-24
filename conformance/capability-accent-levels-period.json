@@ -1,0 +1,17 @@
+{
+  "case": "capability-accent-levels-period",
+  "description": "The period checked repeats every hit at the same level: here each hit is accented, at levels that alternate.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [2, 4]},
+                "accent": [{"residue": [4, [0]]}, {"residue": [4, [2]]}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2, "maxPeriod": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 4, "limit": 2}]
+  }
+}

@@ -14,7 +14,8 @@
 // statement order, each operator the statement uses that `operators` lacks,
 // once, in the order first met reading depth-first and left to right through
 // the pattern and then the accent (a `ref` counts as the operator `ref` and is
-// then read as its target); then `accent`, `pulse`, and `period`. The period
+// then read as its target); then `accent`, `accent-levels`, `pulse`, and
+// `period`. The period
 // is the shortest after which the lane repeats, hits and accents together, as
 // `reduce(const Hits&)` finds it.
 #pragma once
@@ -35,6 +36,7 @@ namespace groovespec {
 struct Capabilities {
   std::set<std::string> operators;           // the §3.1 names it performs
   bool accent = true;
+  std::int64_t accentLevels = 1;  // how many levels it renders, when `accent`
   std::optional<std::int64_t> maxLanes;
   std::optional<std::int64_t> maxPeriod;     // pulses per cycle
   std::optional<std::vector<Pulse>> pulses;  // absent: any
@@ -43,7 +45,8 @@ struct Capabilities {
 struct Missing {
   std::optional<std::size_t> statement;  // absent for the lane count
   std::string lane;                      // empty for the lane count
-  std::string unsupported;               // "operator", "accent", "lanes", "period", "pulse"
+  std::string unsupported;               // "operator", "accent", "accent-levels",
+                                         // "lanes", "period", "pulse"
   std::string name;                      // the operator, or the pulse as "p/q"
   std::int64_t needs = 0, limit = 0;     // "lanes" and "period"; 0 otherwise
 };

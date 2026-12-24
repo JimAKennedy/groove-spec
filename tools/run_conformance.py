@@ -297,9 +297,9 @@ def compare(expect, result):
                 a, b = want[lane][field], got[lane].get(field, ABSENT)
                 if b is ABSENT or a != b:
                     return "/expect/lanes/%s/%s" % (lane, field), a, b
-            # Left out, by a case or by a result, `levels` is 1 for every accented hit.
-            ones = [1] * len(want[lane]["accented"])
-            a, b = want[lane].get("levels", ones), got[lane].get("levels", ones)
+            # Left out by a case, `levels` is 1 for every accented hit. A result has it.
+            a = want[lane].get("levels", [1] * len(want[lane]["accented"]))
+            b = got[lane].get("levels", ABSENT)
             if a != b:
                 return "/expect/lanes/%s/levels" % lane, a, b
         return None

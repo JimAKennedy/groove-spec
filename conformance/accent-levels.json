@@ -1,0 +1,18 @@
+{
+  "case": "accent-levels",
+  "description": "A hit's level is the position in the list of the accent pattern that holds it.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"residue": [16, [0]]}, {"residue": [16, [8]]}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [0, 8], "levels": [1, 2]}
+    }
+  }
+}

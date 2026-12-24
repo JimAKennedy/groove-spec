@@ -29,6 +29,7 @@ RESERVED_STATEMENTS = (
     "law",
 )
 MAX_EXPRESSION_LEVEL = 4
+NEWEST_VERSION = 2
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
 _NAME_REST = _LETTERS + _DIGITS + "_-"
@@ -49,13 +50,19 @@ class Expr:
 
 
 class Play:
-    __slots__ = ("index", "lane", "pattern", "accent")
+    """accents holds the accent patterns, strongest first, and is empty when the
+    play has no accent. One pattern written alone means the same as a list of it
+    (section 3.5); accent_is_list says which was written, since a refusal is
+    located differently in each (section 4.3)."""
 
-    def __init__(self, index, lane, pattern, accent):
+    __slots__ = ("index", "lane", "pattern", "accents", "accent_is_list")
+
+    def __init__(self, index, lane, pattern, accents, accent_is_list):
         self.index = index
         self.lane = lane
         self.pattern = pattern
-        self.accent = accent
+        self.accents = accents
+        self.accent_is_list = accent_is_list
 
 
 class Document:
@@ -111,6 +118,7 @@ def _is_integer(value):
 class _DocumentReader:
     def __init__(self):
         self.unsupported = []  # (offset, refusal)
+        self.version = None  # the document's schemaVersion, once read
 
     def _report(self, value, construct):
         self.unsupported.append(
@@ -136,10 +144,11 @@ class _DocumentReader:
             raise _Malformed(root)
         if not _is_integer(version) or version.value < 1:
             raise _Malformed(version)
-        if version.value > 1:
+        if version.value > NEWEST_VERSION:
             self.unsupported = []
             self._report(version, "schemaVersion %d" % version.value)
             return None
+        self.version = version.value
         for key, value in root.value:
             if key in ("style", "hints"):
                 continue
@@ -263,7 +272,8 @@ class _DocumentReader:
                 raise _Malformed(value)
         if play.member("lane") is None or play.member("pattern") is None:
             raise _Malformed(play)
-        lane = pattern = accent = None
+        lane = pattern = None
+        accents, accent_is_list = [], False
         for key, value in play.value:
             if key == "lane":
                 if value.kind != "string" or value.value not in lanes:
@@ -274,9 +284,14 @@ class _DocumentReader:
                 lane = value.value
             elif key == "pattern":
                 pattern = self._expression(value, 1)
+            elif self.version >= 2 and value.kind == "array":
+                if not value.value:
+                    raise _Malformed(value)
+                accents = [self._expression(item, 1) for item in value.value]
+                accent_is_list = True
             else:
-                accent = self._expression(value, 1)
-        return Play(index, lane, pattern, accent)
+                accents = [self._expression(value, 1)]
+        return Play(index, lane, pattern, accents, accent_is_list)
 
     # -- expressions --
 

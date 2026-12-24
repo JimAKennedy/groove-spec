@@ -418,3 +418,12 @@ TEST(Perform, HostileChainIsRefusedByDefault) {
   ASSERT_EQ(r.size(), 1u);
   EXPECT_EQ(r[0].kind, "too-much-work");
 }
+
+TEST(Perform, AccentLevelsNeededAreNamed) {
+  const std::string text =
+      R"({"schemaVersion": 2, "ensemble": {"lanes": {"a": {"pulse": "1/16"}}}, "statements": [)" +
+      playA(R"({"euclid": [4, 16]})", R"([{"residue": [16, [0]]}, {"residue": [16, [8]]}])") + "]}";
+  const auto r = refusals(text, caps(R"({"capabilitiesVersion": 1, "operators": ["euclid", "residue"]})"));
+  ASSERT_EQ(r.size(), 1u);
+  EXPECT_EQ(r[0].reason, "lane 'a' has 2 accent levels; this engine's limit is 1");
+}

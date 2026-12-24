@@ -56,12 +56,12 @@ TEST(Read, SectionFourExample) {
   EXPECT_EQ(d.plays[0].statement, 0u);
   EXPECT_EQ(d.plays[0].lane, "kick");
   EXPECT_EQ(d.plays[0].pattern, Pattern::euclid(4, 16));
-  ASSERT_TRUE(d.plays[0].accent.has_value());
-  EXPECT_EQ(*d.plays[0].accent, Pattern::residue(16, {0}));
+  ASSERT_EQ(d.plays[0].accents.size(), 1u);
+  EXPECT_EQ(d.plays[0].accents.at(0).pattern, Pattern::residue(16, {0}));
   EXPECT_EQ(d.plays[1].statement, 1u);
   EXPECT_EQ(d.plays[1].lane, "snare");
   EXPECT_EQ(d.plays[1].pattern, Pattern::ref("backbeat"));
-  EXPECT_FALSE(d.plays[1].accent.has_value());
+  EXPECT_TRUE(d.plays[1].accents.empty());
 }
 
 TEST(Pulse, PerLane) {
@@ -86,10 +86,10 @@ TEST(Read, EveryOperator) {
   Pattern alpha = Pattern::complement(Pattern::ref("zeta"));
   ASSERT_EQ(d.plays.size(), 5u);
   EXPECT_EQ(d.plays[0].pattern, Pattern::euclid(5, 16));
-  EXPECT_EQ(*d.plays[0].accent, Pattern::residue(16, {0}));
+  EXPECT_EQ(d.plays[0].accents.at(0).pattern, Pattern::residue(16, {0}));
   EXPECT_EQ(d.plays[1].pattern, Pattern::fixed({4, 12}, 16));
   EXPECT_EQ(d.plays[2].pattern, Pattern::ref("alpha"));
-  EXPECT_EQ(*d.plays[2].accent, Pattern::cells({3, 3, 2}));
+  EXPECT_EQ(d.plays[2].accents.at(0).pattern, Pattern::cells({3, 3, 2}));
   EXPECT_EQ(d.plays[3].pattern, Pattern::rotate(Pattern::cells({3, 3, 4, 2}), -1));
   EXPECT_EQ(d.plays[4].pattern, Pattern::ref("zeta"));
   for (std::size_t i = 0; i < d.plays.size(); ++i) EXPECT_EQ(d.plays[i].statement, i);

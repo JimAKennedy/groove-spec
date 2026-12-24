@@ -51,10 +51,12 @@ std::variant<std::vector<Hits>, LocatedError> evaluateDocument(const Document& d
     if (auto* e = std::get_if<Error>(&hits))
       return LocatedError{std::move(*e), base + "/pattern", play.patternAt};
     std::vector<Onsets> accents;
-    if (play.accent) {
-      auto accent = evaluator.evaluate(*play.accent);
+    for (std::size_t i = 0; i < play.accents.size(); ++i) {
+      auto accent = evaluator.evaluate(play.accents[i].pattern);
       if (auto* e = std::get_if<Error>(&accent))
-        return LocatedError{std::move(*e), base + "/accent", play.accentAt};
+        return LocatedError{std::move(*e),
+                            base + "/accent" + (play.accentIsList ? "/" + std::to_string(i) : ""),
+                            play.accents[i].at};
       accents.push_back(std::get<Onsets>(std::move(accent)));
     }
     auto lane = evaluator.lane(std::get<Onsets>(hits), accents);
@@ -94,15 +96,19 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
     const Play& p = doc.plays[i];
     Operators used;
     addOperators(p.pattern, ofNames, used);
-    if (p.accent) addOperators(*p.accent, ofNames, used);
+    for (const Accent& accent : p.accents) addOperators(accent.pattern, ofNames, used);
     for (Pattern::Op op : used) {
       const std::string name = kOperatorNames[static_cast<std::size_t>(op)];
       if (!caps.operators.count(name))
         missing.push_back(Missing{p.statement, p.lane, "operator", name, 0, 0});
     }
 
-    if (p.accent && !caps.accent)
+    const auto levels = static_cast<std::int64_t>(p.accents.size());
+    if (levels > 0 && !caps.accent)
       missing.push_back(Missing{p.statement, p.lane, "accent", "", 0, 0});
+    else if (levels > 0 && levels > caps.accentLevels)
+      missing.push_back(
+          Missing{p.statement, p.lane, "accent-levels", "", levels, caps.accentLevels});
 
     // A play on an undeclared lane cannot come from `read`, so the lane is found.
     const auto pulse = pulses.find(p.lane);
@@ -135,6 +141,8 @@ std::string describe(const Missing& m) {
     return "the document has " + std::to_string(m.needs) + " lanes" + limit;
   if (m.unsupported == "period")
     return lane + " needs a period of " + std::to_string(m.needs) + " pulses" + limit;
+  if (m.unsupported == "accent-levels")
+    return lane + " has " + std::to_string(m.needs) + " accent levels" + limit;
   if (m.unsupported == "pulse")
     return lane + " has a pulse of " + m.name + ", which this engine does not support";
   if (m.unsupported == "accent") return lane + " has accents, which this engine does not support";
@@ -161,7 +169,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   const Value& root = std::get<Value>(parsed);
   if (root.type != Value::Type::Object) return refuse("", "a declaration is an object");
 
-  static const char* const kKeys[] = {"capabilitiesVersion", "operators", "accent",
+  static const char* const kKeys[] = {"capabilitiesVersion", "operators", "accent", "accentLevels",
                                       "maxLanes",             "maxPeriod", "pulses"};
   for (const auto& m : root.members) {
     if (std::find_if(std::begin(kKeys), std::end(kKeys),
@@ -176,8 +184,11 @@ Result<Capabilities> readCapabilities(std::string_view text) {
 
   const Value* version = find("capabilitiesVersion");
   if (!version) return refuse("", "capabilitiesVersion is required");
-  if (version->type != Value::Type::Integer || version->integer != 1)
-    return refuse("/capabilitiesVersion", "capabilitiesVersion must be the integer 1");
+  if (version->type != Value::Type::Integer || version->integer < 1 ||
+      version->integer > 2)
+    return refuse("/capabilitiesVersion", "capabilitiesVersion must be the integer 1 or 2");
+  if (version->integer == 1 && find("accentLevels"))
+    return refuse("/accentLevels", "accentLevels needs capabilitiesVersion 2");
 
   Capabilities caps;
   const Value* ops = find("operators");
@@ -198,6 +209,11 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   if (const Value* a = find("accent")) {
     if (a->type != Value::Type::Bool) return refuse("/accent", "accent must be a boolean");
     caps.accent = a->boolean;
+  }
+  if (const Value* v = find("accentLevels")) {
+    if (v->type != Value::Type::Integer || v->integer < 1)
+      return refuse("/accentLevels", "accentLevels must be a positive integer");
+    caps.accentLevels = v->integer;
   }
   if (const Value* v = find("maxLanes")) {
     if (v->type != Value::Type::Integer || v->integer < 1)

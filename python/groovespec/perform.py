@@ -4,7 +4,7 @@ it, and, when a declaration is given, check it. Each stage runs only when the on
 before refused nothing."""
 
 from .capabilities import check, read_declaration
-from .patterns import EvaluationFault, Evaluator, lcm
+from .patterns import EvaluationFault, Evaluator, accent_levels, lcm
 from .reading import read_document
 
 
@@ -16,10 +16,11 @@ def _evaluation_refusal(fault, pointer):
 
 
 def _evaluate(document, evaluator):
-    """Return ({play index: (pattern, accent)}, None) or (None, refusal).
+    """Return ({play index: (pattern, accents)}, None) or (None, refusal),
+    accents a list, empty when the play has none.
 
     Order (section 4): each play in statement order, its pattern and then its
-    accent; then each named pattern no statement reaches, in the order written.
+    accents in the order written; then each named pattern no statement reaches, in the order written.
     A refusal is located where its evaluation started (section 4.3)."""
     performed = {}
     for play in document.plays:
@@ -28,18 +29,19 @@ def _evaluate(document, evaluator):
             pattern = evaluator.evaluate(play.pattern)
         except EvaluationFault as fault:
             return None, _evaluation_refusal(fault, base + "pattern")
-        accent = None
-        if play.accent is not None:
+        accents = []
+        for position, accent in enumerate(play.accents):
             try:
-                accent = evaluator.evaluate(play.accent)
+                accents.append(evaluator.evaluate(accent))
             except EvaluationFault as fault:
-                return None, _evaluation_refusal(fault, base + "accent")
-        performed[play.index] = (pattern, accent)
+                item = "/%d" % position if play.accent_is_list else ""
+                return None, _evaluation_refusal(fault, base + "accent" + item)
+        performed[play.index] = (pattern, accents)
     reached = set()
     for play in document.plays:
         evaluator.names_reached(play.pattern, reached)
-        if play.accent is not None:
-            evaluator.names_reached(play.accent, reached)
+        for accent in play.accents:
+            evaluator.names_reached(accent, reached)
     for name, expr in document.patterns.items():
         if name in reached:
             continue
@@ -51,23 +53,32 @@ def _evaluate(document, evaluator):
     return performed, None
 
 
-def _lane(pulse, stratum, pattern, accent):
-    period = pattern.period if accent is None else lcm(pattern.period, accent.period)
+def _lane(pulse, stratum, pattern, accents):
+    period = pattern.period
+    for accent in accents:
+        period = lcm(period, accent.period)
     onsets = pattern.over(period)
-    accented = onsets & accent.over(period) if accent is not None else set()
+    levels = accent_levels(onsets, accents)
+    accented = sorted(levels)
     lane = {"pulse": "%d/%d" % pulse}
     if stratum is not None:
         lane["stratum"] = stratum
-    lane.update(period=period, onsets=sorted(onsets), accented=sorted(accented))
+    lane.update(
+        period=period,
+        onsets=sorted(onsets),
+        accented=accented,
+        levels=[levels[hit] for hit in accented],
+    )
     return lane
 
 
 def perform(text, capabilities=None):
     """Perform a document given as bytes.
 
-    Returns {"lanes": {name: {"pulse", "stratum", "period", "onsets", "accented"}}},
-    the lanes in the order the document writes them, pulse a reduced "p/q" and
-    stratum there only when the document states one; or
+    Returns {"lanes": {name: {"pulse", "stratum", "period", "onsets", "accented",
+    "levels"}}}, the lanes in the order the document writes them, pulse a reduced
+    "p/q", stratum there only when the document states one, and levels the accent
+    level of each hit in accented, in the same order, 1 the strongest; or
     {"refused": [refusal, ...]}, each refusal holding its kind and the fields its
     kind carries in section 4.3. capabilities, when given, is a declaration in
     section 4.1's JSON form, as bytes."""
