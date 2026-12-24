@@ -104,6 +104,23 @@ jobs:
       - name: Test
         run: ctest --test-dir build-asan --output-on-failure
 
+  # The same tests, the conformance cases among them, compiled to WebAssembly and run
+  # under node, as an engine in a browser would compile them.
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+        with:
+          # The version Poly builds with.
+          version: 3.1.61
+      - name: Configure
+        run: emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-wasm --parallel
+      - name: Test
+        run: ctest --test-dir build-wasm --output-on-failure --no-tests=error --parallel
+
   # Regenerates the reference tables and fails when the committed copies differ.
   fixtures:
     runs-on: ubuntu-latest
@@ -141,7 +158,7 @@ jobs:
   # The one check the main ruleset requires. Add every new job to `needs`; the
   # condition covers them all, and a skipped job counts as a failure.
   ci-complete:
-    needs: [code-quality, doc-discipline, secrets-scan, build-and-test, asan, fixtures, schema, conformance]
+    needs: [code-quality, doc-discipline, secrets-scan, build-and-test, asan, wasm, fixtures, schema, conformance]
     if: always()
     runs-on: ubuntu-latest
     steps:

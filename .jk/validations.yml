@@ -14,6 +14,9 @@ unit: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build --para
 # The same tests under address and undefined-behaviour sanitizers. Created by M001/S01.
 asan: cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DGROOVESPEC_SANITIZER=asan && cmake --build build-asan --parallel && ctest --test-dir build-asan --output-on-failure
 
+# The same tests compiled to WebAssembly and run under node. Needs Emscripten.
+wasm: emcmake cmake -S . -B build-wasm -DCMAKE_BUILD_TYPE=Release && cmake --build build-wasm --parallel && ctest --test-dir build-wasm --output-on-failure --no-tests=error
+
 # Regenerates the reference tables and fails if the committed copies differ. Created by M001/S01.
 fixtures: python3 tools/make_fixtures.py --check
 
