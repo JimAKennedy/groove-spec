@@ -66,3 +66,11 @@ rule of the language settled it.
   and without this no case could tell whether an evaluator does.
 - **Decision:** a shift does not change the period checked against `maxPeriod` — **Why:**
   every hit moves alike, so the lane repeats after as many pulses as before.
+
+## 2026-12-24 — adding M004/S04
+
+- **From the user:** feedback from Poly's work on version 2, to be addressed in this
+  milestone: "groove-spec also has a gap here: an engine can say whether it plays
+  arrangements, but not how many passages it can hold."
+- **Decision:** a fourth slice, after S03 — **Why:** it changes no process, so adding it to
+  S03 would widen that slice.

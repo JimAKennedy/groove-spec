@@ -365,7 +365,9 @@ determines output and playback can start anywhere.
 
 **Why the slices run in this order.** S02 depends on S01 because S01 introduces version
 3 and settles what a process's bars count from. S03 depends on S02 because a shift, like
-a construction, has a span with a before and an after, and S02 settles what holds there.
+a construction, has a span with a before and an after, and S02 settles what holds there. S04 came last, from Poly's work on arrangements while M004 was being built. It belongs here
+because it adds to the version 3 declaration, which is not released until M004 ships.
+It depends on S03 only so that one slice at a time changes the same files.
 
 ### Slice M004/S01 — Lanes break off
 
@@ -463,3 +465,24 @@ a construction, has a span with a before and an after, and S02 settles what hold
 | GS61 | `konnakol-transform`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
 | GS62 | `korvai-cadence`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
 | GS63 | Poly performs processes. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
+
+### Slice M004/S04 — An engine says how many passages it holds
+
+**Depends:** M004/S03
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
+**Evidence:** evidence/M004-S04.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design says how an engine declares the most passages it holds, which passages
+      count, and where in the order the refusal comes
+- [ ] A document with more passages than an engine declares is refused with the number it
+      needs and the number the engine holds, and one with as many is not
+- [ ] An engine that says nothing has no limit, and declarations of versions 1 and 2 keep
+      their meaning
+- [ ] The two evaluators agree on every new case
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS64 | An engine that plays arrangements cannot say how many passages it can hold (raised from Poly's work, 2026-12-24; §4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
