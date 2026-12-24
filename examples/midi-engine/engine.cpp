@@ -106,8 +106,8 @@ int velocityOf(std::int32_t level) {
   return kVelocities[level];                         // the declaration says 3 levels
 }
 
-// region:load
 std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length) {
+  // region:read
   // The declaration is the engine's own, so it always reads.
   static const auto kCapabilities =
       std::get<groovespec::Capabilities>(groovespec::readCapabilities(declaration()));
@@ -123,7 +123,7 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
     }
     return refused;
   }
-  // endregion:load
+  // endregion:read
   Song song;
   song.performance = std::get<Performance>(std::move(result));
   const Performance& p = song.performance;
@@ -147,13 +147,11 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
     return song;
   }
   if (length) return Refused{true, {"the spec has an arrangement, and so its own length"}};
-  // region:arrangement
   for (const PlacedPassage& entry : p.arrangement) {
     const auto passage = std::find_if(p.passages.begin(), p.passages.end(),
                                       [&](const auto& each) { return each.name == entry.passage; });
     if (auto refused = addLines(song, passage->lanes, entry.start, entry.length))
       return std::move(*refused);
-    // endregion:arrangement
     if (passage->meter)
       song.meters.push_back(Meter{nearestTick(entry.start.num, entry.start.den), *passage->meter});
   }

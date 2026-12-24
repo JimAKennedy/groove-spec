@@ -50,3 +50,14 @@ Calls made without asking, where the approved design left a detail open.
   its own, and ignoring the option would hide that.
 - **Decision:** a note rings for a thirty-second, or until the lane's next one — **Why:** a drum has no length, and MIDI
   needs one.
+
+## 2026-12-24 — executing M005/S04
+
+- **Decision:** two pages, `docs/command.md` and `docs/library.md`, beside the README — **Why:** the README teaches the
+  language, and one page for each reader keeps it to that. The guide of M006 and M007 builds on both.
+- **Decision:** the README says that Poly was the first engine, and nothing of what it can play — **Why:** nothing here
+  could tell when a sentence about another repository goes stale.
+- **Decision:** the README is in the drift map and its blocks are generated, and claims and counts are not checked in
+  it — **Why:** jk-standards takes only a directory as a document root. One of the issues raised there asks for this.
+- **Decision:** the example engine fetches the library by its release, as another project would, with this repository's
+  copy set in its place — **Why:** the build instructions shown to readers are then the ones that run.

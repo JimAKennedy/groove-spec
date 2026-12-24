@@ -114,25 +114,26 @@ wait for S04.
 **Depends:** M005/S02, M005/S03
 **Validation:** format, doc-discipline, conformance, examples
 **Evidence:** evidence/M005-S04.md
-**Status:** open
+**Plan:** M005-S04-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The README teaches the command in place of the `python3 -c` line, and says of Poly only what Poly then does
-- [ ] The command's reference and every code excerpt are made from the code and the running command, and the build fails when the committed text differs
-- [ ] A sentence about behaviour can cite a test, and one that cites a test which does not exist fails
-- [ ] A count written in prose fails
-- [ ] A public function or an option that no page mentions fails
-- [ ] Each of those failures has been seen, by making the mistake on purpose, and is in the evidence
-- [ ] The local `doc-discipline` token and its CI job build the command they need
+- [x] The README teaches the command in place of the `python3 -c` line, and says of Poly only what Poly then does
+- [x] The command's reference and every code excerpt are made from the code and the running command, and the build fails when the committed text differs
+- [x] A sentence about behaviour can cite a test, and one that cites a test which does not exist fails
+- [x] A count written in prose fails
+- [x] A public function or an option that no page mentions fails
+- [x] Each of those failures has been seen, by making the mistake on purpose, and is in the evidence
+- [x] The local `doc-discipline` token and its CI job build the command they need
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG11 | The README is brought up to date and put under the drift map. Partly there: its specs already run in both evaluators | `README.md`, `.github/docs-drift-map.yml` | Token `doc-discipline`; token `conformance` over its documents | `open` |
-| GG12 | Excerpts and the command's reference are generated and compared | `jk-standards.yaml`, `tools/` | Check `generated-freshness`, seen failing on a changed excerpt | `open` |
-| GG13 | Claims about behaviour cite tests that exist | `jk-standards.yaml` | Check `behavioral-claims`, seen failing on a wrong name | `open` |
-| GG14 | Counts are not written in prose | `jk-standards.yaml` | Check `count-drift`, seen failing on one | `open` |
-| GG15 | No public function or option goes undocumented | `tools/` | Token `doc-discipline` or `conformance`, seen failing on one left out | `open` |
+| GG11 | The README is brought up to date and put under the drift map. Partly there: its specs already run in both evaluators | `README.md`, `.github/docs-drift-map.yml` | Token `doc-discipline`; token `conformance` over its documents | `done` |
+| GG12 | Excerpts and the command's reference are generated and compared | `jk-standards.yaml`, `tools/` | Check `generated-freshness`, seen failing on a changed excerpt | `done` |
+| GG13 | Claims about behaviour cite tests that exist | `jk-standards.yaml` | Check `behavioral-claims`, seen failing on a wrong name | `done` |
+| GG14 | Counts are not written in prose | `jk-standards.yaml` | Check `count-drift`, seen failing on one | `done` |
+| GG15 | No public function or option goes undocumented | `tools/` | Token `doc-discipline` or `conformance`, seen failing on one left out | `done` |
 
 ### Slice M005/S05 — Three pieces are drafted and heard
 

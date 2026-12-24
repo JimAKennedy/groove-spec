@@ -2,3 +2,35 @@ version: 1
 doc_roots:
   - path: docs
     extensions: [".md"]
+
+# Documents whose code blocks are made from the code and the programs. Each entry writes one
+# document. The programs are built by the doc-discipline token before this runs.
+generated:
+  - doc: README.md
+    command: python3 tools/fill_docs.py README.md
+  - doc: docs/command.md
+    command: python3 tools/fill_docs.py docs/command.md
+  - doc: docs/library.md
+    command: python3 tools/fill_docs.py docs/library.md
+
+# The regions of code that a document names exist.
+snippet_regions:
+  source_roots:
+    - path: examples
+      extensions: [".cpp", ".h", ".txt"]
+
+# A sentence about behaviour cites a test as [verified: Suite.Name], in a comment where the
+# reader need not see it. The test must exist.
+behavioral_claims:
+  sources:
+    - type: gtest
+      path: tests
+
+# What there is a growing number of. A page that says how many is soon wrong.
+count_drift:
+  triggers:
+    - 'conformance\s+cases\b'
+    - 'public\s+(?:functions|names)\b'
+    - 'pattern\s+operators\b'
+    - 'kinds\s+of\s+refusals?\b'
+    - 'chapters\s+(?:in|of)\s+(?:all|total|the\s+guide)'

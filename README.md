@@ -5,6 +5,8 @@ says what a rhythm is; any engine that supports it can perform it.
 
 - [Vision](docs/plans/language-v1/vision.md): why this exists and what is built first
 - [Language design](docs/language-design.md): what a spec can say and what it means
+- [The programs](docs/command.md): check a spec, see what it plays, and turn it into MIDI
+- [Using the library](docs/library.md): play specs in your own engine
 
 What exists:
 
@@ -17,8 +19,13 @@ What exists:
 - A second evaluator in Python, in `python/groovespec/`, written from the design
   alone. `tools/run_conformance.py` runs every case through it.
 
-The first engine will be [Poly](https://github.com/JimAKennedy/poly), a polymetric
-drum sequencer.
+- `groovespec`, a command that checks a spec and explains what is wrong with it, in
+  `tools/groovespec/`.
+- An example engine that plays a spec into a MIDI file, in `examples/midi-engine/`.
+
+The first engine to play groove specs was [Poly](https://github.com/JimAKennedy/poly), a
+polymetric drum sequencer. An engine need not play all of the language: each declares what it
+can play, and refuses the rest by name.
 
 ## Writing a spec
 
@@ -410,15 +417,54 @@ The result gives both patterns as written, and beside the second the moment it m
 
 ### Checking a spec
 
-To check a spec of your own, save it as `my-spec.json`. From the root of this
-repository, run the Python evaluator on it. It needs Python 3.10 or later and
-nothing installed.
+The `groovespec` command checks a spec of your own. It needs CMake and a C++17 compiler to
+build, and nothing else:
 
 ```bash
-python3 -c "import sys, json; sys.path.insert(0, 'python'); from groovespec import perform; print(json.dumps(perform(open(sys.argv[1], 'rb').read()), indent=2))" my-spec.json
+cmake -S . -B build-command -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUILD_TESTS=OFF
+cmake --build build-command --config Release --parallel
 ```
 
-It prints what your spec plays, or the reasons it is refused.
+The program is then in `build-command/tools/groovespec/`. When a spec is wrong, it says what is
+wrong and where:
+
+<!-- runs: groovespec check toms-wrong.json -->
+```console
+$ groovespec check toms-wrong.json
+toms-wrong.json:15:43: euclid: more hits than steps
+```
+
+When it is right, `show` prints what it plays. Here `X` is an accent, `x` a hit and `.` silence:
+
+<!-- runs: groovespec show toms-build.json -->
+```console
+$ groovespec show toms-build.json
+entry 1, A, bars 1-8 of 8 (8 times)
+  ride  X x X x X x X x
+  kick  x...x...x...x...
+entry 2, B, bar 1 of 4
+  ride  X x X x X x X x
+  kick  x...x...x...x...
+  toms  ................
+entry 2, B, bar 2 of 4
+  ride  X x X x X x X x
+  kick  x...x...x...x...
+  toms  x...............
+entry 2, B, bar 3 of 4
+  ride  X x X x X x X x
+  kick  x...x...x...x...
+  toms  x..x..x.........
+entry 2, B, bar 4 of 4
+  ride  X x X x X x X x
+  kick  x...x...x...x...
+  toms  x..x..x..x..x...
+
+X strongest accent, x hit, . silent
+```
+
+[The programs](docs/command.md) covers the rest: what an engine needs to play a spec, checking
+one against an engine, and hearing it as MIDI. With no compiler, the Python evaluator in
+`python/groovespec/` performs a spec too; [Using the library](docs/library.md) says how.
 
 To run every conformance case, which includes the cases in this README:
 

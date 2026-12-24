@@ -1,0 +1,19 @@
+{"schemaVersion": 3,
+ "meter": "4/4",
+ "ensemble": {"lanes": {
+   "ride": {"pulse": "1/8"},
+   "kick": {"pulse": "1/16"},
+   "toms": {"pulse": "1/16"}}},
+ "patterns": {"four": {"euclid": [4, 16]}},
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "ride", "pattern": {"euclid": [8, 8]}, "accent": {"meter": "beat"}}},
+     {"play": {"lane": "kick", "pattern": {"ref": "four"}}}]},
+   "B": {"statements": [
+     {"play": {"lane": "ride", "pattern": {"euclid": [8, 8]}, "accent": {"meter": "beat"}}},
+     {"play": {"lane": "kick", "pattern": {"ref": "four"}}},
+     {"play": {"lane": "toms", "pattern": {"euclid": [17, 16]}}},
+     {"process": {"type": "construction", "lane": "toms", "span": [0, 3]}}]}},
+ "arrangement": [
+   {"passage": "A", "bars": 8},
+   {"passage": "B", "bars": 4}]}

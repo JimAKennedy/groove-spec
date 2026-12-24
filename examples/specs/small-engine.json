@@ -1,0 +1,5 @@
+{"capabilitiesVersion": 3,
+ "operators": ["euclid", "rotate"],
+ "accentLevels": 1,
+ "arrangement": true,
+ "maxEntries": 64}

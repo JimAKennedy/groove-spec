@@ -4,10 +4,17 @@
 cmake_minimum_required(VERSION 3.16)
 project(midi_engine LANGUAGES CXX)
 
-# This engine lives in groovespec's repository. Yours would fetch it, with FetchContent or as
-# a submodule, and then link the same target.
-set(GROOVESPEC_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/../.. CACHE PATH "The groovespec library")
-add_subdirectory(${GROOVESPEC_SOURCE} groovespec)
+# This engine lives in groovespec's own repository, so it builds the library beside it and
+# downloads nothing. Without this line, what follows fetches the release it names.
+set(FETCHCONTENT_SOURCE_DIR_GROOVESPEC ${CMAKE_CURRENT_SOURCE_DIR}/../.. CACHE PATH "")
+
+# region:fetch
+include(FetchContent)
+FetchContent_Declare(groovespec
+  GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
+  GIT_TAG v3.0.0)
+FetchContent_MakeAvailable(groovespec)
+# endregion:fetch
 
 if(MSVC)
   add_compile_options(/W4 /WX)
@@ -16,7 +23,9 @@ else()
 endif()
 
 add_library(engine STATIC engine.cpp)
+# region:link
 target_link_libraries(engine PUBLIC groovespec::groovespec_json)
+# endregion:link
 target_include_directories(engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_executable(midi-engine main.cpp midi_file.cpp)
