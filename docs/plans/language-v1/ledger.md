@@ -10,7 +10,8 @@ Status: current (2026-12-24)
 
 Assessed on 2026-12-21, and again on 2026-12-23 for the vision's meter and
 arrangement milestone. M003 was added on 2026-12-24, by decision of the user after
-M002's review, and not from the vision. The vision is the input and `docs/language-design.md`
+M002's review, and not from the vision. Assessed again on 2026-12-24 for the vision's
+GS4, which gave M004. The vision is the input and `docs/language-design.md`
 defines the language; this file is the plan of record. Section numbers in the
 rows refer to the language design.
 
@@ -23,8 +24,8 @@ decisions on repository, evaluator language and accents are taken; the name is
 still a working one.
 
 The vision proposes six milestones. **The first and third are in this ledger,**
-as M001 and M002. The second changes Poly and gets its own ledger there. The last
-three are recorded as accepted rows in M001's last slice, because the ledger
+as M001 and M002, and half of the fourth is M004. The second changes Poly and gets its
+own ledger there. The rest are recorded as accepted rows in M001's last slice, because the ledger
 format has no milestone-level row.
 
 **Reconciled for M002 on 2026-12-23.** Of the vision's GS3 items, one was already
@@ -34,6 +35,19 @@ engine declares them only as supported or not (§4.1). One was contradicted by t
 current state: the vision counts a meter in *the* pulses, but a pulse belongs to
 each lane and may differ between lanes (§4). Decided: a meter has a pulse of its
 own, and a hit is weighed by its time in whole notes. The rest is outstanding.
+
+**Reconciled for M004 on 2026-12-24.** Of the vision's six milestones, GS1 and GS3 are
+satisfied, by M001 to M003. GS2 is partly satisfied: Poly performs version 1, and
+performing version 2 is Poly's (GS45). GS4, GS5 and GS6 are outstanding: their names are
+reserved and reported as unsupported, and nothing performs them. One claim is
+contradicted: the vision says GS4, GS5 and GS6 are independent, but the design defines
+every lane relationship by a measurement (§3.2), in a `docs/descriptor-spec.md` that does
+not exist. So GS4 is split. Its processes need no measurement and are M004; its
+relationships wait for GS5's definitions (GS18). The design is out of date in one place:
+§3.4 counts a process's bars from the start of the spec, and was written before passages.
+
+The order proposed after M004 is measurements, then relationships and goals, then laws.
+None is planned until M004 has shipped.
 
 ## Milestone M001 — A rhythm has a written form with one meaning
 
@@ -137,7 +151,7 @@ case is a whole document plus its expected result, including refusals.
 | GS15 | *Psappha* is written as its formula, with its other layers as relationships to the first | `conformance/psappha.json` | Case `psappha`, whose `source` field names the publication | `done` |
 | GS16 | A person writing by hand is the first reader | `README.md` | The README's example is case `readme`, extracted by the `conformance` token | `done` |
 | GS17 | Poly performs a spec. Complements of fixed patterns need no fix in Poly for this, because this library resolves them before Poly sees them; the defect in Poly's own interlock setting was Poly's to fix, and its M001 fixed it. **Accepted here:** it changes Poly, and a milestone lands on one branch, so it gets a ledger in Poly's repository | Poly | Row in Poly's ledger | `accepted` |
-| GS18 | Lanes relate and grooves change (vision GS4). **Accepted:** the vision puts it after meter and arrangement, M002 | — | Reserved names, GS11 | `accepted` |
+| GS18 | Lanes relate: `role` and `relation` (vision GS4, first half; its second half, grooves that change, is M004). **Accepted:** the design defines each relationship by measurements that do not exist yet, so it follows them (GS19) | — | Reserved names, GS11 | `accepted` |
 | GS19 | A spec states what it is aiming for (vision GS5). **Accepted:** needs measurement definitions that do not exist, and M002's metric weights | — | Reserved names, GS11 | `accepted` |
 | GS20 | A spec states a probability law, or a probabilistic transition between passages (vision GS6). **Accepted:** later milestone, after M002 | — | Reserved names, GS11 | `accepted` |
 | GS21 | Turning prose into specs. **Accepted:** out of scope | — | Vision, Out of scope | `accepted` |
@@ -324,3 +338,125 @@ documents that `v2.0.0` reads, and is to be released as `v2.1.0`.
 |---|---|---|---|---|
 | GS47 | A name has at most 128 characters, and a longer one is malformed (§4) | `docs/language-design.md`, `schema/groove-spec.schema.json`, `src/expression.cpp`, `python/groovespec/reading.py` | Tokens `schema` and `conformance` over the slice's cases, at 128 and 129 characters | `done` |
 | GS48 | A small document cannot use a great deal of memory through long names | `src/read.cpp` | A test under token `unit` that the report's document is refused with one problem; peak memory in the evidence | `done` |
+
+## Milestone M004 — A groove can change over time
+
+**Vision:** A person can write that lanes break off every so many bars, that a pattern
+builds up or thins out, and that one lane slides against another; anyone can compute
+exactly which pulses are hit at every moment, without reading Poly.
+**Branch:** milestone/M004-grooves-change
+**Status:** planned
+**Demo:** A 4/4 spec whose toms build up to their pattern over 8 bars, whose cymbals
+break for the last bar of every 8, and whose second cymbal then moves one pulse against
+the first. Both evaluators give the same hits at every pulse.
+
+**M004 is planned now and held.** It starts when Poly performs version 2 specs (GS45),
+for the reason M002 waited: a flaw in meter or passages costs less to fix before
+processes are built on them. This was proposed on 2026-12-24 and is the user's to change.
+`Depends` can name only slices in this ledger, so `jk-standards ledger` does not check it;
+whoever starts M004 must.
+
+Everything M004 adds arrives as `schemaVersion` 3; a document without it keeps its
+meaning. Each slice changes the design first, as an approved design, then the schema,
+both evaluators, the conformance cases and the README together.
+
+A process is computed, never searched for or drawn at random, so position still
+determines output and playback can start anywhere.
+
+**Why the slices run in this order.** S02 depends on S01 because S01 introduces version
+3 and settles what a process's bars count from. S03 depends on S02 because a shift, like
+a construction, has a span with a before and an after, and S02 settles what holds there.
+
+### Slice M004/S01 — Lanes break off
+
+**Depends:** M002/S03
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
+**Evidence:** evidence/M004-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles, and the user approves before code: what a process's bars count
+      from, with and without an arrangement; what a process does when its passage is
+      played again or cut short; which meter gives the bar; and the order in which
+      several processes act on one lane
+- [ ] §3.4 no longer counts bars from the start of the spec or describes compiling to an
+      engine's mechanisms
+- [ ] A document can say that named lanes are silent for a length of bars in every so
+      many, and the hits inside a break are gone, with their accents
+- [ ] A lane the break does not name is unchanged
+- [ ] A break whose edges do not fall on a lane's pulses, or that is not shorter than
+      what it repeats in, has one meaning or one refusal, each a case
+- [ ] Every version 1 and version 2 case passes unchanged
+- [ ] The process types not yet built are still reported as unsupported, by name
+- [ ] An engine declares which processes it performs, and one that lacks a process is
+      told so by name
+- [ ] The two evaluators agree on every new case, and the README shows a break
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS49 | What a process's bars count from, now that there are passages, is settled before code (§3.4) | `docs/language-design.md` | The slice's approved design | `open` |
+| GS50 | Version 3 documents are read, and earlier versions keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over every earlier case and the slice's version 3 cases | `open` |
+| GS51 | `break`: named lanes fall silent for a length in every so many bars | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's break cases | `open` |
+| GS52 | An engine declares the processes it performs; a refusal names the one it lacks (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
+| GS53 | A break is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+
+### Slice M004/S02 — A pattern builds up and thins out
+
+**Depends:** M004/S01
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
+**Evidence:** evidence/M004-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles, and the user approves before code: the order in which hits
+      arrive and leave, how they are spread over the span, and what the lane plays before
+      and after it
+- [ ] A construction goes from no hits to the lane's whole pattern over its span, and
+      never plays a hit the pattern does not have
+- [ ] A reduction over the same span is defined by the same order, and the relation
+      between the two is a named test
+- [ ] The state at any bar is computed without playing the bars before it
+- [ ] A span with fewer bars than hits, one with more, and a pattern with no hits are
+      each a case
+- [ ] A hit keeps the accent level the whole pattern gives it
+- [ ] The result stays small however long the span is, or the evaluator refuses it by
+      its own limit
+- [ ] The two evaluators agree on every new case, and the README shows a pattern building
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS54 | `construction`: a lane gains its hits over a span (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's construction cases | `open` |
+| GS55 | `reduction`: a lane loses its hits over a span (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's reduction cases; a law test under token `unit` | `open` |
+| GS56 | A performance describes a lane that changes, so that an engine can start anywhere (§4.3) | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Tokens `conformance` and `unit` | `open` |
+| GS57 | A pattern building up is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+
+### Slice M004/S03 — One lane moves against another
+
+**Depends:** M004/S02
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
+**Evidence:** evidence/M004-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles, and the user approves before code: whether the shift is made in
+      whole pulses at stated moments, its direction, and whether accents move with the
+      hits
+- [ ] A shift arrives at its stated offset at the end of its span and holds it, and from
+      there the lane equals its pattern under `rotate`
+- [ ] A shift of 0, one of a whole period, and a negative one are each a case
+- [ ] A lane with a shift, a break and a construction has one result, by S01's order,
+      and it is a case
+- [ ] The milestone's demo is a case
+- [ ] The two evaluators agree on every new case, and the README shows a lane shifting
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS58 | `phase-shift-lock`: a lane moves to an offset over a span and holds it (§3.4) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's shift cases | `open` |
+| GS59 | Processes combine on one lane in one defined way, shown by the milestone's demo | `conformance/` | Token `conformance` over the demo and the combined case | `open` |
+| GS60 | A lane shifting is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
+| GS61 | `konnakol-transform`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
+| GS62 | `korvai-cadence`. **Accepted:** the design names it and does not say what it does; it stays reserved | — | Reserved names, GS11 | `accepted` |
+| GS63 | Poly performs processes. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
