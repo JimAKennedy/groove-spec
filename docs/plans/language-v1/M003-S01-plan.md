@@ -9,17 +9,17 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A name over 128 characters is malformed
+- [x] Task 1 — A name over 128 characters is malformed
 
 ## Definition of Done
 
-- [ ] The design states the limit, the names it covers (lane, pattern, passage and
+- [x] The design states the limit, the names it covers (lane, pattern, passage and
       meter level) and the `schemaVersion`s it applies to
-- [ ] A name of 128 characters is read and one of 129 is refused as malformed, for
+- [x] A name of 128 characters is read and one of 129 is refused as malformed, for
       each kind of name, where it is declared and where it is referred to
-- [ ] The schema and both evaluators agree on every new case
-- [ ] Every existing conformance case passes unchanged
-- [ ] The document from M002's report is refused, and its peak memory, before and
+- [x] The schema and both evaluators agree on every new case
+- [x] Every existing conformance case passes unchanged
+- [x] The document from M002's report is refused, and its peak memory, before and
       after, is in the evidence, with that of the same document using a name of 128
       characters
 

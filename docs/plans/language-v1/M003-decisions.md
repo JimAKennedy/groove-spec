@@ -22,3 +22,11 @@ and every choice made on the user's behalf.
   promises to report every reserved construct.
 - **Decision:** no evaluator option — **Why:** two readers must not disagree about which
   documents are valid.
+
+## 2026-12-24 — executing M003/S01
+
+- **Decision:** the test `Arrangement.LongNamesAreCounted` lengthens a passage's name
+  after reading, where it used to read a long one — **Why:** `read` now refuses such a
+  document, but the work limit it tests is still reached by a document built in code.
+- **Decision:** a document built in code is not checked for the length of its names —
+  **Why:** it is not checked for the form of a name either; the rule is about reading.

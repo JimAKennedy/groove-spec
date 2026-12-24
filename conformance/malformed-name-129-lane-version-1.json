@@ -1,0 +1,37 @@
+{
+  "case": "malformed-name-129-lane-version-1",
+  "description": "The limit on a lane's name holds in version 1.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+          "pulse": "1/4"
+        }
+      }
+    },
+    "statements": [
+      {
+        "play": {
+          "lane": "naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "pattern": {
+            "residue": [
+              1,
+              [
+                0
+              ]
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "malformed",
+        "pointer": "/ensemble/lanes/naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  }
+}

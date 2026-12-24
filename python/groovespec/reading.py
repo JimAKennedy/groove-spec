@@ -30,6 +30,7 @@ RESERVED_STATEMENTS = (
 )
 MAX_EXPRESSION_LEVEL = 4
 NEWEST_VERSION = 2
+MAX_NAME_LENGTH = 128
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
 _NAME_REST = _LETTERS + _DIGITS + "_-"
@@ -135,8 +136,9 @@ class _Malformed(Exception):
 
 
 def is_name(text):
-    """A letter, then letters, digits, _ and -, all ASCII, and nothing else."""
-    if not text or text[0] not in _LETTERS:
+    """A letter, then letters, digits, _ and -, all ASCII, and nothing else, at most
+    MAX_NAME_LENGTH characters in all."""
+    if not text or len(text) > MAX_NAME_LENGTH or text[0] not in _LETTERS:
         return False
     return all(character in _NAME_REST for character in text[1:])
 

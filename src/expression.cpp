@@ -13,7 +13,8 @@ const std::array<const char*, 9> kOperatorNames = {"euclid", "residue",   "cells
                                                    "complement", "rotate", "ref"};
 
 bool isName(std::string_view s) {
-  if (s.empty()) return false;
+  constexpr std::size_t kLongestName = 128;  // the language's limit, not an engine's (§4.2)
+  if (s.empty() || s.size() > kLongestName) return false;
   auto letter = [](char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); };
   if (!letter(s[0])) return false;
   for (char c : s) {
@@ -224,7 +225,8 @@ std::optional<Pattern> readExpression(const Value& value, const std::string& poi
       else result = Pattern::rotate(std::move(*p), by);
     } else if (k == "ref") {
       if (a.type != Value::Type::String || !isName(a.text))
-        return fail(reading, a, at, "ref takes a name: a letter, then letters, digits, _ and -");
+        return fail(reading, a, at,
+                    "ref takes a name: a letter, then letters, digits, _ and -, at most 128 in all");
       result = Pattern::ref(a.text);
     }
   }

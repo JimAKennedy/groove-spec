@@ -4,7 +4,7 @@ class: gated
 
 # Groove Spec — Language Design
 
-Status: current (2026-12-23)
+Status: current (2026-12-24)
 
 Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
 which stays unchanged as the dated record. This document fixes the language's
@@ -721,7 +721,7 @@ enforces it after the text has been read.
 arrays of integers; `steps` an integer; `union` and `intersect` arrays of
 expressions; `complement` an expression; `rotate` an array of an expression and
 an integer. `ref` holds a name: a letter followed by letters, digits, `_` and
-`-`, in ASCII. An expression nests at most four levels, counting the leaf, a
+`-`, in ASCII, and at most 128 characters in all. An expression nests at most four levels, counting the leaf, a
 `ref` being a leaf; an expression at the fifth level is the fault. Reading checks
 shape only: argument values, and whether a named pattern exists, are refused when
 the pattern is evaluated (§3.1), not when it is read. A `ref` whose value is not a
@@ -737,7 +737,7 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | Integers are written as integers within 64 bits | `{"euclid": [4.0, 16]}` |
 | `schemaVersion` is present, and is the integer 1 or greater | `"schemaVersion": "1"` |
 | `ensemble.lanes` is present and is an object | `"ensemble": {}` |
-| A lane or pattern name starts with a letter and contains only letters, digits, `_` and `-` | `"kick.low"` |
+| A lane, pattern, passage or meter level name starts with a letter, contains only letters, digits, `_` and `-`, and has at most 128 characters | `"kick.low"` |
 | A lane has a `pulse`, written as `"p/q"` with positive integers | `"pulse": "1/0"` |
 | `stratum`, when present, is `low`, `mid` or `high` | `"stratum": "loud"` |
 | `patterns`, when present, is an object of named expressions | `"patterns": []` |
@@ -759,7 +759,10 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | No other key appears anywhere | `"colour": "red"` |
 
 Lane, pattern and passage names exclude `.` because descriptor paths (§3.3) use it as
-their separator. A name or a pulse matches its form in full, with nothing after it, not
+their separator. A name has at most 128 characters, wherever it is declared or referred to and
+whatever the `schemaVersion`. The limit is the language's, not an engine's, so that every reader accepts the
+same documents, and it keeps short documents cheap to refuse: a refusal's location holds the names it
+is under. A name or a pulse matches its form in full, with nothing after it, not
 even a newline. A pulse is `p/q`: two decimal integers, each without sign, leading zero
 or fraction, each at least 1 and within 64 bits (at most 9223372036854775807), with nothing around them; it is
 read reduced, so `"2/32"` is the pulse 1/16. `stratum` is `low`, `mid` or `high`.

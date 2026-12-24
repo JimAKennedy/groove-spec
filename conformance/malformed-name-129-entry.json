@@ -1,0 +1,48 @@
+{
+  "case": "malformed-name-129-entry",
+  "description": "An entry cannot name a passage by 129 characters, since none can be declared.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {
+          "pulse": "1/4"
+        }
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [
+          {
+            "play": {
+              "lane": "a",
+              "pattern": {
+                "residue": [
+                  1,
+                  [
+                    0
+                  ]
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "arrangement": [
+      {
+        "passage": "naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "pulses": 4,
+        "of": "a"
+      }
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "malformed",
+        "pointer": "/arrangement/0/passage"
+      }
+    ]
+  }
+}

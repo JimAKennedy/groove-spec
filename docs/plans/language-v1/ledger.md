@@ -306,21 +306,21 @@ documents that `v2.0.0` reads, and is to be released as `v2.1.0`.
 **Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
 **Evidence:** evidence/M003-S01.md
 **Plan:** M003-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design states the limit, the names it covers (lane, pattern, passage and
+- [x] The design states the limit, the names it covers (lane, pattern, passage and
       meter level) and the `schemaVersion`s it applies to
-- [ ] A name of 128 characters is read and one of 129 is refused as malformed, for
+- [x] A name of 128 characters is read and one of 129 is refused as malformed, for
       each kind of name, where it is declared and where it is referred to
-- [ ] The schema and both evaluators agree on every new case
-- [ ] Every existing conformance case passes unchanged
-- [ ] The document from M002's report is refused, and its peak memory, before and
+- [x] The schema and both evaluators agree on every new case
+- [x] Every existing conformance case passes unchanged
+- [x] The document from M002's report is refused, and its peak memory, before and
       after, is in the evidence, with that of the same document using a name of 128
       characters
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS47 | A name has at most 128 characters, and a longer one is malformed (§4) | `docs/language-design.md`, `schema/groove-spec.schema.json`, `src/expression.cpp`, `python/groovespec/reading.py` | Tokens `schema` and `conformance` over the slice's cases, at 128 and 129 characters | `open` |
-| GS48 | A small document cannot use a great deal of memory through long names | `src/read.cpp` | A test under token `unit` that the report's document is refused with one problem; peak memory in the evidence | `open` |
+| GS47 | A name has at most 128 characters, and a longer one is malformed (§4) | `docs/language-design.md`, `schema/groove-spec.schema.json`, `src/expression.cpp`, `python/groovespec/reading.py` | Tokens `schema` and `conformance` over the slice's cases, at 128 and 129 characters | `done` |
+| GS48 | A small document cannot use a great deal of memory through long names | `src/read.cpp` | A test under token `unit` that the report's document is refused with one problem; peak memory in the evidence | `done` |
