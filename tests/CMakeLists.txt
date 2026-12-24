@@ -17,12 +17,19 @@ target_include_directories(groovespec_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 # Fixtures are read from the source tree, wherever ctest runs from.
 target_compile_definitions(groovespec_tests PRIVATE
   GROOVESPEC_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
-if(MSVC)
-  target_compile_options(groovespec_tests PRIVATE /W4 /WX)
-else()
-  target_compile_options(groovespec_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_compile_options(groovespec_tests PRIVATE ${_groovespec_warnings})
+if(EMSCRIPTEN)
+  # The tests run under node, read fixtures from the disk, and throw; the library
+  # does not throw.
+  target_compile_options(groovespec_tests PRIVATE -fexceptions)
+  target_link_options(groovespec_tests PRIVATE -fexceptions -sNODERAWFS=1
+                      -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=1)
 endif()
 gtest_discover_tests(groovespec_tests)
+
+if(EMSCRIPTEN)
+  return()  # the consumer projects below would be built by the host's compiler
+endif()
 
 add_test(NAME Consumer.LinksFromSubdirectory
   COMMAND ${CMAKE_CTEST_COMMAND} --build-and-test

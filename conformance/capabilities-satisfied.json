@@ -15,7 +15,7 @@
   "capabilities": {"capabilitiesVersion": 1, "operators": ["euclid", "residue"], "maxLanes": 1, "maxPeriod": 8, "pulses": ["2/32"]},
   "expect": {
     "lanes": {
-      "a": {"period": 8, "onsets": [0, 3, 6], "accented": [0]}
+      "a": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [0]}
     }
   }
 }

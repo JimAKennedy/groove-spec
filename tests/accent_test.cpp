@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <random>
 #include <variant>
 #include <vector>
 
@@ -68,4 +69,56 @@ TEST(Accent, ErrorsPassThrough) {
     EXPECT_EQ(e.kind, Error::Kind::PeriodTooLong);
     EXPECT_EQ(e.needs, 24);
     EXPECT_EQ(e.limit, 20);
+}
+
+TEST(ReduceHits, HitsAndAccentsTogether) {
+    const Pattern even = Pattern::residue(2, {0});
+    // An accent of period 70 that no hit meets.
+    EXPECT_EQ(reduce(lane(even, Pattern::fixed({1}, 70))).onsets, (Onsets{2, {0}}));
+    // Every third hit accented.
+    const Hits third = reduce(lane(even, Pattern::residue(12, {0, 6})));
+    EXPECT_EQ(third.onsets, (Onsets{6, {0, 2, 4}}));
+    EXPECT_EQ(third.accented, (std::vector<bool>{true, false, false}));
+    // The accented hits repeat sooner than the hits.
+    EXPECT_EQ(reduce(lane(Pattern::fixed({0, 1, 4}, 8), Pattern::residue(4, {0}))).onsets.period, 8);
+    // No hits at all.
+    const Hits silent = reduce(lane(Pattern::fixed({}, 16), Pattern::euclid(3, 8)));
+    EXPECT_EQ(silent.onsets, (Onsets{1, {}}));
+    EXPECT_TRUE(silent.accented.empty());
+}
+
+TEST(ReduceHits, AgreesWithTryingEveryPeriod) {
+    std::mt19937 rng(1);
+    for (int round = 0; round < 3000; ++round) {
+        // A random cell of 0 rest, 1 hit, 2 accented hit, repeated.
+        const std::size_t cell = 1 + rng() % 12, times = 1 + rng() % 12;
+        std::vector<unsigned> at(cell);
+        for (unsigned& a : at) a = rng() % 3;
+        const std::size_t period = cell * times;
+        Hits h{Onsets{static_cast<std::int64_t>(period), {}}, {}};
+        for (std::size_t i = 0; i < period; ++i) {
+            if (at[i % cell] == 0) continue;
+            h.onsets.pulses.push_back(static_cast<std::int64_t>(i));
+            h.accented.push_back(at[i % cell] == 2);
+        }
+        std::size_t shortest = 1;
+        for (; shortest < period; ++shortest) {
+            bool same = period % shortest == 0;
+            for (std::size_t i = 0; same && i < period; ++i) {
+                same = at[i % cell] == at[(i + shortest) % period % cell];
+            }
+            if (same) break;
+        }
+        const Hits r = reduce(h);
+        ASSERT_EQ(r.onsets.period, static_cast<std::int64_t>(shortest));
+        std::size_t next = 0;
+        for (std::size_t i = 0; i < shortest; ++i) {
+            if (at[i % cell] == 0) continue;
+            ASSERT_LT(next, r.onsets.pulses.size());
+            ASSERT_EQ(r.onsets.pulses[next], static_cast<std::int64_t>(i));
+            ASSERT_EQ(r.accented[next], at[i % cell] == 2);
+            ++next;
+        }
+        ASSERT_EQ(next, r.onsets.pulses.size());
+    }
 }

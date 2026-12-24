@@ -19,8 +19,8 @@
   },
   "expect": {
     "lanes": {
-      "kick": {"period": 16, "onsets": [0, 4, 8, 12], "accented": [0]},
-      "snare": {"period": 16, "onsets": [4, 12], "accented": []}
+      "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [0]},
+      "snare": {"pulse": "1/16", "period": 16, "onsets": [4, 12], "accented": []}
     }
   }
 }

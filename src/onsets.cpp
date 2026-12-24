@@ -3,6 +3,8 @@
 
 #include <cstddef>
 
+#include "reduce.h"
+
 namespace groovespec {
 
 bool operator==(const Onsets& a, const Onsets& b) {
@@ -19,29 +21,21 @@ Onsets reduce(const Onsets& onsets) {
     for (const std::int64_t p : onsets.pulses) {
         hit[static_cast<std::size_t>(p)] = true;
     }
-    for (std::int64_t d = 1; d <= period; ++d) {
-        if (period % d != 0) {
-            continue;
-        }
-        bool unchanged = true;
+    const std::int64_t shortest = detail::shortestPeriod(period, [&](std::int64_t d) {
         for (const std::int64_t p : onsets.pulses) {
             if (!hit[static_cast<std::size_t>((p + d) % period)]) {
-                unchanged = false;
-                break;
+                return false;
             }
         }
-        if (!unchanged) {
-            continue;
+        return true;
+    });
+    Onsets reduced{shortest, {}};
+    for (const std::int64_t p : onsets.pulses) {
+        if (p < shortest) {
+            reduced.pulses.push_back(p);
         }
-        Onsets reduced{d, {}};
-        for (const std::int64_t p : onsets.pulses) {
-            if (p < d) {
-                reduced.pulses.push_back(p);
-            }
-        }
-        return reduced;
     }
-    return onsets;  // unreachable: d == period always leaves the set unchanged
+    return reduced;
 }
 
 bool sameRhythm(const Onsets& a, const Onsets& b) {

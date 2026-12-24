@@ -52,9 +52,9 @@ Every lane needs a `play` statement. A lane with none is refused as
 unconstrained: the spec does not say what the lane does, so no engine may guess.
 
 A pattern says which pulses are hits. `{"euclid": [4, 16]}` spreads four onsets as
-evenly as it can over sixteen pulses. The result gives each lane's `period` (how
-many pulses before it repeats), its `onsets` (the pulses that sound) and its
-`accented` hits.
+evenly as it can over sixteen pulses. The result gives each lane's `pulse`, its
+`period` (how many pulses before it repeats), its `onsets` (the pulses that sound)
+and its `accented` hits.
 
 <!-- case: readme-2 document -->
 ```json
@@ -68,7 +68,7 @@ The kick hits on every fourth pulse, and nothing is accented:
 
 <!-- case: readme-2 expect -->
 ```json
-{"lanes": {"kick": {"period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
+{"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
 ```
 
 ### An accent
@@ -91,7 +91,7 @@ Only the first kick is accented. The other three stay as they were:
 
 <!-- case: readme-3 expect -->
 ```json
-{"lanes": {"kick": {"period": 16, "onsets": [0, 4, 8, 12], "accented": [0]}}}
+{"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [0]}}}
 ```
 
 ### A named pattern and a complement
@@ -131,9 +131,9 @@ accented:
 <!-- case: readme expect -->
 ```json
 {"lanes": {
-  "kick": {"period": 16, "onsets": [0, 4, 8, 12], "accented": [0]},
-  "snare": {"period": 16, "onsets": [4, 12], "accented": []},
-  "hat": {"period": 16, "onsets": [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15],
+  "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [0]},
+  "snare": {"pulse": "1/16", "period": 16, "onsets": [4, 12], "accented": []},
+  "hat": {"pulse": "1/16", "period": 16, "onsets": [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15],
           "accented": [2, 6, 10, 14]}}}
 ```
 

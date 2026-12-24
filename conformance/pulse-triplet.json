@@ -1,0 +1,20 @@
+{
+  "case": "pulse-triplet",
+  "description": "A pulse of a twelfth of a whole note, an eighth-note triplet, is given with the lane's hits.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/12"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [3, [0, 2]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/12", "period": 3, "onsets": [0, 2], "accented": []}
+    }
+  }
+}

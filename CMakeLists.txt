@@ -13,6 +13,9 @@ else()
 endif()
 
 option(GROOVESPEC_BUILD_TESTS "Build the groovespec tests" ${_groovespec_top_level})
+# Off inside another project, whose compiler may warn where ours do not.
+option(GROOVESPEC_WARNINGS_AS_ERRORS "Fail the build on a compiler warning"
+       ${_groovespec_top_level})
 set(GROOVESPEC_SANITIZER "" CACHE STRING "Sanitizer to build with: empty, or asan")
 
 if(GROOVESPEC_SANITIZER STREQUAL "")
@@ -34,6 +37,8 @@ add_library(groovespec STATIC src/pattern.cpp src/onsets.cpp src/evaluate.cpp)
 add_library(groovespec::groovespec ALIAS groovespec)
 target_include_directories(groovespec PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+# evaluate.h uses std::optional and std::variant, so a consumer needs C++17.
+target_compile_features(groovespec PUBLIC cxx_std_17)
 
 # groovespec_json holds the only JSON code in the project. An engine that builds
 # patterns in code links groovespec alone.
@@ -41,20 +46,19 @@ add_library(groovespec_json STATIC src/json.cpp src/expression.cpp src/read.cpp 
   src/perform.cpp)
 add_library(groovespec::groovespec_json ALIAS groovespec_json)
 target_link_libraries(groovespec_json PUBLIC groovespec)
-# document.h uses std::optional and std::variant, so a consumer needs C++17.
-target_compile_features(groovespec_json PUBLIC cxx_std_17)
 target_include_directories(groovespec_json
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # Warnings apply to this project's own targets only, never to a consumer's.
 if(MSVC)
-  target_compile_options(groovespec PRIVATE /W4 /WX)
-  target_compile_options(groovespec_json PRIVATE /W4 /WX)
+  set(_groovespec_warnings /W4 $<$<BOOL:${GROOVESPEC_WARNINGS_AS_ERRORS}>:/WX>)
 else()
-  target_compile_options(groovespec PRIVATE -Wall -Wextra -Wpedantic -Werror)
-  target_compile_options(groovespec_json PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  set(_groovespec_warnings -Wall -Wextra -Wpedantic
+      $<$<BOOL:${GROOVESPEC_WARNINGS_AS_ERRORS}>:-Werror>)
 endif()
+target_compile_options(groovespec PRIVATE ${_groovespec_warnings})
+target_compile_options(groovespec_json PRIVATE ${_groovespec_warnings})
 
 if(GROOVESPEC_BUILD_TESTS)
   enable_testing()

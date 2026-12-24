@@ -5,6 +5,16 @@ project(groovespec_consumer LANGUAGES CXX)
 
 add_subdirectory(${GROOVESPEC_SOURCE} groovespec)
 
+# Here groovespec is not the top-level project, so its warnings must not be fatal.
+if(GROOVESPEC_WARNINGS_AS_ERRORS)
+  message(FATAL_ERROR "GROOVESPEC_WARNINGS_AS_ERRORS is on inside another project")
+endif()
+# evaluate.h needs C++17, so linking groovespec alone must ask for it.
+get_target_property(features groovespec INTERFACE_COMPILE_FEATURES)
+if(NOT "cxx_std_17" IN_LIST features)
+  message(FATAL_ERROR "groovespec does not require C++17 of its consumers")
+endif()
+
 add_executable(consumer main.cpp)
 target_link_libraries(consumer PRIVATE groovespec::groovespec)
 

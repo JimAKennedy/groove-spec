@@ -147,7 +147,7 @@ TEST(Limit, CellsSumCannotOverflow) {
 }
 
 TEST(Limit, CellsSumBeyond64BitsIsZero) {
-    const auto result = evaluate(Pattern::cells({INT64_MAX - 1, 2}), {}, Limits{INT64_MAX});
+    const auto result = evaluate(Pattern::cells({INT64_MAX - 1, 2}), {}, Limits{INT64_MAX, INT64_MAX});
     ASSERT_TRUE(std::holds_alternative<Error>(result));
     const Error& e = std::get<Error>(result);
     EXPECT_EQ(e.kind, Error::Kind::PeriodTooLong);
@@ -171,7 +171,7 @@ TEST(Limit, RefusesBeforeOverflow) {
     const auto result = evaluate(Pattern::unite({Pattern::residue(a, {0}),
                                                  Pattern::residue(a - 1, {0}),
                                                  Pattern::residue(a - 3, {0})}),
-                                 {}, Limits{INT64_MAX});
+                                 {}, Limits{INT64_MAX, INT64_MAX});
     ASSERT_TRUE(std::holds_alternative<Error>(result));
     const Error& e = std::get<Error>(result);
     EXPECT_EQ(e.kind, Error::Kind::PeriodTooLong);
@@ -182,13 +182,13 @@ TEST(Evaluate, RotateHugePeriodCannotOverflow) {
     // A sparse residue allocates one onset however long its period is.
     for (const std::int64_t period : {(std::int64_t{1} << 62) + 1, INT64_MAX}) {
         const Pattern base = Pattern::residue(period, {0, period - 1});
-        const auto fwd = evaluate(Pattern::rotate(base, 5), {}, Limits{INT64_MAX});
+        const auto fwd = evaluate(Pattern::rotate(base, 5), {}, Limits{INT64_MAX, INT64_MAX});
         ASSERT_TRUE(std::holds_alternative<Onsets>(fwd));
         EXPECT_EQ(std::get<Onsets>(fwd), (Onsets{period, {4, 5}}));
-        const auto back = evaluate(Pattern::rotate(base, -5), {}, Limits{INT64_MAX});
+        const auto back = evaluate(Pattern::rotate(base, -5), {}, Limits{INT64_MAX, INT64_MAX});
         ASSERT_TRUE(std::holds_alternative<Onsets>(back));
         EXPECT_EQ(std::get<Onsets>(back), (Onsets{period, {period - 6, period - 5}}));
-        const auto extreme = evaluate(Pattern::rotate(base, INT64_MIN), {}, Limits{INT64_MAX});
+        const auto extreme = evaluate(Pattern::rotate(base, INT64_MIN), {}, Limits{INT64_MAX, INT64_MAX});
         EXPECT_TRUE(std::holds_alternative<Onsets>(extreme));
     }
 }
@@ -335,4 +335,78 @@ TEST(Ref, ErrorInNameIsReportedAfterEarlierArgumentError) {
         evalWith(Pattern::unite({Pattern::euclid(-1, 8), Pattern::ref("bad")}), table);
     ASSERT_TRUE(std::holds_alternative<Error>(result));
     EXPECT_EQ(std::get<Error>(result).message, "euclid: the number of hits cannot be negative");
+}
+
+namespace {
+
+// n0 is a pattern of `period` pulses and each later name the complement of the one
+// before it, in either written order.
+PatternTable chainOf(int names, std::int64_t period) {
+    PatternTable table;
+    table.emplace("n0", Pattern::euclid(period / 2 + 1, period));
+    for (int i = 1; i < names; ++i) {
+        table.emplace("n" + std::to_string(i),
+                      Pattern::complement(Pattern::ref("n" + std::to_string(i - 1))));
+    }
+    return table;
+}
+
+// The least maxWork with which one Evaluator evaluates every name of the chain.
+std::int64_t workFor(int names, std::int64_t period) {
+    const PatternTable table = chainOf(names, period);
+    const auto enough = [&](std::int64_t maxWork) {
+        Evaluator evaluator(table, Limits{65536, maxWork});
+        for (int i = 0; i < names; ++i) {
+            if (evaluator.evaluateName("n" + std::to_string(i))) {
+                return false;
+            }
+        }
+        return true;
+    };
+    std::int64_t low = 0, high = 1;
+    while (!enough(high)) {
+        low = high;
+        high *= 2;
+    }
+    while (high - low > 1) {
+        const std::int64_t middle = low + (high - low) / 2;
+        (enough(middle) ? high : low) = middle;
+    }
+    return high;
+}
+
+}  // namespace
+
+TEST(Work, GrowsInProportionToAChain) {
+    // One for n0 and two, the complement and the ref, for each other name.
+    EXPECT_EQ(workFor(10, 16), 16 * (1 + 2 * 9));
+    EXPECT_EQ(workFor(100, 16), 16 * (1 + 2 * 99));
+}
+
+TEST(Work, RefusedPastTheLimit) {
+    const Pattern p = Pattern::unite({Pattern::euclid(3, 8), Pattern::euclid(5, 8)});
+    // Each of two parts, once evaluated and once combined, and the union itself.
+    EXPECT_TRUE(std::holds_alternative<Onsets>(evaluate(p, {}, Limits{65536, 40})));
+    const auto r = evaluate(p, {}, Limits{65536, 39});
+    ASSERT_TRUE(std::holds_alternative<Error>(r));
+    EXPECT_EQ(std::get<Error>(r).kind, Error::Kind::TooMuchWork);
+    EXPECT_EQ(std::get<Error>(r).limit, 39);
+    EXPECT_EQ(std::get<Error>(r).needs, 0);
+}
+
+TEST(Evaluator, StaysUsableAfterAnError) {
+    PatternTable table;
+    table.emplace("good", Pattern::euclid(3, 8));
+    table.emplace("bad", Pattern::unite({Pattern::ref("good"), Pattern::ref("missing")}));
+    Evaluator evaluator(table);
+    for (int i = 0; i < 2; ++i) {  // the same answer again, not a cycle
+        const auto r = evaluator.evaluate(Pattern::ref("bad"));
+        ASSERT_TRUE(std::holds_alternative<Error>(r));
+        EXPECT_EQ(std::get<Error>(r).kind, Error::Kind::UnknownName);
+        EXPECT_EQ(std::get<Error>(r).name, "missing");
+    }
+    const auto good = evaluator.evaluate(Pattern::complement(Pattern::ref("good")));
+    ASSERT_TRUE(std::holds_alternative<Onsets>(good));
+    EXPECT_EQ(std::get<Onsets>(good), (Onsets{8, {1, 2, 4, 5, 7}}));
+    EXPECT_EQ(evaluator.evaluatedNames(), (std::vector<std::string>{"good"}));
 }

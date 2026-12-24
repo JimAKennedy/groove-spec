@@ -28,12 +28,12 @@
   },
   "expect": {
     "lanes": {
-      "a": {"period": 24, "onsets": [1, 4, 7, 9, 10, 12, 13, 15, 16, 17, 19, 20, 22, 23], "accented": []},
-      "b": {"period": 24, "onsets": [1, 4, 7, 9, 10, 12, 13, 15, 16, 17, 19, 20, 22, 23], "accented": []},
-      "c": {"period": 24, "onsets": [1, 4, 7], "accented": []},
-      "d": {"period": 24, "onsets": [1, 4, 7], "accented": []},
-      "e": {"period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []},
-      "f": {"period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []}
+      "a": {"pulse": "1/16", "period": 24, "onsets": [1, 4, 7, 9, 10, 12, 13, 15, 16, 17, 19, 20, 22, 23], "accented": []},
+      "b": {"pulse": "1/16", "period": 24, "onsets": [1, 4, 7, 9, 10, 12, 13, 15, 16, 17, 19, 20, 22, 23], "accented": []},
+      "c": {"pulse": "1/16", "period": 24, "onsets": [1, 4, 7], "accented": []},
+      "d": {"pulse": "1/16", "period": 24, "onsets": [1, 4, 7], "accented": []},
+      "e": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []},
+      "f": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []}
     }
   }
 }

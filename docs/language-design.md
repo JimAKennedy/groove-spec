@@ -4,7 +4,7 @@ class: gated
 
 # Groove Spec — Language Design
 
-Status: current (2026-12-22)
+Status: current (2026-12-23)
 
 Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
 which stays unchanged as the dated record. This document fixes the language's
@@ -26,7 +26,7 @@ language exists and in what order it is built is in
 | Engines declare capabilities; engine limits are not language limits | §4.1 |
 | Laws and transitions reserved | §1, §3.4 |
 | `archetype` moved out of version 1, as it needs a library that does not exist | §3.1 |
-| Parameter mapping brought up to date with Poly's engine | §8 |
+| Parameter mapping moved to Poly's repository | §8 |
 | Reuse verdicts revisited for a permissively licensed repository | §9 |
 
 **Milestone letters.** The July design refers to Poly roadmap milestones that were
@@ -476,9 +476,15 @@ are optional and no key beyond these six is allowed.
   `play`. So two plays that each lack an operator and `accent` are reported as
   the first play's operator and accent, then the second's, never all operators
   first.
-- The period checked is the shortest one that repeats: the least common multiple
-  of the reduced periods of the pattern and of the accent, never the period as
-  written.
+- The period checked is the shortest one after which the lane repeats, hits and
+  accents together, never the period as written: the least divisor *d* of the lane's
+  period (§3.5) for which moving every hit *d* pulses later gives the same hits, each
+  accented as before. Both must repeat: the hits, and which of them are accented. It
+  is found from the lane they make, not from the periods of the two patterns, so an
+  accent that falls only on rests does not lengthen it. Hits on every second pulse,
+  with an accent of period 70 that no hit meets, need 2.
+- A `play` that states an `accent` needs the `accent` capability, whether or not the
+  accent meets a hit.
 - References are followed, so an operator in a named pattern counts against each
   statement that uses it.
 - A document that fails to evaluate, including through a named pattern no
@@ -679,6 +685,16 @@ in text order as §4.2 gives them, except that a document whose `schemaVersion` 
 above 1 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
 reports every missing capability, in §4.1's order.
 
+**A performance** gives, for each lane, its name, its pulse, its stratum when the
+document states one, its period as written (§3.5), its hits, and which of them are
+accented. The pulse is reduced, so a lane written `"2/32"` is given as 1/16. Without
+it nobody could tell how long a step lasts: two lanes with the same hits and
+different pulses are different rhythms. The period as written may be longer than the
+one §4.1 checks, so an engine with a limit reduces the lane before filling its steps.
+Lanes are given in the order `ensemble.lanes`
+writes them. That order is for display and does not change the rhythm: two documents
+that differ only in it perform the same.
+
 A refusal has a kind. Six kinds are part of the language, not of one evaluator:
 
 | Kind | Meaning | Fields |
@@ -691,8 +707,12 @@ A refusal has a kind. Six kinds are part of the language, not of one evaluator:
 | `missing-capability` | the engine lacks something the document needs (§4.1) | the six fields of §4.1; no `pointer`, since §4.1's refusal names its statement by index |
 
 An evaluator that refuses a period beyond its own limit (§3.1) reports
-`period-too-long` with the `pointer`, `needs` and `limit`. That refusal is the
-evaluator's own, not a rule of the language, and no conformance case expects it.
+`period-too-long` with the `pointer`, `needs` and `limit`. One that refuses a
+document because evaluating it would take more work than it allows reports
+`too-much-work` with the `pointer` and `limit`; the unit of work is the evaluator's
+own. A small document can ask for a great deal of work, so an evaluator that reads
+documents from strangers should have such a limit. These two refusals are the
+evaluator's own, not rules of the language, and no conformance case expects them.
 An evaluator's own limit is outside conformance: it may report the limit wherever
 it meets it, even before a language refusal later in the expression, and no case
 depends on an evaluator's limit.
@@ -870,33 +890,10 @@ code, so the library can grow without schema changes; each carries a
 
 ## 8. Concept → Poly parameter concordance
 
-This section is about Poly, and moves to Poly's repository with the milestone that
-teaches it to read specs.
-
-Building the ontology exposes where the current engine/UI distributes one
-concept across several parameters (or one parameter serves several concepts).
-This table is simultaneously the compiler's mapping spec and the M-D UI
-reorganization backlog. ⚠ marks a mismatch to resolve.
-
-| Spec concept | Engine parameter(s) today | UI surface today | Notes |
-| --- | --- | --- | --- |
-| Pulse length | `cycle.subdivision`, `tempoMultiplier` | Lane edit | `"1/16"` is `subdivision` 16. A pulse that is not one over a whole number needs `tempoMultiplier` or is unsupported. |
-| Pattern identity | `euclidean(k,n)`, `fixedPattern`, `cellSizes`, `kotekanSourceLane` | Lane edit, cell editor, timeline editor | ⚠ `kotekanSourceLane` complements the source lane's Euclidean settings even when that lane plays a `fixedPattern`, so a complement of a sieve must be compiled to its own fixed pattern until that is fixed. ⚠ Four entry modes presented as unrelated features; spec unifies as one pattern expression. `kotekanSourceLane` is a hard-coded relation living among pattern params — migrates to structure stratum (M-E). |
-| Displacement | `rotation` (steps), envelope `phaseOffset` (fraction), `phraseOffset` (bars), `driftRate` (rate) | Lane edit, envelope view, phrase edit, lane edit | ⚠ One concept, four params, three units, four panels. Spec: static displacement (pattern `rotate`) vs evolving displacement (`phase-shift-lock` / drift process). UI should co-locate. |
-| Density | `density` macro, per-step `probability`, Density envelope target, constraint min/max | Macro row, lane edit, envelope view, (constraints not surfaced) | ⚠ Four altitudes of one concept. Spec: density is a *descriptor* with soft target + hard bounds. Macro row becomes the target editor (M-D); probability remains mechanism, not user concept. |
-| Syncopation | `syncopation` macro → `syncopationOffset` | Macro row | ⚠ Control exists, measurement doesn't (until M-A). Same word, opposite direction — the open-loop gap. Spec side is measurement-only. |
-| Swing / feel | `swingAmount`, `swingMode`, `swingCellSizes`, `subdivisionProfile`, `humanizeMs`, `humanizeMode`, `timingOffsetMs`, `microTimingMs[]`, TimingLooseness envelope | Lane edit, micro-timing editor, envelope view | Mostly coherent, but spec needs one `feel` descriptor cluster; `swing` macro overlaps `swingAmount` per-lane. ⚠ macro-vs-param precedence undocumented. |
-| Accent / dynamics | `baseVelocity`, `AccentMask`, `emphasisProb`, `ghostFloor`, `velocitySpread`, Velocity/AccentBias envelopes | Velocity view, lane edit, envelope view | ⚠ Binary accent mask vs continuous cycle-weight profile (M-G) — spec assumes weight profiles; mask becomes a special case. |
-| Accent pattern | `accents`, `emphasisProb` | Velocity view | Every marked step is boosted. Compile with `emphasisProb` at 0, since its default of 0.5 adds a further boost to some accents at random. Poly's mask repeats with the lane's cycle, so the hits and accents need a combined period within 64 steps. |
-| Phrase / pauses | `phraseLength`, `phraseGap`, `phraseOffset`, `fillPhraseShape` | Phrase edit | Clean. Spec `break` process compiles here pre-M-G. |
-| Evolution | `mutationRate`, `driftRate`, FillLikelihood envelope, scene chain | Lane edit, envelope view, chain popover | ⚠ Three time-structure mechanisms (envelopes, chains, future timeline). Spec temporal stratum treats timeline as canonical; envelopes/chains become compilation targets. |
-| Interlock / relations | `kotekanSourceLane` + `kotekanMode`/`kotekanOverlap` (interlock), `responseSourceLane` + `responseLeadIn` (answer), `timelineSourceLane` + `timelineStrength` (attraction to a reference lane) | Lane edit dropdown for the first | ⚠ Three separate mechanisms for parts of an eight-relation vocabulary; generalized by M-E. `answer` works on phrase gates, not onsets. |
-| Structure anchor | timeline mode + macro immunity, anchor steps, backbeat protect | Timeline editor, (constraints not surfaced) | ⚠ "Anchor" exists as three unrelated features (fixed lane, protected steps, protected backbeat); spec unifies under role `anchor` + protect constraints. |
-| Identity / seed | `seed`, `laneSeed`/`seedLocked`, scene A/B | Header, scene bar | Clean; spec `hints.batchSeed` is separate from patch seed by design. |
-
-Resolution of ⚠ rows is *not* a prerequisite for M-H (the compiler can map
-around them) — but each row should get an issue, and M-D should adopt the
-spec-side concept names as its UI vocabulary.
+Which Poly parameter performs which concept is Poly's to say, so the table that was
+here belongs in Poly's repository. Its last version in this one is
+[§8 at commit dec4496](https://github.com/JimAKennedy/groove-spec/blob/dec44962b38c7c42a67920f4418b22356ebbecd1/docs/language-design.md#8-concept--poly-parameter-concordance).
+The section number stays, so that references to later sections still hold.
 
 ---
 

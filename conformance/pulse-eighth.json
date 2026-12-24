@@ -1,0 +1,20 @@
+{
+  "case": "pulse-eighth",
+  "description": "A pulse of an eighth note is given with the lane's hits.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/8"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [3, 8]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/8", "period": 8, "onsets": [0, 3, 6], "accented": []}
+    }
+  }
+}

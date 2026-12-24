@@ -38,7 +38,8 @@ from readme_cases import extract_readme_cases  # noqa: E402
 INT64_MIN = -(2**63)
 INT64_MAX = 2**63 - 1
 
-# The kinds of the case format's table; period-too-long is an evaluator's own.
+# The kinds of the case format's table; period-too-long and too-much-work are an
+# evaluator's own.
 KINDS = (
     "malformed",
     "unsupported",
@@ -227,7 +228,7 @@ def _check_shape(case):
         if not isinstance(lanes, dict):
             raise BadCase("expect/lanes is not an object")
         for name, lane in lanes.items():
-            if not isinstance(lane, dict) or sorted(lane) != ["accented", "onsets", "period"]:
+            if not isinstance(lane, dict) or sorted(lane) != ["accented", "onsets", "period", "pulse"]:
                 raise BadCase("expect/lanes/%s is not a lane" % name)
     elif "refused" in expect:
         refused = expect["refused"]
@@ -291,7 +292,7 @@ def compare(expect, result):
         if sorted(want) != sorted(got):
             return "/expect/lanes", sorted(want), sorted(got)
         for lane in sorted(want):
-            for field in ("period", "onsets", "accented"):
+            for field in ("pulse", "period", "onsets", "accented"):
                 a, b = want[lane][field], got[lane].get(field, ABSENT)
                 if b is ABSENT or a != b:
                     return "/expect/lanes/%s/%s" % (lane, field), a, b

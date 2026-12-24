@@ -3,103 +3,142 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <numeric>
-#include <set>
+#include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <variant>
 #include <vector>
 
+#include "check.h"
 #include "expression.h"
 #include "json.h"
 
 namespace groovespec {
 namespace {
 
-// The operators of `root` that `caps` lacks, once each, in the order first met
-// depth-first and left to right, following references. Iterative, so a long
-// chain of names does not deepen the stack.
-void walkOperators(const Pattern& root, const PatternTable& table, const Capabilities& caps,
-                   std::set<std::string>& reported, std::set<std::string>& entered,
-                   std::vector<std::string>& out) {
-  std::vector<const Pattern*> stack{&root};
-  while (!stack.empty()) {
-    const Pattern* p = stack.back();
-    stack.pop_back();
-    std::string name = detail::kOperatorNames[static_cast<std::size_t>(p->op())];
-    if (!caps.operators.count(name) && reported.insert(name).second) out.push_back(name);
-    if (p->op() == Pattern::Op::Ref) {
-      auto it = table.find(p->name());
-      if (it != table.end() && entered.insert(p->name()).second) stack.push_back(&it->second);
-    } else {
-      const auto& ops = p->operands();
-      for (auto i = ops.rbegin(); i != ops.rend(); ++i) stack.push_back(&*i);
-    }
+// Distinct operators, in the order first met.
+using Operators = std::vector<Pattern::Op>;
+
+void add(Operators& to, Pattern::Op op) {
+  if (std::find(to.begin(), to.end(), op) == to.end()) to.push_back(op);
+}
+
+// Adds the operators of `p` to `to` in the order first met, depth-first and left to
+// right, a `ref` counting as `ref` and then as the operators of its target. A name
+// met again adds nothing new, so `ofNames`, one short list for each name, stands for
+// reading every name it reaches. Recursion is over one expression only.
+void addOperators(const Pattern& p, const std::unordered_map<std::string, Operators>& ofNames,
+                  Operators& to) {
+  add(to, p.op());
+  if (p.op() == Pattern::Op::Ref) {
+    for (Pattern::Op op : ofNames.at(p.name())) add(to, op);
   }
+  for (const Pattern& part : p.operands()) addOperators(part, ofNames, to);
 }
 
 }  // namespace
 
-Result<std::vector<Missing>> check(const Document& doc, const Capabilities& caps, Limits limits) {
-  for (const Play& p : doc.plays) {
-    auto r = evaluateLane(p.pattern, p.accent, doc.patterns, limits);
-    if (auto* e = std::get_if<Error>(&r)) return *e;
-  }
-  for (const std::string& name : doc.patternOrder) {
-    // From the pattern's own expression, as §3.1 says: its name is on the path
-    // only when a ref to it is read.
-    auto r = evaluate(doc.patterns.at(name), doc.patterns, limits);
-    if (auto* e = std::get_if<Error>(&r)) return *e;
-  }
+namespace detail {
 
+std::variant<std::vector<Hits>, LocatedError> evaluateDocument(const Document& doc,
+                                                               Evaluator& evaluator) {
+  std::vector<Hits> lanes;
+  lanes.reserve(doc.plays.size());
+  for (const Play& play : doc.plays) {
+    const std::string base = "/statements/" + std::to_string(play.statement) + "/play";
+    auto hits = evaluator.evaluate(play.pattern);
+    if (auto* e = std::get_if<Error>(&hits))
+      return LocatedError{std::move(*e), base + "/pattern", play.patternAt};
+    std::optional<Onsets> stress;
+    if (play.accent) {
+      auto accent = evaluator.evaluate(*play.accent);
+      if (auto* e = std::get_if<Error>(&accent))
+        return LocatedError{std::move(*e), base + "/accent", play.accentAt};
+      stress = std::get<Onsets>(std::move(accent));
+    }
+    auto lane = evaluator.lane(std::get<Onsets>(hits), stress);
+    if (auto* e = std::get_if<Error>(&lane))
+      return LocatedError{std::move(*e), base, play.at};
+    lanes.push_back(std::get<Hits>(std::move(lane)));
+  }
+  for (std::size_t i = 0; i < doc.patternOrder.size(); ++i) {
+    const std::string& name = doc.patternOrder[i];
+    if (auto e = evaluator.evaluateName(name)) {
+      // A Document built in code may leave the positions out.
+      const Position at = i < doc.patternsAt.size() ? doc.patternsAt[i] : Position{};
+      return LocatedError{std::move(*e), "/patterns/" + json::pointerToken(name), at};
+    }
+  }
+  return lanes;
+}
+
+std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
+                                 const std::vector<Hits>& lanes, const Evaluator& evaluator) {
   std::vector<Missing> missing;
-  if (caps.maxLanes && doc.lanes.size() > *caps.maxLanes) {
-    missing.push_back(Missing{std::nullopt, "", "lanes", "",
-                              static_cast<std::int64_t>(doc.lanes.size()),
-                              static_cast<std::int64_t>(*caps.maxLanes)});
-  }
+  const auto laneCount = static_cast<std::int64_t>(doc.lanes.size());
+  if (caps.maxLanes && laneCount > *caps.maxLanes)
+    missing.push_back(Missing{std::nullopt, "", "lanes", "", laneCount, *caps.maxLanes});
 
-  for (const Play& p : doc.plays) {
-    std::set<std::string> reported, entered;
-    std::vector<std::string> names;
-    walkOperators(p.pattern, doc.patterns, caps, reported, entered, names);
-    if (p.accent) walkOperators(*p.accent, doc.patterns, caps, reported, entered, names);
-    for (auto& n : names) missing.push_back(Missing{p.statement, p.lane, "operator", n, 0, 0});
+  // Each name comes after the names it refers to, so their lists are ready.
+  std::unordered_map<std::string, Operators> ofNames;
+  for (const std::string& name : evaluator.evaluatedNames()) {
+    Operators ops;
+    addOperators(doc.patterns.at(name), ofNames, ops);
+    ofNames.emplace(name, std::move(ops));
+  }
+  std::unordered_map<std::string, Pulse> pulses;
+  for (const Lane& lane : doc.lanes) pulses.emplace(lane.name, lane.pulse);
+
+  for (std::size_t i = 0; i < doc.plays.size(); ++i) {
+    const Play& p = doc.plays[i];
+    Operators used;
+    addOperators(p.pattern, ofNames, used);
+    if (p.accent) addOperators(*p.accent, ofNames, used);
+    for (Pattern::Op op : used) {
+      const std::string name = kOperatorNames[static_cast<std::size_t>(op)];
+      if (!caps.operators.count(name))
+        missing.push_back(Missing{p.statement, p.lane, "operator", name, 0, 0});
+    }
 
     if (p.accent && !caps.accent)
       missing.push_back(Missing{p.statement, p.lane, "accent", "", 0, 0});
 
-    if (caps.pulses) {
-      // A play on an undeclared lane cannot come from `read`, so the lane is found.
-      auto lane = std::find_if(doc.lanes.begin(), doc.lanes.end(),
-                               [&](const Lane& l) { return l.name == p.lane; });
-      if (lane != doc.lanes.end() &&
-          std::find(caps.pulses->begin(), caps.pulses->end(), lane->pulse) == caps.pulses->end()) {
-        missing.push_back(Missing{p.statement, p.lane, "pulse",
-                                  std::to_string(lane->pulse.num) + "/" +
-                                      std::to_string(lane->pulse.den),
-                                  0, 0});
-      }
-    }
+    // A play on an undeclared lane cannot come from `read`, so the lane is found.
+    const auto pulse = pulses.find(p.lane);
+    if (caps.pulses && pulse != pulses.end() &&
+        std::find(caps.pulses->begin(), caps.pulses->end(), pulse->second) == caps.pulses->end())
+      missing.push_back(Missing{p.statement, p.lane, "pulse", toString(pulse->second), 0, 0});
 
     if (caps.maxPeriod) {
-      // evaluateLane has limited the lcm of the written periods, and the lcm of
-      // the reduced periods is no larger, so this cannot overflow.
-      std::int64_t period = 1;
-      auto fold = [&](const Pattern& pat) {
-        auto r = evaluate(pat, doc.patterns, limits);
-        if (const auto* on = std::get_if<Onsets>(&r)) {
-          const std::int64_t q = reduce(*on).period;
-          period = period / std::gcd(period, q) * q;
-        }
-      };
-      fold(p.pattern);
-      if (p.accent) fold(*p.accent);
+      const std::int64_t period = reduce(lanes[i]).onsets.period;
       if (period > *caps.maxPeriod)
         missing.push_back(Missing{p.statement, p.lane, "period", "", period, *caps.maxPeriod});
     }
   }
   return missing;
+}
+
+}  // namespace detail
+
+Result<std::vector<Missing>> check(const Document& doc, const Capabilities& caps, Limits limits) {
+  Evaluator evaluator(doc.patterns, limits);
+  auto evaluated = detail::evaluateDocument(doc, evaluator);
+  if (auto* e = std::get_if<detail::LocatedError>(&evaluated)) return std::move(e->error);
+  return detail::missingFrom(doc, caps, std::get<std::vector<Hits>>(evaluated), evaluator);
+}
+
+std::string describe(const Missing& m) {
+  const std::string lane = "lane '" + m.lane + "'";
+  const std::string limit = "; this engine's limit is " + std::to_string(m.limit);
+  if (m.unsupported == "lanes")
+    return "the document has " + std::to_string(m.needs) + " lanes" + limit;
+  if (m.unsupported == "period")
+    return lane + " needs a period of " + std::to_string(m.needs) + " pulses" + limit;
+  if (m.unsupported == "pulse")
+    return lane + " has a pulse of " + m.name + ", which this engine does not support";
+  if (m.unsupported == "accent") return lane + " has accents, which this engine does not support";
+  return lane + " uses the operator '" + m.name + "', which this engine does not support";
 }
 
 namespace {
@@ -163,7 +202,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   if (const Value* v = find("maxLanes")) {
     if (v->type != Value::Type::Integer || v->integer < 1)
       return refuse("/maxLanes", "maxLanes must be a positive integer");
-    caps.maxLanes = static_cast<std::size_t>(v->integer);
+    caps.maxLanes = v->integer;
   }
   if (const Value* v = find("maxPeriod")) {
     if (v->type != Value::Type::Integer || v->integer < 1)

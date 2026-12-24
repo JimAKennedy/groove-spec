@@ -16,8 +16,8 @@
   },
   "expect": {
     "lanes": {
-      "a": {"period": 4, "onsets": [0, 2], "accented": []},
-      "b": {"period": 2, "onsets": [0], "accented": []}
+      "a": {"pulse": "1/16", "period": 4, "onsets": [0, 2], "accented": []},
+      "b": {"pulse": "1/16", "period": 2, "onsets": [0], "accented": []}
     }
   }
 }

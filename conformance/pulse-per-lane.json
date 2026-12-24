@@ -1,0 +1,26 @@
+{
+  "case": "pulse-per-lane",
+  "description": "Lanes with the same pattern and different pulses differ only in their pulse.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {
+      "lanes": {
+        "snare": {"pulse": "1/16"},
+        "kick": {"pulse": "1/4"},
+        "hat": {"pulse": "1/12"}
+      }
+    },
+    "statements": [
+      {"play": {"lane": "snare", "pattern": {"euclid": [2, 4]}}},
+      {"play": {"lane": "kick", "pattern": {"euclid": [2, 4]}}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [2, 4]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "snare": {"pulse": "1/16", "period": 4, "onsets": [0, 2], "accented": []},
+      "kick": {"pulse": "1/4", "period": 4, "onsets": [0, 2], "accented": []},
+      "hat": {"pulse": "1/12", "period": 4, "onsets": [0, 2], "accented": []}
+    }
+  }
+}

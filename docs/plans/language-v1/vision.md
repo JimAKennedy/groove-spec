@@ -4,7 +4,7 @@ class: gated
 
 # Groove spec — vision
 
-Status: current (2026-12-22)
+Status: current (2026-12-23)
 
 **Input document for `/jk:assess`.** Not a plan: the outcome, the current state
 measured rather than assumed, and the decisions an assessment will have to take.
@@ -136,8 +136,9 @@ This stands alone: it needs no change to Poly, no measurement and no search.
 ### GS2 — Poly performs a spec
 
 Poly reads a spec, configures its lanes and reports anything it cannot perform.
-This includes the complement defect found above, and the first real capability
-declaration (at most 8 lanes and 64 steps per cycle today).
+This includes the first real capability declaration (at most 8 lanes and 64 steps
+per cycle today). It does not include the complement defect found above: a spec's
+complements are resolved before Poly sees them, so that is a separate Poly issue.
 
 **This lands in Poly's repository with its own ledger.** A milestone lands on one
 branch, so a milestone cannot span two repositories.
@@ -264,7 +265,8 @@ earlier milestones can be checked against them.
    passage's own start, so each passage begins on its downbeat.
 8. **When are meter and arrangement built?** Decided (2026-12-22): after Poly
    performs version 1, and before lanes relate, since every later milestone
-   counts in bars or passages.
+   counts in bars or passages. Narrowed (2026-12-23): after the first milestone of
+   Poly's groove-spec ledger, not all of GS2.
 9. **What is a unit of an arrangement called?** Decided (2026-12-22): a
    *passage*. "Section" is reserved for goal clauses, "part" means an
    instrument to musicians, "phrase" and "scene" are Poly's, and "period" is a

@@ -26,10 +26,15 @@ struct Reserved {
   const char* construct;
 };
 
+Position position(const Value& v) {
+  return Position{v.line, v.column};
+}
+
 struct Reader {
   Problem problem;  // the malformed fault, when `failed`
   bool failed = false;
   std::vector<Problem> unsupported;  // collected across the whole document
+  std::set<std::string> declared;    // lanes
   std::set<std::string> played;      // lanes some play names, whatever its pattern yields
 
   void unsupport(const Value& at, const std::string& pointer, std::string construct) {
@@ -143,6 +148,7 @@ struct Reader {
         l.stratum = *s;
       }
     }
+    declared.insert(l.name);
     doc.lanes.push_back(std::move(l));
     return true;
   }
@@ -170,6 +176,7 @@ struct Reader {
       }
       doc.patterns.emplace(m.key, std::move(*p));
       doc.patternOrder.push_back(m.key);
+      doc.patternsAt.push_back(position(m.value));
     }
     return true;
   }
@@ -200,6 +207,7 @@ struct Reader {
     if (!find(v, "lane") || !find(v, "pattern"))
       return fail(v, pointer, "a play needs a lane and a pattern");
     Play p{index, "", Pattern::ref("x"), std::nullopt};
+    p.at = position(v);
     std::optional<Pattern> pattern, accent;
     const std::size_t reportedBefore = unsupported.size();
     for (const Member& m : v.members) {
@@ -207,16 +215,16 @@ struct Reader {
       if (m.key == "lane") {
         if (m.value.type != Value::Type::String)
           return fail(m.value, where, "a lane is named by a string");
-        bool declared = false;
-        for (const Lane& l : doc.lanes) declared = declared || l.name == m.value.text;
-        if (!declared) return fail(m.value, where, "undeclared lane: " + m.value.text);
+        if (!declared.count(m.value.text)) return fail(m.value, where, "undeclared lane: " + m.value.text);
         if (!played.insert(m.value.text).second)
           return fail(statement, at, "a lane has at most one play: " + m.value.text);
         p.lane = m.value.text;
       } else if (m.key == "pattern") {
+        p.patternAt = position(m.value);
         if (!expression(m.value, where, pattern)) return false;
-      } else if (!expression(m.value, where, accent)) {
-        return false;
+      } else {
+        p.accentAt = position(m.value);
+        if (!expression(m.value, where, accent)) return false;
       }
     }
     // A reserved construct in this play: the lane is played, but there is no
@@ -265,6 +273,10 @@ struct Reader {
 };
 
 }  // namespace
+
+std::string toString(const Pulse& pulse) {
+  return std::to_string(pulse.num) + "/" + std::to_string(pulse.den);
+}
 
 std::variant<Document, std::vector<Problem>> read(std::string_view text) {
   auto parsed = json::parse(text);
