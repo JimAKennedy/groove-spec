@@ -35,7 +35,7 @@ M006 and M007 here, by agreement, and the guide is published at the end of M006.
 **Vision:** A person with a spec in a file can find out whether it is right, what it plays, what an
 engine needs to play it, and how it sounds, without writing any code.
 **Branch:** milestone/M005-check-and-hear
-**Status:** planned
+**Status:** done
 **Demo:** A spec with a mistake is refused with a sentence and a place; corrected, it is shown bar by
 bar, and becomes a MIDI file that plays in a DAW.
 
@@ -48,106 +48,111 @@ wait for S04.
 
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance
 **Evidence:** evidence/M005-S01.md
-**Status:** open
+**Plan:** M005-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `groovespec check` says that a spec is valid, or gives each refusal's file, line, column and sentence
-- [ ] A refusal against an engine's declaration has a place too: the statement that needs the capability, or for one the whole document needs, what it counts
-- [ ] `groovespec json` gives what the Python evaluator gives for every conformance case, leaving out the places and sentences only the library has
-- [ ] It reads a file or standard input, and exits 0 for a valid spec, 1 for a refused one and 2 for wrong use
-- [ ] A project that includes the library does not build the command, and the library gains no dependency
+- [x] `groovespec check` says that a spec is valid, or gives each refusal's file, line, column and sentence
+- [x] A refusal against an engine's declaration has a place too: the statement that needs the capability, or for one the whole document needs, what it counts
+- [x] `groovespec json` gives what the Python evaluator gives for every conformance case, leaving out the places and sentences only the library has
+- [x] It reads a file or standard input, and exits 0 for a valid spec, 1 for a refused one and 2 for wrong use
+- [x] A project that includes the library does not build the command, and the library gains no dependency
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG01 | A spec is checked from the command line, and a refusal is explained in a sentence at its place (source, part 1) | `tools/` | Token `unit` over a document of each kind of refusal | `open` |
-| GG02 | It is checked against an engine's declaration. Partly there: both evaluators do it, from code | `tools/` | Token `unit` over the capability cases | `open` |
-| GG03 | A result is written as JSON, from C++ | `tools/` | Token `conformance`, the command's output compared with Python's over every case | `open` |
-| GG04 | Scripts and hooks can use it: standard input and exit codes | `tools/` | Token `unit` over the command's exit codes | `open` |
+| GG01 | A spec is checked from the command line, and a refusal is explained in a sentence at its place (source, part 1) | `tools/` | Token `unit` over a document of each kind of refusal | `done` |
+| GG02 | It is checked against an engine's declaration. Partly there: both evaluators do it, from code | `tools/` | Token `unit` over the capability cases | `done` |
+| GG03 | A result is written as JSON, from C++ | `tools/` | Token `conformance`, the command's output compared with Python's over every case | `done` |
+| GG04 | Scripts and hooks can use it: standard input and exit codes | `tools/` | Token `unit` over the command's exit codes | `done` |
 
 ### Slice M005/S02 — A command shows what plays, and what it needs
 
 **Depends:** M005/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance
 **Evidence:** evidence/M005-S02.md
-**Status:** open
+**Plan:** M005-S02-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `groovespec show` gives a grid of what sounds for any range of bars, with accents, and it agrees with `heard` at every pulse of every conformance case that performs
-- [ ] Bars are those of the meter in force, an entry's bars are counted from its own start and named with it, and a bar cut short is a bar
-- [ ] Without a meter, lengths are given in whole notes and called that; nothing supposes 4/4
-- [ ] `groovespec needs` writes a declaration. An engine that declares it passes the check, and one with any item removed, or any number above 1 lowered, does not, over every case that performs
+- [x] `groovespec show` gives a grid of what sounds for any range of bars, with accents, and it agrees with `heard` at every pulse of every conformance case that performs
+- [x] Bars are those of the meter in force, an entry's bars are counted from its own start and named with it, and a bar cut short is a bar
+- [x] Without a meter, lengths are given in whole notes and called that; nothing supposes 4/4
+- [x] `groovespec needs` writes a declaration. An engine that declares it passes the check, and one with any item removed, or any number above 1 lowered, does not, over every case that performs
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG05 | What sounds is shown lane by lane and bar by bar | `tools/` | Token `unit` over every case that performs | `open` |
-| GG06 | Bars are counted in one stated way, with a meter, without one, and across entries | `tools/` | Token `unit` over specs with no meter, two meters and an entry cut short | `open` |
-| GG07 | What an engine must have to play a spec is written as a declaration | `tools/` | Token `unit` over every case that performs, each item removed in turn | `open` |
+| GG05 | What sounds is shown lane by lane and bar by bar | `tools/` | Token `unit` over every case that performs | `done` |
+| GG06 | Bars are counted in one stated way, with a meter, without one, and across entries | `tools/` | Token `unit` over specs with no meter, two meters and an entry cut short | `done` |
+| GG07 | What an engine must have to play a spec is written as a declaration | `tools/` | Token `unit` over every case that performs, each item removed in turn | `done` |
 
 ### Slice M005/S03 — An example engine writes a MIDI file
 
 **Depends:** M005/S01
 **Validation:** format, doc-discipline, examples
 **Evidence:** evidence/M005-S03.md
-**Status:** open
+**Plan:** M005-S03-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `midi-engine piece.json piece.mid` writes a file whose notes fall at the times the library gives, to the nearest tick, over every conformance case it declares it can play
-- [ ] Tempo, the number of bars of a spec that loops, and each lane's note are options with stated defaults; an accent level becomes a velocity
-- [ ] It states what it can play as a declaration, and refuses the rest with the library's sentences
-- [ ] Played ahead with `hitsOf` and played live with `heard`, a spec gives the same hits, and the live path allocates nothing
-- [ ] It is a project of its own that uses only the library's public headers, and CI builds it on Linux, macOS and Windows
+- [x] `midi-engine piece.json piece.mid` writes a file whose notes fall at the times the library gives, to the nearest tick, over every conformance case it declares it can play
+- [x] Tempo, the number of bars of a spec that loops, and each lane's note are options with stated defaults; an accent level becomes a velocity
+- [x] It states what it can play as a declaration, and refuses the rest with the library's sentences
+- [x] Played ahead with `hitsOf` and played live with `heard`, a spec gives the same hits, and the live path allocates nothing
+- [x] It is a project of its own that uses only the library's public headers, and CI builds it on Linux, macOS and Windows
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG08 | A spec becomes a MIDI file, with the choices the language leaves open as options (source, part 2) | `examples/midi-engine/` | Token `examples`, the file read back and compared with the library's times | `open` |
-| GG09 | It shows both ways an engine can play, ahead and live | `examples/midi-engine/` | Token `examples`, the two compared over the conformance cases, with allocations counted | `open` |
-| GG10 | It declares what it can play and refuses the rest | `examples/midi-engine/` | Token `examples` over specs beyond its declaration | `open` |
+| GG08 | A spec becomes a MIDI file, with the choices the language leaves open as options (source, part 2) | `examples/midi-engine/` | Token `examples`, the file read back and compared with the library's times | `done` |
+| GG09 | It shows both ways an engine can play, ahead and live | `examples/midi-engine/` | Token `examples`, the two compared over the conformance cases, with allocations counted | `done` |
+| GG10 | It declares what it can play and refuses the rest | `examples/midi-engine/` | Token `examples` over specs beyond its declaration | `done` |
 
 ### Slice M005/S04 — The documents of the new tools cannot drift
 
 **Depends:** M005/S02, M005/S03
 **Validation:** format, doc-discipline, conformance, examples
 **Evidence:** evidence/M005-S04.md
-**Status:** open
+**Plan:** M005-S04-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The README teaches the command in place of the `python3 -c` line, and says of Poly only what Poly then does
-- [ ] The command's reference and every code excerpt are made from the code and the running command, and the build fails when the committed text differs
-- [ ] A sentence about behaviour can cite a test, and one that cites a test which does not exist fails
-- [ ] A count written in prose fails
-- [ ] A public function or an option that no page mentions fails
-- [ ] Each of those failures has been seen, by making the mistake on purpose, and is in the evidence
-- [ ] The local `doc-discipline` token and its CI job build the command they need
+- [x] The README teaches the command in place of the `python3 -c` line, and says of Poly only what Poly then does
+- [x] The command's reference and every code excerpt are made from the code and the running command, and the build fails when the committed text differs
+- [x] A sentence about behaviour can cite a test, and one that cites a test which does not exist fails
+- [x] A count written in prose fails
+- [x] A public function or an option that no page mentions fails
+- [x] Each of those failures has been seen, by making the mistake on purpose, and is in the evidence
+- [x] The local `doc-discipline` token and its CI job build the command they need
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG11 | The README is brought up to date and put under the drift map. Partly there: its specs already run in both evaluators | `README.md`, `.github/docs-drift-map.yml` | Token `doc-discipline`; token `conformance` over its documents | `open` |
-| GG12 | Excerpts and the command's reference are generated and compared | `jk-standards.yaml`, `tools/` | Check `generated-freshness`, seen failing on a changed excerpt | `open` |
-| GG13 | Claims about behaviour cite tests that exist | `jk-standards.yaml` | Check `behavioral-claims`, seen failing on a wrong name | `open` |
-| GG14 | Counts are not written in prose | `jk-standards.yaml` | Check `count-drift`, seen failing on one | `open` |
-| GG15 | No public function or option goes undocumented | `tools/` | Token `doc-discipline` or `conformance`, seen failing on one left out | `open` |
+| GG11 | The README is brought up to date and put under the drift map. Partly there: its specs already run in both evaluators | `README.md`, `.github/docs-drift-map.yml` | Token `doc-discipline`; token `conformance` over its documents | `done` |
+| GG12 | Excerpts and the command's reference are generated and compared | `jk-standards.yaml`, `tools/` | Check `generated-freshness`, seen failing on a changed excerpt | `done` |
+| GG13 | Claims about behaviour cite tests that exist | `jk-standards.yaml` | Check `behavioral-claims`, seen failing on a wrong name | `done` |
+| GG14 | Counts are not written in prose | `jk-standards.yaml` | Check `count-drift`, seen failing on one | `done` |
+| GG15 | No public function or option goes undocumented | `tools/` | Token `doc-discipline` or `conformance`, seen failing on one left out | `done` |
 
 ### Slice M005/S05 — Three pieces are drafted and heard
 
 **Depends:** M005/S03
 **Validation:** format, doc-discipline, examples, conformance
 **Evidence:** evidence/M005-S05.md
-**Status:** open
+**Plan:** M005-S05-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] There is a spec of about 64 bars for each piece: phasing, a club track, and polymetric
-- [ ] Both evaluators perform each and give the same hits, and the example engine writes its MIDI file
-- [ ] Between them they use every pattern operator, accent levels, meters, passages, and all four kinds of process
-- [ ] The owner of the repository has listened to each and approved it, and the approval is in the decisions file
+- [x] There is a spec of about 64 bars for each piece: phasing, a club track, and polymetric
+- [x] Both evaluators perform each and give the same hits, and the example engine writes its MIDI file
+- [x] Between them they use every pattern operator, accent levels, meters, passages, and all four kinds of process
+- [x] The owner of the repository has listened to each and approved it, and the approval is in the decisions file
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG16 | Three whole pieces exist before the chapters that teach them, and are worth writing (source, chapters 9 to 11) | `examples/pieces/` | Tokens `conformance` and `examples`; the owner's approval by ear, recorded in `M005-decisions.md` | `open` |
+| GG16 | Three whole pieces exist before the chapters that teach them, and are worth writing (source, chapters 9 to 11) | `examples/pieces/` | Tokens `conformance` and `examples`; the owner's approval by ear, recorded in `M005-decisions.md` | `done` |
 
 ## Milestone M006 — Anyone can learn the language
 

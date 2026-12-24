@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "json_writer.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace groovespec::command {
+namespace {
+
+std::string number(std::int64_t value) { return std::to_string(value); }
+
+std::string fraction(std::int64_t num, std::int64_t den) {
+  return quoted(number(num) + "/" + number(den));
+}
+std::string fraction(const Time& t) { return fraction(t.num, t.den); }
+
+// `write(item)` of each item, with commas between, inside `open` and `close`.
+template <class Items, class Write>
+std::string list(char open, const Items& items, char close, Write write) {
+  std::string out(1, open);
+  bool first = true;
+  for (const auto& item : items) {
+    if (!first) out += ", ";
+    first = false;
+    out += write(item);
+  }
+  return out + close;
+}
+
+std::string numbers(const std::vector<std::int64_t>& values) {
+  return list('[', values, ']', number);
+}
+
+std::string lane(const PerformedLane& l) {
+  const std::vector<std::int64_t>& onsets = l.hits.onsets.pulses;
+  std::vector<std::int64_t> accented, levels;
+  for (std::size_t i = 0; i < onsets.size(); ++i) {
+    if (l.hits.levels[i] == 0) continue;
+    accented.push_back(onsets[i]);
+    levels.push_back(l.hits.levels[i]);
+  }
+  std::string out = quoted(l.name) + ": {\"pulse\": " + fraction(l.pulse.num, l.pulse.den);
+  if (l.stratum) out += ", \"stratum\": " + quoted(*l.stratum);
+  out += ", \"period\": " + number(l.hits.onsets.period) + ", \"onsets\": " + numbers(onsets) +
+         ", \"accented\": " + numbers(accented) + ", \"levels\": " + numbers(levels);
+  if (!l.changes.empty())
+    out += ", \"changes\": " + list('[', l.changes, ']', [](const Change& c) {
+             const bool builds = c.type == Change::Type::Construction;
+             return std::string("{\"type\": ") + (builds ? "\"construction\"" : "\"reduction\"") +
+                    ", \"start\": " + fraction(c.start) +
+                    ", \"at\": " + list('[', c.at, ']', [](const Time& t) { return fraction(t); }) +
+                    "}";
+           });
+  if (!l.shifts.empty())
+    out += ", \"shifts\": " + list('[', l.shifts, ']', [](const Shift& s) {
+             return "{\"at\": " + fraction(s.at) + ", \"offset\": " + number(s.offset) + "}";
+           });
+  if (!l.breaks.empty())
+    out += ", \"breaks\": " + list('[', l.breaks, ']', [](const Break& b) {
+             return "{\"every\": " + fraction(b.every) + ", \"length\": " + fraction(b.length) + "}";
+           });
+  return out + "}";
+}
+
+// The members "lanes" and "meter", without braces.
+std::string part(const std::vector<PerformedLane>& lanes, const std::optional<EvaluatedMeter>& meter) {
+  std::string out = "\"lanes\": " + list('{', lanes, '}', lane);
+  if (meter)
+    out += ", \"meter\": {\"pulse\": " + fraction(meter->pulse.num, meter->pulse.den) +
+           ", \"bar\": " + number(meter->bar) + ", \"weights\": " + numbers(meter->weights) + "}";
+  return out;
+}
+
+std::string refusal(const Refusal& r) {
+  std::string out = "{\"kind\": " + quoted(r.kind);
+  const auto text = [&](const char* key, const std::string& value) {
+    if (!value.empty()) out += std::string(", \"") + key + "\": " + quoted(value);
+  };
+  if (r.pointer) out += ", \"pointer\": " + quoted(*r.pointer);
+  text("passage", r.passage);
+  if (r.statement) out += ", \"statement\": " + std::to_string(*r.statement);
+  text("lane", r.lane);
+  text("unsupported", r.unsupported);
+  text("construct", r.construct);
+  const bool missing = r.kind == "missing-capability";  // it has all three, used or not
+  if (missing || !r.name.empty()) out += ", \"name\": " + quoted(r.name);
+  if (missing || r.needs != 0) out += ", \"needs\": " + number(r.needs);
+  if (missing || r.limit != 0) out += ", \"limit\": " + number(r.limit);
+  out += ", \"line\": " + std::to_string(r.line) + ", \"column\": " + std::to_string(r.column);
+  text("reason", r.reason);
+  return out + "}";
+}
+
+}  // namespace
+
+std::string quoted(std::string_view text) {
+  static const char* const kHex = "0123456789abcdef";
+  std::string out = "\"";
+  for (const char ch : text) {
+    const auto c = static_cast<unsigned char>(ch);
+    if (ch == '"' || ch == '\\') {
+      out += '\\';
+      out += ch;
+    } else if (c < 0x20) {
+      out += "\\u00";
+      out += kHex[c >> 4];
+      out += kHex[c & 15];
+    } else {
+      out += ch;
+    }
+  }
+  return out + '"';
+}
+
+std::string toJson(const Performance& p) {
+  // An arrangement is never empty, so an empty one is a document with statements.
+  if (p.arrangement.empty()) return "{" + part(p.lanes, p.meter) + "}";
+  return "{\"passages\": " + list('{', p.passages, '}', [](const PerformedPassage& passage) {
+           return quoted(passage.name) + ": {" + part(passage.lanes, passage.meter) + "}";
+         }) + ", \"arrangement\": " + list('[', p.arrangement, ']', [](const PlacedPassage& e) {
+           return "{\"passage\": " + quoted(e.passage) + ", \"start\": " + fraction(e.start) +
+                  ", \"length\": " + fraction(e.length) + "}";
+         }) + "}";
+}
+
+std::string toJson(const std::vector<Refusal>& refusals) {
+  return "{\"refused\": " + list('[', refusals, ']', refusal) + "}";
+}
+
+std::string toJson(const Capabilities& c) {
+  std::string out = "{\"capabilitiesVersion\": 3";
+  const auto member = [&](const char* key, const std::string& value) {
+    out += std::string(",\n \"") + key + "\": " + value;
+  };
+  const auto flag = [&](const char* key, bool value) { member(key, value ? "true" : "false"); };
+  const auto limit = [&](const char* key, const std::optional<std::int64_t>& value) {
+    if (value) member(key, number(*value));
+  };
+  member("operators", list('[', c.operators, ']', quoted));
+  flag("accent", c.accent);
+  if (c.accent) member("accentLevels", number(c.accentLevels));
+  member("processes", list('[', c.processes, ']', quoted));
+  limit("maxLanes", c.maxLanes);
+  limit("maxPeriod", c.maxPeriod);
+  if (c.pulses)
+    member("pulses",
+           list('[', *c.pulses, ']', [](const Pulse& p) { return fraction(p.num, p.den); }));
+  flag("arrangement", c.arrangement);
+  if (c.arrangement) {
+    limit("maxPassages", c.maxPassages);
+    limit("maxEntries", c.maxEntries);
+  }
+  return out + "}\n";
+}
+
+}  // namespace groovespec::command

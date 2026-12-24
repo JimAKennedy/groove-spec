@@ -435,6 +435,16 @@ def readme_cases(text):
     return cases, problems
 
 
+def example_cases():
+    """The specs in examples/, as cases that say nothing of the result. For the scripts that
+    compare one program with another; there is nothing here to run them against."""
+    return [
+        {"case": "%s-%s" % (path.parent.name, path.stem), "documentText": path.read_text(encoding="utf-8")}
+        for path in sorted(ROOT.glob("examples/*/*.json"))
+        if '"schemaVersion"' in path.read_text(encoding="utf-8")
+    ]
+
+
 # --- Running -------------------------------------------------------------
 
 

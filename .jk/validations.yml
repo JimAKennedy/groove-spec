@@ -5,8 +5,9 @@
 # Whitespace, YAML and the document checks.
 format: pre-commit run --all-files
 
-# Every document check, including ledger conformance.
-doc-discipline: jk-standards all
+# Every document check, including ledger conformance. The two programs are built first,
+# since what they print is in the documents.
+doc-discipline: cmake -S examples/midi-engine -B build-docs -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUILD_TOOLS=ON && cmake --build build-docs --parallel && jk-standards all && python3 tools/check_documented.py
 
 # The C++ library and its tests. Created by M001/S01.
 unit: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug && cmake --build build --parallel && ctest --test-dir build --output-on-failure
@@ -28,7 +29,8 @@ fixtures: python3 tools/make_fixtures.py --check
 schema: python3 tools/check_schema.py
 
 # The conformance cases, run by an implementation that contains no C++. Created by M001/S03.
-conformance: python3 tools/run_conformance.py
+# Then the command, whose JSON must be the same for every case.
+conformance: python3 tools/run_conformance.py && cmake -S . -B build-command -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUILD_TESTS=OFF && cmake --build build-command --parallel && python3 tools/compare_command.py build-command/tools/groovespec/groovespec
 
 # The example engine, built as a project of its own, and its tests. Created by M005/S03.
 examples: cmake -S examples/midi-engine -B build-examples -DCMAKE_BUILD_TYPE=Debug && cmake --build build-examples --parallel && ctest --test-dir build-examples --output-on-failure --no-tests=error

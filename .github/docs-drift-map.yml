@@ -1,8 +1,8 @@
 # When a change touches a mapping's sources, it must also touch the mapped doc,
 # or a commit must carry a `Docs-Not-Affected: <reason>` trailer.
 #
-# The paths below do not exist yet. They are named here so the first code that
-# lands is covered from its first commit.
+# README.md is outside the document roots, since the checks there want front matter that
+# GitHub would show as a table. Its mapping here works all the same.
 version: 1
 
 mappings:
@@ -13,7 +13,53 @@ mappings:
     doc: "docs/language-design.md"
     reason: "The design defines the language. A change to the schema or the evaluator that alters what a spec means must change the definition too."
 
+  - sources:
+      - "tools/groovespec/**"
+      - "examples/midi-engine/main.cpp"
+      - "examples/specs/**"
+    doc: "docs/command.md"
+    reason: "The page describes what these programs do. What they print is filled in, and the sentences around it are not."
+  - sources:
+      - "include/**"
+      - "examples/midi-engine/engine.h"
+      - "examples/midi-engine/engine.cpp"
+      - "examples/midi-engine/CMakeLists.txt"
+      - "python/groovespec/__init__.py"
+    doc: "docs/library.md"
+    reason: "The page says how to use the public interface, and explains excerpts of the example engine."
+  - sources:
+      - "schema/**"
+      - "tools/groovespec/command.cpp"
+    doc: "README.md"
+    reason: "The README introduces the language a construct at a time, and the command that checks a spec."
+
 cannot_drift:
+  - doc: "docs/plans/guide/M005-report.md"
+    reason: "Record of the milestone at its review gate, generated from the ledger, git and the decisions file at one commit; later work does not change what it records."
+  - doc: "docs/plans/guide/evidence/M005-S05.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/guide/M005-S05-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/guide/evidence/M005-S04.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/guide/M005-S04-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/guide/evidence/M005-S03.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/guide/M005-S03-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/guide/evidence/M005-S02.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/guide/M005-S02-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/guide/evidence/M005-S01.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/guide/M005-decisions.md"
+    reason: "Append-only record of decisions taken on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/guide/M005-S01-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/guide/M005-design.md"
+    reason: "Design input to three slices; the programs' own reference pages carry the enduring rules."
   - doc: "docs/plans/guide/ledger.md"
     reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/guide/vision.md"

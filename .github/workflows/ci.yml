@@ -63,10 +63,16 @@ jobs:
         run: |
           jk-standards install-commands --dest .claude/commands/jk
           jk-standards install-commands --dest .claude/commands/jk --check
+      - name: Build the programs the documents show
+        run: |
+          cmake -S examples/midi-engine -B build-docs -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUILD_TOOLS=ON
+          cmake --build build-docs --parallel
       - name: Doc discipline checks
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: jk-standards all
+      - name: No public name or option goes undocumented
+        run: python3 tools/check_documented.py
 
   # gitleaks over the full history, so every commit on a branch is scanned,
   # not just its tip.
@@ -144,7 +150,8 @@ jobs:
       - run: pip install -r tools/requirements.txt
       - run: python3 tools/check_schema.py
 
-  # The conformance cases, run by an implementation that contains no C++.
+  # The conformance cases, run by an implementation that contains no C++. Then the
+  # groovespec command, whose JSON must be the same for every case.
   conformance:
     runs-on: ubuntu-latest
     steps:
@@ -154,11 +161,35 @@ jobs:
           python-version: '3.12'
       - run: pip install -r tools/requirements.txt
       - run: python3 tools/run_conformance.py
+      - name: Build the command
+        run: |
+          cmake -S . -B build-command -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUILD_TESTS=OFF
+          cmake --build build-command --parallel
+      - run: python3 tools/compare_command.py build-command/tools/groovespec/groovespec
+
+  # The example engine, a project of its own that uses the library, on each platform.
+  examples:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Configure
+        run: cmake -S examples/midi-engine -B build-examples -DCMAKE_BUILD_TYPE=Debug
+      - name: Build
+        run: cmake --build build-examples --config Debug --parallel
+      - name: Test
+        run: ctest --test-dir build-examples -C Debug --output-on-failure --no-tests=error
 
   # The one check the main ruleset requires. Add every new job to `needs`; the
   # condition covers them all, and a skipped job counts as a failure.
   ci-complete:
-    needs: [code-quality, doc-discipline, secrets-scan, build-and-test, asan, wasm, fixtures, schema, conformance]
+    needs: [code-quality, doc-discipline, secrets-scan, build-and-test, asan, wasm, fixtures, schema, conformance, examples]
     if: always()
     runs-on: ubuntu-latest
     steps:
