@@ -345,7 +345,7 @@ documents that `v2.0.0` reads, and is to be released as `v2.1.0`.
 builds up or thins out, and that one lane slides against another; anyone can compute
 exactly which pulses are hit at every moment, without reading Poly.
 **Branch:** milestone/M004-grooves-change
-**Status:** in-progress
+**Status:** done
 **Demo:** A 4/4 spec whose toms build up to their pattern over 8 bars, whose cymbals
 break for the last bar of every 8, and whose second cymbal then moves one pulse against
 the first. Both evaluators give the same hits at every pulse.
