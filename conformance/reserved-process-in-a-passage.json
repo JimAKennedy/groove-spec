@@ -1,0 +1,27 @@
+{
+  "case": "reserved-process-in-a-passage",
+  "description": "A reserved type in a passage is located under the passage.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"process": {"type": "transition"}},
+          {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "unsupported",
+        "pointer": "/passages/A/statements/0/process",
+        "construct": "transition"
+      }
+    ]
+  }
+}

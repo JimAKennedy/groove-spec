@@ -396,10 +396,10 @@ a construction, has a span with a before and an after, and S02 settles what hold
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GS49 | What a process's bars count from, now that there are passages, is settled before code (§3.4) | `docs/language-design.md` | The slice's approved design | `open` |
-| GS50 | Version 3 documents are read, and earlier versions keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over every earlier case and the slice's version 3 cases | `open` |
-| GS51 | `break`: named lanes fall silent for a length in every so many bars | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's break cases | `open` |
-| GS52 | An engine declares the processes it performs; a refusal names the one it lacks (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
+| GS49 | What a process's bars count from, now that there are passages, is settled before code (§3.4) | `docs/language-design.md` | The slice's approved design | `done` |
+| GS50 | Version 3 documents are read, and earlier versions keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over every earlier case and the slice's version 3 cases | `done` |
+| GS51 | `break`: named lanes fall silent for a length in every so many bars | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's break cases | `done` |
+| GS52 | An engine declares the processes it performs; a refusal names the one it lacks (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `done` |
 | GS53 | A break is shown to a first reader | `README.md` | The README's example as a case, under token `conformance` | `open` |
 
 ### Slice M004/S02 — A pattern builds up and thins out

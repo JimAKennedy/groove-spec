@@ -1,0 +1,20 @@
+{
+  "case": "reserved-process-version-2-any-shape",
+  "description": "In version 2 a process of any shape or type is unsupported, not malformed.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": 5},
+      {"process": {"type": "pause"}}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "unsupported", "pointer": "/statements/1/process", "construct": "process"},
+      {"kind": "unsupported", "pointer": "/statements/2/process", "construct": "process"}
+    ]
+  }
+}

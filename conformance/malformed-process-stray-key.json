@@ -1,0 +1,14 @@
+{
+  "case": "malformed-process-stray-key",
+  "description": "A key a break does not have is refused, before a key it lacks.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "break", "lanes": ["toms"], "length": {"bars": 1}, "colour": "red"}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/colour"}]}
+}

@@ -1,0 +1,11 @@
+{
+  "case": "malformed-process-not-an-object",
+  "description": "In version 3 a process is an object.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}, {"process": 5}]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process"}]}
+}

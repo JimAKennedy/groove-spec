@@ -1,0 +1,34 @@
+{
+  "case": "break-meter-with-a-level-above-bar",
+  "description": "A bar is the level named `bar`, not the longest level nor the first.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": {
+      "pulse": "1/4",
+      "levels": [
+        {"name": "phrase", "pattern": {"residue": [8, [0]]}},
+        {"name": "bar", "pattern": {"residue": [4, [0]]}}
+      ]
+    },
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "breaks": [{"every": "2/1", "length": "1/1"}],
+        "sounds": {"from": 0, "to": 36, "pulses": [0, 4, 8, 12, 32]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [2, 0, 0, 0, 1, 0, 0, 0]}
+  }
+}

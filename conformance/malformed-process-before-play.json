@@ -1,0 +1,16 @@
+{
+  "case": "malformed-process-before-play",
+  "description": "Statements are read in order, processes and plays together.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "process": {"type": "break", "lanes": ["hat"], "every": {"bars": 2}, "length": {"bars": 1}}
+      },
+      {"play": {"lane": "cowbell", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/0/process/lanes/0"}]}
+}

@@ -39,7 +39,7 @@ Validator = validators.extend(Draft202012Validator, {"pattern": _pattern})
 # Which definition each kind of example is validated against.
 TARGETS = {
     "document": ("groove-spec", None),
-    "statement": ("groove-spec", "statement2"),
+    "statement": ("groove-spec", "statement3"),
     "meter": ("groove-spec", "meter"),
     "pattern": ("groove-spec", "pattern4"),
     "capabilities": ("capabilities", None),
@@ -73,6 +73,16 @@ CASES_BEYOND_SCHEMA = {
     "malformed-entry-passage-names-a-lane.json": "a reference between parts of the document",
     "malformed-entry-of-names-a-passage.json": "a reference between parts of the document",
     "malformed-entry-after-unsupported.json": "a reference between parts of the document",
+    "malformed-process-after-reserved.json": "a reference between parts of the document",
+    "malformed-process-before-play.json": "a reference between parts of the document",
+    "malformed-process-without-meter-length-first.json": "whether a meter is in force",
+    "malformed-process-in-a-passage.json": "a reference between parts of the document",
+    "malformed-process-lane-undeclared.json": "a reference between parts of the document",
+    "malformed-process-length-equal-to-every.json": "a comparison of two values",
+    "malformed-process-length-longer-than-every.json": "a comparison of two values",
+    "malformed-process-meter-only-in-another-passage.json": "whether a meter is in force",
+    "malformed-process-without-meter.json": "whether a meter is in force",
+    "malformed-process-without-meter-before-length.json": "whether a meter is in force",
     "malformed-pulse-beyond-64-bits.json": "a pulse whose parts exceed 64 bits",
     "malformed-pulse-5000-digit-denominator.json": "a pulse whose parts exceed 64 bits",
 }

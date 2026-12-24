@@ -64,6 +64,17 @@ struct Play {
   Position at = {}, patternAt = {};  // of the play and its pattern
 };
 
+// One `process` statement (design §3.4). Its bars count from the start of what holds the
+// statement and are those of the meter in force there.
+struct Process {
+  enum class Type { Break };
+  std::size_t statement = 0;  // index in "statements"
+  Type type = Type::Break;
+  std::vector<std::string> lanes = {};  // all different, in the order written
+  std::int64_t every = 2, length = 1;  // in bars; `length` is the less
+  Position at = {};
+};
+
 struct MeterLevel {
   std::string name;
   Pattern pattern;  // counted in the meter's pulse
@@ -84,6 +95,7 @@ struct Passage {
   std::string name;
   std::optional<Meter> meter;  // its own; empty when the document's is in force
   std::vector<Play> plays;     // in statement order, at most one for each lane
+  std::vector<Process> processes = {};  // in statement order
   Position at = {};
 };
 
@@ -98,7 +110,7 @@ struct Entry {
 
 // A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1 or 2
+  std::int64_t version = 1;                 // `schemaVersion`: 1, 2 or 3
   std::optional<Meter> meter;
   std::vector<Lane> lanes;                  // in the order written
   PatternTable patterns;                    // sorted by name
@@ -107,6 +119,7 @@ struct Document {
   std::vector<std::string> patternOrder;
   std::vector<Position> patternsAt;         // of each name's pattern, as patternOrder
   std::vector<Play> plays;                  // in the order written
+  std::vector<Process> processes;           // in the order written
   std::vector<Passage> passages;   // in the order written
   std::vector<Entry> arrangement;  // empty for a document with statements
 };

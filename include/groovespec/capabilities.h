@@ -10,8 +10,8 @@
 // evaluator's `Limits` are not the engine's `maxPeriod`, which applies only to
 // played lanes. Then it lists everything missing: first `lanes`, when the
 // document declares more lanes than `maxLanes`; then `arrangement`; then, passage by
-// passage where there is an arrangement, for each `play` in
-// statement order, each operator the statement uses that `operators` lacks,
+// passage where there is an arrangement, the statements in order: for a process,
+// `process` when `processes` lacks its type; for a `play`, each operator the statement uses that `operators` lacks,
 // once, in the order first met reading depth-first and left to right through
 // the pattern and then the accent (a `ref` counts as the operator `ref` and is
 // then read as its target); then `accent`, `accent-levels`, `pulse`, and
@@ -38,6 +38,7 @@ struct Capabilities {
   bool accent = true;
   std::int64_t accentLevels = 1;  // how many levels it renders, when `accent`
   bool arrangement = false;       // whether it performs a document with an arrangement
+  std::set<std::string> processes = {};  // the §3.4 types it performs
   std::optional<std::int64_t> maxLanes;
   std::optional<std::int64_t> maxPeriod;     // pulses per cycle
   std::optional<std::vector<Pulse>> pulses;  // absent: any
@@ -45,10 +46,10 @@ struct Capabilities {
 
 struct Missing {
   std::optional<std::size_t> statement;  // absent for "lanes" and "arrangement"
-  std::string lane;                      // empty for the same
+  std::string lane;                      // empty for the same, and for "process" of a break
   std::string unsupported;               // "operator", "accent", "accent-levels",
-                                         // "lanes", "arrangement", "period", "pulse"
-  std::string name;                      // the operator, or the pulse as "p/q"
+                                         // "lanes", "arrangement", "period", "pulse", "process"
+  std::string name;                      // the operator or process, or the pulse as "p/q"
   std::int64_t needs = 0, limit = 0;     // "lanes", "accent-levels" and "period"; 0 otherwise
   std::string passage = {};  // the statement's, under an arrangement; else empty
 };

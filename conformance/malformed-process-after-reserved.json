@@ -1,0 +1,17 @@
+{
+  "case": "malformed-process-after-reserved",
+  "description": "Reading goes on after a reserved type, and a malformed fault later wins.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "reduction"}},
+      {
+        "process": {"type": "break", "lanes": ["hat"], "every": {"bars": 2}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/2/process/lanes/0"}]}
+}

@@ -1,0 +1,58 @@
+{
+  "case": "capability-process-order",
+  "description": "Refusals of plays and processes come together in statement order.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+      },
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}, "accent": {"meter": "bar"}}},
+      {
+        "process": {"type": "break", "lanes": ["kick"], "every": {"bars": 4}, "length": {"bars": 1}}
+      },
+      {"play": {"lane": "toms", "pattern": {"residue": [4, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid"], "accent": false},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "name": "break",
+        "needs": 0,
+        "limit": 0,
+        "statement": 0,
+        "unsupported": "process"
+      },
+      {
+        "kind": "missing-capability",
+        "name": "",
+        "needs": 0,
+        "limit": 0,
+        "statement": 1,
+        "lane": "kick",
+        "unsupported": "accent"
+      },
+      {
+        "kind": "missing-capability",
+        "name": "break",
+        "needs": 0,
+        "limit": 0,
+        "statement": 2,
+        "unsupported": "process"
+      },
+      {
+        "kind": "missing-capability",
+        "name": "residue",
+        "needs": 0,
+        "limit": 0,
+        "statement": 3,
+        "lane": "toms",
+        "unsupported": "operator"
+      }
+    ]
+  }
+}

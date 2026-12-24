@@ -1,0 +1,24 @@
+{
+  "case": "reserved-process-does-not-play",
+  "description": "A lane named only by a break is unconstrained at the root, since a process does not play a lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["kick"], "every": {"bars": 8}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "unsupported",
+        "pointer": "/ensemble/lanes/kick",
+        "construct": "unconstrained lane"
+      }
+    ]
+  }
+}

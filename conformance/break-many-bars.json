@@ -1,0 +1,28 @@
+{
+  "case": "break-many-bars",
+  "description": "A break may repeat in any number of bars.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 100}, "length": {"bars": 99}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "breaks": [{"every": "100/1", "length": "99/1"}],
+        "sounds": {"from": 0, "to": 1604, "pulses": [0, 4, 8, 12, 1600]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

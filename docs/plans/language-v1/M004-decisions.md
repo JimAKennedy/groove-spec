@@ -34,3 +34,17 @@ and every choice made on the user's behalf.
   code that the slice before them writes, and nothing is left to ask.
 - **Decision:** the Python evaluator is changed by someone who has not seen the C++ —
   **Why:** that is what makes the two agreeing mean something, as in M001 to M003.
+
+## 2026-12-24 — executing M004/S01
+
+Calls made without asking, where the approved design left a detail open and an existing
+rule of the language settled it.
+
+- **Decision:** a stray key in `every` or `length` is refused at its own value — **Why:**
+  §4.2 already says so of every object.
+- **Decision:** a process of a reserved type is unsupported even where no meter is in
+  force — **Why:** a reserved construct's content is not read.
+- **Decision:** the missing meter is reported at the `bars` of `every`, whichever length is
+  written first — **Why:** one place for one fault.
+- **Decision:** a process has its capability checked even where it has no effect — **Why:**
+  §4.1 does the same for an accent that meets no hit.

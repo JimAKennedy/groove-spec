@@ -1,0 +1,32 @@
+{
+  "case": "break-edges-between-pulses",
+  "description": "An edge that falls between two pulses is not refused: each hit is judged by its time.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "3/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"residue": [1, [0]]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "3/16",
+        "period": 1,
+        "onsets": [0],
+        "accented": [],
+        "breaks": [{"every": "2/1", "length": "1/1"}],
+        "sounds": {
+          "from": 0,
+          "to": 34,
+          "pulses": [0, 1, 2, 3, 4, 5, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 32, 33]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

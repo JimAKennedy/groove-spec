@@ -1,0 +1,37 @@
+{
+  "case": "break-meter-only-in-its-passage",
+  "description": "A passage's own meter is enough for a break in it, wherever in the passage it is written.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {
+        "statements": [
+          {
+            "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}
+          },
+          {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+        ],
+        "meter": "3/4"
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 2}]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {
+          "toms": {
+            "pulse": "1/16",
+            "period": 16,
+            "onsets": [0, 4, 8, 12],
+            "accented": [],
+            "breaks": [{"every": "3/2", "length": "3/4"}]
+          }
+        },
+        "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}
+      }
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "3/2"}]
+  }
+}

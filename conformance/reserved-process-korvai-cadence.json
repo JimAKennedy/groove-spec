@@ -1,0 +1,16 @@
+{
+  "case": "reserved-process-korvai-cadence",
+  "description": "In version 3 the type `korvai-cadence` is reserved: it is reported by name, and nothing beside it is read.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"lanes": 5, "type": "korvai-cadence"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "korvai-cadence"}]
+  }
+}

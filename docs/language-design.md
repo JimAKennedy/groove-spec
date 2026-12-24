@@ -301,27 +301,48 @@ Locks are hard constraints with dedicated sugar:
 `{"lock": {"lane": "kick"}}` ≙ require the lane to perform exactly as in the base
 spec.
 
-### 3.4 Temporal stratum — defunctionalized processes
+### 3.4 Processes (version 3)
 
-Time-directed change as a closed enum of record types over bar spans (M-G's
-process objects, referenced — not redefined — here):
+A process changes what a lane plays over time. It is a statement beside the `play`s, at
+the root or in a passage (§3.7), and its `type` is one of a closed list:
 
 <!-- example: statement -->
 ```json
-{"process": {"type": "construction", "lane": "toms", "span": [0, 8]}}
-{"process": {"type": "phase-shift-lock", "lane": "cym_b", "span": [8, 24], "targetOffsetSteps": 1}}
 {"process": {"type": "break", "lanes": ["toms", "cymbals"], "every": {"bars": 8}, "length": {"bars": 1}}}
-{"section": {"name": "build", "span": [0, 16], "prefer": [{"descriptor": "composite.density", "target": 0.7}]}}
 ```
 
-- Process types v1: `construction`, `reduction`, `phase-shift-lock`,
-  `konnakol-transform`, `korvai-cadence`, `break` (compiles to phrase
-  gating / FillLikelihood until M-G lands, to a process object after).
-- `section` scopes goal-stratum clauses to a span — the bridge between the
-  goal and temporal strata, and the spec-side view of the M-G arrangement
-  timeline.
-- Spans are in bars relative to spec start; the compiler resolves to PPQ.
-  All processes are PPQ-derived and deterministic, per engine invariants.
+| `type` | From |
+| --- | --- |
+| `break` | version 3 |
+| `construction`, `reduction`, `phase-shift-lock`, `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
+
+**What bars count from.** The bars of a process count from the start of whatever holds the
+statement: at the root the start of the spec, and in a passage the start of the entry, each
+time an entry plays the passage, as its patterns and its meter do. So a passage played again
+does the same again, and an entry that ends early loses what lies past its end. A bar is that
+of the meter in force where the statement stands (§3.7), and with none in force a process that
+is not reserved is malformed.
+
+**A process is computed, never searched for or drawn at random**, so what a lane plays at
+any time follows from that time alone and playback can start anywhere.
+
+**`break`.** The `lanes` named are silent for the last `length` of every `every`. With *l* bars
+in every *e*, a hit is silent when the time since the start, less the greatest whole number of
+*e* bars in it, is *e* − *l* bars or more.
+
+- A hit is judged by its time alone. So an edge of the break that falls between two pulses of
+  a lane is not refused: a hit exactly at the edge where the silence begins is silent, and one
+  exactly where it ends is heard.
+- A silent hit takes its accent with it. The pattern goes on counting through the silence, and
+  comes back where it would have been.
+- A lane the break does not name is unchanged. One it names that has no `play` in the same
+  passage is silent there already, and the break has no effect on it. A process does not play
+  a lane, so at the root a lane named only by a break is still unconstrained (§1).
+
+**Several processes on one lane** act in one order, whatever order they are written in, because
+the order of statements means nothing (§4). The lane's pattern and accents come first, and
+breaks last: a break is silent wherever it falls, whatever the lane was to play there. Of several breaks, a hit is
+silent when any one of them makes it so.
 
 **Reserved — `transition`.** A process that moves between named sections with
 given probabilities, as in Xenakis's Markov "screens". The path is computed from
@@ -329,10 +350,13 @@ the seed before playback, so position still determines output and playback can
 start anywhere. Because its statements are ordinary process records, reserving it
 costs only the name.
 
-**Compilation note (pre-M-G):** until the arrangement timeline exists,
-`section`/`process` statements compile to the nearest existing mechanism
-(envelopes, phrase gating, scene chains) with documented fidelity limits.
-The spec is stable; the compilation target improves.
+**Reserved — `section`.** It scopes goal clauses (§3.3) to a span, and is the bridge between
+goals and time:
+
+<!-- example: statement -->
+```json
+{"section": {"name": "build", "span": [0, 16], "prefer": [{"descriptor": "composite.density", "target": 0.7}]}}
+```
 
 ### 3.5 The `play` statement
 
@@ -529,14 +553,17 @@ is not a passage.
 | `accent` as a list of patterns | version 2 |
 | `meter`, and `accent` naming its levels | version 2 |
 | `passages` and `arrangement`, in place of `statements` | version 2 |
-| `statements`: `role`, `relation`, `process`, `section`, `require`, `prefer`, `lock` | reserved |
-| `statements`: `law`; process type `transition` | reserved |
+| `statements`: `process`, with `type` `break` | version 3; `process` is reserved in versions 1 and 2 |
+| `statements`: `role`, `relation`, `section`, `require`, `prefer`, `lock` | reserved |
+| `statements`: `law`; process types `construction`, `reduction`, `phase-shift-lock`, `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
 | pattern expressions: `archetype` | reserved |
 
 - **Versions.** Version 2 has every rule of version 1 and adds what this document
   marks as version 2. A version 1 document means what it always did, and using a
   version 2 construct in it is malformed, as any key or shape it does not have is.
+  Version 3 has every rule of version 2 and adds processes. `process` was reserved from
+  the start, so in versions 1 and 2 it is unsupported and not malformed.
 
 - `pulse` is the length of one pattern pulse as a fraction of a whole note, so
   `"1/16"` is a sixteenth. It is required, and it may differ between lanes. Pulse
@@ -589,11 +616,12 @@ A refusal has up to seven fields, and an engine sets all that apply:
   has an arrangement and the refusal has a `statement`.
 
 - `statement` and `lane` name the statement (its index in the document's or the passage's
-  `statements`) and its lane. For `lanes` and `arrangement` both are absent, or empty in
+  `statements`) and its lane. A `break` may name several lanes, so its refusal has no
+  `lane`. For `lanes` and `arrangement` both are absent, or empty in
   a reader that has no absent: they belong to no statement.
 - `unsupported` is one of `operator`, `accent`, `accent-levels`, `lanes`,
-  `arrangement`, `period` and `pulse`.
-- `name` is the operator's name for `operator`, the lane's pulse reduced and
+  `arrangement`, `period`, `pulse` and `process`.
+- `name` is the operator's name for `operator`, the type for `process`, the lane's pulse reduced and
   written `p/q` for `pulse`, and empty otherwise.
 - `needs` and `limit` are set for `lanes`, the document's lane count and
   `maxLanes`, for `accent-levels`, the length of the accent list and `accentLevels`,
@@ -610,7 +638,7 @@ An engine's declaration is a JSON object:
  "accent": true, "maxLanes": 8, "maxPeriod": 64, "pulses": ["1/16", "1/8"]}
 ```
 
-`capabilitiesVersion` is the integer 1 or 2 and `operators` is required; the other keys
+`capabilitiesVersion` is the integer 1, 2 or 3 and `operators` is required; the other keys
 are optional and no key beyond these six is allowed in version 1. Version 2 adds
 `accentLevels` and `arrangement`:
 
@@ -619,7 +647,14 @@ are optional and no key beyond these six is allowed in version 1. Version 2 adds
 {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2, "arrangement": true}
 ```
 
-A declaration of either version is checked against a document of either version.
+Version 3 adds `processes`:
+
+<!-- example: capabilities -->
+```json
+{"capabilitiesVersion": 3, "operators": ["euclid"], "processes": ["break"]}
+```
+
+A declaration of any version is checked against a document of any version.
 
 - `operators` lists the §3.1 names an engine performs, `ref` included.
 - `accent` defaults to true.
@@ -629,18 +664,21 @@ A declaration of either version is checked against a document of either version.
 - `arrangement` is a boolean, whether the engine performs a document with an
   arrangement, and is false when absent. An engine that only loops would otherwise
   accept such a document and play part of it.
+- `processes` lists the §3.4 types an engine performs, each at most once, and is empty when
+  absent. A type §3.4 reserves cannot be listed.
 - `maxLanes`, `maxPeriod` and `pulses`, when absent, mean no limit. `maxLanes` is
   compared with the lanes the document declares, however few each passage plays.
 - The check reports every missing capability, not the first. `lanes` comes
-  first, and then `arrangement`. Then, for each `play` in statement order, passage by
-  passage in the order they are written where there is an arrangement, that play's refusals
+  first, and then `arrangement`. Then the statements in order, passage by
+  passage in the order they are written where there is an arrangement. A `process` whose type is
+  not listed has the one refusal `process`, whether or not it has any effect. A `play` has its refusals
   together: each operator it uses that is not listed, once, in the order first
   met reading depth-first and left to right through the pattern and then the
   accent, a `ref` counting as the operator `ref` and then read as its target, and a
   meter level counting as nothing;
   then that play's `accent`, then its `accent-levels`, then its `pulse`, then its
   `period`. Then the next
-  `play`. So two plays that each lack an operator and `accent` are reported as
+  statement. So two plays that each lack an operator and `accent` are reported as
   the first play's operator and accent, then the second's, never all operators
   first.
 - The period checked is the shortest one after which the lane repeats, hits and
@@ -649,7 +687,8 @@ A declaration of either version is checked against a document of either version.
   same accent level, or at none, as before. Both must repeat: the hits, and the level of each. It
   is found from the lane they make, not from the periods of the patterns, so an
   accent that falls only on rests does not lengthen it. Hits on every second pulse,
-  with an accent of period 70 that no hit meets, need 2. In a passage it is the same
+  with an accent of period 70 that no hit meets, need 2. A process does not change it: it is the period of what the
+  `play` says, as if there were no process. In a passage it is the same
   period, even where every entry that plays the passage is shorter.
 - A `play` that states an `accent` needs the `accent` capability, whether or not the
   accent meets a hit. Likewise it needs as many accent levels as its list has patterns,
@@ -756,6 +795,9 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | A meter's levels have different names, `bar` among them | `"levels": []` |
 | An accent names a level only from version 2, by a name standing alone | `"accent": {"meter": 4}` |
 | A lane has at most one `play`, or one in each passage | two `play`s for `kick` |
+| A version 3 `process` is an object with a `type` that §3.4 gives | `"type": "pause"` |
+| A `break` has `lanes`, `every` and `length`; `lanes` is a list, not empty, of different declared lanes | `"lanes": []` |
+| `every` and `length` are each an object with only `bars`, at least 1, where a meter is in force; `length` is less than `every` | `"every": {"pulses": 4}` |
 | No other key appears anywhere | `"colour": "red"` |
 
 Lane, pattern and passage names exclude `.` because descriptor paths (§3.3) use it as
@@ -776,9 +818,11 @@ malformed; they are reported as unsupported, by name.
 located at its value, and its content is not read, since a later version defines
 it. A reserved key is allowed where the table places it: at the root, in
 `ensemble`, in a lane, in a statement, and in an expression, where `archetype`
-counts as the expression's one operator, so it stands alone. `process` with type
+counts as the expression's one operator, so it stands alone. In versions 1 and 2, `process` with type
 `transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
-of any other type, or of any other shape, is reported as `process`. A `schemaVersion` above 2 stops reading
+of any other type, or of any other shape, is reported as `process`. In version 3 a
+`process` whose type is reserved is reported by its type, located at the value of `process`, and is not read
+further, so `lanes` beside it is not judged. A `schemaVersion` above 3 stops reading
 with the one problem `schemaVersion N`, located at `/schemaVersion`, because a reader cannot know what else a
 newer version changed. In a document with
 `statements`, a lane with no `play` is unsupported as `unconstrained lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
@@ -802,7 +846,8 @@ that holds both reports only the malformed one.
   passage `/passages/A/statements/1`.
 - An entry with neither `bars` nor both `pulses` and `of`, or with `bars` and either of
   the others: the entry, `/arrangement/0`.
-- `bars` where no meter is in force: the value of `bars`.
+- `bars` where no meter is in force: the value of `bars`; in a process, that of `every`.
+- A break's `length` not less than its `every`: the value of `length`.
 - Nesting beyond four levels: the expression that is the fifth level.
 - A repeated key: the second value.
 - Text that is not JSON: no pointer; the line and column where parsing failed.
@@ -826,7 +871,7 @@ In a whole document the order is this. The text as JSON, then that the root is a
 object. Then `schemaVersion`: absent is the fault at the root, and not an integer
 of at least 1 is the fault at its value; it comes before any other check of the
 root, so a document with no `schemaVersion` and a stray key reports the missing
-version. Then a `schemaVersion` above 2 ends reading with the one unsupported
+version. Then a `schemaVersion` above 3 ends reading with the one unsupported
 problem `schemaVersion N`; it comes after the integer check and before the root's
 keys, so nothing else in a newer document is reported. Then the root's keys in the
 order written, each one of `schemaVersion`, `ensemble`, `patterns` or `statements`, from
@@ -843,17 +888,18 @@ refused at `colour`, and a lane `{"colour": "red"}` too, not for its missing
 value. In a statement the keys are checked first, each `play` or a reserved statement key,
 and then the statement must have exactly one key, else the fault is at the
 statement, so `play` beside `role` is refused. A statement whose one key is
-reserved is reported as unsupported and is not read further. A `play` requires `lane` and
+reserved is reported as unsupported and is not read further. From version 3 `process` is not
+reserved, and is read as below. A `play` requires `lane` and
 `pattern`, and allows `accent`. The `lane` value must name a declared lane, else
 the fault is at that value, and a lane that already has a `play` makes this
 statement the fault. A play's `lane`, `pattern` and `accent` are its values and are read in the
 order written, so a `pattern` written before an undeclared `lane` reports the
-pattern's fault first. Each `pattern` and `accent` is an expression read at level 1. In version 2 an
+pattern's fault first. Each `pattern` and `accent` is an expression read at level 1. From version 2 an
 `accent` that is an array is a list: empty, it is the fault, and otherwise each of its
 items is an expression read at level 1, in order. In version 1 an array is the fault,
 as any value that is not an object is.
 
-In version 2 an accent, alone or in a list, that is an object with the key `meter`
+From version 2 an accent, alone or in a list, that is an object with the key `meter`
 names a level. Any other key in it is the fault, at that key's value, and then a value
 of `meter` that is not a name. Everywhere else, and in version 1, `meter` is a key that
 is not an operator.
@@ -867,6 +913,18 @@ integers of at least 1. `levels` is an array of objects with the keys `name` and
 and one an earlier level has makes this level the fault; `pattern` is an expression read
 at level 1. When every level has been read, `levels` is the fault if none is named
 `bar`.
+
+In version 3 the value of `process` must be an object, else it is the fault. Then `type`: absent, the
+`process` value is the fault; not one of §3.4's types, the value of `type` is; and a reserved type
+is reported and ends the reading of the statement. Then, for a `break`, the keys in the order written, each `type`, `lanes`, `every`
+or `length`, the first other being the fault at its value; then the `process` value is the fault when any of the
+three is missing. Then their values in the order written. `lanes` is an array, not empty, else it is the fault,
+and each item in order must name a declared lane that no earlier item names, else that item is the fault. `every` and `length`
+are read alike: an object, whose one key is `bars`, an integer of at least 1; any other key is
+the fault at its value, before a missing `bars` is at the object. When all have been read, the value of `bars` in `every` is the
+fault where no meter is in force, and then `length` when its bars are not fewer than those of `every`. A
+meter is in force when the document, or the passage the statement is in, has the key `meter`, wherever it is
+written.
 
 A passage allows `meter` and `statements` and requires `statements`. They are read in
 the order written, as the root's `meter` and `statements` are, and faults in them are
@@ -882,12 +940,12 @@ least 1. When they have all been read, `bars` is the fault where the passage has
 except these, which a reader checks: duplicate keys; integers written as `4.0`; a
 `play` naming an undeclared lane; two `play`s for one lane; a pulse whose parts
 exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
-unconstrained lane; two levels of a meter with one name; an entry naming an undeclared passage or lane; `bars`
-where no meter is in force; nesting beyond 64 levels and integers beyond 64 bits inside
+unconstrained lane; two levels of a meter with one name; an entry naming an undeclared passage or lane; a
+process naming an undeclared lane; `bars` where no meter is in force; a `length` not less than its `every`; nesting beyond 64 levels and integers beyond 64 bits inside
 reserved content, which the schema accepts whole; and the JSON text rules,
-including those inside a document whose `schemaVersion` is above 2: the byte
+including those inside a document whose `schemaVersion` is above 3: the byte
 order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
-content, and any document whose `schemaVersion` is above 2. The declaration of
+content, and any document whose `schemaVersion` is above 3. The declaration of
 §4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
 JSON block in this document carries a label, and `tools/check_schema.py` validates
 each against the schema for its kind. `schema/case.schema.json` describes a
@@ -904,7 +962,7 @@ and one that fails to evaluate is never checked.
 A refusal of reading is final: a `malformed` refusal stands alone, and
 `unsupported` refusals come together, every reserved construct the document holds,
 in text order as §4.2 gives them, except that a document whose `schemaVersion` is
-above 2 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
+above 3 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
 reports every missing capability, in §4.1's order.
 
 **A performance** gives, for each lane, its name, its pulse, its stratum when the
@@ -916,6 +974,14 @@ one §4.1 checks, so an engine with a limit reduces the lane before filling its 
 Lanes are given in the order
 `ensemble.lanes` writes them. That order is for display and does not change the rhythm: two documents that differ only in it perform the
 same.
+
+A lane that a break names also gives its **breaks**, one for each, in statement order: `every`
+and `length`, both in whole notes as `p/q`, reduced, so a bar in every eight of 4/4 is `8/1`
+and `1/1`. They count from where the lane's pulses do, and a lane no break names has none. The
+hits are given as if there were no break. Writing the silence into them would make a lane of
+16 pulses one of 128, and an engine that can fill 64 steps and mute a bar could then not
+play it. An implementation also gives a way to ask whether a given pulse of a lane
+**sounds**: whether it is a hit and no break silences it.
 
 A performance of a document with a meter also gives the meter: its pulse, reduced, the
 length of its bar in its own pulses, and the weight of each pulse in its period (§3.6).
@@ -964,7 +1030,8 @@ list, at `/statements/<i>/play/accent/<k>` for the item it starts from, and a na
 reaches at `/patterns/<name>`, even when the fault lies
 in a pattern it refers to. A lane whose combined period exceeds the evaluator's
 limit is located at `/statements/<i>/play`, and a meter whose own does at `/meter`, as is
-one written in a short form whose level does. A level too long in a lane's pulses is
+one written in a short form whose level does. A process whose times are beyond those an evaluator holds is refused at
+`/statements/<i>/process`, as `period-too-long` with `needs` 0. A level too long in a lane's pulses is
 located at the accent that names it. In a passage each of these stands under
 `/passages/<name>`, as in `/passages/B/meter/levels/0/pattern` and
 `/passages/B/statements/0/play`. An entry's length is refused at `/arrangement/<i>`, and

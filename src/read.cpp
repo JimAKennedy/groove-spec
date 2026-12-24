@@ -28,7 +28,12 @@ struct Reserved {
   const char* construct;
 };
 
-constexpr std::int64_t kNewestVersion = 2;
+constexpr std::int64_t kNewestVersion = 3;
+
+// The types of `process` the design reserves (§3.4).
+constexpr const char* kReservedProcesses[] = {"construction",       "reduction",
+                                              "phase-shift-lock",   "konnakol-transform",
+                                              "korvai-cadence",     "transition"};
 
 Position position(const Value& v) {
   return Position{v.line, v.column};
@@ -312,20 +317,89 @@ struct Reader {
     return true;
   }
 
-  bool play(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
-            std::vector<Play>& plays) {
-    if (!keys(statement, at, {"play"}, "a statement",
-              {{"role", "role"},
-               {"relation", "relation"},
-               {"process", "process"},
-               {"section", "section"},
-               {"require", "require"},
-               {"prefer", "prefer"},
-               {"lock", "lock"},
-               {"law", "law"}}))
+  // One of a process's lengths, as {"bars": n}.
+  bool bars(const Value& v, const std::string& pointer, std::int64_t& out) {
+    if (!keys(v, pointer, {"bars"}, "a length in a process")) return false;
+    const Value* bars = find(v, "bars");
+    if (!bars) return fail(v, pointer, "a length in a process needs bars");
+    return count(*bars, child(pointer, "bars"), out);
+  }
+
+  // `metered`: whether a meter is in force where the statement stands.
+  bool process(const Value& v, std::size_t index, const std::string& pointer, bool metered,
+               std::vector<Process>& processes) {
+    if (v.type != Value::Type::Object) return fail(v, pointer, "a process is an object");
+    const Value* type = find(v, "type");
+    if (!type) return fail(v, pointer, "a process needs a type");
+    const std::string name = type->type == Value::Type::String ? type->text : "";
+    for (const char* reserved : kReservedProcesses) {
+      if (name != reserved) continue;
+      unsupport(v, pointer, name);
+      return true;
+    }
+    if (name != "break") return fail(*type, child(pointer, "type"), "not a type of process");
+    if (!keys(v, pointer, {"type", "lanes", "every", "length"}, "a break")) return false;
+    const Value* every = find(v, "every");
+    const Value* length = find(v, "length");
+    if (!find(v, "lanes") || !every || !length)
+      return fail(v, pointer, "a break needs lanes, every and length");
+    Process p;
+    p.statement = index;
+    p.at = position(v);
+    for (const Member& m : v.members) {
+      const std::string where = child(pointer, m.key);
+      if (m.key == "every" || m.key == "length") {
+        if (!bars(m.value, where, m.key == "every" ? p.every : p.length)) return false;
+      } else if (m.key == "lanes") {
+        if (!lanesOf(m.value, where, p.lanes)) return false;
+      }
+    }
+    if (!metered)
+      return fail(*find(*every, "bars"), child(child(pointer, "every"), "bars"),
+                  "there is no meter to say how long a bar is");
+    if (p.length >= p.every)
+      return fail(*length, child(pointer, "length"), "a break is shorter than what it repeats in");
+    processes.push_back(std::move(p));
+    return true;
+  }
+
+  // A list, not empty, of different declared lanes.
+  bool lanesOf(const Value& v, const std::string& pointer, std::vector<std::string>& out) {
+    if (v.type != Value::Type::Array || v.items.empty())
+      return fail(v, pointer, "lanes is an array of at least one lane");
+    std::set<std::string> named;
+    for (std::size_t i = 0; i < v.items.size(); ++i) {
+      const Value& item = v.items[i];
+      const std::string at = pointer + "/" + std::to_string(i);
+      if (item.type != Value::Type::String) return fail(item, at, "a lane is named by a string");
+      if (!declared.count(item.text)) return fail(item, at, "undeclared lane: " + item.text);
+      if (!named.insert(item.text).second)
+        return fail(item, at, "a process names a lane once: " + item.text);
+      out.push_back(item.text);
+    }
+    return true;
+  }
+
+  bool statement(const Value& statement, std::size_t index, const std::string& at,
+                 std::int64_t version, bool metered, std::vector<Play>& plays,
+                 std::vector<Process>& processes) {
+    const std::initializer_list<Reserved> reserved = {
+        {"role", "role"},       {"relation", "relation"}, {"section", "section"},
+        {"require", "require"}, {"prefer", "prefer"},     {"lock", "lock"},
+        {"law", "law"},         {"process", "process"}};
+    if (!(version >= 3 ? keys(statement, at, {"play", "process"}, "a statement", reserved)
+                       : keys(statement, at, {"play"}, "a statement", reserved)))
       return false;
     if (statement.members.size() != 1) return fail(statement, at, "a statement has exactly one key");
-    if (statement.members[0].key != "play") return true;  // reserved: reported by keys()
+    const Member& only = statement.members[0];
+    if (only.key == "play") return play(statement, index, at, version, plays);
+    if (only.key == "process" && version >= 3)
+      return process(only.value, index, at + "/process", metered, processes);
+    return true;  // reserved: reported by keys()
+  }
+
+  bool play(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
+            std::vector<Play>& plays) {
     const std::string pointer = at + "/play";
     const Value& v = statement.members[0].value;
     if (!keys(v, pointer, {"lane", "pattern", "accent"}, "play")) return false;
@@ -360,16 +434,18 @@ struct Reader {
   }
 
   // The statements of a document or of one passage, in which a lane has one play.
-  bool statements(const Value& v, const std::string& pointer, std::int64_t version,
-                  std::vector<Play>& plays) {
+  bool statements(const Value& v, const std::string& pointer, std::int64_t version, bool metered,
+                  std::vector<Play>& plays, std::vector<Process>& processes) {
     if (v.type != Value::Type::Array) return fail(v, pointer, "statements is an array");
     played.clear();
     for (std::size_t i = 0; i < v.items.size(); ++i)
-      if (!play(v.items[i], i, pointer + "/" + std::to_string(i), version, plays)) return false;
+      if (!statement(v.items[i], i, pointer + "/" + std::to_string(i), version, metered, plays,
+                     processes))
+        return false;
     return true;
   }
 
-  bool passages(const Value& v, Document& doc) {
+  bool passages(const Value& v, bool documentMeter, Document& doc) {
     if (v.type != Value::Type::Object) return fail(v, "/passages", "passages is an object");
     for (const Member& m : v.members)
       if (!isName(m.key))
@@ -384,7 +460,9 @@ struct Reader {
       for (const Member& part : m.value.members) {
         const std::string where = child(at, part.key);
         if (!(part.key == "meter" ? meter(part.value, where, passage.meter)
-                                  : statements(part.value, where, doc.version, passage.plays)))
+                                  : statements(part.value, where, doc.version,
+                                               documentMeter || find(m.value, "meter"),
+                                               passage.plays, passage.processes)))
           return false;
       }
       doc.passages.push_back(std::move(passage));
@@ -477,8 +555,11 @@ struct Reader {
       if (!meter(*m, "/meter", doc.meter)) return false;
     // Under an arrangement a lane is silent where no play names it, so none is
     // unconstrained.
-    if (!stmts) return passages(*parts, doc) && arrangement(*order, find(root, "meter"), *parts, doc);
-    if (!statements(*stmts, "/statements", doc.version, doc.plays)) return false;
+    const bool metered = find(root, "meter") != nullptr;
+    if (!stmts)
+      return passages(*parts, metered, doc) && arrangement(*order, metered, *parts, doc);
+    if (!statements(*stmts, "/statements", doc.version, metered, doc.plays, doc.processes))
+      return false;
     // A lane no play names accepts any performance (§1), and choosing one needs a search.
     for (const Member& m : find(*ens, "lanes")->members)
       if (!played.count(m.key))

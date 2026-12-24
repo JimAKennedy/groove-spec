@@ -1,0 +1,14 @@
+{
+  "case": "malformed-process-type-not-a-string",
+  "description": "A process's type is a string.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": 1, "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/type"}]}
+}

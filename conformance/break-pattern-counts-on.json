@@ -1,0 +1,35 @@
+{
+  "case": "break-pattern-counts-on",
+  "description": "A pattern that does not fit the bar goes on counting through the silence and does not start again after it.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"residue": [7, [0, 3]]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 3}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 7,
+        "onsets": [0, 3],
+        "accented": [],
+        "breaks": [{"every": "3/1", "length": "1/1"}],
+        "sounds": {
+          "from": 0,
+          "to": 144,
+          "pulses": [
+            0, 3, 7, 10, 14, 17, 21, 24, 28, 31, 49, 52, 56, 59, 63, 66, 70, 73, 77, 98, 101,
+            105, 108, 112, 115, 119, 122, 126
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

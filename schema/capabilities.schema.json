@@ -9,7 +9,8 @@
     "capabilitiesVersion": {
       "enum": [
         1,
-        2
+        2,
+        3
       ]
     },
     "operators": {
@@ -52,6 +53,15 @@
     },
     "arrangement": {
       "type": "boolean"
+    },
+    "processes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "break"
+        ]
+      }
     }
   },
   "required": [
@@ -59,19 +69,40 @@
     "operators"
   ],
   "additionalProperties": false,
-  "if": {
-    "properties": {
-      "capabilitiesVersion": {
-        "const": 1
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "accentLevels": false,
+          "arrangement": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "enum": [
+              1,
+              2
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "processes": false
+        }
       }
     }
-  },
-  "then": {
-    "properties": {
-      "accentLevels": false,
-      "arrangement": false
-    }
-  },
+  ],
   "$defs": {
     "pulse": {
       "type": "string",
@@ -98,7 +129,8 @@
             "lanes",
             "arrangement",
             "period",
-            "pulse"
+            "pulse",
+            "process"
           ]
         },
         "name": {

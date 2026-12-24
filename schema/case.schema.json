@@ -175,6 +175,54 @@
             "type": "integer",
             "minimum": 1
           }
+        },
+        "breaks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "every": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+              },
+              "length": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "every",
+              "length"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sounds": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pulses": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "pulses"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -366,7 +414,8 @@
                 "lanes",
                 "arrangement",
                 "period",
-                "pulse"
+                "pulse",
+                "process"
               ]
             },
             "name": {
@@ -424,10 +473,27 @@
             }
           },
           "else": {
-            "required": [
-              "statement",
-              "lane"
-            ]
+            "if": {
+              "properties": {
+                "unsupported": {
+                  "const": "process"
+                }
+              },
+              "required": [
+                "unsupported"
+              ]
+            },
+            "then": {
+              "required": [
+                "statement"
+              ]
+            },
+            "else": {
+              "required": [
+                "statement",
+                "lane"
+              ]
+            }
           }
         }
       ]

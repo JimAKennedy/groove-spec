@@ -52,7 +52,8 @@ Refusal fromError(const detail::LocatedError& located) {
 std::vector<PerformedLane> performedLanes(const Document& doc,
                                           const std::unordered_map<std::string, std::size_t>& laneOf,
                                           const std::vector<Play>& plays,
-                                          std::vector<Hits>& hits) {
+                                          std::vector<Hits>& hits,
+                                          std::vector<std::vector<Break>>& breaks) {
   std::vector<std::pair<std::size_t, std::size_t>> order;  // the lane, then its play
   order.reserve(plays.size());
   for (std::size_t i = 0; i < plays.size(); ++i) order.emplace_back(laneOf.at(plays[i].lane), i);
@@ -61,7 +62,8 @@ std::vector<PerformedLane> performedLanes(const Document& doc,
   out.reserve(order.size());
   for (const auto& [lane, play] : order)
     out.push_back(PerformedLane{doc.lanes[lane].name, doc.lanes[lane].pulse,
-                                doc.lanes[lane].stratum, std::move(hits[play])});
+                                doc.lanes[lane].stratum, std::move(hits[play]),
+                                std::move(breaks[play])});
   return out;
 }
 
@@ -118,7 +120,7 @@ std::variant<Performance, std::vector<Refusal>> perform(
   Performance performance;
   for (std::size_t i = 0; i < parts.size(); ++i) {
     detail::EvaluatedPart& part = document.parts[i];
-    auto lanes = performedLanes(doc, laneOf, parts[i].plays, part.lanes);
+    auto lanes = performedLanes(doc, laneOf, parts[i].plays, part.lanes, part.breaks);
     if (parts[i].passage) {
       performance.passages.push_back(
           PerformedPassage{parts[i].passage->name, std::move(lanes), std::move(part.meter)});
@@ -129,6 +131,22 @@ std::variant<Performance, std::vector<Refusal>> perform(
   }
   performance.arrangement = std::move(document.arrangement);
   return performance;
+}
+
+namespace {
+
+bool silenced(const std::vector<Break>& breaks, std::int64_t pulse) {
+  for (const Break& b : breaks)
+    if (detail::mulModulo(pulse % b.cycle, b.step % b.cycle, b.cycle) >= b.from) return true;
+  return false;
+}
+
+}  // namespace
+
+bool sounds(const PerformedLane& lane, std::int64_t pulse) {
+  const std::vector<std::int64_t>& hits = lane.hits.onsets.pulses;
+  return std::binary_search(hits.begin(), hits.end(), pulse % lane.hits.onsets.period) &&
+         !silenced(lane.breaks, pulse);
 }
 
 Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const PerformedLane& lane,
@@ -160,11 +178,12 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
     e.limit = limits.maxWork;
     return e;
   }
-  out.reserve(static_cast<std::size_t>(*total));
+  if (lane.breaks.empty()) out.reserve(static_cast<std::size_t>(*total));
   for (std::int64_t i = 0; i < *total; ++i) {
     const auto k = static_cast<std::size_t>(i % size);
-    const auto offset =
-        detail::repeated(Time{lane.pulse.num, lane.pulse.den}, i / size * period + pulses[k]);
+    const std::int64_t pulse = i / size * period + pulses[k];
+    if (silenced(lane.breaks, pulse)) continue;
+    const auto offset = detail::repeated(Time{lane.pulse.num, lane.pulse.den}, pulse);
     const auto at = offset ? detail::added(entry.start, *offset) : std::nullopt;
     if (!at) {
       e.kind = Error::Kind::PeriodTooLong;

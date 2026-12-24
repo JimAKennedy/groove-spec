@@ -1,0 +1,21 @@
+{
+  "case": "malformed-process-stray-key-before-bars",
+  "description": "A stray key in a length is the fault before a wrong value written earlier.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {
+          "type": "break",
+          "lanes": ["toms"],
+          "every": {"bars": 0, "of": "toms"},
+          "length": {"bars": 1}
+        }
+      }
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/every/of"}]}
+}

@@ -1,0 +1,28 @@
+{
+  "case": "capability-process-default",
+  "description": "An engine that says nothing of processes performs none.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid"]},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "name": "break",
+        "needs": 0,
+        "limit": 0,
+        "statement": 1,
+        "unsupported": "process"
+      }
+    ]
+  }
+}

@@ -244,6 +244,9 @@ TEST(Capabilities, ReadsDeclaration) {
   EXPECT_EQ(readCaps(R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": 3})").accentLevels, 3);
   EXPECT_FALSE(bare.arrangement);
   EXPECT_TRUE(readCaps(R"({"capabilitiesVersion": 2, "operators": [], "arrangement": true})").arrangement);
+  EXPECT_TRUE(bare.processes.empty());
+  EXPECT_EQ(readCaps(R"({"capabilitiesVersion": 3, "operators": [], "processes": ["break"]})").processes,
+            (std::set<std::string>{"break"}));
   EXPECT_FALSE(bare.maxLanes.has_value());
   EXPECT_FALSE(bare.maxPeriod.has_value());
   EXPECT_FALSE(bare.pulses.has_value());
@@ -257,12 +260,17 @@ TEST(Capabilities, DeclarationRefusals) {
       "not json",
       "[]",
       R"({"operators": []})",
-      R"({"capabilitiesVersion": 3, "operators": []})",
+      R"({"capabilitiesVersion": 4, "operators": []})",
       R"({"capabilitiesVersion": 1, "operators": [], "accentLevels": 1})",
       R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": 0})",
       R"({"capabilitiesVersion": 2, "operators": [], "accentLevels": "2"})",
       R"({"capabilitiesVersion": 1, "operators": [], "arrangement": true})",
       R"({"capabilitiesVersion": 2, "operators": [], "arrangement": 1})",
+      R"({"capabilitiesVersion": 2, "operators": [], "processes": []})",
+      R"({"capabilitiesVersion": 3, "operators": [], "processes": "break"})",
+      R"({"capabilitiesVersion": 3, "operators": [], "processes": [1]})",
+      R"({"capabilitiesVersion": 3, "operators": [], "processes": ["transition"]})",
+      R"({"capabilitiesVersion": 3, "operators": [], "processes": ["break", "break"]})",
       R"({"capabilitiesVersion": "1", "operators": []})",
       R"({"capabilitiesVersion": 1})",
       R"({"capabilitiesVersion": 1, "operators": "euclid"})",

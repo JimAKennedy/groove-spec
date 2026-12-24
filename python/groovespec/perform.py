@@ -154,7 +154,9 @@ def _evaluate_arrangement(document, pulses, meters):
     return entries, None
 
 
-def _lane(pulse, stratum, pattern, accents):
+def _lane(pulse, stratum, pattern, accents, breaks):
+    """breaks: [(every, length)], Fractions of a whole note, for each break that names
+    the lane."""
     period = pattern.period
     for accent in accents:
         period = lcm(period, accent.period)
@@ -170,6 +172,10 @@ def _lane(pulse, stratum, pattern, accents):
         accented=accented,
         levels=[levels[hit] for hit in accented],
     )
+    if breaks:
+        lane["breaks"] = [
+            {"every": _time(every), "length": _time(length)} for every, length in breaks
+        ]
     return lane
 
 
@@ -177,9 +183,16 @@ def _passage(document, passage, meter, performed):
     """A passage's result: the lanes it plays, in the order the document declares
     them, and the meter in force when there is one."""
     played = {play.lane: performed[play.index] for play in passage.plays}
+    broken = {name: [] for name in played}
+    for process in passage.breaks:
+        # Reading refuses a process where no meter is in force.
+        bar = meter.bar * Fraction(*meter.pulse)
+        for name in process.lanes:
+            if name in broken:
+                broken[name].append((process.every * bar, process.length * bar))
     result = {
         "lanes": {
-            name: _lane(pulse, stratum, *played[name])
+            name: _lane(pulse, stratum, *played[name], broken[name])
             for name, pulse, stratum in document.lanes
             if name in played
         }
@@ -212,6 +225,10 @@ def perform(text, capabilities=None):
     one is in force in it; then each entry in order, start and length in whole notes
     as a reduced "p/q".
 
+    A lane that breaks name has beside those "breaks": [{"every", "length"}], one for
+    each in statement order, in whole notes as a reduced "p/q". Its hits are given as
+    if there were no break; sounds takes the breaks into account.
+
     A refused document gives {"refused": [refusal, ...]}, each refusal holding its
     kind and the fields its kind carries in section 4.3. capabilities, when given, is
     a declaration in section 4.1's JSON form, as bytes."""
@@ -243,3 +260,18 @@ def perform(text, capabilities=None):
             for name, start, length in entries
         ],
     }
+
+
+def sounds(lane, pulse):
+    """Whether a pulse of a lane is a hit no break silences (sections 3.4 and 4.3).
+
+    lane is a lane of a result of perform, at its root or in a passage; pulse is an
+    int of 0 or more, counted from where the lane's pulses do."""
+    if pulse % lane["period"] not in lane["onsets"]:
+        return False
+    time = pulse * Fraction(lane["pulse"])
+    for silence in lane.get("breaks", []):
+        every, length = Fraction(silence["every"]), Fraction(silence["length"])
+        if time % every >= every - length:
+            return False
+    return True

@@ -1,0 +1,35 @@
+{
+  "case": "break-takes-accents",
+  "description": "A silent hit takes its accent with it, and the accents beside it stay.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "play": {
+          "lane": "toms",
+          "pattern": {"euclid": [4, 16]},
+          "accent": [{"residue": [16, [0]]}, {"residue": [16, [8]]}]
+        }
+      },
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [0, 8],
+        "levels": [1, 2],
+        "breaks": [{"every": "2/1", "length": "1/1"}],
+        "sounds": {"from": 0, "to": 48, "pulses": [0, 4, 8, 12, 32, 36, 40, 44]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "case": "reserved-version-3",
+  "description": "Version 3 still reserves every other construct that version 2 does.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {
+      "lanes": {"toms": {"pulse": "1/16", "articulation": 0}, "kick": {"pulse": "1/16"}},
+      "template": 0
+    },
+    "meter": "4/4",
+    "style": 0,
+    "hints": 0,
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"role": 0},
+      {"relation": 0},
+      {"section": 0},
+      {"require": 0},
+      {"prefer": 0},
+      {"lock": 0},
+      {"law": 0},
+      {"play": {"lane": "kick", "pattern": {"archetype": 0}}}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "unsupported",
+        "pointer": "/ensemble/lanes/toms/articulation",
+        "construct": "lanes.*.articulation"
+      },
+      {"kind": "unsupported", "pointer": "/ensemble/template", "construct": "ensemble.template"},
+      {"kind": "unsupported", "pointer": "/style", "construct": "style"},
+      {"kind": "unsupported", "pointer": "/hints", "construct": "hints"},
+      {"kind": "unsupported", "pointer": "/statements/1/role", "construct": "role"},
+      {"kind": "unsupported", "pointer": "/statements/2/relation", "construct": "relation"},
+      {"kind": "unsupported", "pointer": "/statements/3/section", "construct": "section"},
+      {"kind": "unsupported", "pointer": "/statements/4/require", "construct": "require"},
+      {"kind": "unsupported", "pointer": "/statements/5/prefer", "construct": "prefer"},
+      {"kind": "unsupported", "pointer": "/statements/6/lock", "construct": "lock"},
+      {"kind": "unsupported", "pointer": "/statements/7/law", "construct": "law"},
+      {
+        "kind": "unsupported",
+        "pointer": "/statements/8/play/pattern/archetype",
+        "construct": "archetype"
+      }
+    ]
+  }
+}

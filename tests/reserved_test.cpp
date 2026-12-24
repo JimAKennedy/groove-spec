@@ -164,8 +164,9 @@ TEST(Reserved, EachIsUnsupportedByName) {
     }
   }
   for (const char* expected :
-       {"role", "relation", "process", "section", "require", "prefer", "lock", "law",
-        "transition", "ensemble.template", "lanes.*.articulation", "style", "hints",
+       {"role", "relation", "section", "require", "prefer", "lock", "law",
+        "transition", "construction", "reduction", "phase-shift-lock", "konnakol-transform",
+        "korvai-cadence", "ensemble.template", "lanes.*.articulation", "style", "hints",
         "archetype"})
     EXPECT_NE(std::find(names.begin(), names.end(), expected), names.end()) << expected;
 
@@ -177,7 +178,9 @@ TEST(Reserved, EachIsUnsupportedByName) {
         text = withStatement("{\"" + r.name + "\": " + kContent + "}");
         break;
       case Place::ProcessType:
+        // A type has a name of its own from version 3; before it, only `transition` has.
         text = withStatement("{\"process\": {\"type\": \"" + r.name + "\"}}");
+        text.replace(text.find("\"schemaVersion\": 1"), 18, "\"schemaVersion\": 3");
         break;
       case Place::ExpressionKey:
         text = with(R"({"euclid": [4, 16]})", "{\"" + r.name + "\": " + kContent + "}");
@@ -203,7 +206,7 @@ TEST(Reserved, NewerSchemaVersionStopsReading) {
   const auto& ps = problemsOf(r);
   ASSERT_EQ(ps.size(), 1u);
   EXPECT_EQ(ps[0].kind, Problem::Kind::Unsupported);
-  EXPECT_EQ(ps[0].construct, "schemaVersion 3");
+  EXPECT_EQ(ps[0].construct, "schemaVersion 4");
   EXPECT_EQ(ps[0].pointer, std::optional<std::string>("/schemaVersion"));
 }
 

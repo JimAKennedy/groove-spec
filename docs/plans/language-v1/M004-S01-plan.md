@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A break is read, evaluated, performed and checked, under version 3
+- [x] Task 1 — A break is read, evaluated, performed and checked, under version 3
 - [ ] Task 2 — The README's break, and the slice closed
 
 ## Definition of Done

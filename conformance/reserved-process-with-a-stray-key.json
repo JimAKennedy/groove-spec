@@ -1,0 +1,16 @@
+{
+  "case": "reserved-process-with-a-stray-key",
+  "description": "A reserved type is reported before its keys are judged.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"colour": "red", "type": "transition"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "transition"}]
+  }
+}

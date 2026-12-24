@@ -1,0 +1,43 @@
+{
+  "case": "break-one-lane-of-two",
+  "description": "A break silences the lane it names for the last bar of every eight, and leaves the other alone.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {
+        "process": {"type": "break", "lanes": ["toms"], "every": {"bars": 8}, "length": {"bars": 1}}
+      }
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "kick": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "sounds": {"from": 104, "to": 132, "pulses": [104, 108, 112, 116, 120, 124, 128]}
+      },
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "breaks": [{"every": "8/1", "length": "1/1"}],
+        "sounds": {
+          "from": 104,
+          "to": 260,
+          "pulses": [
+            104, 108, 128, 132, 136, 140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180,
+            184, 188, 192, 196, 200, 204, 208, 212, 216, 220, 224, 228, 232, 236, 256
+          ]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

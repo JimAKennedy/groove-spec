@@ -33,6 +33,15 @@
 
 namespace groovespec {
 
+// A stretch in which a lane is silent: the last `length` of every `every`, counting from
+// the lane's pulse 0 (design §3.4).
+struct Break {
+  Time every, length;  // in whole notes
+  // The same in whole numbers: pulse p is silent when p * step modulo cycle is `from`
+  // or more.
+  std::int64_t step = 1, cycle = 1, from = 1;
+};
+
 struct PerformedLane {
   std::string name;
   Pulse pulse;                         // the length of one pulse, reduced
@@ -40,7 +49,13 @@ struct PerformedLane {
   // Over the period as written (§3.5), which may be longer than the rhythm;
   // `reduce` gives the shortest.
   Hits hits;
+  std::vector<Break> breaks = {};  // in statement order; `hits` is as if there were none
 };
+
+// Whether pulse `pulse`, 0 or later, of `lane` is a hit that no break silences. Pulses
+// count on past the lane's period. It allocates nothing and takes no lock, and its time
+// grows only with the number of breaks and the logarithm of the number of hits.
+bool sounds(const PerformedLane& lane, std::int64_t pulse);
 
 // One passage of an arrangement: what it plays, over and over from pulse 0, wherever an
 // entry plays it.
@@ -96,9 +111,10 @@ struct TimedHit {
   std::int32_t level;  // as in Hits: 1 for the strongest accent, 0 for none
 };
 
-// Every hit of `lane` while `entry` plays, in order. `lane` is one of the lanes of the
+// Every hit of `lane` that sounds while `entry` plays, in order. `lane` is one of the lanes of the
 // passage `entry` names, both as `perform` gave them. An arrangement can last far
-// longer than its text suggests, so more hits than `limits.maxWork` is TooMuchWork,
+// longer than its text suggests, so more hits than `limits.maxWork`, silent ones
+// included, is TooMuchWork,
 // found before any memory is allocated; a time whose working
 // 64 bits do not hold is PeriodTooLong. With maxWork INT64_MAX the caller must be able to
 // hold them all.

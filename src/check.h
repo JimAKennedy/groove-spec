@@ -30,12 +30,14 @@ struct LocatedError {
 struct Part {
   const Passage* passage;  // null for the document's own statements
   const std::vector<Play>& plays;
+  const std::vector<Process>& processes;
 };
 std::vector<Part> partsOf(const Document& doc);
 
 struct EvaluatedPart {
   std::optional<EvaluatedMeter> meter;  // the one in force
   std::vector<Hits> lanes;              // every play's lane, in the order of its plays
+  std::vector<std::vector<Break>> breaks;  // of each of `lanes`
 };
 
 struct EvaluatedDocument {
@@ -44,7 +46,8 @@ struct EvaluatedDocument {
 };
 
 // The document, or the first error in §4's order: the document's meter; each part, its
-// own meter and then each play's pattern, its accents and its lane's period; each named
+// own meter, then each play's pattern, its accents and its lane's period, and then its
+// processes; each named
 // pattern in the order written; then each entry's length.
 std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
                                                                Evaluator& evaluator);
