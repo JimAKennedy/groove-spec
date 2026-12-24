@@ -92,21 +92,22 @@ wait for S04.
 **Depends:** M005/S01
 **Validation:** format, doc-discipline, examples
 **Evidence:** evidence/M005-S03.md
-**Status:** open
+**Plan:** M005-S03-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `midi-engine piece.json piece.mid` writes a file whose notes fall at the times the library gives, to the nearest tick, over every conformance case it declares it can play
-- [ ] Tempo, the number of bars of a spec that loops, and each lane's note are options with stated defaults; an accent level becomes a velocity
-- [ ] It states what it can play as a declaration, and refuses the rest with the library's sentences
-- [ ] Played ahead with `hitsOf` and played live with `heard`, a spec gives the same hits, and the live path allocates nothing
-- [ ] It is a project of its own that uses only the library's public headers, and CI builds it on Linux, macOS and Windows
+- [x] `midi-engine piece.json piece.mid` writes a file whose notes fall at the times the library gives, to the nearest tick, over every conformance case it declares it can play
+- [x] Tempo, the number of bars of a spec that loops, and each lane's note are options with stated defaults; an accent level becomes a velocity
+- [x] It states what it can play as a declaration, and refuses the rest with the library's sentences
+- [x] Played ahead with `hitsOf` and played live with `heard`, a spec gives the same hits, and the live path allocates nothing
+- [x] It is a project of its own that uses only the library's public headers, and CI builds it on Linux, macOS and Windows
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG08 | A spec becomes a MIDI file, with the choices the language leaves open as options (source, part 2) | `examples/midi-engine/` | Token `examples`, the file read back and compared with the library's times | `open` |
-| GG09 | It shows both ways an engine can play, ahead and live | `examples/midi-engine/` | Token `examples`, the two compared over the conformance cases, with allocations counted | `open` |
-| GG10 | It declares what it can play and refuses the rest | `examples/midi-engine/` | Token `examples` over specs beyond its declaration | `open` |
+| GG08 | A spec becomes a MIDI file, with the choices the language leaves open as options (source, part 2) | `examples/midi-engine/` | Token `examples`, the file read back and compared with the library's times | `done` |
+| GG09 | It shows both ways an engine can play, ahead and live | `examples/midi-engine/` | Token `examples`, the two compared over the conformance cases, with allocations counted | `done` |
+| GG10 | It declares what it can play and refuses the rest | `examples/midi-engine/` | Token `examples` over specs beyond its declaration | `done` |
 
 ### Slice M005/S04 — The documents of the new tools cannot drift
 

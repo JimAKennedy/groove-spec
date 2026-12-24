@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "engine.h"
+
+#include <groovespec/capabilities.h>
+
+#include <algorithm>
+#include <numeric>
+#include <tuple>
+#include <utility>
+
+namespace midi_engine {
+
+using groovespec::PerformedLane;
+using groovespec::Performance;
+using groovespec::PlacedPassage;
+using groovespec::Time;
+
+// region:declare
+std::string_view declaration() {
+  return R"({"capabilitiesVersion": 3,
+ "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
+               "complement", "rotate", "ref"],
+ "accent": true,
+ "accentLevels": 3,
+ "processes": ["break", "construction", "reduction", "phase-shift-lock"],
+ "maxLanes": 16,
+ "maxPeriod": 4096,
+ "arrangement": true,
+ "maxPassages": 64,
+ "maxEntries": 1024}
+)";
+}
+// endregion:declare
+
+namespace {
+
+// What a declaration has no words for.
+constexpr std::int64_t kLongest = 65536;                     // whole notes in a song
+constexpr std::int64_t kFinest = std::int64_t{1} << 31;      // parts of a whole note
+constexpr std::int64_t kMostPulses = std::int64_t{1} << 20;  // of a lane in one entry
+
+Refused tooMuch(const std::string& what) {
+  return Refused{false, {"this engine cannot play it: " + what}};
+}
+
+// Times below stay within 64 bits: a time is less than kLongest * kFinest parts, which is
+// 2^47, and a tick is found from it times twice kTicksPerWhole, which is less than 2^13.
+std::int64_t nearestTick(std::int64_t num, std::int64_t den) {
+  return (num * kTicksPerWhole * 2 + den) / (den * 2);
+}
+
+std::int64_t divideUp(std::int64_t a, std::int64_t b) { return (a + b - 1) / b; }
+
+bool longerThan(Time time, std::int64_t wholeNotes) {
+  return time.num / time.den >= wholeNotes && time != Time{wholeNotes, 1};
+}
+
+// How many parts of a whole note both are whole numbers of, unless that is too many.
+std::optional<std::int64_t> partsOf(std::int64_t a, std::int64_t b) {
+  if (a > kFinest || b > kFinest || a / std::gcd(a, b) > kFinest / b) return std::nullopt;
+  return std::lcm(a, b);
+}
+
+// Lays the lanes of one entry out in time.
+std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& lanes, Time start,
+                                Time length) {
+  const Refused tooLong =
+      tooMuch("it is longer than " + std::to_string(kLongest) + " whole notes");
+  if (longerThan(start, kLongest) || longerThan(length, kLongest)) return tooLong;
+  const Refused tooFine =
+      tooMuch("its times are finer than 1/" + std::to_string(kFinest) + " of a whole note");
+  const auto both = partsOf(start.den, length.den);
+  if (!both) return tooFine;
+  const std::int64_t end = start.num * (*both / start.den) + length.num * (*both / length.den);
+  if (end > kLongest * *both) return tooLong;
+  song.ticks = nearestTick(end, *both);
+  for (const PerformedLane& lane : lanes) {
+    const auto shared = partsOf(*both, lane.pulse.den);
+    if (!shared) return tooFine;
+    const std::int64_t parts = *shared;
+    const std::int64_t lasts = length.num * (parts / length.den);
+    // A pulse that is longer than the entry plays once, at its start.
+    const std::int64_t step =
+        std::min(lane.pulse.num, kLongest * lane.pulse.den) * (parts / lane.pulse.den);
+    const std::int64_t pulses = divideUp(lasts, step);
+    if (pulses > kMostPulses)
+      return tooMuch("lane '" + lane.name + "' has more than " + std::to_string(kMostPulses) +
+                     " pulses in one entry");
+    std::size_t track = 0;
+    while (track < song.tracks.size() && song.tracks[track].name != lane.name) ++track;
+    if (track == song.tracks.size()) song.tracks.push_back(Track{lane.name, lane.stratum});
+    song.lines.push_back(
+        Line{&lane, track, start.num * (parts / start.den), step, parts, pulses});
+  }
+  return std::nullopt;
+}
+
+}  // namespace
+
+std::int64_t Line::tickOf(std::int64_t pulse) const {
+  return nearestTick(start + pulse * step, parts);
+}
+
+int velocityOf(std::int32_t level) {
+  constexpr int kVelocities[] = {72, 120, 104, 88};  // no accent, then the strongest first
+  return kVelocities[level];                         // the declaration says 3 levels
+}
+
+// region:load
+std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length) {
+  // The declaration is the engine's own, so it always reads.
+  static const auto kCapabilities =
+      std::get<groovespec::Capabilities>(groovespec::readCapabilities(declaration()));
+
+  auto result = groovespec::perform(json, kCapabilities);
+  if (const auto* refusals = std::get_if<std::vector<groovespec::Refusal>>(&result)) {
+    Refused refused;
+    for (const groovespec::Refusal& r : *refusals) {
+      // What this engine lacks has no place in the text; what is wrong with the spec has.
+      const std::string place =
+          r.line == 0 ? "" : std::to_string(r.line) + ":" + std::to_string(r.column) + ": ";
+      refused.reasons.push_back(place + r.reason);
+    }
+    return refused;
+  }
+  // endregion:load
+  Song song;
+  song.performance = std::get<Performance>(std::move(result));
+  const Performance& p = song.performance;
+
+  if (p.arrangement.empty()) {
+    // It loops for ever, so somebody has to say when to stop.
+    const Length asked = length.value_or(Length{});
+    if (asked.in == Length::In::Bars && !p.meter)
+      return Refused{true, {"the spec has no meter, so it has no bars; use --whole-notes"}};
+    Time end{asked.count, 1};
+    if (p.meter && asked.in != Length::In::WholeNotes) {
+      const std::int64_t bar = p.meter->bar, num = p.meter->pulse.num;
+      if (asked.count > kLongest || num > kLongest || bar > kFinest)
+        return tooMuch("its bars are too long");
+      end = Time{asked.count * num * bar, p.meter->pulse.den};
+      const std::int64_t g = std::gcd(end.num, end.den);
+      end = Time{end.num / g, end.den / g};
+    }
+    if (auto refused = addLines(song, p.lanes, Time{0, 1}, end)) return std::move(*refused);
+    if (p.meter) song.meters.push_back(Meter{0, *p.meter});
+    return song;
+  }
+  if (length) return Refused{true, {"the spec has an arrangement, and so its own length"}};
+  // region:arrangement
+  for (const PlacedPassage& entry : p.arrangement) {
+    const auto passage = std::find_if(p.passages.begin(), p.passages.end(),
+                                      [&](const auto& each) { return each.name == entry.passage; });
+    if (auto refused = addLines(song, passage->lanes, entry.start, entry.length))
+      return std::move(*refused);
+    // endregion:arrangement
+    if (passage->meter)
+      song.meters.push_back(Meter{nearestTick(entry.start.num, entry.start.den), *passage->meter});
+  }
+  return song;
+}
+
+// region:ahead
+std::variant<std::vector<Note>, Refused> playAhead(const Song& song) {
+  std::vector<Note> notes;
+  for (const Line& line : song.lines) {
+    // For `pulses` pulses from the line's start. An entry's length is a whole number of them;
+    // one that was cut from a loop ends at the first pulse that is too late.
+    const auto time = [&](std::int64_t num) {
+      const std::int64_t g = std::gcd(num, line.parts);
+      return Time{num / g, line.parts / g};
+    };
+    const PlacedPassage entry{"", time(line.start), time(line.pulses * line.step)};
+    const auto hits = groovespec::hitsOf(entry, *line.lane);
+    if (const auto* error = std::get_if<groovespec::Error>(&hits))
+      return Refused{false, {error->message}};
+    for (const groovespec::TimedHit& hit : std::get<std::vector<groovespec::TimedHit>>(hits))
+      notes.push_back(Note{nearestTick(hit.at.num, hit.at.den), line.track, velocityOf(hit.level)});
+  }
+  std::stable_sort(notes.begin(), notes.end(), [](const Note& a, const Note& b) {
+    return std::tie(a.tick, a.track) < std::tie(b.tick, b.track);
+  });
+  return notes;
+}
+// endregion:ahead
+
+Player::Player(const Song& song) {
+  playing_.reserve(song.lines.size());
+  for (const Line& line : song.lines) playing_.push_back(Playing{&line, 0});
+}
+
+}  // namespace midi_engine

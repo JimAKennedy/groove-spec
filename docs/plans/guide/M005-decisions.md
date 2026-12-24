@@ -40,3 +40,13 @@ Calls made without asking, where the approved design left a detail open.
 - **Q:** (the owner, while S01 was being built) Raise issues against jk-standards for any gaps identified. —
   **A:** Three raised in that repository: an excuse should be able to name its document; a document root that is a file or
   does not exist is ignored in silence; a slice cannot record that it waits for something outside its ledger.
+
+## 2026-12-24 — executing M005/S03
+
+- **Decision:** the engine refuses, in its own words, a piece longer than 65,536 whole notes, times finer than
+  1/2^31 of one, and more than 2^20 pulses of a lane in an entry — **Why:** a MIDI file has a greatest length, and
+  playing live visits every pulse. A declaration cannot say any of these.
+- **Decision:** `--bars` and `--whole-notes` are refused for a spec with an arrangement — **Why:** it has a length of
+  its own, and ignoring the option would hide that.
+- **Decision:** a note rings for a thirty-second, or until the lane's next one — **Why:** a drum has no length, and MIDI
+  needs one.

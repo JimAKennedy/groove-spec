@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// An engine that plays groove specs, small enough to read in one sitting. It says what it
+// can play, refuses the rest, and plays in the two ways an engine can: ahead, listing every
+// hit before it is due, and live, asking what sounds now from an audio callback.
+//
+// It counts time in MIDI ticks. An engine that makes sound would count samples.
+#pragma once
+
+#include <groovespec/perform.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
+
+namespace midi_engine {
+
+constexpr std::int64_t kTicksPerWhole = 3840;  // 960 to a quarter note
+
+// What this engine can play, as design §4.1 writes it.
+std::string_view declaration();
+
+// One hit. `track` is an index into Song::tracks.
+struct Note {
+  std::int64_t tick;
+  std::size_t track;
+  int velocity;
+};
+
+// A lane for as long as one entry of the piece plays it, with its times in whole numbers:
+// pulse p is at (start + p * step) / parts of a whole note.
+struct Line {
+  const groovespec::PerformedLane* lane;
+  std::size_t track;
+  std::int64_t start, step, parts;
+  std::int64_t pulses;  // how many it lasts
+
+  std::int64_t tickOf(std::int64_t pulse) const;
+};
+
+struct Track {
+  std::string name;
+  std::optional<std::string> stratum;
+};
+
+struct Meter {
+  std::int64_t tick;
+  groovespec::EvaluatedMeter meter;
+};
+
+// A spec, read and laid out in time. Nothing in it changes while it plays.
+struct Song {
+  groovespec::Performance performance;  // `lines` points into it
+  std::vector<Track> tracks;            // a lane each
+  std::vector<Line> lines;
+  std::vector<Meter> meters;            // where each entry that has one starts
+  std::int64_t ticks = 0;               // how long it lasts
+
+  Song() = default;
+  Song(Song&&) = default;  // moving keeps what `lines` points at where it is
+  Song& operator=(Song&&) = default;
+  Song(const Song&) = delete;
+};
+
+// How much to play of a piece that loops for ever, and so has no length of its own.
+struct Length {
+  std::int64_t count = 16;
+  enum class In { Either, Bars, WholeNotes } in = In::Either;  // either: bars if it has them
+};
+
+struct Refused {
+  bool wrongUse = false;  // whether it is `length` that is wrong, and not the spec
+  std::vector<std::string> reasons;
+};
+
+std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length);
+
+// Every note of the song, in order.
+std::variant<std::vector<Note>, Refused> playAhead(const Song& song);
+
+// Plays a song a block at a time, as an audio callback is asked to.
+class Player {
+public:
+  explicit Player(const Song& song);  // allocates; `song` must outlive it
+
+  // Calls `play(note)` for each note of the next `ticks` ticks. It does not allocate, lock or
+  // throw, unless `play` does. The notes of a block are in order within a lane.
+  template <class Play>
+  void next(std::int64_t ticks, Play play);
+
+private:
+  struct Playing {
+    const Line* line;
+    std::int64_t pulse;  // the next one
+  };
+  std::vector<Playing> playing_;
+  std::int64_t now_ = 0;
+};
+
+// How hard to hit at an accent level: 1 is the strongest, and 0 is no accent.
+int velocityOf(std::int32_t level);
+
+// region:live
+template <class Play>
+void Player::next(std::int64_t ticks, Play play) {
+  const std::int64_t end = now_ + ticks;
+  for (Playing& p : playing_) {
+    // Each pulse that falls in this block sounds, or does not.
+    for (; p.pulse < p.line->pulses; ++p.pulse) {
+      const std::int64_t tick = p.line->tickOf(p.pulse);
+      if (tick >= end) break;
+      if (const auto level = groovespec::heard(*p.line->lane, p.pulse))
+        play(Note{tick, p.line->track, velocityOf(*level)});
+    }
+  }
+  now_ = end;
+}
+// endregion:live
+
+}  // namespace midi_engine
