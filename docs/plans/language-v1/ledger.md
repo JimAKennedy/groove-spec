@@ -350,11 +350,11 @@ exactly which pulses are hit at every moment, without reading Poly.
 break for the last bar of every 8, and whose second cymbal then moves one pulse against
 the first. Both evaluators give the same hits at every pulse.
 
-**M004 is planned now and held.** It starts when Poly performs version 2 specs (GS45),
-for the reason M002 waited: a flaw in meter or passages costs less to fix before
-processes are built on them. This was proposed on 2026-12-24 and is the user's to change.
-`Depends` can name only slices in this ledger, so `jk-standards ledger` does not check it;
-whoever starts M004 must.
+**groove-spec and Poly are developed alongside one another.** So some of what M004 delivers
+may not work in Poly yet. On 2026-12-24 Poly reads version 2 documents but performs one
+accent level and no arrangements (GS45), and it performs no processes (GS63); it refuses a
+spec that needs them, with the reason. Until it performs them, only this repository's two
+evaluators have tested M004, and what Poly's work shows may still change it, as it did in S04.
 
 Everything M004 adds arrives as `schemaVersion` 3; a document without it keeps its
 meaning. Each slice changes the design first, as an approved design, then the schema,

@@ -87,3 +87,9 @@ rule of the language settled it.
   evaluates and checks those as it does the others.
 - **Decision:** an engine that performs no arrangement is not also told of the two limits —
   **Why:** §4.1 does the same for `accent` and its levels.
+
+## 2026-12-24 — reviewing M004
+
+- **From the user:** the ledger's note that M004 is held should say what the situation is:
+  groove-spec and Poly are developed alongside one another, so some of what M004 delivers
+  may not work with Poly yet. This replaces the earlier answer to leave the note as it is.

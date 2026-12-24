@@ -114,7 +114,7 @@ The branch has not been pushed, so CI has not run on it: neither Windows nor Lin
 - **The period an engine is checked against can grow.** `euclid [4, 16]` needs 4 steps alone and 16 under a construction that brings its hits in one at a time. This refines the approved design, which said the period stayed the lane's own. Otherwise an engine with 4 steps would accept the spec and play it wrong.
 - **A hit can be missed or heard twice where a lane moves.** That follows from moving in whole pulses at a bar line, as approved, and §3.4 says so.
 - **Engines are asked for more than `sounds`.** A case may state the accent level of each pulse, so a runner needs a way to ask for it.
-- **Poly plays no arrangement yet,** so only this repository's two evaluators have tested that a process counts its bars from the start of each entry. The ledger's note that M004 is held until Poly performs version 2 is unchanged, as the user asked, and now stands beside a finished milestone.
+- **Poly plays no arrangement yet,** so only this repository's two evaluators have tested that a process counts its bars from the start of each entry. The ledger says that the two are developed alongside one another, and what Poly does not perform yet.
 - **Three files from earlier versions changed.** The cases `newer-version` and `newer-version-before-stray-key`, and the document `unsupported/newer-version.json`, now use version 4 as the unknown one, since version 3 exists. Every other earlier case is unchanged.
 - **The Python evaluator has no limits of its own.** A shift that is huge in both bars and pulses would exhaust its memory. The library refuses it as `too-much-work`.
 - **The bodies of the first 13 commits leave a blank line** before `Co-Authored-By`, so git's own trailer parser does not see `Slice:` in them. The search below, which `/jk:ship` uses, does.
@@ -227,3 +227,9 @@ rule of the language settled it.
   evaluates and checks those as it does the others.
 - **Decision:** an engine that performs no arrangement is not also told of the two limits —
   **Why:** §4.1 does the same for `accent` and its levels.
+
+#### 2026-12-24 — reviewing M004
+
+- **From the user:** the ledger's note that M004 is held should say what the situation is:
+  groove-spec and Poly are developed alongside one another, so some of what M004 delivers
+  may not work with Poly yet. This replaces the earlier answer to leave the note as it is.
