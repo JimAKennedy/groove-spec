@@ -289,13 +289,13 @@ meter defines, and a passage may carry its own meter.
 the length of its names, and the length allowed is a rule of the language that a
 person can look up.
 **Branch:** milestone/M003-name-limit
-**Status:** in-progress
+**Status:** done
 **Demo:** A document whose pattern name has 128 characters is read; the same document
 with one more character is refused as malformed, with the location of the name. Both
 evaluators agree.
 
 `read` reports each reserved construct with a pointer that holds the name it is under,
-and no rule limits the length of a name. M002's report gives a document of 220 KB that
+and before this milestone no rule limited the length of a name. M002's report gives a document of 220 KB that
 peaked at 1,269 MB. Decided on 2026-12-24: a name has at most 128 characters. This is
 a rule of the language, not an engine's limit, so it belongs in the schema. It refuses
 documents that `v2.0.0` reads, and is to be released as `v2.1.0`.
