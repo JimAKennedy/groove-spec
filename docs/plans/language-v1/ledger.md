@@ -4,11 +4,12 @@ class: gated
 
 # Groove spec, version 1 — delivery ledger
 
-Status: current (2026-12-22)
+Status: current (2026-12-23)
 
 **Source:** docs/plans/language-v1/vision.md
 
-Assessed on 2026-12-21. The vision is the input and `docs/language-design.md`
+Assessed on 2026-12-21, and again on 2026-12-23 for the vision's meter and
+arrangement milestone. The vision is the input and `docs/language-design.md`
 defines the language; this file is the plan of record. Section numbers in the
 rows refer to the language design.
 
@@ -20,10 +21,18 @@ that it can be built as written. The vision's
 decisions on repository, evaluator language and accents are taken; the name is
 still a working one.
 
-The vision proposes five milestones. **Only the first is in this ledger.** The
-second changes Poly and gets its own ledger there. The other three are recorded as
-accepted rows in the last slice, because the ledger format has no milestone-level
-row.
+The vision proposes six milestones. **The first and third are in this ledger,**
+as M001 and M002. The second changes Poly and gets its own ledger there. The last
+three are recorded as accepted rows in M001's last slice, because the ledger
+format has no milestone-level row.
+
+**Reconciled for M002 on 2026-12-23.** Of the vision's GS3 items, one was already
+satisfied: a version 1 reader reports a higher `schemaVersion` as unsupported
+(§4.2). One was partly satisfied: accents exist, as a single pattern (§3.5), and an
+engine declares them only as supported or not (§4.1). One was contradicted by the
+current state: the vision counts a meter in *the* pulses, but a pulse belongs to
+each lane and may differ between lanes (§4). Decided: a meter has a pulse of its
+own, and a hit is weighed by its time in whole notes. The rest is outstanding.
 
 ## Milestone M001 — A rhythm has a written form with one meaning
 
@@ -127,13 +136,135 @@ case is a whole document plus its expected result, including refusals.
 | GS15 | *Psappha* is written as its formula, with its other layers as relationships to the first | `conformance/psappha.json` | Case `psappha`, whose `source` field names the publication | `done` |
 | GS16 | A person writing by hand is the first reader | `README.md` | The README's example is case `readme`, extracted by the `conformance` token | `done` |
 | GS17 | Poly performs a spec, including the fix for complements of fixed patterns. **Accepted here:** it changes Poly, and a milestone lands on one branch, so it gets a ledger in Poly's repository | Poly | Row in Poly's ledger | `accepted` |
-| GS18 | Lanes relate and grooves change. **Accepted:** the vision puts it after Poly's milestone | — | Reserved names, GS11 | `accepted` |
-| GS19 | A spec states what it is aiming for. **Accepted:** needs measurement definitions that do not exist | — | Reserved names, GS11 | `accepted` |
-| GS20 | A spec states a probability law, or a probabilistic transition. **Accepted:** later milestone | — | Reserved names, GS11 | `accepted` |
+| GS18 | Lanes relate and grooves change (vision GS4). **Accepted:** the vision puts it after meter and arrangement, M002 | — | Reserved names, GS11 | `accepted` |
+| GS19 | A spec states what it is aiming for (vision GS5). **Accepted:** needs measurement definitions that do not exist, and M002's metric weights | — | Reserved names, GS11 | `accepted` |
+| GS20 | A spec states a probability law, or a probabilistic transition between passages (vision GS6). **Accepted:** later milestone, after M002 | — | Reserved names, GS11 | `accepted` |
 | GS21 | Turning prose into specs. **Accepted:** out of scope | — | Vision, Out of scope | `accepted` |
 | GS22 | A readable text notation. **Accepted:** waits until people have written enough JSON to show what is tedious | — | Vision, Out of scope | `accepted` |
-| GS23 | Graded dynamics. **Accepted:** version 1 has accents only | — | Language design §10, question 5 | `accepted` |
+| GS23 | Graded dynamics. **Accepted:** version 1 has accents only; M002 adds accent levels, and dynamics beyond them wait | — | Language design §10, question 5 | `accepted` |
 | GS24 | Mapping lanes to sounds. **Accepted:** belongs to the engine | — | Vision, Out of scope | `accepted` |
 | GS25 | Pitch. **Accepted:** not provided, and not prevented | — | Vision, Out of scope | `accepted` |
 | GS26 | Replacing Poly's saved state. **Accepted:** a spec is not a preset format | — | Vision, Out of scope | `accepted` |
 | GS27 | A final name. **Accepted:** "Groove spec" stands until someone proposes better | — | Vision, decision 4 | `accepted` |
+
+## Milestone M002 — A spec has a meter and an arrangement
+
+**Vision:** A person can say where a groove's strong beats are, which hits stress
+them and how strongly, and lay the groove out as passages of given lengths; anyone
+can compute exactly when every hit falls and at what accent level, without reading
+Poly.
+**Branch:** milestone/M002-meter-and-arrangement
+**Status:** planned
+**Demo:** A 4/4 spec whose hats take major accents on beat 1 and minor accents on
+beat 3 from the meter, played through an arrangement of A for 8 bars, B for 12 and
+A for 4, whose passages start at pulses 0, 128 and 320; and a passage in 7/8
+counted 2+2+3. Both evaluators give the same result.
+
+M002 depends on M001, which is done. Everything it adds arrives as `schemaVersion`
+2; a document without it keeps M001's meaning. Each slice changes the design
+document first, as an approved design, then the schema, both evaluators, the
+conformance cases and the README together, so the two implementations agree at
+every slice.
+
+**Why the slices run in this order.** S02 depends on S01 because a meter level
+reaches a hit only through the list of accent levels, and because S01 introduces
+version 2. S03 depends on S02 because a passage's length is given in bars, which a
+meter defines, and a passage may carry its own meter.
+
+### Slice M002/S01 — Accents have levels
+
+**Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
+**Evidence:** evidence/M002-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A version 2 document can give `accent` as an ordered list of patterns, and
+      each hit takes the level of the first pattern that contains it
+- [ ] A single accent pattern means the same as a list holding only it, in both
+      versions
+- [ ] Every version 1 conformance case still passes unchanged, read by a version 2
+      reader
+- [ ] An engine declares how many accent levels it renders, and a document needing
+      more is refused with the level count it needs and the engine's limit
+- [ ] A performance gives each hit's accent level, with no level meaning unaccented
+- [ ] The two evaluators agree on every new case, including refusals
+- [ ] The README shows major and minor accents written by hand
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS28 | Accent is an ordered list of patterns, strongest first; a single pattern is a list of one (§3.5) | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's accent-level cases | `open` |
+| GS29 | Version 2 documents are read, and version 1 documents keep their meaning (§4, §4.2) | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `conformance` and `schema` over every M001 case and the slice's version 2 cases | `open` |
+| GS30 | An engine declares the accent levels it renders; a refusal names the levels needed and the limit (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
+| GS31 | A performance gives each hit's accent level (§4.3) | `src/perform.cpp`, `python/groovespec/perform.py` | Token `conformance`; the C++ perform tests under token `unit` | `open` |
+| GS32 | Major and minor accents written by hand are shown to a first reader | `README.md` | The README's new example is a case, extracted by the `conformance` token | `open` |
+| GS33 | A version 1 reader refuses a version 2 document as unsupported. **Accepted:** already satisfied by M001 | — | Case `newer-version` | `accepted` |
+
+### Slice M002/S02 — A spec has a meter
+
+**Depends:** M002/S01
+**Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
+**Evidence:** evidence/M002-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A meter declares its own pulse and an ordered list of levels, each a pattern
+      expression in that pulse
+- [ ] Each short form (`4/4`, `3/4`, `6/8` and an additive grouping such as
+      `[2, 2, 3]`) expands to the levels the design gives it, each checked by a case
+- [ ] A pulse's metric weight is the number of levels that contain it, and in 4/4
+      beat 1 outweighs beat 3, which outweighs beats 2 and 4
+- [ ] Declaring a meter changes no hit's accent: a case with a meter and no accent
+      opt-in performs exactly as the same case without the meter
+- [ ] A lane's accent can name meter levels, and a lane whose pulse differs from
+      the meter's is weighed by each hit's time in whole notes
+- [ ] A hit between the meter's pulses has the lowest weight
+- [ ] The 7/8 passage counted 2+2+3 is a case, with its accents on the start of
+      each group
+- [ ] The two evaluators agree on every new case
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS34 | A meter has its own pulse and an ordered list of levels, each a pattern expression | `docs/language-design.md`, `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over the slice's meter cases | `open` |
+| GS35 | Short forms `4/4`, `3/4`, `6/8` and additive groupings expand to levels | `src/read.cpp`, `python/groovespec/reading.py` | One conformance case per short form, token `conformance` | `open` |
+| GS36 | A pulse's metric weight is the number of levels containing it, and a meter by itself accents nothing | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance`, including a case with a meter and no opt-in | `open` |
+| GS37 | A lane's accent can name meter levels; hits are weighed by their time in whole notes, and one between the meter's pulses has the lowest weight | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance`, including a lane whose pulse differs from the meter's | `open` |
+| GS38 | An additive meter: the 7/8 grouping 2+2+3, and a README section on meter | `conformance/`, `README.md` | Its case, and the README's meter example as a case, under token `conformance` | `open` |
+
+### Slice M002/S03 — A groove is an arrangement of passages
+
+**Depends:** M002/S02
+**Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
+**Evidence:** evidence/M002-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles the vision's five open questions (lengths in pulses,
+      repeats, local pattern names, a different pulse per passage, and the
+      reserved `section` statement), and the user approves it before code
+- [ ] An arrangement names passages in order with lengths, and a passage named
+      twice plays its one definition twice
+- [ ] Each passage counts pulses from its own start, so its first pulse is its own
+      pulse 0
+- [ ] A lane a passage does not play has no hits in it
+- [ ] A passage whose length is not a whole number of some playing lane's pulses is
+      refused, naming the passage and the lane
+- [ ] A performance with an arrangement is finite, and gives each passage's start
+      and each hit's time and accent level
+- [ ] A document with no arrangement performs as M001 defines it
+- [ ] The A 8 / B 12 / A 4 arrangement is a case, with passages starting at pulses
+      0, 128 and 320
+- [ ] The two evaluators agree on every new case, and the README takes a reader
+      from one passage to an arrangement
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GS39 | The vision's five open questions on passages are settled before code | `docs/language-design.md` | The slice's approved design | `open` |
+| GS40 | Passages are named definitions, and an arrangement orders them with lengths, reusing a definition | `src/read.cpp`, `python/groovespec/reading.py`, `schema/groove-spec.schema.json` | Tokens `schema` and `conformance` over the slice's arrangement cases | `open` |
+| GS41 | Each passage counts pulses from its own start, and a lane it does not play is silent | `src/perform.cpp`, `python/groovespec/perform.py` | Token `conformance` | `open` |
+| GS42 | A passage length that is not a whole number of a playing lane's pulses is refused, naming both | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's refusal cases | `open` |
+| GS43 | A performance with an arrangement is finite and gives passage starts; without one it is M001's | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Token `conformance`; every M001 case unchanged | `open` |
+| GS44 | The vision's demo arrangement, and a README section from one passage to an arrangement | `conformance/`, `README.md` | Its case, and the README's arrangement example as a case, under token `conformance` | `open` |
+| GS45 | Poly performs meter, accent levels and arrangements. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
