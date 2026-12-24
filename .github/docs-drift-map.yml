@@ -40,3 +40,5 @@ cannot_drift:
     reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
   - doc: "docs/plans/language-v1/evidence/M001-S03.md"
     reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/language-v1/M002-decisions.md"
+    reason: "Append-only record of decisions taken on a date; nothing later can make an entry stale."
