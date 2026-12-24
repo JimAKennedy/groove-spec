@@ -50,14 +50,14 @@ std::variant<std::vector<Hits>, LocatedError> evaluateDocument(const Document& d
     auto hits = evaluator.evaluate(play.pattern);
     if (auto* e = std::get_if<Error>(&hits))
       return LocatedError{std::move(*e), base + "/pattern", play.patternAt};
-    std::optional<Onsets> stress;
+    std::vector<Onsets> accents;
     if (play.accent) {
       auto accent = evaluator.evaluate(*play.accent);
       if (auto* e = std::get_if<Error>(&accent))
         return LocatedError{std::move(*e), base + "/accent", play.accentAt};
-      stress = std::get<Onsets>(std::move(accent));
+      accents.push_back(std::get<Onsets>(std::move(accent)));
     }
-    auto lane = evaluator.lane(std::get<Onsets>(hits), stress);
+    auto lane = evaluator.lane(std::get<Onsets>(hits), accents);
     if (auto* e = std::get_if<Error>(&lane))
       return LocatedError{std::move(*e), base, play.at};
     lanes.push_back(std::get<Hits>(std::move(lane)));

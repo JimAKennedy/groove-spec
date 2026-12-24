@@ -44,13 +44,16 @@ not part of the case. Text that breaks a JSON text rule cannot be written as a
 
 ## What a case expects
 
-**`lanes`** maps every declared lane to an object with exactly:
+**`lanes`** maps every declared lane to an object with these members, `levels`
+the only one that may be left out:
 
 - `pulse`: the lane's pulse as `"p/q"`, reduced (§4.3), so a lane written `"2/32"`
   is expected as `"1/16"`;
 - `period`: the lane's period as written (§3.5);
 - `onsets`: the hits in `[0, period)`, ascending;
-- `accented`: the accented hits, ascending, a subset of `onsets`.
+- `accented`: the accented hits, ascending, a subset of `onsets`;
+- `levels`: each accented hit's accent level, 1 for the strongest, in the order of
+  `accented`. Left out, it is 1 for every accented hit.
 
 The order of the lanes and their strata, which a performance also gives (§4.3), are
 not part of a case: neither changes the rhythm.
@@ -89,7 +92,7 @@ with `<value>` written as compact JSON.
 1. Whether the result is `lanes` or `refused`: path `/expect`. The values are
    `"lanes"` or `"refused"`, and for a result of `refused` its first refusal.
 2. For `lanes`: the lane names, sorted, at path `/expect/lanes`; then each lane in
-   name order, its `pulse`, `period`, `onsets` and `accented`, at path
+   name order, its `pulse`, `period`, `onsets`, `accented` and `levels`, at path
    `/expect/lanes/<lane>/<field>`.
 3. For `refused`: for each index `i` below both lengths, `kind`, then the case's
    fields in the table's order, at path `/expect/refused/<i>/<field>`. Every field

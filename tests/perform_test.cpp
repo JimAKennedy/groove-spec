@@ -84,12 +84,12 @@ TEST(Perform, ReturnsEveryLane) {
   const auto& kick = p->lanes[0].hits;
   EXPECT_EQ(kick.onsets.period, 16);
   EXPECT_EQ(kick.onsets.pulses, (std::vector<std::int64_t>{0, 4, 8, 12}));
-  EXPECT_EQ(kick.accented, (std::vector<bool>{true, false, false, false}));
+  EXPECT_EQ(kick.levels, (std::vector<std::int32_t>{1, 0, 0, 0}));
   EXPECT_EQ(p->lanes[1].name, "snare");
   const auto& snare = p->lanes[1].hits;
   EXPECT_EQ(snare.onsets.period, 16);
   EXPECT_EQ(snare.onsets.pulses, (std::vector<std::int64_t>{4, 12}));
-  EXPECT_EQ(snare.accented, (std::vector<bool>{false, false}));
+  EXPECT_EQ(snare.levels, (std::vector<std::int32_t>{0, 0}));
 }
 
 TEST(Perform, ReadRefusalsKeepTheirLocation) {

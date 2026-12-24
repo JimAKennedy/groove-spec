@@ -36,6 +36,7 @@ from groovespec import perform  # noqa: E402
 from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
+LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required; `levels` may stand beside them
 INT64_MAX = 2**63 - 1
 
 # The kinds of the case format's table; period-too-long and too-much-work are an
@@ -228,7 +229,7 @@ def _check_shape(case):
         if not isinstance(lanes, dict):
             raise BadCase("expect/lanes is not an object")
         for name, lane in lanes.items():
-            if not isinstance(lane, dict) or sorted(lane) != ["accented", "onsets", "period", "pulse"]:
+            if not isinstance(lane, dict) or sorted(set(lane) - {"levels"}) != LANE_FIELDS:
                 raise BadCase("expect/lanes/%s is not a lane" % name)
     elif "refused" in expect:
         refused = expect["refused"]
@@ -296,6 +297,11 @@ def compare(expect, result):
                 a, b = want[lane][field], got[lane].get(field, ABSENT)
                 if b is ABSENT or a != b:
                     return "/expect/lanes/%s/%s" % (lane, field), a, b
+            # Left out, by a case or by a result, `levels` is 1 for every accented hit.
+            ones = [1] * len(want[lane]["accented"])
+            a, b = want[lane].get("levels", ones), got[lane].get("levels", ones)
+            if a != b:
+                return "/expect/lanes/%s/levels" % lane, a, b
         return None
     want, got = expect["refused"], result["refused"]
     for index in range(min(len(want), len(got))):

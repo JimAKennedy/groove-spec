@@ -284,10 +284,11 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
     if (wantPulse->text != pulse) {
       return line(file, base + "pulse", quoted(wantPulse->text), quoted(pulse));
     }
-    std::vector<std::int64_t> accented;
+    std::vector<std::int64_t> accented, levels;
     for (std::size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
-      if (hits.accented[i]) {
+      if (hits.levels[i] != 0) {
         accented.push_back(hits.onsets.pulses[i]);
+        levels.push_back(hits.levels[i]);
       }
     }
     const json::Value* period = &required(*want, "period", json::Value::Type::Integer);
@@ -302,6 +303,13 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
     const json::Value* acc = &required(*want, "accented", json::Value::Type::Array);
     if (intsOf(*acc) != accented) {
       return line(file, base + "accented", showInts(intsOf(*acc)), showInts(accented));
+    }
+    // A case that leaves `levels` out expects level 1 for every accented hit.
+    const json::Value* given = member(*want, "levels");
+    const std::vector<std::int64_t> wantLevels =
+        given == nullptr ? std::vector<std::int64_t>(accented.size(), 1) : intsOf(*given);
+    if (wantLevels != levels) {
+      return line(file, base + "levels", showInts(wantLevels), showInts(levels));
     }
   }
   return "";

@@ -583,28 +583,35 @@ const std::vector<std::string>& Evaluator::evaluatedNames() const {
     return state_->names.order;
 }
 
-Result<Hits> Evaluator::lane(const Onsets& hits, const std::optional<Onsets>& accent) {
+Result<Hits> Evaluator::lane(const Onsets& hits, const std::vector<Onsets>& accents) {
     Names& names = state_->names;
     std::int64_t period = hits.period;
-    if (accent) {
-        const Result<std::int64_t> l = lcmWithin(hits.period, accent->period, names.limits);
+    for (const Onsets& accent : accents) {
+        const Result<std::int64_t> l = lcmWithin(period, accent.period, names.limits);
         if (std::holds_alternative<Error>(l)) {
             return std::get<Error>(l);
         }
         period = std::get<std::int64_t>(l);
     }
-    if (std::optional<Error> e = spend(period, names)) {
-        return *std::move(e);
+    // Once for the hits and the first accent, and once for each accent after it.
+    for (std::size_t i = 0; i < std::max<std::size_t>(accents.size(), 1); ++i) {
+        if (std::optional<Error> e = spend(period, names)) {
+            return *std::move(e);
+        }
     }
     Hits out;
     out.onsets.period = period;
     out.onsets.pulses = unrolled(hits, period);
-    out.accented.assign(out.onsets.pulses.size(), false);
-    if (accent) {
-        const std::vector<bool> stressed = bitsOf(*accent);
-        for (std::size_t i = 0; i < out.accented.size(); ++i) {
-            out.accented[i] =
-                stressed[static_cast<std::size_t>(out.onsets.pulses[i] % accent->period)];
+    out.levels.assign(out.onsets.pulses.size(), 0);
+    std::int32_t level = 0;
+    for (const Onsets& accent : accents) {
+        ++level;
+        const std::vector<bool> stressed = bitsOf(accent);
+        for (std::size_t i = 0; i < out.levels.size(); ++i) {
+            if (out.levels[i] == 0 &&
+                stressed[static_cast<std::size_t>(out.onsets.pulses[i] % accent.period)]) {
+                out.levels[i] = level;
+            }
         }
     }
     return out;
@@ -621,24 +628,24 @@ Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& acc
     if (std::holds_alternative<Error>(h)) {
         return std::get<Error>(h);
     }
-    std::optional<Onsets> stress;
+    std::vector<Onsets> accents;
     if (accent) {
         Result<Onsets> a = evaluator.evaluate(*accent);
         if (std::holds_alternative<Error>(a)) {
             return std::get<Error>(std::move(a));
         }
-        stress = std::get<Onsets>(std::move(a));
+        accents.push_back(std::get<Onsets>(std::move(a)));
     }
-    return evaluator.lane(std::get<Onsets>(h), stress);
+    return evaluator.lane(std::get<Onsets>(h), accents);
 }
 
 Hits reduce(const Hits& hits) {
     const std::int64_t period = hits.onsets.period;
     const std::vector<std::int64_t>& pulses = hits.onsets.pulses;
-    // What each pulse holds: nothing, a hit, or an accented hit.
-    std::vector<unsigned char> at(static_cast<std::size_t>(period), 0);
+    // What each pulse holds: -1 for a rest, or a hit's level.
+    std::vector<std::int32_t> at(static_cast<std::size_t>(period), -1);
     for (std::size_t i = 0; i < pulses.size(); ++i) {
-        at[static_cast<std::size_t>(pulses[i])] = hits.accented[i] ? 2 : 1;
+        at[static_cast<std::size_t>(pulses[i])] = hits.levels[i];
     }
     // Moving the hits onto hits, one to one, leaves the rests on rests.
     const std::int64_t shortest = detail::shortestPeriod(period, [&](std::int64_t d) {
@@ -653,7 +660,7 @@ Hits reduce(const Hits& hits) {
     out.onsets.period = shortest;
     for (std::size_t i = 0; i < pulses.size() && pulses[i] < shortest; ++i) {
         out.onsets.pulses.push_back(pulses[i]);
-        out.accented.push_back(hits.accented[i]);
+        out.levels.push_back(hits.levels[i]);
     }
     return out;
 }

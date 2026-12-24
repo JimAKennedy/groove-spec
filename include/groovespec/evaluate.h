@@ -78,12 +78,13 @@ using Result = std::variant<T, Error>;
 // checked against `limits` before any memory is allocated for onsets.
 Result<Onsets> evaluate(const Pattern& pattern, const PatternTable& table = {}, Limits limits = {});
 
-// A lane's onsets, and which of them are accented.
+// A lane's onsets, and how strongly each is accented.
 struct Hits {
     // The hits unrolled over the lane's period.
     Onsets onsets;
-    // accented[i] says whether onsets.pulses[i] is accented. Same length as pulses.
-    std::vector<bool> accented;
+    // levels[i] is the accent level of onsets.pulses[i]: 1 for the strongest, higher
+    // for weaker, and 0 for a hit that is not accented. Same length as pulses.
+    std::vector<std::int32_t> levels;
 };
 
 // The lane of `hits` with an optional `accent`. A hit is accented when its pulse is
@@ -119,8 +120,10 @@ public:
     // As the free function `evaluate`.
     Result<Onsets> evaluate(const Pattern& pattern);
 
-    // The lane of evaluated `hits` and `accent`, as `evaluateLane` describes.
-    Result<Hits> lane(const Onsets& hits, const std::optional<Onsets>& accent);
+    // The lane of evaluated `hits` and `accents`, strongest first. A hit's level is the
+    // position, from 1, of the first accent that holds its pulse. The lane's period is
+    // the lcm of them all, taken and refused against the limits in that order.
+    Result<Hits> lane(const Onsets& hits, const std::vector<Onsets>& accents);
 
     // Evaluates the pattern the table names `name`, which must be in the table,
     // unless it has been already. As §3.1 says, the name itself is met only when a

@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A result can carry each hit's accent level
+- [x] Task 1 — A result can carry each hit's accent level
 - [ ] Task 2 — Version 2, accent lists, and an engine's accent levels
 - [ ] Task 3 — The README's major and minor accents, and the slice closed
 
