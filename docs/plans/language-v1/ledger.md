@@ -407,7 +407,8 @@ a construction, has a span with a before and an after, and S02 settles what hold
 **Depends:** M004/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance
 **Evidence:** evidence/M004-S02.md
-**Status:** open
+**Plan:** M004-S02-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 

@@ -48,3 +48,13 @@ rule of the language settled it.
   written first — **Why:** one place for one fault.
 - **Decision:** a process has its capability checked even where it has no effect — **Why:**
   §4.1 does the same for an accent that meets no hit.
+
+## 2026-12-24 — planning M004/S02
+
+- **Decision:** the period checked against an engine's `maxPeriod` counts when each hit
+  arrives or leaves, as well as the hits and their levels — **Why:** the approved design
+  says the period is still the lane's own, but `euclid [4, 16]` repeats every 4 pulses, and an
+  engine with 4 steps would hold its four hits as one and could not bring them in one at
+  a time. It would accept the spec and play it wrong, which principle 10 rules out.
+- **Decision:** an item of `span` of the wrong type is refused at that item, not at `span`
+  — **Why:** §4.2 already says so of every array.
