@@ -163,8 +163,9 @@ TEST(Malformed, LongNameIsOneProblem) {
   for (int i = 0; i < 10000; ++i) uses += i ? R"(,{"archetype":1})" : R"({"archetype":1})";
   Result r = groovespec::read(R"({"schemaVersion":1,"ensemble":{"lanes":{}},"patterns":{")" + name +
                               R"(":{"union":[)" + uses + R"(]}},"statements":[]})");
-  if (const Problem* p = refused(r, "a pattern name of 60,000 characters"))
+  if (const Problem* p = refused(r, "a pattern name of 60,000 characters")) {
     EXPECT_EQ(p->pointer, Pointer("/patterns/" + name));
+  }
 }
 
 TEST(Malformed, Pulse) {
