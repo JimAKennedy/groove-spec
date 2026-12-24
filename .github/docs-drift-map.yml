@@ -74,3 +74,7 @@ cannot_drift:
     reason: "Append-only record of decisions taken on a date; nothing later can make an entry stale."
   - doc: "docs/plans/language-v1/M004-S01-design.md"
     reason: "Design input to one slice; the language design carries the enduring rules."
+  - doc: "docs/plans/language-v1/M004-S02-design.md"
+    reason: "Design input to one slice; the language design carries the enduring rules."
+  - doc: "docs/plans/language-v1/M004-S03-design.md"
+    reason: "Design input to one slice; the language design carries the enduring rules."

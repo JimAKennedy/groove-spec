@@ -7,7 +7,7 @@ class: gated
 **Slice:** `M004/S01` in `docs/plans/language-v1/ledger.md`
 **Classification:** architectural. It adds a schema version, the first statement that is
 not a `play`, and a lane whose hits differ from one repeat to the next.
-**Review:** proposed 2026-12-24; no code is written before it is approved.
+**Review:** approved 2026-12-24. See `M004-decisions.md`.
 
 ## Writing it
 
