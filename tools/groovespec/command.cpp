@@ -2,6 +2,7 @@
 #include "command.h"
 
 #include <groovespec/capabilities.h>
+#include <groovespec/document.h>
 #include <groovespec/perform.h>
 
 #include <filesystem>
@@ -15,6 +16,7 @@
 #include <variant>
 
 #include "json_writer.h"
+#include "needs.h"
 #include "place.h"
 
 namespace groovespec::command {
@@ -23,9 +25,11 @@ namespace {
 constexpr const char* kUsage =
     "usage: groovespec check SPEC [--engine DECLARATION]\n"
     "       groovespec json  SPEC [--engine DECLARATION]\n"
+    "       groovespec needs SPEC\n"
     "\n"
     "  check   say whether a spec is valid, or what is wrong and where\n"
     "  json    print what a spec plays, or why it is refused, as JSON\n"
+    "  needs   print what an engine must have to play a spec, as its declaration\n"
     "\n"
     "SPEC is a file, or - for standard input.\n"
     "\n"
@@ -46,12 +50,13 @@ struct Misuse {
 std::variant<Request, Misuse> parse(const std::vector<std::string>& arguments) {
   Request request;
   request.command = arguments[0];
-  if (request.command != "check" && request.command != "json")
+  const bool takesEngine = request.command == "check" || request.command == "json";
+  if (!takesEngine && request.command != "needs")
     return Misuse{"there is no command '" + request.command + "'"};
   std::optional<std::string> spec;
   for (std::size_t i = 1; i < arguments.size(); ++i) {
     const std::string& a = arguments[i];
-    if (a == "--engine") {
+    if (a == "--engine" && takesEngine) {
       if (request.engine) return Misuse{a + " is given twice"};
       if (++i == arguments.size()) return Misuse{a + " needs a file"};
       request.engine = arguments[i];
@@ -130,13 +135,21 @@ int run(const std::vector<std::string>& arguments, std::istream& in, std::ostrea
   auto result = perform(*text, engine);
   if (auto* refusals = std::get_if<std::vector<Refusal>>(&result)) {
     place(*text, *refusals);
-    out << (request.command == "json" ? toJson(*refusals) + "\n" : explained(name, *refusals));
+    // `check` and `json` were asked about it. The others were asked for something else.
+    if (request.command == "json")
+      out << toJson(*refusals) << "\n";
+    else
+      (request.command == "check" ? out : err) << explained(name, *refusals);
     return kRefused;
   }
   if (request.command == "check") {
     out << name << ": valid";
     if (request.engine) out << ", and '" << *request.engine << "' can play it";
     out << "\n";
+    return kValid;
+  }
+  if (request.command == "needs") {
+    out << toJson(needsOf(std::get<Document>(read(*text))));
     return kValid;
   }
   out << toJson(std::get<Performance>(result)) << "\n";

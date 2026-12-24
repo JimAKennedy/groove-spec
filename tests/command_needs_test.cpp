@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// `groovespec needs`: a declaration that is enough to play a spec, and no more than enough.
+#include <gtest/gtest.h>
+
+#include <groovespec/capabilities.h>
+#include <groovespec/document.h>
+
+#include <functional>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <variant>
+#include <vector>
+
+#include "cases.h"
+#include "command.h"
+
+namespace {
+
+using groovespec::Capabilities;
+using groovespec::Document;
+using groovespec::Missing;
+
+// How much of `document` an engine lacks.
+std::size_t lacks(const Document& document, const Capabilities& engine) {
+  return std::get<std::vector<Missing>>(groovespec::check(document, engine)).size();
+}
+
+// Every declaration that is `engine` with one thing less.
+std::vector<std::pair<std::string, Capabilities>> withLess(const Capabilities& engine) {
+  std::vector<std::pair<std::string, Capabilities>> less;
+  const auto add = [&](const std::string& what, const std::function<void(Capabilities&)>& take) {
+    less.emplace_back(what, engine);
+    take(less.back().second);
+  };
+  for (const std::string& op : engine.operators)
+    add(op, [&](Capabilities& c) { c.operators.erase(op); });
+  for (const std::string& type : engine.processes)
+    add(type, [&](Capabilities& c) { c.processes.erase(type); });
+  for (std::size_t i = 0; i < engine.pulses->size(); ++i)
+    add("a pulse", [&](Capabilities& c) {
+      c.pulses->erase(c.pulses->begin() + static_cast<std::ptrdiff_t>(i));
+    });
+  if (engine.accent) add("accent", [](Capabilities& c) { c.accent = false; });
+  if (engine.arrangement) add("arrangement", [](Capabilities& c) { c.arrangement = false; });
+  if (engine.accentLevels > 1) add("accentLevels", [](Capabilities& c) { --c.accentLevels; });
+  if (*engine.maxLanes > 1) add("maxLanes", [](Capabilities& c) { --*c.maxLanes; });
+  if (*engine.maxPeriod > 1) add("maxPeriod", [](Capabilities& c) { --*c.maxPeriod; });
+  if (engine.maxPassages && *engine.maxPassages > 1)
+    add("maxPassages", [](Capabilities& c) { --*c.maxPassages; });
+  if (engine.maxEntries && *engine.maxEntries > 1)
+    add("maxEntries", [](Capabilities& c) { --*c.maxEntries; });
+  return less;
+}
+
+TEST(CommandNeeds, IsEnoughAndNoMoreThanEnough) {
+  const auto cases = groovespec::testing::performingCases();
+  ASSERT_GT(cases.size(), 100u);
+  std::size_t tried = 0;
+  for (const auto& c : cases) {
+    std::istringstream in(c.text);
+    std::ostringstream out, err;
+    ASSERT_EQ(groovespec::command::run({"needs", "-"}, in, out, err), 0) << c.name << err.str();
+    const auto read = groovespec::readCapabilities(out.str());
+    const auto* engine = std::get_if<Capabilities>(&read);
+    ASSERT_TRUE(engine) << c.name << ": " << out.str();
+    ASSERT_TRUE(engine->maxLanes && engine->maxPeriod && engine->pulses) << out.str();
+    const Document document = std::get<Document>(groovespec::read(c.text));
+    EXPECT_EQ(lacks(document, *engine), 0u) << c.name << ": " << out.str();
+    for (const auto& [what, less] : withLess(*engine)) {
+      ++tried;
+      EXPECT_GT(lacks(document, less), 0u) << c.name << " does not need " << what;
+    }
+  }
+  EXPECT_GT(tried, 1000u);
+}
+
+TEST(CommandNeeds, WritesADeclaration) {
+  std::istringstream in(R"({"schemaVersion": 3, "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "hat": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]},
+      "B": {"statements": [
+        {"play": {"lane": "kick", "pattern": {"euclid": [5, 16]},
+                  "accent": [{"meter": "bar"}, {"meter": "beat"}]}},
+        {"play": {"lane": "hat", "pattern": {"rotate": [{"euclid": [3, 8]}, 1]}}},
+        {"process": {"type": "break", "lanes": ["hat"], "every": {"bars": 4},
+                     "length": {"bars": 1}}}]}},
+    "arrangement": [{"passage": "A", "bars": 4}, {"passage": "B", "bars": 4},
+                    {"passage": "A", "bars": 4}]})");
+  std::ostringstream out, err;
+  EXPECT_EQ(groovespec::command::run({"needs", "-"}, in, out, err), 0);
+  EXPECT_EQ(err.str(), "");
+  EXPECT_EQ(out.str(), R"({"capabilitiesVersion": 3,
+ "operators": ["euclid", "rotate"],
+ "accent": true,
+ "accentLevels": 2,
+ "processes": ["break"],
+ "maxLanes": 2,
+ "maxPeriod": 16,
+ "pulses": ["1/16", "1/8"],
+ "arrangement": true,
+ "maxPassages": 2,
+ "maxEntries": 3}
+)");
+}
+
+TEST(CommandNeeds, ARefusedSpecNeedsNothing) {
+  std::istringstream in("{\"schemaVersion\": 1}");
+  std::ostringstream out, err;
+  EXPECT_EQ(groovespec::command::run({"needs", "-"}, in, out, err), 1);
+  EXPECT_EQ(out.str(), "");
+  EXPECT_EQ(err.str().rfind("<stdin>:1:1: ", 0), 0u) << err.str();
+}
+
+}  // namespace

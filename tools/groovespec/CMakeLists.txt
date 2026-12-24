@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # The `groovespec` command. All but its main() is a library, so that the tests can run it
 # without starting a process.
-add_library(groovespec_command STATIC command.cpp json_writer.cpp place.cpp)
+add_library(groovespec_command STATIC command.cpp json_writer.cpp needs.cpp place.cpp)
 target_link_libraries(groovespec_command PUBLIC groovespec_json)
 target_include_directories(groovespec_command
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}

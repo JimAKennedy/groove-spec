@@ -25,6 +25,7 @@
 #include <variant>
 #include <vector>
 
+#include "cases.h"
 #include "json.h"
 
 namespace {
@@ -35,11 +36,10 @@ using groovespec::Error;
 using groovespec::Performance;
 using groovespec::PerformedLane;
 using groovespec::Refusal;
-
-// A case file that is itself wrong: reported as a failure of that case.
-struct CaseFileError : std::runtime_error {
-  using std::runtime_error::runtime_error;
-};
+using groovespec::testing::CaseFileError;
+using groovespec::testing::member;
+using groovespec::testing::toText;
+using groovespec::testing::writeString;
 
 std::filesystem::path conformanceDir() {
   return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
@@ -98,75 +98,6 @@ std::vector<std::string> strayFiles() {
   return stray;
 }
 
-void writeString(std::string& out, const std::string& s) {
-  static const char* kHex = "0123456789abcdef";
-  out += '"';
-  for (const char ch : s) {
-    const auto c = static_cast<unsigned char>(ch);
-    if (ch == '"') {
-      out += "\\\"";
-    } else if (ch == '\\') {
-      out += "\\\\";
-    } else if (c < 0x20) {
-      out += "\\u00";
-      out += kHex[c >> 4];
-      out += kHex[c & 15];
-    } else {
-      out += ch;
-    }
-  }
-  out += '"';
-}
-
-void writeValue(std::string& out, const json::Value& v) {
-  switch (v.type) {
-    case json::Value::Type::Null:
-      out += "null";
-      break;
-    case json::Value::Type::Bool:
-      out += v.boolean ? "true" : "false";
-      break;
-    case json::Value::Type::Integer:
-      out += std::to_string(v.integer);
-      break;
-    case json::Value::Type::Number:
-      throw CaseFileError("`document` holds a number that is not an integer");
-    case json::Value::Type::String:
-      writeString(out, v.text);
-      break;
-    case json::Value::Type::Array: {
-      out += '[';
-      for (std::size_t i = 0; i < v.items.size(); ++i) {
-        if (i > 0) {
-          out += ", ";
-        }
-        writeValue(out, v.items[i]);
-      }
-      out += ']';
-      break;
-    }
-    case json::Value::Type::Object: {
-      out += '{';
-      for (std::size_t i = 0; i < v.members.size(); ++i) {
-        if (i > 0) {
-          out += ", ";
-        }
-        writeString(out, v.members[i].key);
-        out += ": ";
-        writeValue(out, v.members[i].value);
-      }
-      out += '}';
-      break;
-    }
-  }
-}
-
-std::string toText(const json::Value& v) {
-  std::string out;
-  writeValue(out, v);
-  return out;
-}
-
 std::string fromHex(std::string_view hex) {
   if (hex.size() % 2 != 0) {
     throw CaseFileError("`documentHex` has an odd length");
@@ -185,18 +116,6 @@ std::string fromHex(std::string_view hex) {
     bytes += static_cast<char>(digit(hex[i]) * 16 + digit(hex[i + 1]));
   }
   return bytes;
-}
-
-const json::Value* member(const json::Value& object, std::string_view key) {
-  if (object.type != json::Value::Type::Object) {
-    return nullptr;
-  }
-  for (const auto& m : object.members) {
-    if (m.key == key) {
-      return &m.value;
-    }
-  }
-  return nullptr;
 }
 
 // A member the case file must have, of the given type; else a case-file error.

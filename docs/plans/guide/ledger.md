@@ -71,7 +71,8 @@ wait for S04.
 **Depends:** M005/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance
 **Evidence:** evidence/M005-S02.md
-**Status:** open
+**Plan:** M005-S02-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -84,7 +85,7 @@ wait for S04.
 |---|---|---|---|---|
 | GG05 | What sounds is shown lane by lane and bar by bar | `tools/` | Token `unit` over every case that performs | `open` |
 | GG06 | Bars are counted in one stated way, with a meter, without one, and across entries | `tools/` | Token `unit` over specs with no meter, two meters and an entry cut short | `open` |
-| GG07 | What an engine must have to play a spec is written as a declaration | `tools/` | Token `unit` over every case that performs, each item removed in turn | `open` |
+| GG07 | What an engine must have to play a spec is written as a declaration | `tools/` | Token `unit` over every case that performs, each item removed in turn | `done` |
 
 ### Slice M005/S03 — An example engine writes a MIDI file
 

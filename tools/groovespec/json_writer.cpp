@@ -127,4 +127,30 @@ std::string toJson(const std::vector<Refusal>& refusals) {
   return "{\"refused\": " + list('[', refusals, ']', refusal) + "}";
 }
 
+std::string toJson(const Capabilities& c) {
+  std::string out = "{\"capabilitiesVersion\": 3";
+  const auto member = [&](const char* key, const std::string& value) {
+    out += std::string(",\n \"") + key + "\": " + value;
+  };
+  const auto flag = [&](const char* key, bool value) { member(key, value ? "true" : "false"); };
+  const auto limit = [&](const char* key, const std::optional<std::int64_t>& value) {
+    if (value) member(key, number(*value));
+  };
+  member("operators", list('[', c.operators, ']', quoted));
+  flag("accent", c.accent);
+  if (c.accent) member("accentLevels", number(c.accentLevels));
+  member("processes", list('[', c.processes, ']', quoted));
+  limit("maxLanes", c.maxLanes);
+  limit("maxPeriod", c.maxPeriod);
+  if (c.pulses)
+    member("pulses",
+           list('[', *c.pulses, ']', [](const Pulse& p) { return fraction(p.num, p.den); }));
+  flag("arrangement", c.arrangement);
+  if (c.arrangement) {
+    limit("maxPassages", c.maxPassages);
+    limit("maxEntries", c.maxEntries);
+  }
+  return out + "}\n";
+}
+
 }  // namespace groovespec::command
