@@ -10,8 +10,14 @@ set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 file(GLOB GROOVESPEC_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*_test.cpp)
+if(TARGET groovespec_command)
+  set(_groovespec_tested groovespec_command)  # brings the libraries with it
+else()
+  set(_groovespec_tested groovespec_json)
+  list(FILTER GROOVESPEC_TEST_SOURCES EXCLUDE REGEX "/command[a-z_]*_test\\.cpp$")
+endif()
 add_executable(groovespec_tests ${GROOVESPEC_TEST_SOURCES})
-target_link_libraries(groovespec_tests PRIVATE groovespec_json GTest::gtest_main)
+target_link_libraries(groovespec_tests PRIVATE ${_groovespec_tested} GTest::gtest_main)
 # The tests reach the internal parser (src/json.h) here.
 target_include_directories(groovespec_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 # Fixtures are read from the source tree, wherever ctest runs from.
@@ -46,3 +52,10 @@ add_test(NAME Consumer.JsonLinksFromSubdirectory
     --build-config $<CONFIG>
     --build-options -DGROOVESPEC_SOURCE=${PROJECT_SOURCE_DIR}
     --test-command consumer_json)
+
+if(TARGET groovespec_program)
+  find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME Command.RunsAsAProgram
+    COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_command.py
+      $<TARGET_FILE:groovespec_program>)
+endif()

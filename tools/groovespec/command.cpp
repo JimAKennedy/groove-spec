@@ -21,8 +21,10 @@ namespace groovespec::command {
 namespace {
 
 constexpr const char* kUsage =
-    "usage: groovespec json SPEC [--engine DECLARATION]\n"
+    "usage: groovespec check SPEC [--engine DECLARATION]\n"
+    "       groovespec json  SPEC [--engine DECLARATION]\n"
     "\n"
+    "  check   say whether a spec is valid, or what is wrong and where\n"
     "  json    print what a spec plays, or why it is refused, as JSON\n"
     "\n"
     "SPEC is a file, or - for standard input.\n"
@@ -44,7 +46,8 @@ struct Misuse {
 std::variant<Request, Misuse> parse(const std::vector<std::string>& arguments) {
   Request request;
   request.command = arguments[0];
-  if (request.command != "json") return Misuse{"there is no command '" + request.command + "'"};
+  if (request.command != "check" && request.command != "json")
+    return Misuse{"there is no command '" + request.command + "'"};
   std::optional<std::string> spec;
   for (std::size_t i = 1; i < arguments.size(); ++i) {
     const std::string& a = arguments[i];
@@ -80,6 +83,15 @@ std::optional<std::string> readFile(const std::string& name) {
   return readAll(file);
 }
 
+// One line for each refusal, in the form editors turn into a link.
+std::string explained(const std::string& name, const std::vector<Refusal>& refusals) {
+  std::string out;
+  for (const Refusal& r : refusals)
+    out += name + ":" + std::to_string(r.line) + ":" + std::to_string(r.column) + ": " + r.reason +
+           "\n";
+  return out;
+}
+
 }  // namespace
 
 int run(const std::vector<std::string>& arguments, std::istream& in, std::ostream& out,
@@ -113,11 +125,19 @@ int run(const std::vector<std::string>& arguments, std::istream& in, std::ostrea
   const auto text = request.spec == "-" ? readAll(in) : readFile(request.spec);
   if (!text) return misuse("cannot read '" + request.spec + "'");
 
+  const std::string name = request.spec == "-" ? "<stdin>" : request.spec;
+
   auto result = perform(*text, engine);
   if (auto* refusals = std::get_if<std::vector<Refusal>>(&result)) {
     place(*text, *refusals);
-    out << toJson(*refusals) << "\n";
+    out << (request.command == "json" ? toJson(*refusals) + "\n" : explained(name, *refusals));
     return kRefused;
+  }
+  if (request.command == "check") {
+    out << name << ": valid";
+    if (request.engine) out << ", and '" << *request.engine << "' can play it";
+    out << "\n";
+    return kValid;
   }
   out << toJson(std::get<Performance>(result)) << "\n";
   return kValid;

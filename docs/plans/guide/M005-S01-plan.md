@@ -10,15 +10,15 @@ class: gated
 ## Task status
 
 - [x] Task 1 — `groovespec json`, the same as Python for every case
-- [ ] Task 2 — `groovespec check`, every refusal with a place and a sentence
+- [x] Task 2 — `groovespec check`, every refusal with a place and a sentence
 
 ## Definition of Done
 
-- [ ] `groovespec check` says that a spec is valid, or gives each refusal's file, line, column and sentence
-- [ ] A refusal against an engine's declaration has a place too: the statement that needs the capability, or for one the whole document needs, what it counts
-- [ ] `groovespec json` gives what the Python evaluator gives for every conformance case, leaving out the places and sentences only the library has
-- [ ] It reads a file or standard input, and exits 0 for a valid spec, 1 for a refused one and 2 for wrong use
-- [ ] A project that includes the library does not build the command, and the library gains no dependency
+- [x] `groovespec check` says that a spec is valid, or gives each refusal's file, line, column and sentence
+- [x] A refusal against an engine's declaration has a place too: the statement that needs the capability, or for one the whole document needs, what it counts
+- [x] `groovespec json` gives what the Python evaluator gives for every conformance case, leaving out the places and sentences only the library has
+- [x] It reads a file or standard input, and exits 0 for a valid spec, 1 for a refused one and 2 for wrong use
+- [x] A project that includes the library does not build the command, and the library gains no dependency
 
 ## Validation
 

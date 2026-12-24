@@ -49,22 +49,22 @@ wait for S04.
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance
 **Evidence:** evidence/M005-S01.md
 **Plan:** M005-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `groovespec check` says that a spec is valid, or gives each refusal's file, line, column and sentence
-- [ ] A refusal against an engine's declaration has a place too: the statement that needs the capability, or for one the whole document needs, what it counts
-- [ ] `groovespec json` gives what the Python evaluator gives for every conformance case, leaving out the places and sentences only the library has
-- [ ] It reads a file or standard input, and exits 0 for a valid spec, 1 for a refused one and 2 for wrong use
-- [ ] A project that includes the library does not build the command, and the library gains no dependency
+- [x] `groovespec check` says that a spec is valid, or gives each refusal's file, line, column and sentence
+- [x] A refusal against an engine's declaration has a place too: the statement that needs the capability, or for one the whole document needs, what it counts
+- [x] `groovespec json` gives what the Python evaluator gives for every conformance case, leaving out the places and sentences only the library has
+- [x] It reads a file or standard input, and exits 0 for a valid spec, 1 for a refused one and 2 for wrong use
+- [x] A project that includes the library does not build the command, and the library gains no dependency
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG01 | A spec is checked from the command line, and a refusal is explained in a sentence at its place (source, part 1) | `tools/` | Token `unit` over a document of each kind of refusal | `open` |
-| GG02 | It is checked against an engine's declaration. Partly there: both evaluators do it, from code | `tools/` | Token `unit` over the capability cases | `open` |
+| GG01 | A spec is checked from the command line, and a refusal is explained in a sentence at its place (source, part 1) | `tools/` | Token `unit` over a document of each kind of refusal | `done` |
+| GG02 | It is checked against an engine's declaration. Partly there: both evaluators do it, from code | `tools/` | Token `unit` over the capability cases | `done` |
 | GG03 | A result is written as JSON, from C++ | `tools/` | Token `conformance`, the command's output compared with Python's over every case | `done` |
-| GG04 | Scripts and hooks can use it: standard input and exit codes | `tools/` | Token `unit` over the command's exit codes | `open` |
+| GG04 | Scripts and hooks can use it: standard input and exit codes | `tools/` | Token `unit` over the command's exit codes | `done` |
 
 ### Slice M005/S02 — A command shows what plays, and what it needs
 
