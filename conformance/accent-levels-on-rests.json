@@ -1,0 +1,18 @@
+{
+  "case": "accent-levels-on-rests",
+  "description": "An accent pattern that meets only rests adds no hit, and the patterns after it keep their levels.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"residue": [16, [1]]}, {"residue": [16, [4]]}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [4], "levels": [2]}
+    }
+  }
+}

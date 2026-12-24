@@ -1,0 +1,27 @@
+{
+  "case": "malformed-passage-names-before-values",
+  "description": "Every passage's name is judged before any passage is read.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": 5,
+      "A.1": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/passages/A.1"}
+    ]
+  }
+}

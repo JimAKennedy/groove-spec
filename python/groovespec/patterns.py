@@ -51,21 +51,45 @@ class Pattern:
         return all((onset + d) % self.period in self.onsets for onset in self.onsets)
 
 
-def lane_repeats_after(pattern, accent):
-    """The shortest period after which a lane repeats, hits and accents together
-    (section 4.1); accent is None when the lane has none.
+def accent_levels(hits, accents):
+    """{hit: level} for the accented hits: the position, counting from 1, of the
+    first of accents that contains the hit (section 3.5)."""
+    levels = {}
+    rest = hits
+    for level, accent in enumerate(accents, 1):
+        met = {hit for hit in rest if hit % accent.period in accent.onsets}
+        levels.update(dict.fromkeys(met, level))
+        rest = rest - met
+    return levels
 
-    That is the lcm of the hits' shortest period and the accented hits'. The
-    accented hits are where the two patterns meet, and a hit and an accent ever
-    meet when they agree modulo the gcd of the two periods. Leave out of each
-    pattern the onsets that never meet one of the other's: a shift then keeps the
-    accented hits exactly when it keeps both remainders, so their shortest period
-    is the lcm of the remainders' and the lane need not be written out in full."""
+
+def lane_repeats_after(pattern, accents):
+    """The shortest period after which a lane repeats, every hit at the same accent
+    level (section 4.1); accents is empty when the lane has none.
+
+    A shift keeps every hit's level exactly when, for each level, it keeps the hits
+    of that level or a stronger one, which are the hits that meet the union of the
+    accents so far. So the period is the lcm of the hits' and of each of those
+    sets'. The unions are written out over the accents' own periods only."""
     needs = pattern.reduced_period()
-    if accent is None:
-        return needs
+    stronger = None
+    for accent in accents:
+        stronger = accent if stronger is None else _combine([stronger, accent], keep_all=False)
+        needs = lcm(needs, _meeting_period(pattern, stronger))
+    return needs
+
+
+def _meeting_period(pattern, accent):
+    """The shortest period of the hits of pattern that accent contains.
+
+    A hit and an accent ever meet when they agree modulo the gcd of the two
+    periods. Leave out of each pattern the onsets that never meet one of the
+    other's: a shift then keeps the accented hits exactly when it keeps both
+    remainders, so their shortest period is the lcm of the remainders' and the lane
+    need not be written out in full."""
     common = gcd(pattern.period, accent.period)
     meeting = {o % common for o in pattern.onsets} & {o % common for o in accent.onsets}
+    needs = 1
     for part in (pattern, accent):
         met = Pattern(part.period, [o for o in part.onsets if o % common in meeting])
         needs = lcm(needs, met.reduced_period())

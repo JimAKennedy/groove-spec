@@ -1,0 +1,16 @@
+{
+  "case": "malformed-accent-list-item-depth-5",
+  "description": "An item of an accent list nested five levels is malformed at the fifth.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"complement": {"complement": {"complement": {"complement": {"euclid": [4, 16]}}}}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/accent/0/complement/complement/complement/complement"}]
+  }
+}

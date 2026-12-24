@@ -1,0 +1,16 @@
+{
+  "case": "malformed-accent-list-empty",
+  "description": "An empty accent list is malformed: leaving accent out says that nothing is accented.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": []}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/accent"}]
+  }
+}

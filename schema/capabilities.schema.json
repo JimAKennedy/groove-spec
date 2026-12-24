@@ -7,7 +7,10 @@
   "type": "object",
   "properties": {
     "capabilitiesVersion": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "operators": {
       "type": "array",
@@ -42,6 +45,13 @@
       "items": {
         "$ref": "#/$defs/pulse"
       }
+    },
+    "accentLevels": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "arrangement": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -49,6 +59,19 @@
     "operators"
   ],
   "additionalProperties": false,
+  "if": {
+    "properties": {
+      "capabilitiesVersion": {
+        "const": 1
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "accentLevels": false,
+      "arrangement": false
+    }
+  },
   "$defs": {
     "pulse": {
       "type": "string",
@@ -57,6 +80,9 @@
     "refusal": {
       "type": "object",
       "properties": {
+        "passage": {
+          "type": "string"
+        },
         "statement": {
           "type": "integer",
           "minimum": 0
@@ -68,7 +94,9 @@
           "enum": [
             "operator",
             "accent",
+            "accent-levels",
             "lanes",
+            "arrangement",
             "period",
             "pulse"
           ]

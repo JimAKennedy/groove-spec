@@ -29,6 +29,7 @@
 
 #include <groovespec/onsets.h>
 #include <groovespec/pattern.h>
+#include <groovespec/pulse.h>
 
 #include <cstdint>
 #include <memory>
@@ -49,17 +50,26 @@ struct Limits {
     // The most work one Evaluator does, so that a small document cannot ask for
     // minutes of it. Work is counted in pulses: each expression counts its period,
     // each part of a union or an intersection counts the period so far once more, and
-    // each lane counts its period. The default allows 4,096 expressions of 4,096 pulses.
+    // each lane counts its period. A meter's level counts its own once more for each accent
+    // that names it, and a passage's name counts its length for each play. The default allows 4,096 expressions of 4,096 pulses.
     // Counted before memory is allocated for onsets, so it bounds memory too.
     // INT64_MAX means no limit.
     std::int64_t maxWork = std::int64_t{1} << 24;
 };
 
 struct Error {
-    enum class Kind { InvalidArgument, UnknownName, CircularName, PeriodTooLong, TooMuchWork };
+    enum class Kind {
+        InvalidArgument,
+        UnknownName,
+        CircularName,
+        PeriodTooLong,
+        TooMuchWork,
+        PassageLength,  // from a document's arrangement, never from a pattern
+    };
     Kind kind = Kind::InvalidArgument;
     std::string message;
-    // UnknownName, CircularName: the name concerned. Empty otherwise.
+    // UnknownName, CircularName: the name concerned. PassageLength: the passage. Empty
+    // otherwise.
     std::string name;
     // PeriodTooLong: the period of the first step that exceeded the limit (not
     // necessarily the period of the whole expression), and the limit it exceeded.
@@ -68,6 +78,8 @@ struct Error {
     // stops before it knows how much was needed.
     std::int64_t needs = 0;
     std::int64_t limit = 0;
+    // PassageLength: the lane whose pulses the passage's length does not fit.
+    std::string lane = {};
 };
 
 template <class T>
@@ -78,12 +90,13 @@ using Result = std::variant<T, Error>;
 // checked against `limits` before any memory is allocated for onsets.
 Result<Onsets> evaluate(const Pattern& pattern, const PatternTable& table = {}, Limits limits = {});
 
-// A lane's onsets, and which of them are accented.
+// A lane's onsets, and how strongly each is accented.
 struct Hits {
     // The hits unrolled over the lane's period.
     Onsets onsets;
-    // accented[i] says whether onsets.pulses[i] is accented. Same length as pulses.
-    std::vector<bool> accented;
+    // levels[i] is the accent level of onsets.pulses[i]: 1 for the strongest, higher
+    // for weaker, and 0 for a hit that is not accented. Same length as pulses.
+    std::vector<std::int32_t> levels;
 };
 
 // The lane of `hits` with an optional `accent`. A hit is accented when its pulse is
@@ -104,6 +117,17 @@ Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& acc
 // Allocates, in proportion to the period; not for an audio thread.
 Hits reduce(const Hits& hits);
 
+// A meter, evaluated (design §3.6).
+struct EvaluatedMeter {
+    Pulse pulse;
+    std::int64_t bar = 1;               // the bar's length, in the meter's pulses
+    std::vector<std::int64_t> weights;  // of each pulse in the meter's period
+};
+
+// The metric weight of pulse `p`, 0 or later, of a lane whose pulse is `lane`: the
+// number of levels it falls in, and 0 when it falls between the meter's pulses.
+std::int64_t weightAt(const EvaluatedMeter& meter, Pulse lane, std::int64_t p);
+
 // Evaluates many patterns against one table, keeping each name's value, so that a
 // chain of names costs its length once and not once for each pattern that reaches it.
 // `Limits::maxWork` is for the whole life of an Evaluator. The table must outlive it.
@@ -119,8 +143,21 @@ public:
     // As the free function `evaluate`.
     Result<Onsets> evaluate(const Pattern& pattern);
 
-    // The lane of evaluated `hits` and `accent`, as `evaluateLane` describes.
-    Result<Hits> lane(const Onsets& hits, const std::optional<Onsets>& accent);
+    // The lane of evaluated `hits` and `accents`, strongest first. A hit's level is the
+    // position, from 1, of the first accent that holds its pulse. The lane's period is
+    // the lcm of them all, taken and refused against the limits in that order.
+    Result<Hits> lane(const Onsets& hits, const std::vector<Onsets>& accents);
+
+    // The weight of each pulse in the lcm of the periods of a meter's evaluated `levels`.
+    Result<std::vector<std::int64_t>> weights(const std::vector<Onsets>& levels);
+
+    // The pulses of a lane whose pulse is `lane` that fall in `level`, an evaluated
+    // level of a meter whose pulse is `meter`. The period is the least number of the
+    // lane's pulses that lasts a whole number of the level's periods.
+    Result<Onsets> inLanePulses(const Onsets& level, Pulse meter, Pulse lane);
+
+    // Counts work the caller does for the same document, in pulses, against maxWork.
+    std::optional<Error> countWork(std::int64_t pulses);
 
     // Evaluates the pattern the table names `name`, which must be in the table,
     // unless it has been already. As §3.1 says, the name itself is met only when a

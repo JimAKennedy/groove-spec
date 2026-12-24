@@ -84,12 +84,12 @@ TEST(Perform, ReturnsEveryLane) {
   const auto& kick = p->lanes[0].hits;
   EXPECT_EQ(kick.onsets.period, 16);
   EXPECT_EQ(kick.onsets.pulses, (std::vector<std::int64_t>{0, 4, 8, 12}));
-  EXPECT_EQ(kick.accented, (std::vector<bool>{true, false, false, false}));
+  EXPECT_EQ(kick.levels, (std::vector<std::int32_t>{1, 0, 0, 0}));
   EXPECT_EQ(p->lanes[1].name, "snare");
   const auto& snare = p->lanes[1].hits;
   EXPECT_EQ(snare.onsets.period, 16);
   EXPECT_EQ(snare.onsets.pulses, (std::vector<std::int64_t>{4, 12}));
-  EXPECT_EQ(snare.accented, (std::vector<bool>{false, false}));
+  EXPECT_EQ(snare.levels, (std::vector<std::int32_t>{0, 0}));
 }
 
 TEST(Perform, ReadRefusalsKeepTheirLocation) {
@@ -417,4 +417,13 @@ TEST(Perform, HostileChainIsRefusedByDefault) {
   const auto r = refusals(text);
   ASSERT_EQ(r.size(), 1u);
   EXPECT_EQ(r[0].kind, "too-much-work");
+}
+
+TEST(Perform, AccentLevelsNeededAreNamed) {
+  const std::string text =
+      R"({"schemaVersion": 2, "ensemble": {"lanes": {"a": {"pulse": "1/16"}}}, "statements": [)" +
+      playA(R"({"euclid": [4, 16]})", R"([{"residue": [16, [0]]}, {"residue": [16, [8]]}])") + "]}";
+  const auto r = refusals(text, caps(R"({"capabilitiesVersion": 1, "operators": ["euclid", "residue"]})"));
+  ASSERT_EQ(r.size(), 1u);
+  EXPECT_EQ(r[0].reason, "lane 'a' has 2 accent levels; this engine's limit is 1");
 }

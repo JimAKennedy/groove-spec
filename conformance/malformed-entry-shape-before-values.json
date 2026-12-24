@@ -1,0 +1,26 @@
+{
+  "case": "malformed-entry-shape-before-values",
+  "description": "Which keys an entry has is judged before its values are read.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "nowhere"}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/arrangement/0"}
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "case": "malformed-accent-list-before-pattern",
+  "description": "A play's values are read in the order written, so a fault in an accent list written first is reported before one in the pattern.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"accent": [4], "pattern": 5, "lane": "a"}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/accent/0"}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "unsupported-every-item-of-accent-list",
+  "description": "Every reserved construct in an accent list is reported.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"archetype": "x"}, {"archetype": "y"}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/0/play/accent/0/archetype", "construct": "archetype"}, {"kind": "unsupported", "pointer": "/statements/0/play/accent/1/archetype", "construct": "archetype"}]
+  }
+}

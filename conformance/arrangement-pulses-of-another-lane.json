@@ -1,0 +1,31 @@
+{
+  "case": "arrangement-pulses-of-another-lane",
+  "description": "Pulses may be counted in a lane the passage does not play.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/8"},
+        "t": {"pulse": "1/12"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 9, "of": "t"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": []}}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "3/4"}
+    ]
+  }
+}

@@ -29,6 +29,7 @@ RESERVED_STATEMENTS = (
     "law",
 )
 MAX_EXPRESSION_LEVEL = 4
+NEWEST_VERSION = 2
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
 _NAME_REST = _LETTERS + _DIGITS + "_-"
@@ -48,24 +49,83 @@ class Expr:
         self.args = args
 
 
-class Play:
-    __slots__ = ("index", "lane", "pattern", "accent")
+class LevelName:
+    """An accent written {"meter": name}, naming a level of the meter (section 3.6).
+    It is not a pattern expression."""
 
-    def __init__(self, index, lane, pattern, accent):
+    __slots__ = ("name",)
+
+    def __init__(self, name):
+        self.name = name
+
+
+class Meter:
+    """pulse is (p, q) reduced; levels is [(name, Expr)], strongest first. A short
+    form is held as the levels it stands for (section 3.6)."""
+
+    def __init__(self, pulse, levels):
+        self.pulse = pulse
+        self.levels = levels
+
+
+class Play:
+    """accents holds the accents, strongest first, each an Expr or a LevelName, and
+    is empty when the play has none. One pattern written alone means the same as a list of it
+    (section 3.5); accent_is_list says which was written, since a refusal is
+    located differently in each (section 4.3)."""
+
+    __slots__ = ("index", "lane", "pattern", "accents", "accent_is_list")
+
+    def __init__(self, index, lane, pattern, accents, accent_is_list):
         self.index = index
         self.lane = lane
         self.pattern = pattern
-        self.accent = accent
+        self.accents = accents
+        self.accent_is_list = accent_is_list
+
+
+class Passage:
+    """name; meter, the passage's own Meter or None; plays: [Play] in statement order.
+    The statements at a document's root are held as a passage whose name is None."""
+
+    __slots__ = ("name", "meter", "plays")
+
+    def __init__(self, name, meter, plays):
+        self.name = name
+        self.meter = meter
+        self.plays = plays
+
+    @property
+    def pointer(self):
+        """Where its meter and statements stand in the document."""
+        # A name holds only ASCII letters, digits, _ and -, so it needs no escaping.
+        return "" if self.name is None else "/passages/" + self.name
+
+
+class Entry:
+    """An entry of the arrangement: passage is a passage's name, count a number of
+    pulses of the lane named by of, or of bars when of is None."""
+
+    __slots__ = ("passage", "count", "of")
+
+    def __init__(self, passage, count, of):
+        self.passage = passage
+        self.count = count
+        self.of = of
 
 
 class Document:
     """lanes: [(name, (p, q) reduced, stratum or None)] in the order written;
-    patterns: {name: Expr} as written; plays: [Play] in statement order."""
+    patterns: {name: Expr} as written; meter: Meter or None; passages: [Passage] in
+    the order written, and arrangement: [Entry]. A document with statements has the
+    one Passage named None, and its arrangement is None."""
 
-    def __init__(self, lanes, patterns, plays):
+    def __init__(self, lanes, patterns, meter, passages, arrangement):
         self.lanes = lanes
         self.patterns = patterns
-        self.plays = plays
+        self.meter = meter
+        self.passages = passages
+        self.arrangement = arrangement
 
 
 class _Malformed(Exception):
@@ -104,6 +164,18 @@ def read_pulse(text):
     return p // divisor, q // divisor
 
 
+def _every(pulses):
+    return Expr("residue", (pulses, [0]))
+
+
+# The meters written as a string.
+_METER_STRINGS = {
+    "4/4": Meter((1, 4), [("bar", _every(4)), ("half", _every(2)), ("beat", _every(1))]),
+    "3/4": Meter((1, 4), [("bar", _every(3)), ("beat", _every(1))]),
+    "6/8": Meter((1, 8), [("bar", _every(6)), ("beat", _every(3))]),
+}
+
+
 def _is_integer(value):
     return value.kind == "integer"
 
@@ -111,6 +183,7 @@ def _is_integer(value):
 class _DocumentReader:
     def __init__(self):
         self.unsupported = []  # (offset, refusal)
+        self.version = None  # the document's schemaVersion, once read
 
     def _report(self, value, construct):
         self.unsupported.append(
@@ -136,18 +209,28 @@ class _DocumentReader:
             raise _Malformed(root)
         if not _is_integer(version) or version.value < 1:
             raise _Malformed(version)
-        if version.value > 1:
+        if version.value > NEWEST_VERSION:
             self.unsupported = []
             self._report(version, "schemaVersion %d" % version.value)
             return None
+        self.version = version.value
         for key, value in root.value:
             if key in ("style", "hints"):
+                continue
+            if key in ("meter", "passages", "arrangement") and self.version >= 2:
                 continue
             if key not in ("schemaVersion", "ensemble", "patterns", "statements"):
                 raise _Malformed(value)
         ensemble = root.member("ensemble")
         statements = root.member("statements")
-        if ensemble is None or statements is None:
+        passages_value = root.member("passages")
+        arrangement_value = root.member("arrangement")
+        if ensemble is None:
+            raise _Malformed(root)
+        if statements is None:
+            if passages_value is None or arrangement_value is None:
+                raise _Malformed(root)
+        elif passages_value is not None or arrangement_value is not None:
             raise _Malformed(root)
         for key, value in root.value:
             if key in ("style", "hints"):
@@ -155,15 +238,25 @@ class _DocumentReader:
         lanes = self._ensemble(ensemble)
         patterns_value = root.member("patterns")
         patterns = self._patterns(patterns_value) if patterns_value is not None else {}
-        plays = self._statements(statements, lanes)
-        played = {play.lane for play in plays}
-        for name, (_, _, value) in lanes.items():
-            if name not in played:
-                self._report(value, "unconstrained lane")
+        meter_value = root.member("meter")
+        meter = self._meter(meter_value) if meter_value is not None else None
+        if statements is None:
+            passages = self._passages(passages_value, lanes)
+            arrangement = self._arrangement(arrangement_value, passages, lanes, meter)
+        else:
+            plays = self._statements(statements, lanes)
+            passages = {None: Passage(None, None, plays)}
+            arrangement = None
+            played = {play.lane for play in plays}
+            for name, (_, _, value) in lanes.items():
+                if name not in played:
+                    self._report(value, "unconstrained lane")
         return Document(
             [(name, pulse, stratum) for name, (pulse, stratum, _) in lanes.items()],
             patterns,
-            plays,
+            meter,
+            list(passages.values()),
+            arrangement,
         )
 
     # -- ensemble --
@@ -208,9 +301,7 @@ class _DocumentReader:
         pulse = stratum = None
         for key, value in lane.value:
             if key == "pulse":
-                pulse = read_pulse(value.value) if value.kind == "string" else None
-                if pulse is None:
-                    raise _Malformed(value)
+                pulse = self._pulse(value)
             elif key == "stratum":
                 if value.kind != "string" or value.value not in ("low", "mid", "high"):
                     raise _Malformed(value)
@@ -218,6 +309,13 @@ class _DocumentReader:
             else:
                 self._report(value, "lanes.*.articulation")
         return pulse, stratum
+
+    @staticmethod
+    def _pulse(value):
+        pulse = read_pulse(value.value) if value.kind == "string" else None
+        if pulse is None:
+            raise _Malformed(value)
+        return pulse
 
     # -- patterns --
 
@@ -228,6 +326,65 @@ class _DocumentReader:
             if not is_name(name):
                 raise _Malformed(value)
         return {name: self._expression(value, 1) for name, value in patterns_value.value}
+
+    # -- meter --
+
+    def _meter(self, meter):
+        if meter.kind == "string" and meter.value in _METER_STRINGS:
+            return _METER_STRINGS[meter.value]
+        if meter.kind != "object":
+            raise _Malformed(meter)
+        for key, value in meter.value:
+            if key not in ("pulse", "levels", "groups"):
+                raise _Malformed(value)
+        keys = meter.keys()
+        if "pulse" not in keys or ("levels" in keys) == ("groups" in keys):
+            raise _Malformed(meter)
+        pulse = levels = None
+        for key, value in meter.value:
+            if key == "pulse":
+                pulse = self._pulse(value)
+            elif key == "groups":
+                levels = self._groups(value)
+            else:
+                levels = self._levels(value)
+        return Meter(pulse, levels)
+
+    def _groups(self, groups):
+        """The levels that groups stand for."""
+        if groups.kind != "array" or not groups.value:
+            raise _Malformed(groups)
+        sizes = []
+        for item in groups.value:
+            if not _is_integer(item) or item.value < 1:
+                raise _Malformed(item)
+            sizes.append(item.value)
+        return [("bar", _every(sum(sizes))), ("beat", Expr("cells", sizes))]
+
+    def _levels(self, levels_value):
+        if levels_value.kind != "array":
+            raise _Malformed(levels_value)
+        levels = {}
+        for level in levels_value.value:
+            if level.kind != "object":
+                raise _Malformed(level)
+            for key, value in level.value:
+                if key not in ("name", "pattern"):
+                    raise _Malformed(value)
+            if level.member("name") is None or level.member("pattern") is None:
+                raise _Malformed(level)
+            name = pattern = None
+            for key, value in level.value:
+                if key == "name":
+                    name = self._name(value)
+                    if name in levels:
+                        raise _Malformed(level)
+                else:
+                    pattern = self._expression(value, 1)
+            levels[name] = pattern
+        if "bar" not in levels:
+            raise _Malformed(levels_value)
+        return list(levels.items())
 
     # -- statements --
 
@@ -263,20 +420,89 @@ class _DocumentReader:
                 raise _Malformed(value)
         if play.member("lane") is None or play.member("pattern") is None:
             raise _Malformed(play)
-        lane = pattern = accent = None
+        lane = pattern = None
+        accents, accent_is_list = [], False
         for key, value in play.value:
             if key == "lane":
-                if value.kind != "string" or value.value not in lanes:
-                    raise _Malformed(value)
-                if value.value in played:
+                lane = self._declared(value, lanes)
+                if lane in played:
                     raise _Malformed(statement)
-                played.add(value.value)
-                lane = value.value
+                played.add(lane)
             elif key == "pattern":
                 pattern = self._expression(value, 1)
+            elif self.version >= 2 and value.kind == "array":
+                if not value.value:
+                    raise _Malformed(value)
+                accents = [self._accent(item) for item in value.value]
+                accent_is_list = True
             else:
-                accent = self._expression(value, 1)
-        return Play(index, lane, pattern, accent)
+                accents = [self._accent(value)]
+        return Play(index, lane, pattern, accents, accent_is_list)
+
+    def _accent(self, value):
+        """An accent alone or an item of a list: a LevelName or an Expr."""
+        if self.version < 2 or value.kind != "object" or value.member("meter") is None:
+            return self._expression(value, 1)
+        for key, item in value.value:
+            if key != "meter":
+                raise _Malformed(item)
+        return LevelName(self._name(value.member("meter")))
+
+    # -- passages and the arrangement --
+
+    def _passages(self, passages_value, lanes):
+        """{name: Passage} in the order written."""
+        if passages_value.kind != "object":
+            raise _Malformed(passages_value)
+        for name, value in passages_value.value:
+            if not is_name(name):
+                raise _Malformed(value)
+        return {name: self._passage(name, value, lanes) for name, value in passages_value.value}
+
+    def _passage(self, name, passage, lanes):
+        if passage.kind != "object":
+            raise _Malformed(passage)
+        for key, value in passage.value:
+            if key not in ("meter", "statements"):
+                raise _Malformed(value)
+        if passage.member("statements") is None:
+            raise _Malformed(passage)
+        meter = plays = None
+        for key, value in passage.value:
+            if key == "meter":
+                meter = self._meter(value)
+            else:
+                plays = self._statements(value, lanes)
+        return Passage(name, meter, plays)
+
+    def _arrangement(self, arrangement, passages, lanes, meter):
+        if arrangement.kind != "array" or not arrangement.value:
+            raise _Malformed(arrangement)
+        return [self._entry(entry, passages, lanes, meter) for entry in arrangement.value]
+
+    def _entry(self, entry, passages, lanes, meter):
+        """meter is the document's, or None."""
+        if entry.kind != "object":
+            raise _Malformed(entry)
+        for key, value in entry.value:
+            if key not in ("passage", "bars", "pulses", "of"):
+                raise _Malformed(value)
+        keys = set(entry.keys())
+        if keys not in ({"passage", "bars"}, {"passage", "pulses", "of"}):
+            raise _Malformed(entry)
+        passage = count = of = None
+        for key, value in entry.value:
+            if key == "passage":
+                passage = self._declared(value, passages)
+            elif key == "of":
+                of = self._declared(value, lanes)
+            else:
+                count = self._integer(value)
+                if count < 1:
+                    raise _Malformed(value)
+        if of is None and meter is None and passages[passage].meter is None:
+            raise _Malformed(entry.member("bars"))
+        return Entry(passage, count, of)
 
     # -- expressions --
 
@@ -331,9 +557,20 @@ class _DocumentReader:
             inner, by = self._array(argument, 2)
             return self._expression(inner, level + 1), self._integer(by)
         # ref
-        if argument.kind != "string" or not is_name(argument.value):
-            raise _Malformed(argument)
-        return argument.value
+        return self._name(argument)
+
+    @staticmethod
+    def _name(value):
+        if value.kind != "string" or not is_name(value.value):
+            raise _Malformed(value)
+        return value.value
+
+    @staticmethod
+    def _declared(value, names):
+        """A string that is one of names, the lanes or the passages declared."""
+        if value.kind != "string" or value.value not in names:
+            raise _Malformed(value)
+        return value.value
 
     @staticmethod
     def _array(value, length):
@@ -381,4 +618,15 @@ def read_document(text):
     return document
 
 
-__all__ = ["Document", "Expr", "Play", "is_name", "read_document", "read_pulse"]
+__all__ = [
+    "Document",
+    "Entry",
+    "Expr",
+    "LevelName",
+    "Meter",
+    "Passage",
+    "Play",
+    "is_name",
+    "read_document",
+    "read_pulse",
+]

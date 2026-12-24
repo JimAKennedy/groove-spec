@@ -1,0 +1,29 @@
+{
+  "case": "passage-length-after-statements",
+  "description": "Lengths are judged after everything else is evaluated: a later passage's invalid pattern is reported first.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "3/16"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      },
+      "B": {
+        "statements": [{"play": {"lane": "a", "pattern": {"euclid": [9, 8]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "invalid-argument", "pointer": "/passages/B/statements/0/play/pattern"}
+    ]
+  }
+}

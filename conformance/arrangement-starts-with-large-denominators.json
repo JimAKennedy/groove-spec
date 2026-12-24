@@ -1,0 +1,41 @@
+{
+  "case": "arrangement-starts-with-large-denominators",
+  "description": "Starts are not rounded to a convenient fraction.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/1009"},
+        "b": {"pulse": "1/1013"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      },
+      "B": {
+        "statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 1, "of": "a"},
+      {"passage": "B", "pulses": 1, "of": "b"},
+      {"passage": "A", "pulses": 1, "of": "a"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/1009", "period": 1, "onsets": [0], "accented": []}}
+      },
+      "B": {
+        "lanes": {"b": {"pulse": "1/1013", "period": 1, "onsets": [0], "accented": []}}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "1/1009"},
+      {"passage": "B", "start": "1/1009", "length": "1/1013"},
+      {"passage": "A", "start": "2022/1022117", "length": "1/1009"}
+    ]
+  }
+}

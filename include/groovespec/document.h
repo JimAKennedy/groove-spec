@@ -9,8 +9,9 @@
 // Reading stops at the first malformed fault, so a refused document holds that
 // one problem. The first fault is the first in this order: the text as JSON; the
 // root is an object; `schemaVersion`; the root's keys; the presence of
-// `ensemble` and `statements`; then `ensemble`, `patterns` and `statements`,
-// whatever order they are written in. Within every other object: its keys in the
+// `ensemble`, and of `statements` or of `passages` and `arrangement`; then `ensemble`,
+// `patterns`, `meter`, and `statements` or `passages` and `arrangement`, whatever order
+// they are written in. Within every other object: its keys in the
 // order written, each allowed there; then the keys it requires; then its values
 // in the order written. An expression is read as the language design's §4.2
 // orders it.
@@ -25,19 +26,9 @@
 #include <vector>
 
 #include "groovespec/pattern.h"
+#include "groovespec/pulse.h"
 
 namespace groovespec {
-
-// The length of one pattern pulse as a fraction of a whole note, reduced:
-// "2/32" reads as 1/16.
-struct Pulse {
-  std::int64_t num, den;
-};
-
-inline bool operator==(const Pulse& a, const Pulse& b) {
-  return a.num == b.num && a.den == b.den;
-}
-inline bool operator!=(const Pulse& a, const Pulse& b) { return !(a == b); }
 
 // "p/q", as a document writes it.
 std::string toString(const Pulse&);
@@ -54,16 +45,61 @@ struct Lane {
   std::optional<std::string> stratum;  // "low", "mid" or "high"
 };
 
+// One item of a play's `accent`: a pattern, or the name of a level of the meter.
+struct Accent {
+  std::optional<Pattern> pattern;  // empty when the item names a level
+  std::string level = {};          // the level's name; empty when it is a pattern
+  Position at = {};
+};
+
 // One `play` statement. A lane is played when a `play` names it.
 struct Play {
   std::size_t statement;  // index in "statements"
   std::string lane;
   Pattern pattern;
-  std::optional<Pattern> accent;
-  Position at = {}, patternAt = {}, accentAt = {};  // of the play and those values
+  // Strongest first; empty when the play has no `accent`. One pattern written alone
+  // and a list holding only it mean the same and are located differently.
+  std::vector<Accent> accents;
+  bool accentIsList = false;
+  Position at = {}, patternAt = {};  // of the play and its pattern
 };
 
+struct MeterLevel {
+  std::string name;
+  Pattern pattern;  // counted in the meter's pulse
+  Position at = {};
+};
+
+// A meter as its levels, strongest first. A short form reads as the levels it stands
+// for (design §3.6).
+struct Meter {
+  Pulse pulse;
+  std::vector<MeterLevel> levels;  // names all different, "bar" among them
+  bool shortForm = false;          // written "4/4" or as groups, so no level has a place
+  Position at = {};
+};
+
+// A named part of an arrangement (design §3.7).
+struct Passage {
+  std::string name;
+  std::optional<Meter> meter;  // its own; empty when the document's is in force
+  std::vector<Play> plays;     // in statement order, at most one for each lane
+  Position at = {};
+};
+
+// One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of
+// the lane `of`.
+struct Entry {
+  std::string passage;
+  std::int64_t count = 1;
+  std::string of = {};  // empty when the count is of bars
+  Position at = {};
+};
+
+// A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
+  std::int64_t version = 1;                 // `schemaVersion`: 1 or 2
+  std::optional<Meter> meter;
   std::vector<Lane> lanes;                  // in the order written
   PatternTable patterns;                    // sorted by name
   // Every key of `patterns` exactly once, in the order written; `check` evaluates
@@ -71,6 +107,8 @@ struct Document {
   std::vector<std::string> patternOrder;
   std::vector<Position> patternsAt;         // of each name's pattern, as patternOrder
   std::vector<Play> plays;                  // in the order written
+  std::vector<Passage> passages;   // in the order written
+  std::vector<Entry> arrangement;  // empty for a document with statements
 };
 
 struct Problem {

@@ -1,0 +1,25 @@
+{
+  "case": "malformed-entry-bars-without-meter-after-values",
+  "description": "Whether a meter is in force is judged once the entry's values are read.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"bars": 1, "passage": "nowhere"}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/arrangement/0/passage"}
+    ]
+  }
+}

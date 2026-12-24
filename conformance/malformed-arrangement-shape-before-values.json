@@ -1,0 +1,19 @@
+{
+  "case": "malformed-arrangement-shape-before-values",
+  "description": "Which parts a document has is judged before any of them is read.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "5/4",
+    "passages": 5
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": ""}
+    ]
+  }
+}

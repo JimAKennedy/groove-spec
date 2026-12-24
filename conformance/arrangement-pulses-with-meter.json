@@ -1,0 +1,34 @@
+{
+  "case": "arrangement-pulses-with-meter",
+  "description": "A length may be in pulses where a meter is in force, and need not be whole bars.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 20, "of": "a"},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [0]}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "5/4"},
+      {"passage": "A", "start": "5/4", "length": "1/1"}
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "meter-dotted-lane",
+  "description": "A lane whose pulse is three sixteenths meets the beat every fourth pulse and the bar every sixteenth.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "3/16"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "bar"}, {"meter": "beat"}]}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "3/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [0, 4, 8, 12], "levels": [1, 2, 2, 2]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

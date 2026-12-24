@@ -4,6 +4,8 @@
 // an invalid pattern nothing uses still reads. The order of checks is the one
 // documented in groovespec/document.h and in the language design §4.2.
 #include <algorithm>
+#include <limits>
+#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -25,6 +27,8 @@ struct Reserved {
   const char* key;
   const char* construct;
 };
+
+constexpr std::int64_t kNewestVersion = 2;
 
 Position position(const Value& v) {
   return Position{v.line, v.column};
@@ -128,8 +132,7 @@ struct Reader {
     if (!keys(v, pointer, {"pulse", "stratum"}, "a lane",
               {{"articulation", "lanes.*.articulation"}}))
       return false;
-    const Value* pulse = find(v, "pulse");
-    if (!pulse) return fail(v, pointer, "a lane needs a pulse");
+    if (!find(v, "pulse")) return fail(v, pointer, "a lane needs a pulse");
     Lane l;
     l.name = m.key;
     for (const Member& f : v.members) {
@@ -137,10 +140,7 @@ struct Reader {
       if (f.key == "articulation") {
         continue;  // reserved: reported by keys(), not read
       } else if (f.key == "pulse") {
-        std::optional<Pulse> p;
-        if (f.value.type == Value::Type::String) p = detail::parsePulse(f.value.text);
-        if (!p) return fail(f.value, at, "a pulse is a string \"p/q\" of positive integers");
-        l.pulse = *p;
+        if (!pulse(f.value, at, l.pulse)) return false;
       } else {
         const std::string* s = f.value.type == Value::Type::String ? &f.value.text : nullptr;
         if (!s || (*s != "low" && *s != "mid" && *s != "high"))
@@ -188,7 +188,132 @@ struct Reader {
     return true;
   }
 
-  bool play(const Value& statement, std::size_t index, const std::string& at, Document& doc) {
+  bool pulse(const Value& v, const std::string& pointer, Pulse& out) {
+    std::optional<Pulse> p;
+    if (v.type == Value::Type::String) p = detail::parsePulse(v.text);
+    if (!p) return fail(v, pointer, "a pulse is a string \"p/q\" of positive integers");
+    out = *p;
+    return true;
+  }
+
+  static MeterLevel every(const char* name, std::int64_t pulses) {
+    return MeterLevel{name, Pattern::residue(pulses, {0})};
+  }
+
+  bool groups(const Value& v, const std::string& pointer, Meter& meter) {
+    if (v.type != Value::Type::Array || v.items.empty())
+      return fail(v, pointer, "groups is an array of at least one integer");
+    std::vector<std::int64_t> groups;
+    std::int64_t bar = 0;
+    bool fits = true;
+    for (std::size_t i = 0; i < v.items.size(); ++i) {
+      const Value& item = v.items[i];
+      if (item.type != Value::Type::Integer || item.integer < 1)
+        return fail(item, pointer + "/" + std::to_string(i), "a group is an integer of at least 1");
+      groups.push_back(item.integer);
+      fits = fits && item.integer <= std::numeric_limits<std::int64_t>::max() - bar;
+      if (fits) bar += item.integer;
+    }
+    const Pattern beat = Pattern::cells(std::move(groups));
+    // Evaluating the cells refuses a bar that 64 bits do not hold.
+    meter.levels.push_back(fits ? every("bar", bar) : MeterLevel{"bar", beat});
+    meter.levels.push_back(MeterLevel{"beat", beat});
+    return true;
+  }
+
+  bool levels(const Value& v, const std::string& pointer, Meter& meter) {
+    if (v.type != Value::Type::Array) return fail(v, pointer, "levels is an array");
+    std::set<std::string> named;
+    for (std::size_t i = 0; i < v.items.size(); ++i) {
+      const Value& item = v.items[i];
+      const std::string at = pointer + "/" + std::to_string(i);
+      if (!keys(item, at, {"name", "pattern"}, "a level")) return false;
+      if (!find(item, "name") || !find(item, "pattern"))
+        return fail(item, at, "a level needs a name and a pattern");
+      MeterLevel level{"", Pattern::ref("x")};
+      std::optional<Pattern> pattern;
+      for (const Member& m : item.members) {
+        const std::string where = child(at, m.key);
+        if (m.key == "pattern") {
+          level.at = position(m.value);
+          if (!expression(m.value, where, pattern)) return false;
+          continue;
+        }
+        if (m.value.type != Value::Type::String || !isName(m.value.text))
+          return fail(m.value, where, "a level's name is a name");
+        if (!named.insert(m.value.text).second)
+          return fail(item, at, "a meter has one level named " + m.value.text);
+        level.name = m.value.text;
+      }
+      if (!pattern) continue;  // reported as unsupported: the document will be refused
+      level.pattern = std::move(*pattern);
+      meter.levels.push_back(std::move(level));
+    }
+    if (!named.count("bar")) return fail(v, pointer, "one of a meter's levels is named bar");
+    return true;
+  }
+
+  bool meter(const Value& v, const std::string& pointer, std::optional<Meter>& out) {
+    Meter meter{Pulse{1, 4}, {}};
+    meter.at = position(v);
+    if (v.type == Value::Type::String) {
+      meter.shortForm = true;
+      if (v.text == "4/4") {
+        meter.levels = {every("bar", 4), every("half", 2), every("beat", 1)};
+      } else if (v.text == "3/4") {
+        meter.levels = {every("bar", 3), every("beat", 1)};
+      } else if (v.text == "6/8") {
+        meter.pulse = Pulse{1, 8};
+        meter.levels = {every("bar", 6), every("beat", 3)};
+      } else {
+        return fail(v, pointer, "a meter written as a string is 4/4, 3/4 or 6/8");
+      }
+    } else {
+      if (!keys(v, pointer, {"pulse", "levels", "groups"}, "a meter")) return false;
+      meter.shortForm = find(v, "groups") != nullptr;
+      if (!find(v, "pulse")) return fail(v, pointer, "a meter needs a pulse");
+      if (meter.shortForm == (find(v, "levels") != nullptr))
+        return fail(v, pointer, "a meter has either groups or levels");
+      for (const Member& m : v.members) {
+        const std::string at = child(pointer, m.key);
+        if (!(m.key == "pulse"    ? pulse(m.value, at, meter.pulse)
+              : m.key == "groups" ? groups(m.value, at, meter)
+                                  : levels(m.value, at, meter)))
+          return false;
+      }
+    }
+    for (MeterLevel& level : meter.levels)
+      if (meter.shortForm) level.at = meter.at;
+    out = std::move(meter);
+    return true;
+  }
+
+  // One pattern or, from version 2, a list of them that is not empty.
+  bool accent(const Value& v, const std::string& pointer, std::int64_t version, Play& p) {
+    p.accentIsList = version >= 2 && v.type == Value::Type::Array;
+    if (p.accentIsList && v.items.empty())
+      return fail(v, pointer, "an accent list is not empty");
+    const std::size_t count = p.accentIsList ? v.items.size() : 1;
+    for (std::size_t i = 0; i < count; ++i) {
+      const Value& item = p.accentIsList ? v.items[i] : v;
+      const std::string at = p.accentIsList ? pointer + "/" + std::to_string(i) : pointer;
+      const Value* level = version >= 2 && item.type == Value::Type::Object ? find(item, "meter") : nullptr;
+      if (level) {
+        if (!keys(item, at, {"meter"}, "a level of the meter")) return false;
+        if (level->type != Value::Type::String || !isName(level->text))
+          return fail(*level, child(at, "meter"), "a level of the meter is named by a name");
+        p.accents.push_back(Accent{std::nullopt, level->text, position(item)});
+        continue;
+      }
+      std::optional<Pattern> pattern;
+      if (!expression(item, at, pattern)) return false;
+      if (pattern) p.accents.push_back(Accent{std::move(pattern), "", position(item)});
+    }
+    return true;
+  }
+
+  bool play(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
+            std::vector<Play>& plays) {
     if (!keys(statement, at, {"play"}, "a statement",
               {{"role", "role"},
                {"relation", "relation"},
@@ -206,9 +331,9 @@ struct Reader {
     if (!keys(v, pointer, {"lane", "pattern", "accent"}, "play")) return false;
     if (!find(v, "lane") || !find(v, "pattern"))
       return fail(v, pointer, "a play needs a lane and a pattern");
-    Play p{index, "", Pattern::ref("x"), std::nullopt};
+    Play p{index, "", Pattern::ref("x"), {}};
     p.at = position(v);
-    std::optional<Pattern> pattern, accent;
+    std::optional<Pattern> pattern;
     const std::size_t reportedBefore = unsupported.size();
     for (const Member& m : v.members) {
       const std::string where = child(pointer, m.key);
@@ -223,23 +348,96 @@ struct Reader {
         p.patternAt = position(m.value);
         if (!expression(m.value, where, pattern)) return false;
       } else {
-        p.accentAt = position(m.value);
-        if (!expression(m.value, where, accent)) return false;
+        if (!accent(m.value, where, version, p)) return false;
       }
     }
     // A reserved construct in this play: the lane is played, but there is no
     // play to record, and the document is refused.
     if (unsupported.size() != reportedBefore) return true;
     p.pattern = std::move(*pattern);
-    p.accent = std::move(accent);
-    doc.plays.push_back(std::move(p));
+    plays.push_back(std::move(p));
     return true;
   }
 
-  bool statements(const Value& v, Document& doc) {
-    if (v.type != Value::Type::Array) return fail(v, "/statements", "statements is an array");
+  // The statements of a document or of one passage, in which a lane has one play.
+  bool statements(const Value& v, const std::string& pointer, std::int64_t version,
+                  std::vector<Play>& plays) {
+    if (v.type != Value::Type::Array) return fail(v, pointer, "statements is an array");
+    played.clear();
     for (std::size_t i = 0; i < v.items.size(); ++i)
-      if (!play(v.items[i], i, "/statements/" + std::to_string(i), doc)) return false;
+      if (!play(v.items[i], i, pointer + "/" + std::to_string(i), version, plays)) return false;
+    return true;
+  }
+
+  bool passages(const Value& v, Document& doc) {
+    if (v.type != Value::Type::Object) return fail(v, "/passages", "passages is an object");
+    for (const Member& m : v.members)
+      if (!isName(m.key))
+        return fail(m.value, child("/passages", m.key), "not a passage name: " + m.key);
+    for (const Member& m : v.members) {
+      const std::string at = child("/passages", m.key);
+      if (!keys(m.value, at, {"meter", "statements"}, "a passage")) return false;
+      if (!find(m.value, "statements")) return fail(m.value, at, "a passage needs statements");
+      Passage passage;
+      passage.name = m.key;
+      passage.at = position(m.value);
+      for (const Member& part : m.value.members) {
+        const std::string where = child(at, part.key);
+        if (!(part.key == "meter" ? meter(part.value, where, passage.meter)
+                                  : statements(part.value, where, doc.version, passage.plays)))
+          return false;
+      }
+      doc.passages.push_back(std::move(passage));
+    }
+    return true;
+  }
+
+  bool count(const Value& v, const std::string& pointer, std::int64_t& out) {
+    if (v.type != Value::Type::Integer || v.integer < 1)
+      return fail(v, pointer, "a length is an integer of at least 1");
+    out = v.integer;
+    return true;
+  }
+
+  // `metered` holds each declared passage, and whether a meter is in force in it.
+  bool entry(const Value& v, const std::string& at, const std::map<std::string, bool>& metered,
+             Document& doc) {
+    if (!keys(v, at, {"passage", "bars", "pulses", "of"}, "an entry")) return false;
+    if (!find(v, "passage")) return fail(v, at, "an entry names a passage");
+    const Value* bars = find(v, "bars");
+    if (bars ? find(v, "pulses") || find(v, "of") : !find(v, "pulses") || !find(v, "of"))
+      return fail(v, at, "an entry has either bars, or pulses and of");
+    Entry entry;
+    entry.at = position(v);
+    for (const Member& m : v.members) {
+      const std::string where = child(at, m.key);
+      if (m.key == "bars" || m.key == "pulses") {
+        if (!count(m.value, where, entry.count)) return false;
+        continue;
+      }
+      const bool isPassage = m.key == "passage";
+      if (m.value.type != Value::Type::String)
+        return fail(m.value, where, isPassage ? "a passage is named by a string"
+                                              : "a lane is named by a string");
+      if (isPassage ? !metered.count(m.value.text) : !declared.count(m.value.text))
+        return fail(m.value, where,
+                    (isPassage ? "undeclared passage: " : "undeclared lane: ") + m.value.text);
+      (isPassage ? entry.passage : entry.of) = m.value.text;
+    }
+    if (bars && !metered.at(entry.passage))
+      return fail(*bars, child(at, "bars"), "there is no meter to say how long a bar is");
+    doc.arrangement.push_back(std::move(entry));
+    return true;
+  }
+
+  bool arrangement(const Value& v, bool documentMeter, const Value& passages, Document& doc) {
+    if (v.type != Value::Type::Array || v.items.empty())
+      return fail(v, "/arrangement", "an arrangement is an array of at least one entry");
+    std::map<std::string, bool> metered;
+    for (const Member& m : passages.members)
+      metered.emplace(m.key, documentMeter || find(m.value, "meter"));
+    for (std::size_t i = 0; i < v.items.size(); ++i)
+      if (!entry(v.items[i], "/arrangement/" + std::to_string(i), metered, doc)) return false;
     return true;
   }
 
@@ -249,22 +447,39 @@ struct Reader {
     if (!version) return fail(root, "", "schemaVersion is required");
     if (version->type != Value::Type::Integer || version->integer < 1)
       return fail(*version, "/schemaVersion", "schemaVersion is an integer, 1 or greater");
-    if (version->integer > 1) {  // a newer version: nothing else is known about it
+    if (version->integer > kNewestVersion) {  // a newer version: nothing else is known about it
       unsupport(*version, "/schemaVersion", "schemaVersion " + std::to_string(version->integer));
       return false;
     }
-    if (!keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"}, "the document",
-              {{"style", "style"}, {"hints", "hints"}}))
+    doc.version = version->integer;
+    const std::initializer_list<Reserved> reserved = {{"style", "style"}, {"hints", "hints"}};
+    if (!(doc.version == 1
+              ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"},
+                     "the document", reserved)
+              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements", "passages",
+                      "arrangement"},
+                     "the document", reserved)))
       return false;
     const Value* ens = find(root, "ensemble");
     if (!ens) return fail(root, "", "ensemble is required");
     const Value* stmts = find(root, "statements");
-    if (!stmts) return fail(root, "", "statements is required");
+    const Value* parts = find(root, "passages");
+    const Value* order = find(root, "arrangement");
+    if (stmts ? parts || order : !parts || !order)
+      return fail(root, "",
+                  doc.version == 1 ? "statements is required"
+                                   : "a document has either statements, or passages and an "
+                                     "arrangement");
     if (!ensemble(*ens, doc)) return false;
     if (const Value* pats = find(root, "patterns"))
       if (!patterns(*pats, doc)) return false;
-    if (!statements(*stmts, doc)) return false;
-    // A lane no play names accepts any performance (§1); version 1 cannot choose one.
+    if (const Value* m = find(root, "meter"))
+      if (!meter(*m, "/meter", doc.meter)) return false;
+    // Under an arrangement a lane is silent where no play names it, so none is
+    // unconstrained.
+    if (!stmts) return passages(*parts, doc) && arrangement(*order, find(root, "meter"), *parts, doc);
+    if (!statements(*stmts, "/statements", doc.version, doc.plays)) return false;
+    // A lane no play names accepts any performance (§1), and choosing one needs a search.
     for (const Member& m : find(*ens, "lanes")->members)
       if (!played.count(m.key))
         unsupport(m.value, child("/ensemble/lanes", m.key), "unconstrained lane");

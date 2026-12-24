@@ -1,0 +1,31 @@
+{
+  "case": "capability-arrangement-after-lanes",
+  "description": "The lanes are checked first, by the number declared, then the arrangement, then each statement.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"},
+        "b": {"pulse": "1/4"},
+        "c": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "b", "pattern": {"euclid": [4, 16]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 4}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["residue"], "maxLanes": 2},
+  "expect": {
+    "refused": [
+      {"kind": "missing-capability", "unsupported": "lanes", "name": "", "needs": 3, "limit": 2},
+      {"kind": "missing-capability", "unsupported": "arrangement", "name": "", "needs": 0, "limit": 0},
+      {"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "b", "unsupported": "operator", "name": "euclid", "needs": 0, "limit": 0}
+    ]
+  }
+}

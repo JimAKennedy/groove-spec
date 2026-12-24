@@ -1,0 +1,27 @@
+{
+  "case": "malformed-passages-in-order",
+  "description": "Each passage is read whole before the next.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "B": {
+        "statements": [{}]
+      },
+      "A": {}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/passages/B/statements/0"}
+    ]
+  }
+}

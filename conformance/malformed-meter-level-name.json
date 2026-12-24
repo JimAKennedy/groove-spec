@@ -1,0 +1,13 @@
+{
+  "case": "malformed-meter-level-name",
+  "description": "A level's name is written as a lane's is.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "half.bar", "pattern": {"residue": [2, [0]]}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/meter/levels/1/name"}]
+  }
+}

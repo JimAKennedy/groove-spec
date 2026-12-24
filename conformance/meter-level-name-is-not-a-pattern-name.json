@@ -1,0 +1,14 @@
+{
+  "case": "meter-level-name-is-not-a-pattern-name",
+  "description": "A level's name does not fall back to a named pattern.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "patterns": {"half": {"residue": [2, [0]]}},
+    "meter": "3/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "half"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/accent", "name": "half"}]
+  }
+}

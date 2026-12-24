@@ -1,0 +1,19 @@
+{
+  "case": "capability-accent-levels-single",
+  "description": "One accent pattern needs one level.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": {"residue": [16, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["euclid", "residue"]},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [0]}
+    }
+  }
+}

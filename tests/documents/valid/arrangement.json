@@ -1,0 +1,9 @@
+{"schemaVersion": 2,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "bell": {"pulse": "1/8", "stratum": "high"}}},
+ "patterns": {"four": {"euclid": [4, 16]}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [{"play": {"lane": "kick", "pattern": {"ref": "four"}, "accent": {"meter": "bar"}}}]},
+   "B": {"meter": {"groups": [2, 2, 3], "pulse": "1/8"},
+         "statements": [{"play": {"lane": "bell", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "beat"}]}}]}},
+ "arrangement": [{"passage": "A", "bars": 8}, {"passage": "B", "bars": 12}, {"passage": "A", "pulses": 64, "of": "kick"}]}

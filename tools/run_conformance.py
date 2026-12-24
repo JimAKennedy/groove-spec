@@ -36,7 +36,9 @@ from groovespec import perform  # noqa: E402
 from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
+LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required; `levels` may stand beside them
 INT64_MAX = 2**63 - 1
+ENTRY_FIELDS = ("passage", "start", "length")
 
 # The kinds of the case format's table; period-too-long and too-much-work are an
 # evaluator's own.
@@ -46,6 +48,7 @@ KINDS = (
     "invalid-argument",
     "unknown-name",
     "circular-name",
+    "passage-length",
     "missing-capability",
 )
 OPERATORS = (
@@ -83,7 +86,9 @@ FIELDS = {
     "invalid-argument": ("pointer",),
     "unknown-name": ("pointer", "name"),
     "circular-name": ("pointer", "name"),
+    "passage-length": ("pointer", "name", "lane"),
     "missing-capability": (
+        "passage",
         "statement",
         "lane",
         "unsupported",
@@ -93,7 +98,7 @@ FIELDS = {
     ),
 }
 # A field the case leaves out that the result must not carry either.
-MUST_BE_ABSENT = ("pointer", "construct", "name", "statement", "lane")
+MUST_BE_ABSENT = ("pointer", "construct", "name", "passage", "statement", "lane")
 
 # §4.2: arrays and objects nest at most 64 deep, counting the root.
 MAX_NESTING = 64
@@ -221,15 +226,23 @@ def _check_shape(case):
     if "capabilities" in case and not isinstance(case["capabilities"], dict):
         raise BadCase("capabilities is not an object")
     expect = case.get("expect")
-    if not isinstance(expect, dict) or len(expect) != 1:
-        raise BadCase("expect is not an object with exactly one of lanes and refused")
+    if not isinstance(expect, dict) or len(set(expect) - {"meter", "arrangement"}) != 1:
+        raise BadCase("expect is not an object with exactly one of lanes, passages and refused")
     if "lanes" in expect:
-        lanes = expect["lanes"]
-        if not isinstance(lanes, dict):
-            raise BadCase("expect/lanes is not an object")
-        for name, lane in lanes.items():
-            if not isinstance(lane, dict) or sorted(lane) != ["accented", "onsets", "period", "pulse"]:
-                raise BadCase("expect/lanes/%s is not a lane" % name)
+        _check_lanes(expect["lanes"], "expect/lanes")
+    elif "passages" in expect:
+        passages, entries = expect["passages"], expect.get("arrangement")
+        if not isinstance(passages, dict):
+            raise BadCase("expect/passages is not an object")
+        for name, passage in passages.items():
+            if not isinstance(passage, dict):
+                raise BadCase("expect/passages/%s is not an object" % name)
+            _check_lanes(passage.get("lanes"), "expect/passages/%s/lanes" % name)
+        if not isinstance(entries, list):
+            raise BadCase("expect/arrangement is not an array")
+        for index, entry in enumerate(entries):
+            if not isinstance(entry, dict) or set(entry) != set(ENTRY_FIELDS):
+                raise BadCase("expect/arrangement/%d is not an entry" % index)
     elif "refused" in expect:
         refused = expect["refused"]
         if not isinstance(refused, list):
@@ -238,7 +251,15 @@ def _check_shape(case):
             if not isinstance(refusal, dict) or refusal.get("kind") not in FIELDS:
                 raise BadCase("expect/refused/%d is not a refusal" % index)
     else:
-        raise BadCase("expect has neither lanes nor refused")
+        raise BadCase("expect has none of lanes, passages and refused")
+
+
+def _check_lanes(lanes, where):
+    if not isinstance(lanes, dict):
+        raise BadCase("%s is not an object" % where)
+    for name, lane in lanes.items():
+        if not isinstance(lane, dict) or sorted(set(lane) - {"levels"}) != LANE_FIELDS:
+            raise BadCase("%s/%s is not a lane" % (where, name))
 
 
 def _as_text(value):
@@ -272,8 +293,9 @@ def _show(value):
 
 
 def _outcome(result):
-    if "lanes" in result:
-        return "lanes"
+    for performed in ("lanes", "passages"):
+        if performed in result:
+            return performed
     refused = result["refused"]
     return refused[0] if refused else "refused"
 
@@ -285,18 +307,13 @@ def _same(a, b):
 
 def compare(expect, result):
     """Return (path, expected, got) for the first difference, or None."""
-    if ("lanes" in expect) != ("lanes" in result):
-        return "/expect", _outcome(expect), _outcome(result)
+    for performed in ("lanes", "passages"):
+        if (performed in expect) != (performed in result):
+            return "/expect", _outcome(expect), _outcome(result)
     if "lanes" in expect:
-        want, got = expect["lanes"], result["lanes"]
-        if sorted(want) != sorted(got):
-            return "/expect/lanes", sorted(want), sorted(got)
-        for lane in sorted(want):
-            for field in ("pulse", "period", "onsets", "accented"):
-                a, b = want[lane][field], got[lane].get(field, ABSENT)
-                if b is ABSENT or a != b:
-                    return "/expect/lanes/%s/%s" % (lane, field), a, b
-        return None
+        return _compare_part("/expect/", expect, result)
+    if "passages" in expect:
+        return _compare_passages(expect, result)
     want, got = expect["refused"], result["refused"]
     for index in range(min(len(want), len(got))):
         difference = _compare_refusal(index, want[index], got[index])
@@ -304,6 +321,51 @@ def compare(expect, result):
             return difference
     if len(want) != len(got):
         return "/expect/refused", len(want), len(got)
+    return None
+
+
+def _compare_part(base, expect, result):
+    """The lanes and the meter of a document with statements, or of a passage."""
+    want, got = expect["lanes"], result["lanes"]
+    if sorted(want) != sorted(got):
+        return base + "lanes", sorted(want), sorted(got)
+    for lane in sorted(want):
+        for field in ("pulse", "period", "onsets", "accented"):
+            a, b = want[lane][field], got[lane].get(field, ABSENT)
+            if b is ABSENT or a != b:
+                return "%slanes/%s/%s" % (base, lane, field), a, b
+        # Left out by a case, `levels` is 1 for every accented hit. A result has it.
+        a = want[lane].get("levels", [1] * len(want[lane]["accented"]))
+        b = got[lane].get("levels", ABSENT)
+        if a != b:
+            return "%slanes/%s/levels" % (base, lane), a, b
+    want, got = expect.get("meter", ABSENT), result.get("meter", ABSENT)
+    if want is ABSENT or got is ABSENT:
+        return None if want is got else (base + "meter", want, got)
+    for field in ("pulse", "bar", "weights"):
+        if want[field] != got.get(field, ABSENT):
+            return base + "meter/" + field, want[field], got.get(field, ABSENT)
+    return None
+
+
+def _compare_passages(expect, result):
+    if "meter" in result:  # each passage gives its own, and the document gives none
+        return "/expect/meter", ABSENT, result["meter"]
+    want, got = expect["passages"], result["passages"]
+    if sorted(want) != sorted(got):
+        return "/expect/passages", sorted(want), sorted(got)
+    for name in sorted(want):
+        difference = _compare_part("/expect/passages/%s/" % name, want[name], got[name])
+        if difference:
+            return difference
+    want, got = expect["arrangement"], result.get("arrangement", [])
+    for index in range(min(len(want), len(got))):
+        for field in ENTRY_FIELDS:
+            value = got[index].get(field, ABSENT)
+            if want[index][field] != value:
+                return "/expect/arrangement/%d/%s" % (index, field), want[index][field], value
+    if len(want) != len(got):
+        return "/expect/arrangement", len(want), len(got)
     return None
 
 
@@ -395,7 +457,7 @@ def coverage(cases):
             kinds.add(refusal.get("kind"))
             if "construct" in refusal:
                 constructs.add(refusal["construct"])
-        if "lanes" in expect and "document" in case:
+        if ("lanes" in expect or "passages" in expect) and "document" in case:
             _collect_operators(case["document"], used_keys)
     missing = []
     missing += ["refusal kind %s" % kind for kind in KINDS if kind not in kinds]
@@ -408,19 +470,36 @@ def coverage(cases):
     return missing
 
 
+def _expressions(part):
+    """What stands where an expression may in the meter and the statements of a
+    document or a passage."""
+    found = []
+    meter = part.get("meter")
+    levels = meter.get("levels") if isinstance(meter, dict) else None
+    for level in levels if isinstance(levels, list) else []:
+        found += [level.get("pattern")] if isinstance(level, dict) else []
+    statements = part.get("statements")
+    for statement in statements if isinstance(statements, list) else []:
+        play = statement.get("play") if isinstance(statement, dict) else None
+        if isinstance(play, dict):
+            accent = play.get("accent")
+            found += [play.get("pattern")] + (accent if isinstance(accent, list) else [accent])
+    return found
+
+
 def _collect_operators(document, keys):
-    """The keys of every expression in a document: its named patterns, and each
-    play's pattern and accent, read down through the operators that hold
+    """The keys of every expression in a document: its named patterns, the levels
+    of its meters, and each play's pattern and accents, read down through the operators that hold
     expressions. A lane or pattern that happens to be named like an operator is
     not counted."""
     pending = []
     if isinstance(document.get("patterns"), dict):
         pending += list(document["patterns"].values())
-    statements = document.get("statements")
-    for statement in statements if isinstance(statements, list) else []:
-        play = statement.get("play") if isinstance(statement, dict) else None
-        if isinstance(play, dict):
-            pending += [play[key] for key in ("pattern", "accent") if key in play]
+    passages = document.get("passages")
+    parts = [document] + (list(passages.values()) if isinstance(passages, dict) else [])
+    for part in parts:
+        if isinstance(part, dict):
+            pending += _expressions(part)
     while pending:
         expr = pending.pop()
         if not isinstance(expr, dict):

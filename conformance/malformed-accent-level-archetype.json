@@ -1,0 +1,13 @@
+{
+  "case": "malformed-accent-level-archetype",
+  "description": "A reserved operator beside a level's name is a key that is not allowed there.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar", "archetype": "x"}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/accent/archetype"}]
+  }
+}

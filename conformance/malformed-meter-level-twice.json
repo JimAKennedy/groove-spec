@@ -1,0 +1,13 @@
+{
+  "case": "malformed-meter-level-twice",
+  "description": "No two levels have one name.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "bar", "pattern": {"residue": [4, [0]]}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/meter/levels/1"}]
+  }
+}

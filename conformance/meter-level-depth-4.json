@@ -1,0 +1,14 @@
+{
+  "case": "meter-level-depth-4",
+  "description": "A level's pattern starts at nesting level 1, so it may nest four levels.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "x", "pattern": {"complement": {"complement": {"complement": {"residue": [2, [0]]}}}}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [1, 1, 0, 1]}
+  }
+}

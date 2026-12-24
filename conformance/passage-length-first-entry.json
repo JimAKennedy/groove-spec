@@ -1,0 +1,32 @@
+{
+  "case": "passage-length-first-entry",
+  "description": "The entry refused is the first that does not fit, in the order of the arrangement.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "3/16"},
+        "b": {"pulse": "5/16"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      },
+      "B": {
+        "statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 3},
+      {"passage": "B", "bars": 3},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "passage-length", "pointer": "/arrangement/1", "name": "B", "lane": "b"}
+    ]
+  }
+}

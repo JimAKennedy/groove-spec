@@ -1,0 +1,13 @@
+{
+  "case": "invalid-meter-bar-before-later-level",
+  "description": "The bar's own rule is judged when its level is evaluated, before the levels after it.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [1]]}}, {"name": "beat", "pattern": {"ref": "nowhere"}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/meter/levels/0/pattern"}]
+  }
+}

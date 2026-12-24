@@ -1,0 +1,17 @@
+{
+  "case": "capability-accent-levels-operator-once",
+  "description": "An operator missing from two patterns of an accent list is reported once for the play.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"cells": [4]}, {"cells": [8]}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accentLevels": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0}]
+  }
+}

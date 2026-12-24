@@ -1,0 +1,13 @@
+{
+  "case": "unsupported-archetype-in-meter",
+  "description": "A reserved construct in a level is reported at its value.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"archetype": "x"}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/meter/levels/0/pattern/archetype", "construct": "archetype"}]
+  }
+}

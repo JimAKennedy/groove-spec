@@ -1,0 +1,43 @@
+{
+  "case": "arrangement-silent-passage",
+  "description": "A passage with no statements is a silence as long as its entry.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      },
+      "rest": {
+        "statements": []
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "rest", "bars": 2},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      },
+      "rest": {
+        "lanes": {},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "1/1"},
+      {"passage": "rest", "start": "1/1", "length": "2/1"},
+      {"passage": "A", "start": "3/1", "length": "1/1"}
+    ]
+  }
+}

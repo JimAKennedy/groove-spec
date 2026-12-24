@@ -1,0 +1,17 @@
+{
+  "case": "capability-accent-levels-default",
+  "description": "An engine that does not say how many accent levels it renders renders one.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"residue": [16, [0]]}, {"residue": [16, [8]]}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent-levels", "name": "", "needs": 2, "limit": 1}]
+  }
+}

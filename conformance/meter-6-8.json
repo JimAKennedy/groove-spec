@@ -1,0 +1,14 @@
+{
+  "case": "meter-6-8",
+  "description": "6/8 has a bar and two beats of three eighths.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}}},
+    "meter": "6/8",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "bar"}, {"meter": "beat"}]}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/8", "period": 6, "onsets": [0, 1, 2, 3, 4, 5], "accented": [0, 3], "levels": [1, 2]}},
+    "meter": {"pulse": "1/8", "bar": 6, "weights": [2, 0, 0, 1, 0, 0]}
+  }
+}

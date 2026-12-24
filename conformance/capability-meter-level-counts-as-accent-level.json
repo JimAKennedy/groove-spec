@@ -1,0 +1,14 @@
+{
+  "case": "capability-meter-level-counts-as-accent-level",
+  "description": "Each level named needs an accent level.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [4, 16]}, "accent": [{"meter": "bar"}, {"meter": "half"}]}}]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent-levels", "name": "", "needs": 2, "limit": 1}]
+  }
+}

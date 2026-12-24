@@ -1,0 +1,12 @@
+{
+  "case": "meter-level-without-meter",
+  "description": "A level named in a document with no meter is an unknown name, located at its item.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "a", "pattern": {"euclid": [4, 16]}, "accent": [{"residue": [16, [0]]}, {"meter": "bar"}]}}]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/accent/1", "name": "bar"}]
+  }
+}

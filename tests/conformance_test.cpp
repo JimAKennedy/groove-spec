@@ -212,15 +212,6 @@ const json::Value& required(const json::Value& object, std::string_view key,
   return *v;
 }
 
-// Compact JSON for a failure line, as toText writes it but total.
-std::string show(const json::Value& v) {
-  try {
-    return toText(v);
-  } catch (const CaseFileError&) {
-    return "<number>";
-  }
-}
-
 std::string showInts(const std::vector<std::int64_t>& values) {
   std::string out = "[";
   for (std::size_t i = 0; i < values.size(); ++i) {
@@ -249,14 +240,15 @@ std::string line(const std::string& file, const std::string& path, const std::st
 }
 
 // The first difference between a case's expectation and what perform returned.
-std::string compareLanes(const std::string& file, const json::Value& lanes, const Performance& p) {
+std::string compareLanes(const std::string& file, const std::string& at, const json::Value& lanes,
+                         const std::vector<PerformedLane>& performed) {
   std::vector<std::string> expected;
   for (const auto& m : lanes.members) {
     expected.push_back(m.key);
   }
   std::sort(expected.begin(), expected.end());
   std::vector<std::string> got;
-  for (const auto& lane : p.lanes) {
+  for (const auto& lane : performed) {
     got.push_back(lane.name);
   }
   std::sort(got.begin(), got.end());
@@ -268,26 +260,27 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
       }
       return out + "]";
     };
-    return line(file, "/expect/lanes", names(expected), names(got));
+    return line(file, at + "lanes", names(expected), names(got));
   }
   for (const std::string& name : got) {
-    const auto lane = std::find_if(p.lanes.begin(), p.lanes.end(),
+    const auto lane = std::find_if(performed.begin(), performed.end(),
                                    [&](const PerformedLane& l) { return l.name == name; });
     const json::Value* want = member(lanes, name);
     if (want == nullptr || want->type != json::Value::Type::Object) {
       throw CaseFileError("lane `" + name + "` is not an object");
     }
-    const std::string base = "/expect/lanes/" + name + "/";
+    const std::string base = at + "lanes/" + name + "/";
     const auto& hits = lane->hits;
     const std::string pulse = groovespec::toString(lane->pulse);
     const json::Value* wantPulse = &required(*want, "pulse", json::Value::Type::String);
     if (wantPulse->text != pulse) {
       return line(file, base + "pulse", quoted(wantPulse->text), quoted(pulse));
     }
-    std::vector<std::int64_t> accented;
+    std::vector<std::int64_t> accented, levels;
     for (std::size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
-      if (hits.accented[i]) {
+      if (hits.levels[i] != 0) {
         accented.push_back(hits.onsets.pulses[i]);
+        levels.push_back(hits.levels[i]);
       }
     }
     const json::Value* period = &required(*want, "period", json::Value::Type::Integer);
@@ -303,6 +296,95 @@ std::string compareLanes(const std::string& file, const json::Value& lanes, cons
     if (intsOf(*acc) != accented) {
       return line(file, base + "accented", showInts(intsOf(*acc)), showInts(accented));
     }
+    // A case that leaves `levels` out expects level 1 for every accented hit.
+    const json::Value* given = member(*want, "levels");
+    const std::vector<std::int64_t> wantLevels =
+        given == nullptr ? std::vector<std::int64_t>(accented.size(), 1) : intsOf(*given);
+    if (wantLevels != levels) {
+      return line(file, base + "levels", showInts(wantLevels), showInts(levels));
+    }
+  }
+  return "";
+}
+
+std::string compareMeter(const std::string& file, const std::string& at, const json::Value* want,
+                         const std::optional<groovespec::EvaluatedMeter>& got) {
+  if (want == nullptr || !got) {
+    if (want == nullptr && !got) {
+      return "";
+    }
+    return line(file, at + "meter", want ? "a meter" : "absent", got ? "a meter" : "absent");
+  }
+  const std::string pulse = groovespec::toString(got->pulse);
+  const json::Value& wantPulse = required(*want, "pulse", json::Value::Type::String);
+  if (wantPulse.text != pulse) {
+    return line(file, at + "meter/pulse", quoted(wantPulse.text), quoted(pulse));
+  }
+  const json::Value& bar = required(*want, "bar", json::Value::Type::Integer);
+  if (bar.integer != got->bar) {
+    return line(file, at + "meter/bar", std::to_string(bar.integer), std::to_string(got->bar));
+  }
+  const json::Value& weights = required(*want, "weights", json::Value::Type::Array);
+  if (intsOf(weights) != got->weights) {
+    return line(file, at + "meter/weights", showInts(intsOf(weights)), showInts(got->weights));
+  }
+  return "";
+}
+
+// The first difference between an expected arrangement and the one performed.
+std::string comparePassages(const std::string& file, const json::Value& expect, const Performance& p) {
+  // Each passage gives its own meter, and the document gives none.
+  if (p.meter || !p.lanes.empty()) {
+    return line(file, p.meter ? "/expect/meter" : "/expect/lanes", "absent", "present");
+  }
+  std::map<std::string, const groovespec::PerformedPassage*> got;
+  for (const auto& passage : p.passages) {
+    got.emplace(passage.name, &passage);
+  }
+  std::map<std::string, const json::Value*> want;
+  for (const auto& m : required(expect, "passages", json::Value::Type::Object).members) {
+    want.emplace(m.key, &m.value);
+  }
+  const auto names = [](const auto& map) {
+    std::string out;
+    for (const auto& item : map) {
+      out += (out.empty() ? "[" : ", ") + quoted(item.first);
+    }
+    return out + "]";
+  };
+  if (names(want) != names(got) || got.size() != p.passages.size()) {
+    return line(file, "/expect/passages", names(want), names(got));
+  }
+  for (const auto& [name, passage] : want) {
+    const std::string at = "/expect/passages/" + name + "/";
+    std::string d = compareLanes(file, at, required(*passage, "lanes", json::Value::Type::Object),
+                                 got.at(name)->lanes);
+    if (d.empty()) {
+      d = compareMeter(file, at, member(*passage, "meter"), got.at(name)->meter);
+    }
+    if (!d.empty()) {
+      return d;
+    }
+  }
+  const auto& entries = required(expect, "arrangement", json::Value::Type::Array).items;
+  const auto text = [](const groovespec::Time& t) {
+    return std::to_string(t.num) + "/" + std::to_string(t.den);
+  };
+  for (std::size_t i = 0; i < std::min(entries.size(), p.arrangement.size()); ++i) {
+    const auto& entry = p.arrangement[i];
+    const std::pair<const char*, std::string> fields[] = {
+        {"passage", entry.passage}, {"start", text(entry.start)}, {"length", text(entry.length)}};
+    for (const auto& [field, value] : fields) {
+      const std::string& expected = required(entries[i], field, json::Value::Type::String).text;
+      if (expected != value) {
+        return line(file, "/expect/arrangement/" + std::to_string(i) + "/" + field, quoted(expected),
+                    quoted(value));
+      }
+    }
+  }
+  if (entries.size() != p.arrangement.size()) {
+    return line(file, "/expect/arrangement", std::to_string(entries.size()),
+                std::to_string(p.arrangement.size()));
   }
   return "";
 }
@@ -359,6 +441,9 @@ std::string compareRefusals(const std::string& file, const json::Value& refused,
     }
     if (d.empty()) {
       d = cmpEmptyable("name", r.name);
+    }
+    if (d.empty()) {
+      d = cmpEmptyable("passage", r.passage);
     }
     if (d.empty()) {
       const auto have = r.statement ? std::optional<std::int64_t>(
@@ -420,12 +505,13 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
   const json::Value& expect = required(c, "expect", json::Value::Type::Object);
   const json::Value* expectLanes = member(expect, "lanes");
   const json::Value* expectRefused = member(expect, "refused");
-  if ((expectLanes == nullptr) == (expectRefused == nullptr)) {
-    throw CaseFileError("`expect` must hold exactly one of `lanes` and `refused`");
+  const json::Value* expectPassages = member(expect, "passages");
+  if ((expectLanes != nullptr) + (expectPassages != nullptr) + (expectRefused != nullptr) != 1) {
+    throw CaseFileError("`expect` must hold exactly one of `lanes`, `passages` and `refused`");
   }
   if (expectLanes != nullptr) {
     required(expect, "lanes", json::Value::Type::Object);
-  } else {
+  } else if (expectRefused != nullptr) {
     for (const auto& item : required(expect, "refused", json::Value::Type::Array).items) {
       required(item, "kind", json::Value::Type::String);
     }
@@ -461,19 +547,24 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
   }
 
   const auto result = groovespec::perform(text, caps);
+  const std::string wanted = expectLanes != nullptr      ? "lanes"
+                             : expectPassages != nullptr ? "passages"
+                                                         : "refused";
   if (const auto* performance = std::get_if<Performance>(&result)) {
-    if (expectLanes == nullptr) {
-      std::string first = "refused";
-      if (expectRefused != nullptr && !expectRefused->items.empty()) {
-        first = "refused, first " + show(expectRefused->items.front());
-      }
-      return line(file, "/expect", first, "\"lanes\"");
+    const std::string got = performance->arrangement.empty() ? "lanes" : "passages";
+    if (wanted != got) {
+      return line(file, "/expect", quoted(wanted), quoted(got));
     }
-    return compareLanes(file, *expectLanes, *performance);
+    if (expectPassages != nullptr) {
+      return comparePassages(file, expect, *performance);
+    }
+    const std::string lanes = compareLanes(file, "/expect/", *expectLanes, performance->lanes);
+    return lanes.empty() ? compareMeter(file, "/expect/", member(expect, "meter"), performance->meter)
+                         : lanes;
   }
   const auto& refusals = std::get<std::vector<Refusal>>(result);
   if (expectRefused == nullptr) {
-    return line(file, "/expect", "\"lanes\"",
+    return line(file, "/expect", quoted(wanted),
                 refusals.empty() ? std::string("\"refused\", with no refusals")
                                  : "\"refused\", first kind " + quoted(refusals.front().kind));
   }

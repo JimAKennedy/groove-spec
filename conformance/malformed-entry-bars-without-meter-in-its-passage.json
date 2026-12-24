@@ -1,0 +1,30 @@
+{
+  "case": "malformed-entry-bars-without-meter-in-its-passage",
+  "description": "bars needs a meter in force in the passage it names.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "W": {
+        "meter": "3/4",
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      },
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "W", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/arrangement/1/bars"}
+    ]
+  }
+}

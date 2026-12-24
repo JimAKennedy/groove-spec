@@ -1,0 +1,38 @@
+{
+  "case": "arrangement-bars-below-a-phrase",
+  "description": "bars counts the level named bar, not the longest level of the meter.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": {
+      "pulse": "1/4",
+      "levels": [
+        {"name": "phrase", "pattern": {"residue": [16, [0]]}},
+        {"name": "bar", "pattern": {"residue": [4, [0]]}}
+      ]
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "phrase"}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 3}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/4", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [0]}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "3/1"}
+    ]
+  }
+}

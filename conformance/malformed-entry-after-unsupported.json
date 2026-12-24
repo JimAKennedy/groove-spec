@@ -1,0 +1,26 @@
+{
+  "case": "malformed-entry-after-unsupported",
+  "description": "A malformed entry is reported alone, even after a reserved construct in a passage.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"lock": 1}]
+      }
+    },
+    "arrangement": [
+      {"passage": "Z", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/arrangement/0/passage"}
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "case": "passage-meter-written-after-statements",
+  "description": "A passage's meter is in force in its statements wherever it is written.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "W": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}],
+        "meter": "3/4"
+      }
+    },
+    "arrangement": [
+      {"passage": "W", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "W": {
+        "lanes": {"a": {"pulse": "1/4", "period": 3, "onsets": [0, 1, 2], "accented": [0]}},
+        "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "W", "start": "0/1", "length": "3/4"}
+    ]
+  }
+}

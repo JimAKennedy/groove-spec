@@ -1,0 +1,9 @@
+{"schemaVersion": 2,
+ "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "bell": {"pulse": "1/12"}}},
+ "patterns": {"four": {"residue": [4, [0]]}},
+ "meter": {"pulse": "1/4", "levels": [
+   {"name": "bar", "pattern": {"ref": "four"}},
+   {"name": "beat", "pattern": {"residue": [1, [0]]}}]},
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}, "accent": [{"meter": "bar"}, {"residue": [16, [8]]}]}},
+   {"play": {"lane": "bell", "pattern": {"euclid": [3, 8]}, "accent": {"meter": "beat"}}}]}

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "reduce.h"
+#include "steps.h"
 
 namespace groovespec {
 
@@ -583,28 +584,108 @@ const std::vector<std::string>& Evaluator::evaluatedNames() const {
     return state_->names.order;
 }
 
-Result<Hits> Evaluator::lane(const Onsets& hits, const std::optional<Onsets>& accent) {
+std::optional<Error> Evaluator::countWork(std::int64_t pulses) {
+    return spend(pulses, state_->names);
+}
+
+Result<std::vector<std::int64_t>> Evaluator::weights(const std::vector<Onsets>& levels) {
     Names& names = state_->names;
-    std::int64_t period = hits.period;
-    if (accent) {
-        const Result<std::int64_t> l = lcmWithin(hits.period, accent->period, names.limits);
+    std::int64_t period = 1;
+    for (const Onsets& level : levels) {
+        const Result<std::int64_t> l = lcmWithin(period, level.period, names.limits);
         if (std::holds_alternative<Error>(l)) {
             return std::get<Error>(l);
         }
         period = std::get<std::int64_t>(l);
     }
-    if (std::optional<Error> e = spend(period, names)) {
-        return *std::move(e);
+    for (std::size_t i = 0; i < std::max<std::size_t>(levels.size(), 1); ++i) {
+        if (std::optional<Error> e = spend(period, names)) {
+            return *std::move(e);
+        }
+    }
+    std::vector<std::int64_t> out(static_cast<std::size_t>(period), 0);
+    for (const Onsets& level : levels) {
+        for (const std::int64_t pulse : unrolled(level, period)) {
+            ++out[static_cast<std::size_t>(pulse)];
+        }
+    }
+    return out;
+}
+
+Result<Onsets> Evaluator::inLanePulses(const Onsets& level, Pulse meter, Pulse lane) {
+    Names& names = state_->names;
+    const detail::Steps steps(lane, meter);
+    // One lane pulse is x/y meter pulses, so only every y-th falls on one, and they
+    // come round to the same place in the level after period / gcd(period, x) of those.
+    const std::int64_t x = steps.xModulo(level.period);
+    const std::int64_t count = level.period / std::gcd(level.period, x);
+    if (!steps.y || count > names.limits.maxPeriod / *steps.y) {
+        if (!steps.y || count > std::numeric_limits<std::int64_t>::max() / *steps.y) {
+            return tooLongBeyond64(names.limits);
+        }
+        return tooLong(count * *steps.y, names.limits);
+    }
+    Onsets out{count * *steps.y, {}};
+    // The level is read whole, however few of its pulses the lane meets.
+    for (const std::int64_t work : {level.period, out.period}) {
+        if (std::optional<Error> e = spend(work, names)) {
+            return *std::move(e);
+        }
+    }
+    const std::vector<bool> in = bitsOf(level);
+    std::int64_t at = 0;
+    for (std::int64_t i = 0; i < count; ++i) {
+        if (in[static_cast<std::size_t>(at)]) {
+            out.pulses.push_back(i * *steps.y);
+        }
+        at = at >= level.period - x ? at - (level.period - x) : at + x;
+    }
+    return out;
+}
+
+std::int64_t weightAt(const EvaluatedMeter& meter, Pulse lane, std::int64_t p) {
+    const detail::Steps steps(lane, meter.pulse);
+    if (p == 0) {
+        return meter.weights[0];
+    }
+    if (!steps.y || p % *steps.y != 0) {
+        return 0;
+    }
+    const auto period = static_cast<std::int64_t>(meter.weights.size());
+    const std::int64_t at =
+        detail::mulModulo(p / *steps.y % period, steps.xModulo(period), period);
+    return meter.weights[static_cast<std::size_t>(at)];
+}
+
+Result<Hits> Evaluator::lane(const Onsets& hits, const std::vector<Onsets>& accents) {
+    Names& names = state_->names;
+    std::int64_t period = hits.period;
+    for (const Onsets& accent : accents) {
+        const Result<std::int64_t> l = lcmWithin(period, accent.period, names.limits);
+        if (std::holds_alternative<Error>(l)) {
+            return std::get<Error>(l);
+        }
+        period = std::get<std::int64_t>(l);
+    }
+    // Once for the hits and the first accent, and once for each accent after it.
+    for (std::size_t i = 0; i < std::max<std::size_t>(accents.size(), 1); ++i) {
+        if (std::optional<Error> e = spend(period, names)) {
+            return *std::move(e);
+        }
     }
     Hits out;
     out.onsets.period = period;
     out.onsets.pulses = unrolled(hits, period);
-    out.accented.assign(out.onsets.pulses.size(), false);
-    if (accent) {
-        const std::vector<bool> stressed = bitsOf(*accent);
-        for (std::size_t i = 0; i < out.accented.size(); ++i) {
-            out.accented[i] =
-                stressed[static_cast<std::size_t>(out.onsets.pulses[i] % accent->period)];
+    out.levels.assign(out.onsets.pulses.size(), 0);
+    std::int32_t level = 0;
+    for (const Onsets& accent : accents) {
+        ++level;
+        const std::vector<bool> stressed = bitsOf(accent);
+        for (std::size_t i = 0; i < out.levels.size(); ++i) {
+            if (out.levels[i] == 0 &&
+                stressed[static_cast<std::size_t>(out.onsets.pulses[i] % accent.period)]) {
+                out.levels[i] = level;
+            }
         }
     }
     return out;
@@ -621,24 +702,24 @@ Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& acc
     if (std::holds_alternative<Error>(h)) {
         return std::get<Error>(h);
     }
-    std::optional<Onsets> stress;
+    std::vector<Onsets> accents;
     if (accent) {
         Result<Onsets> a = evaluator.evaluate(*accent);
         if (std::holds_alternative<Error>(a)) {
             return std::get<Error>(std::move(a));
         }
-        stress = std::get<Onsets>(std::move(a));
+        accents.push_back(std::get<Onsets>(std::move(a)));
     }
-    return evaluator.lane(std::get<Onsets>(h), stress);
+    return evaluator.lane(std::get<Onsets>(h), accents);
 }
 
 Hits reduce(const Hits& hits) {
     const std::int64_t period = hits.onsets.period;
     const std::vector<std::int64_t>& pulses = hits.onsets.pulses;
-    // What each pulse holds: nothing, a hit, or an accented hit.
-    std::vector<unsigned char> at(static_cast<std::size_t>(period), 0);
+    // What each pulse holds: -1 for a rest, or a hit's level.
+    std::vector<std::int32_t> at(static_cast<std::size_t>(period), -1);
     for (std::size_t i = 0; i < pulses.size(); ++i) {
-        at[static_cast<std::size_t>(pulses[i])] = hits.accented[i] ? 2 : 1;
+        at[static_cast<std::size_t>(pulses[i])] = hits.levels[i];
     }
     // Moving the hits onto hits, one to one, leaves the rests on rests.
     const std::int64_t shortest = detail::shortestPeriod(period, [&](std::int64_t d) {
@@ -653,7 +734,7 @@ Hits reduce(const Hits& hits) {
     out.onsets.period = shortest;
     for (std::size_t i = 0; i < pulses.size() && pulses[i] < shortest; ++i) {
         out.onsets.pulses.push_back(pulses[i]);
-        out.accented.push_back(hits.accented[i]);
+        out.levels.push_back(hits.levels[i]);
     }
     return out;
 }

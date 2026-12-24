@@ -1,0 +1,14 @@
+{
+  "case": "invalid-unreached-pattern-with-meter",
+  "description": "With a meter too, a named pattern nothing reaches is evaluated.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "patterns": {"x": {"euclid": [9, 8]}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/patterns/x"}]
+  }
+}

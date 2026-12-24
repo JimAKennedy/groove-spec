@@ -1,0 +1,13 @@
+{
+  "case": "malformed-meter-groups-and-levels",
+  "description": "A meter has groups or levels, not both.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": {"pulse": "1/4", "groups": [4], "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/meter"}]
+  }
+}

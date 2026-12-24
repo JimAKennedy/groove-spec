@@ -1,0 +1,33 @@
+{
+  "case": "unsupported-in-passages",
+  "description": "Reserved constructs in passages are all reported, in the order of the text, and a passage is no use of the reserved section.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"},
+        "b": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"section": {}}, {"play": {"lane": "a", "pattern": {"archetype": "x"}}}],
+        "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"archetype": "y"}}]}
+      },
+      "B": {
+        "statements": [{"lock": 1}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "unsupported", "pointer": "/passages/A/statements/0/section", "construct": "section"},
+      {"kind": "unsupported", "pointer": "/passages/A/statements/1/play/pattern/archetype", "construct": "archetype"},
+      {"kind": "unsupported", "pointer": "/passages/A/meter/levels/0/pattern/archetype", "construct": "archetype"},
+      {"kind": "unsupported", "pointer": "/passages/B/statements/0/lock", "construct": "lock"}
+    ]
+  }
+}

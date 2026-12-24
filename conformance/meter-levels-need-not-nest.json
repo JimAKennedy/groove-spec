@@ -1,0 +1,14 @@
+{
+  "case": "meter-levels-need-not-nest",
+  "description": "Levels are counted, not nested: a level may hold pulses no stronger one does, and its period need not divide the bar.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "three", "pattern": {"residue": [3, [0]]}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "bar"}, {"meter": "three"}]}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 12, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "accented": [0, 3, 4, 6, 8, 9], "levels": [1, 2, 1, 2, 1, 2]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [2, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0]}
+  }
+}

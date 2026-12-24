@@ -1,0 +1,34 @@
+{
+  "case": "arrangement-cuts-a-pattern-off",
+  "description": "A pattern longer than its passage is cut off; its lane is still given over its own period.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/16"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [40, [0, 17, 39]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/16", "period": 40, "onsets": [0, 17, 39], "accented": []}},
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "1/1"},
+      {"passage": "A", "start": "1/1", "length": "1/1"}
+    ]
+  }
+}

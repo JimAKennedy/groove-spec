@@ -1,0 +1,26 @@
+{
+  "case": "invalid-passage-meter-before-its-statements",
+  "description": "A passage's meter is evaluated before its statements, wherever it is written.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"ref": "nowhere"}}}],
+        "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [1]]}}]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "invalid-argument", "pointer": "/passages/A/meter/levels/0/pattern"}
+    ]
+  }
+}

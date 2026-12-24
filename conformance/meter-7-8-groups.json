@@ -1,0 +1,14 @@
+{
+  "case": "meter-7-8-groups",
+  "description": "7/8 counted 2+2+3 puts its accents on the start of each group.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}}},
+    "meter": {"groups": [2, 2, 3], "pulse": "1/8"},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "beat"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/8", "period": 7, "onsets": [0, 1, 2, 3, 4, 5, 6], "accented": [0, 2, 4]}},
+    "meter": {"pulse": "1/8", "bar": 7, "weights": [2, 0, 1, 0, 1, 0, 0]}
+  }
+}

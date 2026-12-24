@@ -1,0 +1,14 @@
+{
+  "case": "meter-triplet-lane",
+  "description": "A lane in triplets meets the meter by time: every third twelfth is a quarter.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/12"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "half"}, {"meter": "beat"}]}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/12", "period": 6, "onsets": [0, 1, 2, 3, 4, 5], "accented": [0, 3], "levels": [1, 2]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

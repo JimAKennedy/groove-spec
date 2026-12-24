@@ -1,0 +1,14 @@
+{
+  "case": "meter-3-4",
+  "description": "3/4 has a bar and beats.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": "3/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [2, [0]]}, "accent": [{"meter": "bar"}, {"meter": "beat"}]}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/16", "period": 12, "onsets": [0, 2, 4, 6, 8, 10], "accented": [0, 4, 8], "levels": [1, 2, 2]}},
+    "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}
+  }
+}

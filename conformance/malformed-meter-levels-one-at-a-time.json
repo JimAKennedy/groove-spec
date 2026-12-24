@@ -1,0 +1,13 @@
+{
+  "case": "malformed-meter-levels-one-at-a-time",
+  "description": "Each level is read whole before the next.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": 5}, {"name": "x"}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/meter/levels/0/pattern"}]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "invalid-meter-reaches-named-pattern",
+  "description": "A named pattern the meter reaches is refused there, not under patterns.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "patterns": {"x": {"euclid": [9, 8]}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"ref": "x"}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/meter/levels/0/pattern"}]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "case": "arrangement-starts-beyond-doubles",
+  "description": "Starts are exact beyond the integers a floating-point number holds.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/1"}
+      }
+    },
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 9007199254740993, "of": "a"},
+      {"passage": "A", "pulses": 1, "of": "a"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {"a": {"pulse": "1/1", "period": 1, "onsets": [0], "accented": []}}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "9007199254740993/1"},
+      {"passage": "A", "start": "9007199254740993/1", "length": "1/1"}
+    ]
+  }
+}

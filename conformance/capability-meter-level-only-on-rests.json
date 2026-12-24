@@ -1,0 +1,15 @@
+{
+  "case": "capability-meter-level-only-on-rests",
+  "description": "A level that meets only rests does not lengthen the period checked.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": "4/4",
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [2, [1]]}, "accent": {"meter": "bar"}}}]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["residue"], "maxPeriod": 2},
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 4, "onsets": [1, 3], "accented": []}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "case": "malformed-passages-empty",
+  "description": "With no passages there is none for an entry to name.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {},
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "malformed", "pointer": "/arrangement/0/passage"}
+    ]
+  }
+}

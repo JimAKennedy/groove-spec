@@ -1,0 +1,27 @@
+{
+  "case": "passage-unknown-level",
+  "description": "A level only the document's meter has is unknown in a passage with its own.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "meter": "3/4",
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": [{"meter": "bar"}, {"meter": "half"}]}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "unknown-name", "pointer": "/passages/A/statements/0/play/accent/1", "name": "half"}
+    ]
+  }
+}

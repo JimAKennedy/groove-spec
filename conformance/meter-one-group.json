@@ -1,0 +1,14 @@
+{
+  "case": "meter-one-group",
+  "description": "One group is a bar of one beat.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "meter": {"groups": [4], "pulse": "1/4"},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [2, 0, 0, 0]}
+  }
+}

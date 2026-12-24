@@ -1,0 +1,13 @@
+{
+  "case": "malformed-meter-before-statements",
+  "description": "The meter is read before the statements, wherever it is written.",
+  "document": {
+    "schemaVersion": 2,
+    "statements": [{"play": {"lane": "a", "pattern": 5}}],
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "meter": "5/4"
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/meter"}]
+  }
+}

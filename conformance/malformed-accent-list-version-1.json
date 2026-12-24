@@ -1,0 +1,16 @@
+{
+  "case": "malformed-accent-list-version-1",
+  "description": "Version 1 has no accent lists, so one is malformed there.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"residue": [16, [0]]}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/accent"}]
+  }
+}

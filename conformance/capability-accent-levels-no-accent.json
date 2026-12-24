@@ -1,0 +1,17 @@
+{
+  "case": "capability-accent-levels-no-accent",
+  "description": "An engine without accents is told that, and not how many levels are missing.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a",
+                "pattern": {"euclid": [4, 16]},
+                "accent": [{"residue": [16, [0]]}, {"residue": [16, [8]]}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 2, "operators": ["euclid", "residue"], "accent": false, "accentLevels": 1},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "accent", "name": "", "needs": 0, "limit": 0}]
+  }
+}

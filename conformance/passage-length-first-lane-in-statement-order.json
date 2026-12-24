@@ -1,0 +1,28 @@
+{
+  "case": "passage-length-first-lane-in-statement-order",
+  "description": "The lane named is the first that does not fit, in the order of the passage's statements.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "3/16"},
+        "b": {"pulse": "5/16"},
+        "c": {"pulse": "1/4"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "c", "pattern": {"residue": [1, [0]]}}}, {"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}, {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "passage-length", "pointer": "/arrangement/0", "name": "A", "lane": "b"}
+    ]
+  }
+}

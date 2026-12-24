@@ -1,0 +1,15 @@
+{
+  "case": "meter-level-uses-named-pattern",
+  "description": "A level's pattern may be a named pattern.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"a": {"pulse": "1/4"}}},
+    "patterns": {"five": {"residue": [5, [0]]}},
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"ref": "five"}}]},
+    "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"meter": "bar"}}}]
+  },
+  "expect": {
+    "lanes": {"a": {"pulse": "1/4", "period": 5, "onsets": [0, 1, 2, 3, 4], "accented": [0]}},
+    "meter": {"pulse": "1/4", "bar": 5, "weights": [1, 0, 0, 0, 0]}
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "case": "passage-length-lane",
+  "description": "One bar of 4/4 is not a whole number of pulses of three sixteenths.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {
+      "lanes": {
+        "a": {"pulse": "3/16"}
+      }
+    },
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [
+      {"kind": "passage-length", "pointer": "/arrangement/0", "name": "A", "lane": "a"}
+    ]
+  }
+}

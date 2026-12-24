@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "groovespec/perform.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
 #include <unordered_map>
 #include <utility>
 
 #include "check.h"
+#include "steps.h"
+#include "times.h"
 
 namespace groovespec {
 namespace {
@@ -30,15 +33,36 @@ Refusal fromError(const detail::LocatedError& located) {
     case Error::Kind::TooMuchWork:
       r.kind = "too-much-work";
       break;
+    case Error::Kind::PassageLength:
+      r.kind = "passage-length";
+      break;
   }
   r.pointer = located.pointer;
   r.line = located.at.line;
   r.column = located.at.column;
   r.name = e.name;
+  r.lane = e.lane;
   r.needs = e.needs;
   r.limit = e.limit;
   r.reason = e.message;
   return r;
+}
+
+// The lanes `plays` play, in the order the document declares them.
+std::vector<PerformedLane> performedLanes(const Document& doc,
+                                          const std::unordered_map<std::string, std::size_t>& laneOf,
+                                          const std::vector<Play>& plays,
+                                          std::vector<Hits>& hits) {
+  std::vector<std::pair<std::size_t, std::size_t>> order;  // the lane, then its play
+  order.reserve(plays.size());
+  for (std::size_t i = 0; i < plays.size(); ++i) order.emplace_back(laneOf.at(plays[i].lane), i);
+  std::sort(order.begin(), order.end());
+  std::vector<PerformedLane> out;
+  out.reserve(order.size());
+  for (const auto& [lane, play] : order)
+    out.push_back(PerformedLane{doc.lanes[lane].name, doc.lanes[lane].pulse,
+                                doc.lanes[lane].stratum, std::move(hits[play])});
+  return out;
 }
 
 }  // namespace
@@ -68,13 +92,14 @@ std::variant<Performance, std::vector<Refusal>> perform(
   if (const auto* e = std::get_if<detail::LocatedError>(&evaluated)) {
     return std::vector<Refusal>{fromError(*e)};
   }
-  auto& hits = std::get<std::vector<Hits>>(evaluated);
+  auto& document = std::get<detail::EvaluatedDocument>(evaluated);
 
   if (capabilities) {
     std::vector<Refusal> refusals;
-    for (const Missing& m : detail::missingFrom(doc, *capabilities, hits, evaluator)) {
+    for (const Missing& m : detail::missingFrom(doc, *capabilities, document, evaluator)) {
       Refusal r;
       r.kind = "missing-capability";
+      r.passage = m.passage;
       r.statement = m.statement;
       r.lane = m.lane;
       r.unsupported = m.unsupported;
@@ -87,16 +112,69 @@ std::variant<Performance, std::vector<Refusal>> perform(
     if (!refusals.empty()) return refusals;
   }
 
-  std::unordered_map<std::string, std::size_t> playOf;
-  for (std::size_t i = 0; i < doc.plays.size(); ++i) playOf.emplace(doc.plays[i].lane, i);
+  std::unordered_map<std::string, std::size_t> laneOf;
+  for (std::size_t i = 0; i < doc.lanes.size(); ++i) laneOf.emplace(doc.lanes[i].name, i);
+  const std::vector<detail::Part> parts = detail::partsOf(doc);
   Performance performance;
-  performance.lanes.reserve(doc.lanes.size());
-  for (const Lane& lane : doc.lanes) {
-    // `read` refuses a lane no `play` names, so there is one.
-    performance.lanes.push_back(PerformedLane{lane.name, lane.pulse, lane.stratum,
-                                              std::move(hits[playOf.at(lane.name)])});
+  for (std::size_t i = 0; i < parts.size(); ++i) {
+    detail::EvaluatedPart& part = document.parts[i];
+    auto lanes = performedLanes(doc, laneOf, parts[i].plays, part.lanes);
+    if (parts[i].passage) {
+      performance.passages.push_back(
+          PerformedPassage{parts[i].passage->name, std::move(lanes), std::move(part.meter)});
+    } else {
+      performance.lanes = std::move(lanes);
+      performance.meter = std::move(part.meter);
+    }
   }
+  performance.arrangement = std::move(document.arrangement);
   return performance;
+}
+
+Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const PerformedLane& lane,
+                                     Limits limits) {
+  Error e;
+  const std::vector<std::int64_t>& pulses = lane.hits.onsets.pulses;
+  const std::int64_t period = lane.hits.onsets.period;
+  const detail::Steps steps(Pulse{entry.length.num, entry.length.den}, lane.pulse);
+  if (steps.y != 1) {
+    e.message = "the entry's length is not a whole number of the lane's pulses";
+    return e;
+  }
+  std::vector<TimedHit> out;
+  if (pulses.empty()) return out;
+
+  // The entry lasts `count` pulses: whole periods, and then part of one.
+  const auto count = detail::product(steps.xa, steps.xb);
+  const auto size = static_cast<std::int64_t>(pulses.size());
+  const std::int64_t rest =
+      count ? std::lower_bound(pulses.begin(), pulses.end(), *count % period) - pulses.begin() : 0;
+  const auto whole = count ? detail::product(*count / period, size) : std::nullopt;
+  const auto total = whole ? detail::sum(*whole, rest) : std::nullopt;
+  // A count no vector can hold is refused even without a limit.
+  if (!total || *total > limits.maxWork ||
+      static_cast<std::uint64_t>(*total) > static_cast<std::uint64_t>(out.max_size())) {
+    e.kind = Error::Kind::TooMuchWork;
+    e.message = "the entry holds more hits than can be listed; the limit is " +
+                std::to_string(limits.maxWork);
+    e.limit = limits.maxWork;
+    return e;
+  }
+  out.reserve(static_cast<std::size_t>(*total));
+  for (std::int64_t i = 0; i < *total; ++i) {
+    const auto k = static_cast<std::size_t>(i % size);
+    const auto offset =
+        detail::repeated(Time{lane.pulse.num, lane.pulse.den}, i / size * period + pulses[k]);
+    const auto at = offset ? detail::added(entry.start, *offset) : std::nullopt;
+    if (!at) {
+      e.kind = Error::Kind::PeriodTooLong;
+      e.message = "working out the time of a hit takes more than 64 bits";
+      e.limit = limits.maxPeriod;
+      return e;
+    }
+    out.push_back(TimedHit{*at, lane.hits.levels[k]});
+  }
+  return out;
 }
 
 }  // namespace groovespec
