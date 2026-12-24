@@ -165,7 +165,7 @@ wait for S04.
 seeing and hearing each change as they make it, and nothing on the page can quietly stop
 being true.
 **Branch:** milestone/M006-learn-the-language
-**Status:** planned
+**Status:** in-progress
 **Demo:** On the published page, a reader works through chapters 1 to 8, passes the exercises, and then
 writes a spec of their own on the empty page and saves it.
 
@@ -201,7 +201,8 @@ S06 publishes what the others made.
 **Depends:** M005/S01
 **Validation:** format, doc-discipline, unit, conformance, wasm
 **Evidence:** evidence/M006-S02.md
-**Status:** open
+**Plan:** M006-S02-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
