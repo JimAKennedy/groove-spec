@@ -160,8 +160,14 @@ beat 3 from the meter, played through an arrangement of A for 8 bars, B for 12 a
 A for 4, whose passages start at pulses 0, 128 and 320; and a passage in 7/8
 counted 2+2+3. Both evaluators give the same result.
 
-M002 depends on M001, which is done. Everything it adds arrives as `schemaVersion`
-2; a document without it keeps M001's meaning. Each slice changes the design
+M002 depends on M001, which is done, and on Poly performing version 1 specs (the
+vision's GS2, row GS17), which is not. **Do not start M002 until that work is done
+in Poly's own ledger.** A flaw in version 1 costs less to fix before meter and
+arrangement are built on it. `Depends` can name only slices in this ledger, so
+`jk-standards ledger` does not check this; whoever starts M002 must.
+
+Everything M002 adds arrives as `schemaVersion` 2; a document without it keeps
+M001's meaning. Each slice changes the design
 document first, as an approved design, then the schema, both evaluators, the
 conformance cases and the README together, so the two implementations agree at
 every slice.
