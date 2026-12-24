@@ -140,7 +140,8 @@ wait for S04.
 **Depends:** M005/S03
 **Validation:** format, doc-discipline, examples, conformance
 **Evidence:** evidence/M005-S05.md
-**Status:** open
+**Plan:** M005-S05-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 

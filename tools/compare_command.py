@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Compare `groovespec json` with the Python evaluator over every conformance case.
+"""Compare `groovespec json` with the Python evaluator over every conformance case
+and every spec in examples/.
 
     python3 tools/compare_command.py <path to groovespec>
 
@@ -14,7 +15,8 @@ Exit status: 0 when every case agrees, 1 when one does not, 2 for wrong use.
 
 import sys
 
-from run_conformance import CASES, README, capabilities_bytes, document_bytes, load_case, readme_cases
+from run_conformance import CASES, README, capabilities_bytes, document_bytes  # noqa: E402
+from run_conformance import example_cases, load_case, readme_cases  # noqa: E402
 
 import json  # noqa: E402
 import os  # noqa: E402
@@ -71,10 +73,11 @@ def main():
     command = os.path.abspath(sys.argv[1])
     cases = [load_case(path.read_bytes(), path.stem) for path in sorted(CASES.glob("*.json"))]
     from_readme, problems = readme_cases(README.read_text(encoding="utf-8"))
-    if not cases or not from_readme or problems:
+    examples = example_cases()
+    if not cases or not from_readme or not examples or problems:
         print("compare_command: the cases cannot be read; run tools/run_conformance.py")
         return 1
-    cases += from_readme
+    cases += from_readme + examples
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
         differences = list(pool.map(lambda case: _difference(case, command), cases))
     wrong = 0

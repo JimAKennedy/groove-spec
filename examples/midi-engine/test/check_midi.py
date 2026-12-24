@@ -3,7 +3,7 @@
 
     python3 check_midi.py <midi-engine> <ahead_and_live>
 
-For every conformance case, the MIDI file is read back, and each note compared with what
+For every conformance case, and every spec in examples/, the MIDI file is read back, and each note compared with what
 the case's document means. Exit status: 0 when all is right, 1 when it is not.
 """
 
@@ -21,7 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from run_conformance import CASES, README, document_bytes, load_case, readme_cases  # noqa: E402
+from run_conformance import CASES, README, document_bytes, example_cases  # noqa: E402
+from run_conformance import load_case, readme_cases  # noqa: E402
 
 from groovespec import heard, perform  # noqa: E402  (run_conformance puts it on the path)
 
@@ -256,7 +257,7 @@ def main():
     engine, ahead_and_live = (str(Path(p).resolve()) for p in sys.argv[1:3])
     declaration = run(engine, "--capabilities").stdout
     cases = [load_case(path.read_bytes(), path.stem) for path in sorted(CASES.glob("*.json"))]
-    cases += readme_cases(README.read_text(encoding="utf-8"))[0]
+    cases += readme_cases(README.read_text(encoding="utf-8"))[0] + example_cases()
     wrong, became = [], {}
     with tempfile.TemporaryDirectory() as name:
         scratch = Path(name)

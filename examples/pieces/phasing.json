@@ -1,0 +1,48 @@
+{"schemaVersion": 3,
+ "meter": {"groups": [3, 3, 3, 3], "pulse": "1/16"},
+ "ensemble": {"lanes": {
+   "ride": {"pulse": "1/16"},
+   "hat": {"pulse": "1/16"},
+   "toms": {"pulse": "1/16", "stratum": "low"},
+   "kick": {"pulse": "1/16", "stratum": "low"},
+   "block": {"pulse": "1/16", "stratum": "high"}}},
+ "patterns": {
+   "bell": {"cells": [2, 2, 1, 2, 2, 2, 1]},
+   "bell_later": {"rotate": [{"ref": "bell"}, 5]},
+   "ground": {"fixed": [0, 15], "steps": 24}},
+ "passages": {
+   "alone": {"statements": [
+     {"play": {"lane": "ride", "pattern": {"ref": "bell"}, "accent": {"meter": "bar"}}},
+     {"play": {"lane": "hat", "pattern": {"ref": "bell"}}},
+     {"process": {"type": "construction", "lane": "hat", "span": [2, 7]}}]},
+   "drift": {"statements": [
+     {"play": {"lane": "ride", "pattern": {"ref": "bell"}, "accent": {"meter": "bar"}}},
+     {"play": {"lane": "hat", "pattern": {"ref": "bell"}, "accent": {"fixed": [0], "steps": 12}}},
+     {"play": {"lane": "toms", "pattern": {"euclid": [5, 12]}, "accent": {"meter": "bar"}}},
+     {"play": {"lane": "kick", "pattern": {"ref": "ground"}}},
+     {"process": {"type": "phase-shift-lock", "lane": "hat", "span": [0, 25], "offset": 5}},
+     {"process": {"type": "construction", "lane": "toms", "span": [6, 21]}}]},
+   "locked": {"statements": [
+     {"play": {"lane": "ride", "pattern": {"ref": "bell"}, "accent": {"meter": "bar"}}},
+     {"play": {"lane": "hat", "pattern": {"ref": "bell_later"}, "accent": {"fixed": [5], "steps": 12}}},
+     {"play": {"lane": "toms", "pattern": {"intersect": [{"ref": "bell"}, {"ref": "bell_later"}]},
+               "accent": {"meter": "beat"}}},
+     {"play": {"lane": "block",
+               "pattern": {"complement": {"union": [{"ref": "bell"}, {"euclid": [3, 12]}]}}}},
+     {"play": {"lane": "kick", "pattern": {"ref": "ground"}, "accent": {"meter": "bar"}}},
+     {"process": {"type": "construction", "lane": "block", "span": [0, 8]}},
+     {"process": {"type": "break", "lanes": ["toms", "kick"], "every": {"bars": 8},
+                  "length": {"bars": 1}}}]},
+   "home": {"statements": [
+     {"play": {"lane": "ride", "pattern": {"ref": "bell"}, "accent": {"meter": "bar"}}},
+     {"play": {"lane": "hat", "pattern": {"ref": "bell_later"}, "accent": {"fixed": [5], "steps": 12}}},
+     {"play": {"lane": "toms", "pattern": {"euclid": [5, 12]}, "accent": {"meter": "bar"}}},
+     {"play": {"lane": "kick", "pattern": {"ref": "ground"}}},
+     {"process": {"type": "phase-shift-lock", "lane": "hat", "span": [0, 8], "offset": 7}},
+     {"process": {"type": "reduction", "lane": "toms", "span": [0, 8]}},
+     {"process": {"type": "reduction", "lane": "kick", "span": [8, 10]}}]}},
+ "arrangement": [
+   {"passage": "alone", "bars": 8},
+   {"passage": "drift", "bars": 28},
+   {"passage": "locked", "bars": 16},
+   {"passage": "home", "bars": 12}]}
