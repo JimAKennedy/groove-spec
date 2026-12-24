@@ -289,7 +289,7 @@ meter defines, and a passage may carry its own meter.
 the length of its names, and the length allowed is a rule of the language that a
 person can look up.
 **Branch:** milestone/M003-name-limit
-**Status:** planned
+**Status:** in-progress
 **Demo:** A document whose pattern name has 128 characters is read; the same document
 with one more character is refused as malformed, with the location of the name. Both
 evaluators agree.
@@ -305,7 +305,8 @@ documents that `v2.0.0` reads, and is to be released as `v2.1.0`.
 **Depends:** M002/S03
 **Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
 **Evidence:** evidence/M003-S01.md
-**Status:** open
+**Plan:** M003-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
