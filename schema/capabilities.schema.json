@@ -59,7 +59,9 @@
       "uniqueItems": true,
       "items": {
         "enum": [
-          "break"
+          "break",
+          "construction",
+          "reduction"
         ]
       }
     }

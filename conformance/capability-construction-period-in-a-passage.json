@@ -1,0 +1,39 @@
+{
+  "case": "capability-construction-period-in-a-passage",
+  "description": "A construction lengthens the period in a passage too, even where the entry ends before a hit comes.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+          {"process": {"type": "construction", "lane": "toms", "span": [0, 4]}}
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue", "fixed"],
+    "processes": ["construction", "reduction"],
+    "maxPeriod": 4,
+    "arrangement": true
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "period",
+        "name": "",
+        "needs": 16,
+        "limit": 4,
+        "passage": "A",
+        "statement": 0,
+        "lane": "toms"
+      }
+    ]
+  }
+}

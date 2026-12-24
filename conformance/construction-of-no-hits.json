@@ -1,0 +1,26 @@
+{
+  "case": "construction-of-no-hits",
+  "description": "A lane with no hits changes nothing, and gives no times.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"fixed": [], "steps": 4}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 4,
+        "onsets": [],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": []}],
+        "sounds": {"from": 0, "to": 40, "pulses": []}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

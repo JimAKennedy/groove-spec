@@ -1,0 +1,31 @@
+{
+  "case": "capability-construction-missing",
+  "description": "A refused construction gives its lane.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 4]}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue"],
+    "processes": ["break", "reduction"]
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "name": "construction",
+        "needs": 0,
+        "limit": 0,
+        "statement": 1,
+        "lane": "toms",
+        "unsupported": "process"
+      }
+    ]
+  }
+}

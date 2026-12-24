@@ -4,6 +4,7 @@
 // an invalid pattern nothing uses still reads. The order of checks is the one
 // documented in groovespec/document.h and in the language design §4.2.
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <set>
@@ -11,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "check.h"
 #include "expression.h"
 #include "groovespec/document.h"
 #include "json.h"
@@ -31,9 +33,8 @@ struct Reserved {
 constexpr std::int64_t kNewestVersion = 3;
 
 // The types of `process` the design reserves (§3.4).
-constexpr const char* kReservedProcesses[] = {"construction",       "reduction",
-                                              "phase-shift-lock",   "konnakol-transform",
-                                              "korvai-cadence",     "transition"};
+constexpr const char* kReservedProcesses[] = {"phase-shift-lock", "konnakol-transform",
+                                              "korvai-cadence", "transition"};
 
 Position position(const Value& v) {
   return Position{v.line, v.column};
@@ -45,6 +46,8 @@ struct Reader {
   std::vector<Problem> unsupported;  // collected across the whole document
   std::set<std::string> declared;    // lanes
   std::set<std::string> played;      // lanes some play names, whatever its pattern yields
+  // The spans of the constructions and reductions of each lane, `from` and then `to`.
+  std::map<std::string, std::map<std::int64_t, std::int64_t>> spans;
 
   void unsupport(const Value& at, const std::string& pointer, std::string construct) {
     Problem p;
@@ -326,8 +329,10 @@ struct Reader {
   }
 
   // `metered`: whether a meter is in force where the statement stands.
-  bool process(const Value& v, std::size_t index, const std::string& pointer, bool metered,
+  bool process(const Value& statement, std::size_t index, const std::string& at, bool metered,
                std::vector<Process>& processes) {
+    const Value& v = statement.members[0].value;
+    const std::string pointer = at + "/process";
     if (v.type != Value::Type::Object) return fail(v, pointer, "a process is an object");
     const Value* type = find(v, "type");
     if (!type) return fail(v, pointer, "a process needs a type");
@@ -337,15 +342,74 @@ struct Reader {
       unsupport(v, pointer, name);
       return true;
     }
-    if (name != "break") return fail(*type, child(pointer, "type"), "not a type of process");
+    const auto known = std::find(detail::kProcessNames.begin(), detail::kProcessNames.end(), name);
+    if (known == detail::kProcessNames.end())
+      return fail(*type, child(pointer, "type"), "not a type of process");
+    Process p;
+    p.type = static_cast<Process::Type>(known - detail::kProcessNames.begin());
+    p.statement = index;
+    p.at = position(v);
+    if (!(p.type == Process::Type::Break ? silence(v, pointer, metered, p)
+                                         : change(statement, at, pointer, metered, p)))
+      return false;
+    processes.push_back(std::move(p));
+    return true;
+  }
+
+  // The rest of a construction or a reduction.
+  bool change(const Value& statement, const std::string& at, const std::string& pointer,
+              bool metered, Process& p) {
+    const Value& v = statement.members[0].value;
+    if (!keys(v, pointer, {"type", "lane", "span"}, "a construction or a reduction")) return false;
+    const Value* span = find(v, "span");
+    if (!find(v, "lane") || !span) return fail(v, pointer, "a process needs a lane and a span");
+    for (const Member& m : v.members) {
+      const std::string where = child(pointer, m.key);
+      if (m.key == "lane") {
+        if (!declaredLane(m.value, where)) return false;
+        p.lanes = {m.value.text};
+      } else if (m.key == "span") {
+        if (!spanOf(m.value, where, p)) return false;
+      }
+    }
+    if (!metered)
+      return fail(*span, child(pointer, "span"), "there is no meter to say how long a bar is");
+    auto& taken = spans[p.lanes[0]];
+    const auto next = taken.lower_bound(p.from);  // the first that starts no earlier
+    if ((next != taken.end() && next->first < p.to) ||
+        (next != taken.begin() && std::prev(next)->second > p.from))
+      return fail(statement, at, "the span overlaps another of lane " + p.lanes[0]);
+    taken.emplace_hint(next, p.from, p.to);
+    return true;
+  }
+
+  bool spanOf(const Value& v, const std::string& pointer, Process& p) {
+    if (v.type != Value::Type::Array || v.items.size() != 2)
+      return fail(v, pointer, "a span is an array of two numbers of bars");
+    for (std::size_t i = 0; i < 2; ++i) {
+      const Value& item = v.items[i];
+      if (item.type != Value::Type::Integer || (i == 0 && item.integer < 0))
+        return fail(item, pointer + "/" + std::to_string(i),
+                    "a span starts and ends at an integer of 0 or more");
+      (i == 0 ? p.from : p.to) = item.integer;
+    }
+    if (p.to <= p.from) return fail(v, pointer, "a span ends after it starts");
+    return true;
+  }
+
+  bool declaredLane(const Value& v, const std::string& pointer) {
+    if (v.type != Value::Type::String) return fail(v, pointer, "a lane is named by a string");
+    if (!declared.count(v.text)) return fail(v, pointer, "undeclared lane: " + v.text);
+    return true;
+  }
+
+  // The rest of a break.
+  bool silence(const Value& v, const std::string& pointer, bool metered, Process& p) {
     if (!keys(v, pointer, {"type", "lanes", "every", "length"}, "a break")) return false;
     const Value* every = find(v, "every");
     const Value* length = find(v, "length");
     if (!find(v, "lanes") || !every || !length)
       return fail(v, pointer, "a break needs lanes, every and length");
-    Process p;
-    p.statement = index;
-    p.at = position(v);
     for (const Member& m : v.members) {
       const std::string where = child(pointer, m.key);
       if (m.key == "every" || m.key == "length") {
@@ -359,7 +423,6 @@ struct Reader {
                   "there is no meter to say how long a bar is");
     if (p.length >= p.every)
       return fail(*length, child(pointer, "length"), "a break is shorter than what it repeats in");
-    processes.push_back(std::move(p));
     return true;
   }
 
@@ -371,8 +434,7 @@ struct Reader {
     for (std::size_t i = 0; i < v.items.size(); ++i) {
       const Value& item = v.items[i];
       const std::string at = pointer + "/" + std::to_string(i);
-      if (item.type != Value::Type::String) return fail(item, at, "a lane is named by a string");
-      if (!declared.count(item.text)) return fail(item, at, "undeclared lane: " + item.text);
+      if (!declaredLane(item, at)) return false;
       if (!named.insert(item.text).second)
         return fail(item, at, "a process names a lane once: " + item.text);
       out.push_back(item.text);
@@ -394,7 +456,7 @@ struct Reader {
     const Member& only = statement.members[0];
     if (only.key == "play") return play(statement, index, at, version, plays);
     if (only.key == "process" && version >= 3)
-      return process(only.value, index, at + "/process", metered, processes);
+      return process(statement, index, at, metered, processes);
     return true;  // reserved: reported by keys()
   }
 
@@ -438,6 +500,7 @@ struct Reader {
                   std::vector<Play>& plays, std::vector<Process>& processes) {
     if (v.type != Value::Type::Array) return fail(v, pointer, "statements is an array");
     played.clear();
+    spans.clear();
     for (std::size_t i = 0; i < v.items.size(); ++i)
       if (!statement(v.items[i], i, pointer + "/" + std::to_string(i), version, metered, plays,
                      processes))

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-construction-span-of-three",
+  "description": "A span has no third number, and its length is judged before what it holds.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": ["0", 8, 16]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/span"}]}
+}

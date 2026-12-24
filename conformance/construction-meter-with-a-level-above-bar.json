@@ -1,0 +1,31 @@
+{
+  "case": "construction-meter-with-a-level-above-bar",
+  "description": "The bar is the level named bar, whatever levels stand above it.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": {
+      "pulse": "1/4",
+      "levels": [
+        {"name": "phrase", "pattern": {"residue": [8, [0]]}},
+        {"name": "bar", "pattern": {"residue": [4, [0]]}}
+      ]
+    },
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "1/1", "2/1", "2/1"]}]
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [2, 0, 0, 0, 1, 0, 0, 0]}
+  }
+}

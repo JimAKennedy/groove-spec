@@ -1,0 +1,36 @@
+{
+  "case": "construction-reduction-construction",
+  "description": "A lane may have any number of changes, given in the order their spans begin, and each decides from its own start.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"process": {"type": "construction", "lane": "toms", "span": [6, 8]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [3, 5]}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [
+          {"type": "construction", "start": "0/1", "at": ["1/1", "1/1", "2/1", "2/1"]},
+          {"type": "reduction", "start": "3/1", "at": ["5/1", "5/1", "4/1", "4/1"]},
+          {"type": "construction", "start": "6/1", "at": ["7/1", "7/1", "8/1", "8/1"]}
+        ],
+        "sounds": {
+          "from": 0,
+          "to": 146,
+          "pulses": [16, 20, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 112, 116, 128, 132, 136, 140, 144]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

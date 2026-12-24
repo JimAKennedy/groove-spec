@@ -17,7 +17,7 @@
 // then read as its target); then `accent`, `accent-levels`, `pulse`, and
 // `period`. The period
 // is the shortest after which the lane repeats, hits and accents together, as
-// `reduce(const Hits&)` finds it.
+// `reduce(const PerformedLane&)` finds it.
 #pragma once
 
 #include <cstddef>
@@ -46,7 +46,7 @@ struct Capabilities {
 
 struct Missing {
   std::optional<std::size_t> statement;  // absent for "lanes" and "arrangement"
-  std::string lane;                      // empty for the same, and for "process" of a break
+  std::string lane;                      // empty for the same, and for a break
   std::string unsupported;               // "operator", "accent", "accent-levels",
                                          // "lanes", "arrangement", "period", "pulse", "process"
   std::string name;                      // the operator or process, or the pulse as "p/q"

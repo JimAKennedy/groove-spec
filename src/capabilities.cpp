@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <limits>
+#include <map>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -99,7 +100,8 @@ std::optional<detail::LocatedError> evaluatePlays(const std::vector<Play>& plays
                                                   const std::string& pointer,
                                                   const LanePulses& pulses,
                                                   const MeterInForce& meter, Evaluator& evaluator,
-                                                  std::vector<Hits>& out) {
+                                                  std::vector<Hits>& out,
+                                                  std::vector<std::size_t>& written) {
   out.reserve(plays.size());
   for (const Play& play : plays) {
     const std::string base = pointer + "/statements/" + std::to_string(play.statement) + "/play";
@@ -122,6 +124,7 @@ std::optional<detail::LocatedError> evaluatePlays(const std::vector<Play>& plays
     if (auto* e = std::get_if<Error>(&lane))
       return detail::LocatedError{std::move(*e), base, play.at};
     out.push_back(std::get<Hits>(std::move(lane)));
+    written.push_back(std::get<Onsets>(hits).pulses.size());
   }
   return std::nullopt;
 }
@@ -158,13 +161,54 @@ std::optional<Break> breakOf(const Process& process, const EvaluatedMeter& meter
   return Break{*every, *length, *steps.y, *cycle, *a * (process.every - process.length)};
 }
 
+// A construction or a reduction of a lane of `onsets` hits, `written` of them in one period of
+// the pattern as written. Empty when 64 bits do not hold it.
+std::optional<Change> changeOf(const Process& process, const EvaluatedMeter& meter, Pulse lane,
+                               std::size_t onsets, std::size_t written) {
+  const auto bar = inWholeNotes(meter, 1);
+  if (!bar) return std::nullopt;
+  const detail::Steps steps(Pulse{bar->num, bar->den}, lane);  // one bar is a/y pulses
+  const auto a = detail::product(steps.xa, steps.xb);
+  // Every time is `to` bars or less.
+  if (!a || !steps.y || !detail::product(*a, process.to) || !detail::repeated(*bar, process.to))
+    return std::nullopt;
+  const auto pulseAt = [&](std::int64_t bars) {  // rounded up
+    const std::int64_t scaled = *a * bars;
+    return scaled / *steps.y + (scaled % *steps.y != 0 ? 1 : 0);
+  };
+  Change change;
+  const bool building = process.type == Process::Type::Construction;
+  change.type = building ? Change::Type::Construction : Change::Type::Reduction;
+  change.start = *detail::repeated(*bar, process.from);
+  change.startPulse = pulseAt(process.from);
+  const std::int64_t length = process.to - process.from;
+  const auto n = static_cast<std::int64_t>(written);
+  change.at.reserve(onsets);
+  change.atPulse.reserve(onsets);
+  for (std::size_t i = 0; i < onsets; ++i) {
+    // Hit k of n is there once k * length / n bars of a construction have passed, rounded
+    // up. A reduction is that backwards.
+    const std::int64_t k = static_cast<std::int64_t>(i % written) + 1;
+    const std::int64_t part = k * (length % n);
+    const std::int64_t passed = k * (length / n) + part / n + (part % n != 0 ? 1 : 0);
+    const std::int64_t bars = process.from + (building ? passed : length - passed + 1);
+    change.at.push_back(*detail::repeated(*bar, bars));
+    change.atPulse.push_back(pulseAt(bars));
+  }
+  return change;
+}
+
 std::optional<detail::LocatedError> evaluateProcesses(const detail::Part& part,
                                                       const std::string& pointer,
                                                       const LanePulses& pulses,
-                                                      const std::optional<EvaluatedMeter>& meter,
+                                                      const std::vector<std::size_t>& written,
                                                       Evaluator& evaluator,
-                                                      std::vector<std::vector<Break>>& out) {
-  out.resize(part.plays.size());
+                                                      detail::EvaluatedPart& out) {
+  const std::optional<EvaluatedMeter>& meter = out.meter;
+  out.breaks.resize(part.plays.size());
+  out.changes.resize(part.plays.size());
+  // By the bar each starts at, whatever order the statements are in.
+  std::vector<std::multimap<std::int64_t, Change>> changes(part.plays.size());
   std::unordered_map<std::string, std::size_t> playOf;
   for (std::size_t i = 0; i < part.plays.size() && !part.processes.empty(); ++i)
     playOf.emplace(part.plays[i].lane, i);
@@ -175,22 +219,39 @@ std::optional<detail::LocatedError> evaluateProcesses(const detail::Part& part,
           process.at};
     };
     // `read` refuses these; a Document built in code may hold them.
-    if (!meter || process.length < 1 || process.length >= process.every)
+    const bool isBreak = process.type == Process::Type::Break;
+    if (!meter || (isBreak ? process.length < 1 || process.length >= process.every
+                           : process.from < 0 || process.to <= process.from))
       return refuse(entryError(Error::Kind::InvalidArgument,
-                               "a break needs a meter, and a length less than it repeats in"));
+                               "a process needs a meter, and lengths in order"));
     if (auto e = evaluator.countWork(static_cast<std::int64_t>(process.lanes.size()) + 1))
       return refuse(*std::move(e));
     for (const std::string& lane : process.lanes) {
       const auto play = playOf.find(lane);
       const auto pulse = pulses.find(lane);
       if (play == playOf.end() || pulse == pulses.end()) continue;  // silent already
-      const auto made = breakOf(process, *meter, pulse->second);
-      if (!made)
+      const std::size_t i = play->second;
+      bool fits = false;
+      if (isBreak) {
+        const auto made = breakOf(process, *meter, pulse->second);
+        fits = made.has_value();
+        if (made) out.breaks[i].push_back(*made);
+      } else {
+        const std::size_t onsets = out.lanes[i].onsets.pulses.size();
+        // Three numbers of 64 bits for each hit.
+        if (auto e = evaluator.countWork(3 * static_cast<std::int64_t>(onsets)))
+          return refuse(*std::move(e));
+        auto made = changeOf(process, *meter, pulse->second, onsets, written[i]);
+        fits = made.has_value();
+        if (made) changes[i].emplace(process.from, *std::move(made));
+      }
+      if (!fits)
         return refuse(entryError(Error::Kind::PeriodTooLong,
-                                 "working out when the break falls takes more than 64 bits"));
-      out[play->second].push_back(*made);
+                                 "working out when the process acts takes more than 64 bits"));
     }
   }
+  for (std::size_t i = 0; i < changes.size(); ++i)
+    for (auto& [from, change] : changes[i]) out.changes[i].push_back(std::move(change));
   return std::nullopt;
 }
 
@@ -284,9 +345,10 @@ std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& d
                             : LocatedError{*std::move(e), "/meter", meter.written->at};
       evaluated.meter = meter.evaluated;
     }
-    if (auto e = evaluatePlays(part.plays, base, pulses, meter, evaluator, evaluated.lanes))
+    std::vector<std::size_t> written;  // the hits in each play's pattern as written
+    if (auto e = evaluatePlays(part.plays, base, pulses, meter, evaluator, evaluated.lanes, written))
       return *std::move(e);
-    if (auto e = evaluateProcesses(part, base, pulses, evaluated.meter, evaluator, evaluated.breaks))
+    if (auto e = evaluateProcesses(part, base, pulses, written, evaluator, evaluated))
       return *std::move(e);
     out.parts.push_back(std::move(evaluated));
   }
@@ -336,9 +398,13 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
     // Plays and processes are each in statement order; the refusals of both are too.
     auto process = parts[part].processes.begin();
     const auto processesBefore = [&](std::size_t statement) {
-      for (; process != parts[part].processes.end() && process->statement < statement; ++process)
-        if (!caps.processes.count("break"))
-          missing.push_back(Missing{process->statement, "", "process", "break", 0, 0});
+      for (; process != parts[part].processes.end() && process->statement < statement; ++process) {
+        const std::string name = detail::kProcessNames[static_cast<std::size_t>(process->type)];
+        const bool one = process->type != Process::Type::Break && !process->lanes.empty();
+        if (!caps.processes.count(name))
+          missing.push_back(Missing{process->statement, one ? process->lanes[0] : "", "process",
+                                    name, 0, 0});
+      }
     };
     for (std::size_t i = 0; i < plays.size(); ++i) {
       const Play& p = plays[i];
@@ -367,7 +433,8 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
         missing.push_back(Missing{p.statement, p.lane, "pulse", toString(pulse->second), 0, 0});
 
       if (caps.maxPeriod) {
-        const std::int64_t period = reduce(evaluated.parts[part].lanes[i]).onsets.period;
+        const std::int64_t period =
+            shortestPeriod(evaluated.parts[part].lanes[i], evaluated.parts[part].changes[i]);
         if (period > *caps.maxPeriod)
           missing.push_back(Missing{p.statement, p.lane, "period", "", period, *caps.maxPeriod});
       }
@@ -491,7 +558,9 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     for (std::size_t i = 0; i < v->items.size(); ++i) {
       const Value& item = v->items[i];
       const std::string ptr = "/processes/" + std::to_string(i);
-      if (item.type != Value::Type::String || item.text != "break")
+      if (item.type != Value::Type::String ||
+          std::find(detail::kProcessNames.begin(), detail::kProcessNames.end(), item.text) ==
+              detail::kProcessNames.end())
         return refuse(ptr, "not a type of process an engine can perform");
       if (!caps.processes.insert(item.text).second)
         return refuse(ptr, "'" + item.text + "' is listed twice");

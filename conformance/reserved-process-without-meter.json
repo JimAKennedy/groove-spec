@@ -6,10 +6,10 @@
     "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
     "statements": [
       {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
-      {"process": {"type": "reduction"}}
+      {"process": {"type": "konnakol-transform"}}
     ]
   },
   "expect": {
-    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "reduction"}]
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/process", "construct": "konnakol-transform"}]
   }
 }

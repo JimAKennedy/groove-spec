@@ -7,7 +7,7 @@ from fractions import Fraction
 
 from .capabilities import check, read_declaration
 from .meter import EvaluatedMeter, bar_length
-from .patterns import EvaluationFault, Evaluator, accent_levels, lcm
+from .patterns import EvaluationFault, Evaluator, accent_levels, change_bars, lcm
 from .reading import LevelName, read_document
 
 
@@ -154,9 +154,28 @@ def _evaluate_arrangement(document, pulses, meters):
     return entries, None
 
 
-def _lane(pulse, stratum, pattern, accents, breaks):
-    """breaks: [(every, length)], Fractions of a whole note, for each break that names
-    the lane."""
+def _changes(onsets, pattern, changes, bar):
+    """What a result says of a lane's changes, in the order their spans begin. onsets
+    are the lane's hits in order, and bar the length of a bar in whole notes."""
+    order = {onset: position for position, onset in enumerate(sorted(pattern.onsets))}
+    told = []
+    for change in sorted(changes, key=lambda c: c.begin):
+        bars = change_bars(change.type, len(order), change.end - change.begin)
+        times = [_time((change.begin + b) * bar) for b in bars]
+        told.append(
+            {
+                "type": change.type,
+                "start": _time(change.begin * bar),
+                "at": [times[order[onset % pattern.period]] for onset in onsets],
+            }
+        )
+    return told
+
+
+def _lane(pulse, stratum, pattern, accents, breaks, changes, bar):
+    """breaks and changes are the Breaks and the Changes that name the lane; bar is the
+    length of a bar as a Fraction of a whole note, None where no meter is in force and
+    there are neither."""
     period = pattern.period
     for accent in accents:
         period = lcm(period, accent.period)
@@ -172,9 +191,11 @@ def _lane(pulse, stratum, pattern, accents, breaks):
         accented=accented,
         levels=[levels[hit] for hit in accented],
     )
+    if changes:
+        lane["changes"] = _changes(lane["onsets"], pattern, changes, bar)
     if breaks:
         lane["breaks"] = [
-            {"every": _time(every), "length": _time(length)} for every, length in breaks
+            {"every": _time(b.every * bar), "length": _time(b.length * bar)} for b in breaks
         ]
     return lane
 
@@ -183,16 +204,17 @@ def _passage(document, passage, meter, performed):
     """A passage's result: the lanes it plays, in the order the document declares
     them, and the meter in force when there is one."""
     played = {play.lane: performed[play.index] for play in passage.plays}
-    broken = {name: [] for name in played}
-    for process in passage.breaks:
-        # Reading refuses a process where no meter is in force.
-        bar = meter.bar * Fraction(*meter.pulse)
-        for name in process.lanes:
-            if name in broken:
-                broken[name].append((process.every * bar, process.length * bar))
+    bar = None if meter is None else meter.bar * Fraction(*meter.pulse)
     result = {
         "lanes": {
-            name: _lane(pulse, stratum, *played[name], broken[name])
+            name: _lane(
+                pulse,
+                stratum,
+                *played[name],
+                [b for b in passage.breaks if name in b.lanes],
+                [c for c in passage.changes if c.lane == name],
+                bar,
+            )
             for name, pulse, stratum in document.lanes
             if name in played
         }
@@ -226,8 +248,10 @@ def perform(text, capabilities=None):
     as a reduced "p/q".
 
     A lane that breaks name has beside those "breaks": [{"every", "length"}], one for
-    each in statement order, in whole notes as a reduced "p/q". Its hits are given as
-    if there were no break; sounds takes the breaks into account.
+    each in statement order, in whole notes as a reduced "p/q". One with constructions
+    or reductions has "changes": [{"type", "start", "at"}], in the order their spans
+    begin, at holding for each of the lane's onsets when it comes or goes. Its hits are
+    given as if there were none of these; sounds takes them into account.
 
     A refused document gives {"refused": [refusal, ...]}, each refusal holding its
     kind and the fields its kind carries in section 4.3. capabilities, when given, is
@@ -263,13 +287,22 @@ def perform(text, capabilities=None):
 
 
 def sounds(lane, pulse):
-    """Whether a pulse of a lane is a hit no break silences (sections 3.4 and 4.3).
+    """Whether a pulse of a lane is a hit that is there at its time and that no break
+    silences (sections 3.4 and 4.3).
 
     lane is a lane of a result of perform, at its root or in a passage; pulse is an
     int of 0 or more, counted from where the lane's pulses do."""
-    if pulse % lane["period"] not in lane["onsets"]:
+    onset = pulse % lane["period"]
+    if onset not in lane["onsets"]:
         return False
     time = pulse * Fraction(lane["pulse"])
+    if "changes" in lane:
+        # The change whose span began last decides, or the first before any has begun.
+        begun = [c for c in lane["changes"] if Fraction(c["start"]) <= time]
+        change = begun[-1] if begun else lane["changes"][0]
+        came_or_went = time >= Fraction(change["at"][lane["onsets"].index(onset)])
+        if came_or_went != (change["type"] == "construction"):
+            return False
     for silence in lane.get("breaks", []):
         every, length = Fraction(silence["every"]), Fraction(silence["length"])
         if time % every >= every - length:

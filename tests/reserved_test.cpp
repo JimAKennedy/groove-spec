@@ -165,7 +165,7 @@ TEST(Reserved, EachIsUnsupportedByName) {
   }
   for (const char* expected :
        {"role", "relation", "section", "require", "prefer", "lock", "law",
-        "transition", "construction", "reduction", "phase-shift-lock", "konnakol-transform",
+        "transition", "phase-shift-lock", "konnakol-transform",
         "korvai-cadence", "ensemble.template", "lanes.*.articulation", "style", "hints",
         "archetype"})
     EXPECT_NE(std::find(names.begin(), names.end(), expected), names.end()) << expected;

@@ -1,0 +1,19 @@
+{
+  "case": "malformed-overlap-of-a-lane-not-played",
+  "description": "Two spans on a lane its passage does not play overlap all the same.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+          {"process": {"type": "reduction", "lane": "toms", "span": [7, 9]}}
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/passages/A/statements/1"}]}
+}

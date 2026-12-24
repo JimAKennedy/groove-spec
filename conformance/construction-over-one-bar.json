@@ -1,0 +1,26 @@
+{
+  "case": "construction-over-one-bar",
+  "description": "Over a span of one bar every hit arrives at its end.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [1, 2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "1/1", "at": ["2/1", "2/1", "2/1", "2/1"]}],
+        "sounds": {"from": 0, "to": 50, "pulses": [32, 36, 40, 44, 48]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

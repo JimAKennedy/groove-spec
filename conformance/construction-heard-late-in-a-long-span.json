@@ -1,0 +1,36 @@
+{
+  "case": "construction-heard-late-in-a-long-span",
+  "description": "What sounds far into a long span follows from its time alone.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 1000000000000]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [
+          {
+            "type": "construction",
+            "start": "0/1",
+            "at": ["250000000000/1", "500000000000/1", "750000000000/1", "1000000000000/1"]
+          }
+        ],
+        "sounds": {
+          "from": 7999999999984,
+          "to": 8000000000032,
+          "pulses": [7999999999984, 8000000000000, 8000000000004, 8000000000016, 8000000000020]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

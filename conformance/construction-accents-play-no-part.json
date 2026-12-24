@@ -1,0 +1,39 @@
+{
+  "case": "construction-accents-play-no-part",
+  "description": "Accents of another period lengthen the lane and not the count of its hits, and a hit keeps its level.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {
+        "play": {
+          "lane": "toms",
+          "pattern": {"residue": [4, [0, 3]]},
+          "accent": [{"residue": [6, [0]]}, {"residue": [4, [3]]}]
+        }
+      },
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 12,
+        "onsets": [0, 3, 4, 7, 8, 11],
+        "accented": [0, 3, 7, 11],
+        "levels": [1, 2, 2, 2],
+        "changes": [
+          {
+            "type": "construction",
+            "start": "0/1",
+            "at": ["1/1", "2/1", "1/1", "2/1", "1/1", "2/1"]
+          }
+        ],
+        "sounds": {"from": 0, "to": 50, "pulses": [16, 20, 24, 28, 32, 35, 36, 39, 40, 43, 44, 47, 48]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

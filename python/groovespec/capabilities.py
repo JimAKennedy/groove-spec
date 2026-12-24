@@ -3,8 +3,8 @@
 language design."""
 
 from .jsontext import TextFault, parse
-from .reading import OPERATORS, PROCESSES, Break, LevelName, read_pulse
-from .patterns import lane_repeats_after
+from .reading import OPERATORS, PROCESSES, Break, Change, LevelName, read_pulse
+from .patterns import changes_repeat_after, lane_repeats_after, lcm
 
 
 class Declaration:
@@ -112,7 +112,7 @@ def read_declaration(text):
 
 
 def _missing(unsupported, name="", needs=0, limit=0, statement=None, passage=None):
-    """statement is a Play or a Break, and passage the name of the passage it is in, None
+    """statement is a Play, a Break or a Change, and passage the name of the passage it is in, None
     at the document's root. A Break may name several lanes, so its refusal has none."""
     refusal = {"kind": "missing-capability"}
     if passage is not None:
@@ -155,10 +155,12 @@ def _check_statements(passage, evaluator, performed, pulses, declaration):
     def refuse(unsupported, **fields):
         refusals.append(_missing(unsupported, statement=statement, passage=passage.name, **fields))
 
-    for statement in sorted(passage.plays + passage.breaks, key=lambda s: s.index):
-        if isinstance(statement, Break):
-            if "break" not in declaration.processes:
-                refuse("process", name="break")
+    for statement in sorted(
+        passage.plays + passage.breaks + passage.changes, key=lambda s: s.index
+    ):
+        if isinstance(statement, (Break, Change)):
+            if statement.type not in declaration.processes:
+                refuse("process", name=statement.type)
             continue
         play = statement
         used = evaluator.operators(play.pattern)
@@ -179,7 +181,11 @@ def _check_statements(passage, evaluator, performed, pulses, declaration):
         if declaration.pulses is not None and pulse not in declaration.pulses:
             refuse("pulse", name="%d/%d" % pulse)
         if declaration.max_period is not None:
-            needs = lane_repeats_after(*performed[play.index])
+            pattern, accents = performed[play.index]
+            changes = [(c.type, c.end - c.begin) for c in passage.changes if c.lane == play.lane]
+            needs = lcm(
+                lane_repeats_after(pattern, accents), changes_repeat_after(pattern, changes)
+            )
             if needs > declaration.max_period:
                 refuse("period", needs=needs, limit=declaration.max_period)
     return refusals

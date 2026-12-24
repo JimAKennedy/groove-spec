@@ -1,0 +1,32 @@
+{
+  "case": "capability-reduction-period",
+  "description": "A reduction lengthens the period as a construction does.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [0, 4]}}
+    ]
+  },
+  "capabilities": {
+    "capabilitiesVersion": 3,
+    "operators": ["euclid", "residue", "fixed"],
+    "processes": ["construction", "reduction"],
+    "maxPeriod": 4
+  },
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "period",
+        "name": "",
+        "needs": 16,
+        "limit": 4,
+        "statement": 0,
+        "lane": "toms"
+      }
+    ]
+  }
+}

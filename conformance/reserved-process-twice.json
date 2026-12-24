@@ -7,14 +7,14 @@
     "meter": "4/4",
     "statements": [
       {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
-      {"process": {"type": "reduction"}},
-      {"process": {"type": "reduction"}}
+      {"process": {"type": "konnakol-transform"}},
+      {"process": {"type": "konnakol-transform"}}
     ]
   },
   "expect": {
     "refused": [
-      {"kind": "unsupported", "pointer": "/statements/1/process", "construct": "reduction"},
-      {"kind": "unsupported", "pointer": "/statements/2/process", "construct": "reduction"}
+      {"kind": "unsupported", "pointer": "/statements/1/process", "construct": "konnakol-transform"},
+      {"kind": "unsupported", "pointer": "/statements/2/process", "construct": "konnakol-transform"}
     ]
   }
 }

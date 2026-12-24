@@ -1,0 +1,36 @@
+{
+  "case": "capability-process-refused-before-period-of-later-play",
+  "description": "A period lengthened by a construction is refused with its play, and the construction in its own place.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 4]}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid", "residue"], "maxPeriod": 8},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "name": "construction",
+        "needs": 0,
+        "limit": 0,
+        "statement": 0,
+        "lane": "toms",
+        "unsupported": "process"
+      },
+      {
+        "kind": "missing-capability",
+        "name": "",
+        "needs": 16,
+        "limit": 8,
+        "statement": 1,
+        "lane": "toms",
+        "unsupported": "period"
+      }
+    ]
+  }
+}

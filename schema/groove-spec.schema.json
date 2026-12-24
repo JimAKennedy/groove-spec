@@ -1050,16 +1050,35 @@
       "required": [
         "type"
       ],
-      "if": {
-        "properties": {
-          "type": {
-            "const": "break"
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "break"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/break"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "construction",
+                  "reduction"
+                ]
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/change"
           }
         }
-      },
-      "then": {
-        "$ref": "#/$defs/break"
-      }
+      ]
     },
     "break": {
       "type": "object",
@@ -1108,6 +1127,56 @@
         "bars"
       ],
       "additionalProperties": false
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "construction",
+            "reduction"
+          ]
+        },
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        }
+      },
+      "required": [
+        "type",
+        "lane",
+        "span"
+      ],
+      "additionalProperties": false
+    },
+    "span": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/int64"
+            },
+            {
+              "minimum": 0
+            }
+          ]
+        }
+      ],
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/int64"
+          },
+          {
+            "minimum": 1
+          }
+        ]
+      }
     }
   }
 }

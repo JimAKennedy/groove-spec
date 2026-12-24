@@ -308,6 +308,28 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if (wantLevels != levels) {
       return line(file, base + "levels", showInts(wantLevels), showInts(levels));
     }
+    std::string wantChanges, changes;
+    if (const json::Value* given = member(*want, "changes")) {
+      for (const auto& c : given->items) {
+        wantChanges += required(c, "type", json::Value::Type::String).text + " from " +
+                       required(c, "start", json::Value::Type::String).text + " at";
+        for (const auto& at : required(c, "at", json::Value::Type::Array).items) {
+          wantChanges += " " + at.text;
+        }
+        wantChanges += "; ";
+      }
+    }
+    for (const auto& c : lane->changes) {
+      changes += (c.type == groovespec::Change::Type::Construction ? "construction" : "reduction") +
+                 (" from " + timeText(c.start)) + " at";
+      for (const auto& at : c.at) {
+        changes += " " + timeText(at);
+      }
+      changes += "; ";
+    }
+    if (wantChanges != changes) {
+      return line(file, base + "changes", wantChanges, changes);
+    }
     const auto showBreaks = [](const std::vector<std::pair<std::string, std::string>>& v) {
       std::string out = "[";
       for (std::size_t i = 0; i < v.size(); ++i) {

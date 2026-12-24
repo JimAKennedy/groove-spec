@@ -80,6 +80,8 @@ cannot_drift:
     reason: "Design input to one slice; the language design carries the enduring rules."
   - doc: "docs/plans/language-v1/M004-S02-plan.md"
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/language-v1/evidence/M004-S02.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
   - doc: "docs/plans/language-v1/M004-S02-design.md"
     reason: "Design input to one slice; the language design carries the enduring rules."
   - doc: "docs/plans/language-v1/M004-S03-design.md"

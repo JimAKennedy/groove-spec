@@ -1,0 +1,34 @@
+{
+  "case": "construction-overlap-of-two-lanes",
+  "description": "Spans on different lanes may overlap.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "kick", "span": [0, 4]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [2, 3]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "kick": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "2/1", "3/1", "4/1"]}]
+      },
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "reduction", "start": "2/1", "at": ["3/1", "3/1", "3/1", "3/1"]}]
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

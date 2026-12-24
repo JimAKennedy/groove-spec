@@ -164,3 +164,88 @@ TEST(Process, RefusalNamesTheStatementInWords) {
   EXPECT_EQ(r.reason, "statement 1 is a process of type 'break', which this engine does not support");
   EXPECT_EQ(r.lane, "");
 }
+
+TEST(Process, HitsOfAnEntryFollowABuild) {
+  const Performance p = performed(
+      R"({"schemaVersion": 3, "ensemble": {"lanes": {"a": {"pulse": "1/4"}}}, "meter": "4/4",
+          "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"euclid": [4, 4]}}},
+            {"process": {"type": "construction", "lane": "a", "span": [0, 4]}}]}},
+          "arrangement": [{"passage": "A", "bars": 1}, {"passage": "A", "bars": 5}]})");
+  ASSERT_EQ(p.arrangement.size(), 2u);
+  EXPECT_TRUE(std::get<std::vector<TimedHit>>(hitsOf(p.arrangement[0], p.passages[0].lanes[0])).empty());
+  const auto got = hitsOf(p.arrangement[1], p.passages[0].lanes[0]);
+  // One hit in the second bar of the entry, two in the third, and four after the span.
+  std::vector<Time> times;
+  for (const TimedHit& hit : std::get<std::vector<TimedHit>>(got)) times.push_back(hit.at);
+  EXPECT_EQ(times, (std::vector<Time>{{2, 1}, {3, 1}, {13, 4}, {4, 1}, {17, 4}, {9, 2}, {5, 1},
+                                      {21, 4}, {11, 2}, {23, 4}}));
+}
+
+TEST(Process, LongSpansAreExact) {
+  const std::int64_t to = kMost / 16;
+  const Performance p = performed(document(
+      R"({"process": {"type": "reduction", "lane": "a", "span": [)" + std::to_string(to - 3) + ", " +
+      std::to_string(to) + "]}}"));
+  ASSERT_EQ(p.lanes.size(), 1u);
+  // The one hit of the pattern goes when a bar has passed, and it is there until then.
+  EXPECT_EQ(p.lanes[0].changes[0].at, (std::vector<Time>{{to - 2, 1}}));
+  EXPECT_TRUE(sounds(p.lanes[0], 0));
+  EXPECT_TRUE(sounds(p.lanes[0], 16 * (to - 2) - 1));
+  EXPECT_FALSE(sounds(p.lanes[0], 16 * (to - 2)));
+  EXPECT_FALSE(sounds(p.lanes[0], kMost));
+}
+
+TEST(Process, SpansBeyond64BitsAreRefused) {
+  const Refusal r = refused(document(R"({"process": {"type": "construction", "lane": "a", "span": [0, )" +
+                                     std::to_string(kMost / 16 + 1) + "]}}"));
+  EXPECT_EQ(r.kind, "period-too-long");
+  EXPECT_EQ(r.pointer, std::optional<std::string>("/statements/1/process"));
+  EXPECT_EQ(r.needs, 0);
+}
+
+TEST(Process, TimesOfChangeAreCounted) {
+  // A pattern of 60,000 hits and many constructions of it would hold a time for each of each.
+  std::string text =
+      R"({"schemaVersion": 3, "ensemble": {"lanes": {"a": {"pulse": "1/16"}}}, "meter": "4/4",
+          "statements": [{"play": {"lane": "a", "pattern": {"euclid": [60000, 60000]}}})";
+  for (int i = 0; i < 1000; ++i)
+    text += R"(, {"process": {"type": "construction", "lane": "a", "span": [)" + std::to_string(i) +
+            ", " + std::to_string(i + 1) + "]}}";
+  EXPECT_EQ(refused(text + "]}").kind, "too-much-work");
+}
+
+TEST(Process, ReduceKeepsWhatIsHeard) {
+  const std::string build = R"({"process": {"type": "construction", "lane": "a", "span": [1, 3]}}, )" +
+                            breakOf(R"(["a"])", 5, 1);
+  // Four hits that come in pairs are told apart, and hits of a one-hit pattern are not.
+  for (const auto& [pattern, period] :
+       {std::pair<std::string, std::int64_t>{R"({"euclid": [4, 16]})", 16},
+        {R"({"residue": [4, [0]]})", 4}}) {
+    std::string text = document(build);
+    const std::string old = R"({"residue": [1, [0]]})";
+    text.replace(text.find(old), old.size(), pattern);
+    text.replace(text.find("}}, {\"process\""), 2, R"(, "accent": {"fixed": [], "steps": 32}}})");
+    const PerformedLane lane = performed(text).lanes.at(0);
+    EXPECT_EQ(lane.hits.onsets.period, 32);
+    const PerformedLane less = reduce(lane);
+    EXPECT_EQ(less.hits.onsets.period, period);
+    EXPECT_EQ(less.changes.at(0).at.size(), less.hits.onsets.pulses.size());
+    for (std::int64_t i = 0; i < 200; ++i) EXPECT_EQ(sounds(less, i), sounds(lane, i)) << i;
+  }
+}
+
+TEST(Process, ChangesBuiltInCode) {
+  auto read = groovespec::read(
+      document(R"({"process": {"type": "construction", "lane": "a", "span": [0, 2]}})"));
+  Document doc = std::get<Document>(read);
+  ASSERT_EQ(doc.processes.size(), 1u);
+  EXPECT_EQ(doc.processes[0].from, 0);
+  EXPECT_EQ(doc.processes[0].to, 2);
+  for (const auto& [from, to] : {std::pair<std::int64_t, std::int64_t>{-1, 2}, {2, 2}}) {
+    doc.processes[0].from = from;
+    doc.processes[0].to = to;
+    const auto r = check(doc, Capabilities{});
+    ASSERT_TRUE(std::holds_alternative<Error>(r));
+    EXPECT_EQ(std::get<Error>(r).kind, Error::Kind::InvalidArgument);
+  }
+}

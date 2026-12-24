@@ -1,0 +1,33 @@
+{
+  "case": "capability-construction-without-effect",
+  "description": "A construction of a lane its passage does not play is refused all the same.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+          {"process": {"type": "construction", "lane": "kick", "span": [0, 4]}}
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "capabilities": {"capabilitiesVersion": 3, "operators": ["euclid", "residue", "fixed"], "arrangement": true},
+  "expect": {
+    "refused": [
+      {
+        "kind": "missing-capability",
+        "unsupported": "process",
+        "name": "construction",
+        "needs": 0,
+        "limit": 0,
+        "passage": "A",
+        "statement": 1,
+        "lane": "kick"
+      }
+    ]
+  }
+}

@@ -7,7 +7,7 @@
     "meter": "4/4",
     "statements": [
       {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
-      {"process": {"type": "reduction"}},
+      {"process": {"type": "konnakol-transform"}},
       {
         "process": {"type": "break", "lanes": ["hat"], "every": {"bars": 2}, "length": {"bars": 1}}
       }

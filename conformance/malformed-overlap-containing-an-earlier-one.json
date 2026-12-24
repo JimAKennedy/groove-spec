@@ -1,0 +1,15 @@
+{
+  "case": "malformed-overlap-containing-an-earlier-one",
+  "description": "A span that starts before an earlier one and ends after it overlaps it.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [2, 4]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [0, 8]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/2"}]}
+}

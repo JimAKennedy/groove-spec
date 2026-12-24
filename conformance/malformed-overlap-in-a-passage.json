@@ -1,0 +1,20 @@
+{
+  "case": "malformed-overlap-in-a-passage",
+  "description": "An overlap in a passage is located under the passage.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "statements": [
+          {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+          {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+          {"process": {"type": "reduction", "lane": "toms", "span": [7, 9]}}
+        ]
+      }
+    },
+    "arrangement": [{"passage": "A", "bars": 1}]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/passages/A/statements/2"}]}
+}

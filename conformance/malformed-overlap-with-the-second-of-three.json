@@ -1,0 +1,16 @@
+{
+  "case": "malformed-overlap-with-the-second-of-three",
+  "description": "A span that is clear of the first on its lane may still overlap the second.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 2]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [4, 8]}},
+      {"process": {"type": "construction", "lane": "toms", "span": [6, 9]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/3"}]}
+}

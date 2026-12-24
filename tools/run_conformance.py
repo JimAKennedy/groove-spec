@@ -37,7 +37,7 @@ from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
 LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required
-OPTIONAL_LANE_FIELDS = {"levels", "breaks", "sounds"}  # may stand beside them
+OPTIONAL_LANE_FIELDS = {"levels", "changes", "breaks", "sounds"}  # may stand beside them
 INT64_MAX = 2**63 - 1
 ENTRY_FIELDS = ("passage", "start", "length")
 
@@ -73,8 +73,6 @@ RESERVED = (
     "lock",
     "law",
     "transition",
-    "construction",
-    "reduction",
     "phase-shift-lock",
     "konnakol-transform",
     "korvai-cadence",
@@ -345,9 +343,10 @@ def _compare_part(base, expect, result):
         b = got[lane].get("levels", ABSENT)
         if a != b:
             return "%slanes/%s/levels" % (base, lane), a, b
-        a, b = want[lane].get("breaks", []), got[lane].get("breaks", [])
-        if a != b:
-            return "%slanes/%s/breaks" % (base, lane), a, b
+        for field in ("changes", "breaks"):  # left out where there are none
+            a, b = want[lane].get(field, []), got[lane].get(field, [])
+            if a != b:
+                return "%slanes/%s/%s" % (base, lane, field), a, b
         window = want[lane].get("sounds")
         if window:
             heard = [p for p in range(window["from"], window["to"]) if sounds(got[lane], p)]

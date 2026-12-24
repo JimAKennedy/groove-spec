@@ -1,0 +1,16 @@
+{
+  "case": "malformed-overlap-before-a-later-fault",
+  "description": "An overlap is found when its statement is read, before the statements after it.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [7, 9]}},
+      {"process": {"type": "reduction", "lane": "hat", "span": [0, 1]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/2"}]}
+}

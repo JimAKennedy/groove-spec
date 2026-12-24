@@ -1,0 +1,54 @@
+{
+  "case": "construction-in-a-passage",
+  "description": "The span counts from the start of each entry: an entry that ends early leaves the build unfinished, and the next starts it again.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "passages": {
+      "A": {
+        "meter": "3/4",
+        "statements": [
+          {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+          {"process": {"type": "construction", "lane": "toms", "span": [0, 4]}}
+        ]
+      },
+      "B": {"statements": [{"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}]}
+    },
+    "arrangement": [{"passage": "A", "bars": 2}, {"passage": "B", "bars": 1}, {"passage": "A", "bars": 4}]
+  },
+  "expect": {
+    "passages": {
+      "A": {
+        "lanes": {
+          "toms": {
+            "pulse": "1/16",
+            "period": 16,
+            "onsets": [0, 4, 8, 12],
+            "accented": [],
+            "changes": [{"type": "construction", "start": "0/1", "at": ["3/4", "3/2", "9/4", "3/1"]}],
+            "sounds": {"from": 0, "to": 60, "pulses": [16, 32, 36, 40, 48, 52, 56]}
+          }
+        },
+        "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}
+      },
+      "B": {
+        "lanes": {
+          "toms": {
+            "pulse": "1/16",
+            "period": 16,
+            "onsets": [0, 4, 8, 12],
+            "accented": [],
+            "sounds": {"from": 0, "to": 20, "pulses": [0, 4, 8, 12, 16]}
+          }
+        },
+        "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+      }
+    },
+    "arrangement": [
+      {"passage": "A", "start": "0/1", "length": "3/2"},
+      {"passage": "B", "start": "3/2", "length": "1/1"},
+      {"passage": "A", "start": "5/2", "length": "3/1"}
+    ]
+  }
+}

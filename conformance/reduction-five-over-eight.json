@@ -1,0 +1,30 @@
+{
+  "case": "reduction-five-over-eight",
+  "description": "Five hits leave over eight bars, as the table of section 3.4 has it.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"fixed": [0, 3, 6, 9, 12], "steps": 16}}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [0, 8]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 3, 6, 9, 12],
+        "accented": [],
+        "changes": [{"type": "reduction", "start": "0/1", "at": ["7/1", "5/1", "4/1", "2/1", "1/1"]}],
+        "sounds": {
+          "from": 0,
+          "to": 146,
+          "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 32, 35, 38, 48, 51, 54, 64, 67, 80, 96]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

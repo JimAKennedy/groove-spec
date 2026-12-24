@@ -1,0 +1,26 @@
+{
+  "case": "construction-that-starts-later",
+  "description": "Before its span a construction is silent.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [3, 7]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 4, 8, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "3/1", "at": ["4/1", "5/1", "6/1", "7/1"]}],
+        "sounds": {"from": 0, "to": 130, "pulses": [64, 80, 84, 96, 100, 104, 112, 116, 120, 124, 128]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-reduction-stray-key",
+  "description": "A reduction has the keys a construction has.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [0, 8], "by": 1}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/by"}]}
+}

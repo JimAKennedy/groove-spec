@@ -1,0 +1,15 @@
+{
+  "case": "malformed-overlap-around-an-earlier-one",
+  "description": "An overlap is found whichever span starts first.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [4, 6]}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 5]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/2"}]}
+}

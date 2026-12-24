@@ -79,6 +79,35 @@ def lane_repeats_after(pattern, accents):
     return needs
 
 
+def change_bars(kind, hits, bars):
+    """When each hit of a pattern comes in a construction, or goes in a reduction, in the
+    order of their pulses: the bars passed since the span began. hits is the number of
+    hits in one period of the pattern and bars the length of the span (section 3.4).
+
+    Hit k is there in a construction from the first i for which hits * i / bars is k or
+    more. A reduction is the same backwards: hit k is there while bars - i is at least
+    that, so it goes one bar later than the last such i."""
+    comes = [-(-k * bars // hits) for k in range(1, hits + 1)]
+    return comes if kind == "construction" else [bars - bar + 1 for bar in comes]
+
+
+def changes_repeat_after(pattern, changes):
+    """The shortest period after which the hits of pattern repeat, each with the same
+    times in every one of changes (section 4.1), which are (kind, bars of the span).
+
+    A shift keeps the times exactly when it keeps each set of hits that share all of
+    them, so the period is the lcm of those sets'."""
+    onsets = sorted(pattern.onsets)
+    times = zip(*(change_bars(kind, len(onsets), bars) for kind, bars in changes))
+    together = {}
+    for onset, key in zip(onsets, times):
+        together.setdefault(key, []).append(onset)
+    needs = 1
+    for part in together.values():
+        needs = lcm(needs, Pattern(pattern.period, part).reduced_period())
+    return needs
+
+
 def _meeting_period(pattern, accent):
     """The shortest period of the hits of pattern that accent contains.
 

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <map>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -52,8 +53,7 @@ Refusal fromError(const detail::LocatedError& located) {
 std::vector<PerformedLane> performedLanes(const Document& doc,
                                           const std::unordered_map<std::string, std::size_t>& laneOf,
                                           const std::vector<Play>& plays,
-                                          std::vector<Hits>& hits,
-                                          std::vector<std::vector<Break>>& breaks) {
+                                          detail::EvaluatedPart& part) {
   std::vector<std::pair<std::size_t, std::size_t>> order;  // the lane, then its play
   order.reserve(plays.size());
   for (std::size_t i = 0; i < plays.size(); ++i) order.emplace_back(laneOf.at(plays[i].lane), i);
@@ -62,8 +62,8 @@ std::vector<PerformedLane> performedLanes(const Document& doc,
   out.reserve(order.size());
   for (const auto& [lane, play] : order)
     out.push_back(PerformedLane{doc.lanes[lane].name, doc.lanes[lane].pulse,
-                                doc.lanes[lane].stratum, std::move(hits[play]),
-                                std::move(breaks[play])});
+                                doc.lanes[lane].stratum, std::move(part.lanes[play]),
+                                std::move(part.breaks[play]), std::move(part.changes[play])});
   return out;
 }
 
@@ -120,7 +120,7 @@ std::variant<Performance, std::vector<Refusal>> perform(
   Performance performance;
   for (std::size_t i = 0; i < parts.size(); ++i) {
     detail::EvaluatedPart& part = document.parts[i];
-    auto lanes = performedLanes(doc, laneOf, parts[i].plays, part.lanes, part.breaks);
+    auto lanes = performedLanes(doc, laneOf, parts[i].plays, part);
     if (parts[i].passage) {
       performance.passages.push_back(
           PerformedPassage{parts[i].passage->name, std::move(lanes), std::move(part.meter)});
@@ -141,11 +141,56 @@ bool silenced(const std::vector<Break>& breaks, std::int64_t pulse) {
   return false;
 }
 
+// Whether onset `i`, counted in one period, is there at `pulse`.
+bool present(const std::vector<Change>& changes, std::size_t i, std::int64_t pulse) {
+  if (changes.empty()) return true;
+  auto last = std::upper_bound(changes.begin(), changes.end(), pulse,
+                               [](std::int64_t p, const Change& c) { return p < c.startPulse; });
+  if (last != changes.begin()) --last;
+  return (pulse >= last->atPulse[i]) == (last->type == Change::Type::Construction);
+}
+
 }  // namespace
+
+std::int64_t detail::shortestPeriod(const Hits& hits, const std::vector<Change>& changes) {
+  if (changes.empty()) return reduce(hits).onsets.period;
+  // Give each hit a number for its level and its times together, and let those repeat.
+  std::map<std::vector<std::int64_t>, std::int32_t> numbers;
+  Hits numbered = hits;
+  for (std::size_t i = 0; i < hits.levels.size(); ++i) {
+    std::vector<std::int64_t> what{hits.levels[i]};
+    for (const Change& change : changes) {
+      what.push_back(change.at[i].num);
+      what.push_back(change.at[i].den);
+    }
+    numbered.levels[i] =
+        numbers.emplace(std::move(what), static_cast<std::int32_t>(numbers.size())).first->second;
+  }
+  return reduce(numbered).onsets.period;
+}
+
+PerformedLane reduce(const PerformedLane& lane) {
+  PerformedLane out = lane;
+  Onsets& onsets = out.hits.onsets;
+  onsets.period = detail::shortestPeriod(lane.hits, lane.changes);
+  const auto kept = static_cast<std::size_t>(
+      std::lower_bound(onsets.pulses.begin(), onsets.pulses.end(), onsets.period) -
+      onsets.pulses.begin());
+  onsets.pulses.resize(kept);
+  out.hits.levels.resize(kept);
+  for (Change& change : out.changes) {
+    change.at.resize(kept);
+    change.atPulse.resize(kept);
+  }
+  return out;
+}
 
 bool sounds(const PerformedLane& lane, std::int64_t pulse) {
   const std::vector<std::int64_t>& hits = lane.hits.onsets.pulses;
-  return std::binary_search(hits.begin(), hits.end(), pulse % lane.hits.onsets.period) &&
+  const std::int64_t p = pulse % lane.hits.onsets.period;
+  const auto hit = std::lower_bound(hits.begin(), hits.end(), p);
+  return hit != hits.end() && *hit == p &&
+         present(lane.changes, static_cast<std::size_t>(hit - hits.begin()), pulse) &&
          !silenced(lane.breaks, pulse);
 }
 
@@ -178,11 +223,11 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
     e.limit = limits.maxWork;
     return e;
   }
-  if (lane.breaks.empty()) out.reserve(static_cast<std::size_t>(*total));
+  if (lane.breaks.empty() && lane.changes.empty()) out.reserve(static_cast<std::size_t>(*total));
   for (std::int64_t i = 0; i < *total; ++i) {
     const auto k = static_cast<std::size_t>(i % size);
     const std::int64_t pulse = i / size * period + pulses[k];
-    if (silenced(lane.breaks, pulse)) continue;
+    if (!present(lane.changes, k, pulse) || silenced(lane.breaks, pulse)) continue;
     const auto offset = detail::repeated(Time{lane.pulse.num, lane.pulse.den}, pulse);
     const auto at = offset ? detail::added(entry.start, *offset) : std::nullopt;
     if (!at) {

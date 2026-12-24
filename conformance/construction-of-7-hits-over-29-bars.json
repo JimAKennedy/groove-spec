@@ -1,0 +1,31 @@
+{
+  "case": "construction-of-7-hits-over-29-bars",
+  "description": "The bar a hit comes at is found exactly, where floating point can put one of 7 hits over 29 bars a bar late.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [7, 7]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 29]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 7,
+        "onsets": [0, 1, 2, 3, 4, 5, 6],
+        "accented": [],
+        "changes": [
+          {
+            "type": "construction",
+            "start": "0/1",
+            "at": ["5/1", "9/1", "13/1", "17/1", "21/1", "25/1", "29/1"]
+          }
+        ]
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

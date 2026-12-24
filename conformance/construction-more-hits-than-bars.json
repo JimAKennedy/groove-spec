@@ -1,0 +1,30 @@
+{
+  "case": "construction-more-hits-than-bars",
+  "description": "With fewer bars than hits, several arrive together.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"residue": [8, [0, 1, 2, 3, 5]]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 8,
+        "onsets": [0, 1, 2, 3, 5],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "1/1", "2/1", "2/1", "2/1"]}],
+        "sounds": {
+          "from": 0,
+          "to": 50,
+          "pulses": [16, 17, 24, 25, 32, 33, 34, 35, 37, 40, 41, 42, 43, 45, 48, 49]
+        }
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

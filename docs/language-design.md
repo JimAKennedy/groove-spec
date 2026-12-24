@@ -313,8 +313,8 @@ the root or in a passage (§3.7), and its `type` is one of a closed list:
 
 | `type` | From |
 | --- | --- |
-| `break` | version 3 |
-| `construction`, `reduction`, `phase-shift-lock`, `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
+| `break`, `construction`, `reduction` | version 3 |
+| `phase-shift-lock`, `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 
 **What bars count from.** The bars of a process count from the start of whatever holds the
 statement: at the root the start of the spec, and in a passage the start of the entry, each
@@ -339,8 +339,44 @@ in every *e*, a hit is silent when the time since the start, less the greatest w
   passage is silent there already, and the break has no effect on it. A process does not play
   a lane, so at the root a lane named only by a break is still unconstrained (§1).
 
+**`construction` and `reduction`.** A lane gains its hits one after another over a span, or
+loses them:
+
+<!-- example: statement -->
+```json
+{"process": {"type": "construction", "lane": "toms", "span": [0, 8]}}
+{"process": {"type": "reduction", "lane": "toms", "span": [16, 24]}}
+```
+
+- `span` is `[from, to]` in bars, with 0 ≤ `from` < `to`. It starts `from` bars after the start
+  and ends `to` bars after it, and *B* = `to` − `from` is its length.
+- **The hits counted** are the *n* hits of one period of the play's `pattern` as written, numbered
+  from 1 in the order of their pulses. Every later repeat of the pattern numbers them alike. So
+  `euclid [4, 16]` has four, which come in one at a time, though it repeats every four pulses. The
+  accents play no part.
+- **A construction** has hits 1 to ⌊*n*·*i* / *B*⌋ when *i* whole bars of the span have passed, for
+  *i* from 0 to *B*. So it starts from silence, and the whole pattern is there exactly when the
+  span ends. **A reduction** is the same backwards: when *i* bars have passed it has hits 1 to
+  ⌊*n*·(*B* − *i*) / *B*⌋. So it starts whole and ends in silence, and the last hit to come is the first to go.
+- Five hits over eight bars:
+
+  | Bars passed | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | `construction` | 0 | 0 | 1 | 1 | 2 | 3 | 3 | 4 | 5 |
+  | `reduction` | 5 | 4 | 3 | 3 | 2 | 1 | 1 | 0 | 0 |
+
+- A hit is there or not by its own time, and what is there changes only at the start of a bar of the
+  span. A pattern longer than a bar, or one that does not fit it, needs no other rule. A
+  hit that is there has the accent level it always has.
+- Before its span a construction is silent and a reduction whole, and after it the other way about.
+  With several on one lane, at any time the one whose span began last decides, one that begins at
+  that moment included, and before any has begun the first to begin does. The spans of two
+  on one lane, of either type, may touch and not overlap, whatever the lengths; an overlap is malformed.
+- A lane that has no `play` in the same passage is silent there, and the process has no effect.
+
 **Several processes on one lane** act in one order, whatever order they are written in, because
-the order of statements means nothing (§4). The lane's pattern and accents come first, and
+the order of statements means nothing (§4). The lane's pattern and accents come first, then
+its constructions and reductions, and
 breaks last: a break is silent wherever it falls, whatever the lane was to play there. Of several breaks, a hit is
 silent when any one of them makes it so.
 
@@ -553,9 +589,9 @@ is not a passage.
 | `accent` as a list of patterns | version 2 |
 | `meter`, and `accent` naming its levels | version 2 |
 | `passages` and `arrangement`, in place of `statements` | version 2 |
-| `statements`: `process`, with `type` `break` | version 3; `process` is reserved in versions 1 and 2 |
+| `statements`: `process`, with `type` `break`, `construction` or `reduction` | version 3; `process` is reserved in versions 1 and 2 |
 | `statements`: `role`, `relation`, `section`, `require`, `prefer`, `lock` | reserved |
-| `statements`: `law`; process types `construction`, `reduction`, `phase-shift-lock`, `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
+| `statements`: `law`; process types `phase-shift-lock`, `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
 | pattern expressions: `archetype` | reserved |
 
@@ -617,7 +653,7 @@ A refusal has up to seven fields, and an engine sets all that apply:
 
 - `statement` and `lane` name the statement (its index in the document's or the passage's
   `statements`) and its lane. A `break` may name several lanes, so its refusal has no
-  `lane`. For `lanes` and `arrangement` both are absent, or empty in
+  `lane`; that of any other process has one. For `lanes` and `arrangement` both are absent, or empty in
   a reader that has no absent: they belong to no statement.
 - `unsupported` is one of `operator`, `accent`, `accent-levels`, `lanes`,
   `arrangement`, `period`, `pulse` and `process`.
@@ -651,7 +687,7 @@ Version 3 adds `processes`:
 
 <!-- example: capabilities -->
 ```json
-{"capabilitiesVersion": 3, "operators": ["euclid"], "processes": ["break"]}
+{"capabilitiesVersion": 3, "operators": ["euclid"], "processes": ["break", "construction"]}
 ```
 
 A declaration of any version is checked against a document of any version.
@@ -687,8 +723,10 @@ A declaration of any version is checked against a document of any version.
   same accent level, or at none, as before. Both must repeat: the hits, and the level of each. It
   is found from the lane they make, not from the periods of the patterns, so an
   accent that falls only on rests does not lengthen it. Hits on every second pulse,
-  with an accent of period 70 that no hit meets, need 2. A process does not change it: it is the period of what the
-  `play` says, as if there were no process. In a passage it is the same
+  with an accent of period 70 that no hit meets, need 2. A break does not change it, for the lane goes on
+  counting. A construction or a reduction may: moving every hit *d* pulses later must also give each
+  the same times in `changes` (§4.3). So `euclid [4, 16]` needs 4 pulses, and with a construction that brings its
+  hits in one at a time it needs 16, whether or not the engine performs constructions. In a passage it is the same
   period, even where every entry that plays the passage is shorter.
 - A `play` that states an `accent` needs the `accent` capability, whether or not the
   accent meets a hit. Likewise it needs as many accent levels as its list has patterns,
@@ -797,6 +835,7 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | A lane has at most one `play`, or one in each passage | two `play`s for `kick` |
 | A version 3 `process` is an object with a `type` that §3.4 gives | `"type": "pause"` |
 | A `break` has `lanes`, `every` and `length`; `lanes` is a list, not empty, of different declared lanes | `"lanes": []` |
+| A `construction` or `reduction` has `lane`, a declared lane, and `span`, two integers in order from 0, where a meter is in force; two on one lane do not overlap | `"span": [8, 8]` |
 | `every` and `length` are each an object with only `bars`, at least 1, where a meter is in force; `length` is less than `every` | `"every": {"pulses": 4}` |
 | No other key appears anywhere | `"colour": "red"` |
 
@@ -848,6 +887,8 @@ that holds both reports only the malformed one.
   the others: the entry, `/arrangement/0`.
 - `bars` where no meter is in force: the value of `bars`; in a process, that of `every`.
 - A break's `length` not less than its `every`: the value of `length`.
+- A `span` where no meter is in force: the value of `span`.
+- A construction or reduction that overlaps an earlier statement's on its lane: the later statement, `/statements/2`.
 - Nesting beyond four levels: the expression that is the fifth level.
 - A repeated key: the second value.
 - Text that is not JSON: no pointer; the line and column where parsing failed.
@@ -926,6 +967,14 @@ fault where no meter is in force, and then `length` when its bars are not fewer 
 meter is in force when the document, or the passage the statement is in, has the key `meter`, wherever it is
 written.
 
+For a `construction` or a `reduction` the keys are `type`, `lane` and `span`, judged as a break's are, and then the
+`process` value is the fault when `lane` or `span` is missing. Then their values in the order written.
+`lane` must name a declared lane, else it is the fault. `span` is an array of two, else it is the fault; then each item in
+order is an integer, the first at least 0, else that item is the fault; then `span` is the fault when the
+second is not greater than the first. When both have been read, `span` is the fault where no meter is in force, and then
+the statement is when its span overlaps that of a construction or reduction of the same lane in an
+earlier statement of the same `statements`.
+
 A passage allows `meter` and `statements` and requires `statements`. They are read in
 the order written, as the root's `meter` and `statements` are, and faults in them are
 located under `/passages/<name>`. An entry of `arrangement` allows `passage`, `bars`,
@@ -941,7 +990,7 @@ except these, which a reader checks: duplicate keys; integers written as `4.0`; 
 `play` naming an undeclared lane; two `play`s for one lane; a pulse whose parts
 exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
 unconstrained lane; two levels of a meter with one name; an entry naming an undeclared passage or lane; a
-process naming an undeclared lane; `bars` where no meter is in force; a `length` not less than its `every`; nesting beyond 64 levels and integers beyond 64 bits inside
+process naming an undeclared lane; `bars` where no meter is in force; a `length` not less than its `every`; a `span` out of order, or that overlaps another; nesting beyond 64 levels and integers beyond 64 bits inside
 reserved content, which the schema accepts whole; and the JSON text rules,
 including those inside a document whose `schemaVersion` is above 3: the byte
 order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
@@ -980,8 +1029,18 @@ and `length`, both in whole notes as `p/q`, reduced, so a bar in every eight of 
 and `1/1`. They count from where the lane's pulses do, and a lane no break names has none. The
 hits are given as if there were no break. Writing the silence into them would make a lane of
 16 pulses one of 128, and an engine that can fill 64 steps and mute a bar could then not
-play it. An implementation also gives a way to ask whether a given pulse of a lane
-**sounds**: whether it is a hit and no break silences it.
+play it.
+
+A lane with constructions or reductions gives its **changes**, one for each, in the order their spans
+begin: its `type`; `start`, when its span begins; and `at`, a list as long as the lane's hits and in
+their order: for a construction when that hit comes, and for a reduction when it goes. The times are in whole notes as `p/q`,
+reduced, from where the lane's pulses count. A hit is there from its time in a construction on, that time
+included, and in a reduction until it, that time not included. In five hits over the first
+eight bars of 4/4 they come at `2/1`, `4/1`, `5/1`, `7/1` and `8/1`. So the result is as long as the lane's hits,
+however long the span, and an engine need not know how the hits were spread.
+
+An implementation also gives a way to ask whether a given pulse of a lane
+**sounds**: whether it is a hit, is there at that time, and is silenced by no break.
 
 A performance of a document with a meter also gives the meter: its pulse, reduced, the
 length of its bar in its own pulses, and the weight of each pulse in its period (§3.6).

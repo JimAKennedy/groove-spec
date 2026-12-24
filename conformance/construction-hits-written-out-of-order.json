@@ -1,0 +1,26 @@
+{
+  "case": "construction-hits-written-out-of-order",
+  "description": "Hits come in the order of their pulses, not in the order `fixed` writes them.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"fixed": [12, 0, 6], "steps": 16}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 3]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {
+        "pulse": "1/16",
+        "period": 16,
+        "onsets": [0, 6, 12],
+        "accented": [],
+        "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "2/1", "3/1"]}],
+        "sounds": {"from": 16, "to": 50, "pulses": [16, 32, 38, 48]}
+      }
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

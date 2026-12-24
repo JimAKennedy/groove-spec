@@ -1,0 +1,16 @@
+{
+  "case": "malformed-overlap-after-reserved",
+  "description": "A reserved process between two spans does not hide their overlap.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "meter": "4/4",
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "toms", "span": [0, 8]}},
+      {"process": {"type": "transition"}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [7, 9]}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/3"}]}
+}

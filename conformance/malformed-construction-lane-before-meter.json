@@ -1,0 +1,13 @@
+{
+  "case": "malformed-construction-lane-before-meter",
+  "description": "A wrong value is the fault before the missing meter.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"span": [0, 8], "type": "construction", "lane": "hat"}}
+    ]
+  },
+  "expect": {"refused": [{"kind": "malformed", "pointer": "/statements/1/process/lane"}]}
+}
