@@ -154,7 +154,7 @@ them and how strongly, and lay the groove out as passages of given lengths; anyo
 can compute exactly when every hit falls and at what accent level, without reading
 Poly.
 **Branch:** milestone/M002-accents-meter-arrangement
-**Status:** planned
+**Status:** in-progress
 **Demo:** A 4/4 spec whose hats take major accents on beat 1 and minor accents on
 beat 3 from the meter, played through an arrangement of A for 8 bars, B for 12 and
 A for 4, whose passages start at pulses 0, 128 and 320; and a passage in 7/8
@@ -182,7 +182,8 @@ meter defines, and a passage may carry its own meter.
 
 **Validation:** format, doc-discipline, unit, asan, fixtures, schema, conformance
 **Evidence:** evidence/M002-S01.md
-**Status:** open
+**Plan:** M002-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -261,6 +262,8 @@ meter defines, and a passage may carry its own meter.
 - [ ] A performance with an arrangement is finite, and gives each passage's start
       and each hit's time and accent level
 - [ ] A document with no arrangement performs as M001 defines it
+- [ ] An engine declares whether it performs arrangements, and one that does not is
+      told so by name
 - [ ] The A 8 / B 12 / A 4 arrangement is a case, with passages starting at pulses
       0, 128 and 320
 - [ ] The two evaluators agree on every new case, and the README takes a reader
@@ -274,4 +277,5 @@ meter defines, and a passage may carry its own meter.
 | GS42 | A passage length that is not a whole number of a playing lane's pulses is refused, naming both | `src/evaluate.cpp`, `python/groovespec/patterns.py` | Token `conformance` over the slice's refusal cases | `open` |
 | GS43 | A performance with an arrangement is finite and gives passage starts; without one it is M001's | `src/perform.cpp`, `python/groovespec/perform.py`, `include/groovespec/perform.h` | Token `conformance`; every M001 case unchanged | `open` |
 | GS44 | The vision's demo arrangement, and a README section from one passage to an arrangement | `conformance/`, `README.md` | Its case, and the README's arrangement example as a case, under token `conformance` | `open` |
+| GS46 | An engine declares whether it performs arrangements, and a refusal says which passage it concerns (§4.1) | `src/capabilities.cpp`, `python/groovespec/capabilities.py`, `schema/capabilities.schema.json` | Token `conformance` over the slice's capability cases | `open` |
 | GS45 | Poly performs meter, accent levels and arrangements. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
