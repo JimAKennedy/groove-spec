@@ -626,8 +626,11 @@ Result<Onsets> Evaluator::inLanePulses(const Onsets& level, Pulse meter, Pulse l
         return tooLong(count * *steps.y, names.limits);
     }
     Onsets out{count * *steps.y, {}};
-    if (std::optional<Error> e = spend(out.period, names)) {
-        return *std::move(e);
+    // The level is read whole, however few of its pulses the lane meets.
+    for (const std::int64_t work : {level.period, out.period}) {
+        if (std::optional<Error> e = spend(work, names)) {
+            return *std::move(e);
+        }
     }
     const std::vector<bool> in = bitsOf(level);
     std::int64_t at = 0;

@@ -168,8 +168,8 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
     const std::optional<Time> end = length ? detail::added(start, *length) : std::nullopt;
     if (!end)
       return refuse(entryError(Error::Kind::PeriodTooLong,
-                               "the passage '" + entry.passage +
-                                   "' ends at a time 64 bits do not hold"));
+                               "working out when the passage '" + entry.passage +
+                                   "' ends takes more than 64 bits"));
     for (const Play& play : plays) {
       const auto pulse = pulses.find(play.lane);
       if (pulse == pulses.end() ||
@@ -216,6 +216,11 @@ std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& d
       if (auto e = evaluateMeter(*part.passage->meter, base + "/meter", evaluator, own))
         return *std::move(e);
     const MeterInForce& meter = hasOwn ? own : shared;
+    // Every pointer and every refusal of a play holds the passage's name.
+    if (part.passage)
+      for (std::size_t i = 0; i < part.plays.size(); ++i)
+        if (auto e = evaluator.countWork(static_cast<std::int64_t>(part.passage->name.size())))
+          return LocatedError{*std::move(e), base, part.passage->at};
     EvaluatedPart evaluated;
     if (meter.written) {
       // Each part holds a copy, which many short passages could otherwise make vast.
@@ -230,7 +235,16 @@ std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& d
   }
   for (std::size_t i = 0; i < doc.patternOrder.size(); ++i) {
     const std::string& name = doc.patternOrder[i];
-    if (auto e = evaluator.evaluateName(name)) {
+    auto e = std::optional<Error>();
+    if (doc.patterns.count(name)) {
+      e = evaluator.evaluateName(name);
+    } else {  // only in a Document built in code
+      e.emplace();
+      e->kind = Error::Kind::UnknownName;
+      e->name = name;
+      e->message = "patternOrder names no pattern '" + name + "'";
+    }
+    if (e) {
       // A Document built in code may leave the positions out.
       const Position at = i < doc.patternsAt.size() ? doc.patternsAt[i] : Position{};
       return LocatedError{std::move(*e), "/patterns/" + json::pointerToken(name), at};

@@ -151,9 +151,12 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
       count ? std::lower_bound(pulses.begin(), pulses.end(), *count % period) - pulses.begin() : 0;
   const auto whole = count ? detail::product(*count / period, size) : std::nullopt;
   const auto total = whole ? detail::sum(*whole, rest) : std::nullopt;
-  if (!total || *total > limits.maxWork) {
+  // A count no vector can hold is refused even without a limit.
+  if (!total || *total > limits.maxWork ||
+      static_cast<std::uint64_t>(*total) > static_cast<std::uint64_t>(out.max_size())) {
     e.kind = Error::Kind::TooMuchWork;
-    e.message = "the entry holds more hits than the limit of " + std::to_string(limits.maxWork);
+    e.message = "the entry holds more hits than can be listed; the limit is " +
+                std::to_string(limits.maxWork);
     e.limit = limits.maxWork;
     return e;
   }
@@ -165,7 +168,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
     const auto at = offset ? detail::added(entry.start, *offset) : std::nullopt;
     if (!at) {
       e.kind = Error::Kind::PeriodTooLong;
-      e.message = "a hit falls at a time 64 bits do not hold";
+      e.message = "working out the time of a hit takes more than 64 bits";
       e.limit = limits.maxPeriod;
       return e;
     }

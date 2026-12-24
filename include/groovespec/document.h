@@ -9,8 +9,9 @@
 // Reading stops at the first malformed fault, so a refused document holds that
 // one problem. The first fault is the first in this order: the text as JSON; the
 // root is an object; `schemaVersion`; the root's keys; the presence of
-// `ensemble` and `statements`; then `ensemble`, `patterns` and `statements`,
-// whatever order they are written in. Within every other object: its keys in the
+// `ensemble`, and of `statements` or of `passages` and `arrangement`; then `ensemble`,
+// `patterns`, `meter`, and `statements` or `passages` and `arrangement`, whatever order
+// they are written in. Within every other object: its keys in the
 // order written, each allowed there; then the keys it requires; then its values
 // in the order written. An expression is read as the language design's §4.2
 // orders it.

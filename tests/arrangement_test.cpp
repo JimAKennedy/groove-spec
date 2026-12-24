@@ -154,6 +154,45 @@ TEST(Arrangement, WorkIsCounted) {
     EXPECT_TRUE(std::holds_alternative<Performance>(perform(document(passages + "}", entries + "]"))));
 }
 
+TEST(Arrangement, LongNamesAreCounted) {
+    // Every refusal of a passage's statement names the passage, so a long name used by
+    // many statements is work, whatever the statements are.
+    const std::string name(20000, 'n');
+    std::string lanes, plays;
+    for (int i = 0; i < 1000; ++i) {
+        const std::string lane = "l" + std::to_string(i);
+        lanes += (i > 0 ? ", \"" : "\"") + lane + R"(": {"pulse": "1/16"})";
+        plays += (i > 0 ? ", " : "") + play(lane, R"({"cells": [1]})");
+    }
+    const Refusal r = refusal(perform(R"({"schemaVersion": 2, "ensemble": {"lanes": {)" + lanes +
+                                          R"(}}, "passages": {")" + name + R"(": {"statements": [)" + plays +
+                                          R"(]}}, "arrangement": [{"passage": ")" + name +
+                                          R"(", "pulses": 1, "of": "l0"}]})",
+                                      Capabilities{}));
+    EXPECT_EQ(r.kind, "too-much-work");
+}
+
+TEST(Arrangement, UnlimitedHitsStillReturnAnError) {
+    const auto r = perform(document(
+        R"({"A": {"statements": [)" + play("a", R"({"residue": [1, [0]]})") + "]}}",
+        R"([{"passage": "A", "bars": 500000000000000000}])"));
+    const Performance& p = performed(r);
+    Limits none;
+    none.maxWork = INT64_MAX;
+    const auto hits = hitsOf(p.arrangement[0], p.passages[0].lanes[0], none);
+    ASSERT_TRUE(std::holds_alternative<Error>(hits));
+    EXPECT_EQ(std::get<Error>(hits).kind, Error::Kind::TooMuchWork);
+}
+
+TEST(Arrangement, PatternOrderOfADocumentBuiltInCode) {
+    Document d;
+    d.patternOrder = {"zz"};
+    const auto r = check(d, Capabilities{});
+    ASSERT_TRUE(std::holds_alternative<Error>(r));
+    EXPECT_EQ(std::get<Error>(r).kind, Error::Kind::UnknownName);
+    EXPECT_EQ(std::get<Error>(r).name, "zz");
+}
+
 TEST(Arrangement, RefusalsSayWhere) {
     const std::string dotted = R"({"A": {"statements": [)" + play("a", R"({"residue": [1, [0]]})") + "]}}";
     const Refusal r = refusal(perform(document(dotted, R"([{"passage": "A", "pulses": 1, "of": "t"}])")));
@@ -183,6 +222,9 @@ TEST(Arrangement, TimeArithmetic) {
     EXPECT_EQ(added(Time{1, 6}, Time{1, 3}), (Time{1, 2}));
     EXPECT_EQ(added(Time{INT64_MAX, 1}, Time{1, 1}), std::nullopt);
     EXPECT_EQ(added(Time{1, INT64_MAX}, Time{1, INT64_MAX - 1}), std::nullopt);
+    // A sum of numerators beyond 64 bits whose reduced value is within them.
+    EXPECT_EQ(added(Time{4611686018427387903, 4}, Time{4611686018427387905, 4}),
+              (Time{std::int64_t{1} << 61, 1}));
     EXPECT_EQ(repeated(Time{3, 16}, 0), (Time{0, 1}));
     EXPECT_EQ(repeated(Time{3, 16}, 8), (Time{3, 2}));
     EXPECT_EQ(repeated(Time{2, 1}, INT64_MAX), std::nullopt);

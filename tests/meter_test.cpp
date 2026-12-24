@@ -100,6 +100,18 @@ TEST(Meter, LimitsAreLocated) {
     EXPECT_EQ(r.needs, 64);
 }
 
+TEST(Meter, ReadingALevelIsCounted) {
+    // Each use of a level reads all of it, however few pulses it gives a slow lane.
+    std::string accents = "[";
+    for (int i = 0; i < 400; ++i) {
+        accents += i > 0 ? R"(, {"meter": "b"})" : R"({"meter": "b"})";
+    }
+    const std::string meter = R"({"pulse": "1/1", "levels": [
+        {"name": "bar", "pattern": {"residue": [65536, [0]]}},
+        {"name": "b", "pattern": {"euclid": [65535, 65536]}}]})";
+    EXPECT_EQ(refusal(withMeter(meter, accents + "]", "65536/1")).kind, "too-much-work");
+}
+
 TEST(Meter, UnknownLevelSaysWhy) {
     EXPECT_EQ(refusal(withMeter(R"("3/4")", R"({"meter": "half"})")).reason,
               "the meter has no level named 'half'");

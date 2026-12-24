@@ -99,7 +99,9 @@ struct TimedHit {
 // Every hit of `lane` while `entry` plays, in order. `lane` is one of the lanes of the
 // passage `entry` names, both as `perform` gave them. An arrangement can last far
 // longer than its text suggests, so more hits than `limits.maxWork` is TooMuchWork,
-// found before any memory is allocated; a time 64 bits do not hold is PeriodTooLong.
+// found before any memory is allocated; a time whose working
+// 64 bits do not hold is PeriodTooLong. With maxWork INT64_MAX the caller must be able to
+// hold them all.
 // Allocates, in proportion to the hits; not for an audio thread.
 Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const PerformedLane& lane,
                                      Limits limits = {});

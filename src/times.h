@@ -36,13 +36,14 @@ inline std::optional<Time> added(Time a, Time b) {
   const std::int64_t g = std::gcd(a.den, b.den);
   const auto x = product(a.num, b.den / g), y = product(b.num, a.den / g);
   if (!x || !y) return std::nullopt;
-  const auto num = sum(*x, *y);
-  if (!num) return std::nullopt;
+  // Two of these fit in 64 bits unsigned, and dividing may bring the sum back in range.
+  const std::uint64_t num = static_cast<std::uint64_t>(*x) + static_cast<std::uint64_t>(*y);
   // Any factor the sum shares with the denominator is one of g.
-  const std::int64_t h = std::gcd(*num, g);
-  const auto den = product(a.den / g, b.den / h);
-  if (!den) return std::nullopt;
-  return Time{*num / h, *den};
+  const std::uint64_t h = std::gcd(num, static_cast<std::uint64_t>(g));
+  const auto den = product(a.den / g, b.den / static_cast<std::int64_t>(h));
+  if (!den || num / h > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+    return std::nullopt;
+  return Time{static_cast<std::int64_t>(num / h), *den};
 }
 
 }  // namespace groovespec::detail
