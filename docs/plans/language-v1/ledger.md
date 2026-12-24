@@ -153,7 +153,7 @@ case is a whole document plus its expected result, including refusals.
 them and how strongly, and lay the groove out as passages of given lengths; anyone
 can compute exactly when every hit falls and at what accent level, without reading
 Poly.
-**Branch:** milestone/M002-meter-and-arrangement
+**Branch:** milestone/M002-accents-meter-arrangement
 **Status:** planned
 **Demo:** A 4/4 spec whose hats take major accents on beat 1 and minor accents on
 beat 3 from the meter, played through an arrangement of A for 8 bars, B for 12 and
