@@ -58,3 +58,11 @@ rule of the language settled it.
   a time. It would accept the spec and play it wrong, which principle 10 rules out.
 - **Decision:** an item of `span` of the wrong type is refused at that item, not at `span`
   — **Why:** §4.2 already says so of every array.
+
+## 2026-12-24 — planning M004/S03
+
+- **Decision:** a case may state the accent level at which each pulse sounds, and each
+  evaluator can be asked for it — **Why:** the approved design moves accents with the hits,
+  and without this no case could tell whether an evaluator does.
+- **Decision:** a shift does not change the period checked against `maxPeriod` — **Why:**
+  every hit moves alike, so the lane repeats after as many pulses as before.
