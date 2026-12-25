@@ -15,6 +15,7 @@ class: gated
 - [x] Task 4 — It is heard
 - [x] Task 5 — Exercises, and the empty page
 - [x] Task 6 — Anyone can use it, and CI tests it
+- [x] Task 7 — Every chapter is on a path, and the drum path stays about drums
 
 ## Definition of Done
 
@@ -26,6 +27,9 @@ class: gated
 - [x] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
 - [x] A test in a real browser covers each of these, and fails when the page logs an error
 - [x] Every spec, exercise and model answer in a chapter is run by both evaluators
+- [x] Every chapter is on a path and says which at its start, and the drum path says that a reader who writes drums needs nothing else
+- [x] A spec, exercise or answer on the drum path that uses anything from after version 3 fails the build, seen by making it
+- [x] With a drum spec the page shows no control for a seed, a voice or a pitch, and a browser test holds it to that
 
 ## Validation
 
@@ -103,6 +107,18 @@ Each task starts with tests that are seen failing, and ends with one or more fau
 2. A job `guide` in CI, needed by `ci-complete`.
 3. Evidence, the definition of done, the slice closed. **Pause:** the owner opens the page, and approves how it looks, how it sounds and how chapter 1 is written.
 
+## Task 7 — Every chapter is on a path, and the drum path stays about drums
+
+Added on 2026-12-25, when `docs/plans/voices-and-chance/vision.md` had given the slice GG44 and GG45. Eight chapters existed by then.
+
+**Files:** change `tools/guide_specs.py`, `web/site/chapters.mjs`, `web/site/build.mjs`, `web/site/test/unit.mjs`, `web/site/test/page.mjs`, every chapter. **Closes:** GG44, GG45.
+
+1. The line after a chapter's title says its path and what the path says of itself. `guide_specs.py` has the paths, and refuses a chapter with none, an unknown one or other words. The first page lists chapters by path.
+2. It has the newest version each path may use, 3 for drums, and refuses any spec that states a later one. A later key in a spec of version 3 is refused by the library, so a test sees that no example is refused
+   for that reason on purpose.
+3. In Chrome, every control on each drum chapter and on the empty page with each example piece is one of a list, so that a new one has to be added to it.
+4. Faults: a chapter with no path, an unknown one, a later version in a refused example and in an answer, a later key in version 3, a control for a seed in a chapter, one for a voice on the empty page.
+
 ## Coverage
 
 | Definition of done | Task |
@@ -115,3 +131,4 @@ Each task starts with tests that are seen failing, and ends with one or more fau
 | Keyboard, phone, colour | 6 |
 | A real browser, and no errors | 2 on, every task |
 | Both evaluators run every spec | 1 |
+| Paths, and a drum path about drums alone | 7 |

@@ -5,8 +5,10 @@ import MarkdownIt from "markdown-it";
 
 const MARKER = /^<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)? -->\s*$/;
 
+const PATH = /^\*\*Path: ([^.*]+)\.\*\* (.*)$/m; // guide_specs.py has the paths, and refuses others
+
 /**
- * { title, html, specs: [{ name, kind, text }] }. `linkTo` turns the target of a link in
+ * { title, path: { name, says }, html, specs: [{ name, kind, text }] }. `linkTo` turns the target of a link in
  * the chapter into one for the page.
  */
 export function chapterOf(markdown, linkTo = (target) => target) {
@@ -47,5 +49,6 @@ export function chapterOf(markdown, linkTo = (target) => target) {
     if (!meta) return `<div class="code" data-language="${escapeHtml(info)}">${code}</div>\n`;
     return `<div class="spec" data-kind="${meta.kind}" data-name="${meta.name}">${code}</div>\n`;
   };
-  return { title, html: markdownIt.renderer.render(tokens, markdownIt.options, {}), specs };
+  const [, name, says] = text.match(PATH) ?? [];
+  return { title, path: name && { name, says }, html: markdownIt.renderer.render(tokens, markdownIt.options, {}), specs };
 }

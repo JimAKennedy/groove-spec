@@ -4,6 +4,8 @@ class: gated
 
 # Shifting
 
+**Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 Two players repeat one pattern. One of them gets a little ahead, a step at a time, and between them a third rhythm appears that neither is playing. Steve Reich built whole
 pieces on it.
 

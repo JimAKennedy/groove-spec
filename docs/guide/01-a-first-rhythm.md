@@ -4,6 +4,8 @@ class: gated
 
 # A first rhythm
 
+**Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 A groove spec is a text that says what each drum plays. This is one, for a single kick drum:
 
 <!-- live: one-kick -->

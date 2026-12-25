@@ -4,6 +4,8 @@ class: gated
 
 # Is it right?
 
+**Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 The page has checked everything you wrote until now. This chapter is about doing the same with files of your own: in a terminal, in an editor, and against the engine that is to
 play them.
 

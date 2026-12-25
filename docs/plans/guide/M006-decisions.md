@@ -72,3 +72,10 @@ and every choice made on the user's behalf.
 
 - **Q:** Does the published chapter 1 work in Safari? — **A:** "Safari is fine"
 - **Decision:** a drum's sound is made before the audio clock is read, and the test for it gives each drum a fixed 100 ms — **Why:** CI's machine was slow enough to make the first hit late, and a test that slows the browser depends on the machine.
+
+## 2026-12-25 — executing M006/S03 again
+
+- **Q:** `main` has given M006/S03 two more rows, GG44 and GG45. Rebase and build them in M006, or move them to a later milestone? — **A:** "yes, rebase and build GG44 and GG45 in M006"
+- **Decision:** a chapter says its path in its text, "Everything here is for drums. You need nothing else to write them." — **Why:** a reader on GitHub sees it too. The last three words are added to the vision's, since
+  chapter 8 goes on to ask for a compiler.
+- **Decision:** the browser test lists every control allowed, and does not look for the words seed, voice and pitch — **Why:** a control by another name would pass.

@@ -234,9 +234,9 @@ S06 publishes what the others made.
 - [x] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
 - [x] A test in a real browser covers each of these, and fails when the page logs an error
 - [x] Every spec, exercise and model answer in a chapter is run by both evaluators
-- [ ] Every chapter is on a path and says which at its start, and the drum path says that a reader who writes drums needs nothing else
-- [ ] A spec, exercise or answer on the drum path that uses anything from after version 3 fails the build, seen by making it
-- [ ] With a drum spec the page shows no control for a seed, a voice or a pitch, and a browser test holds it to that
+- [x] Every chapter is on a path and says which at its start, and the drum path says that a reader who writes drums needs nothing else
+- [x] A spec, exercise or answer on the drum path that uses anything from after version 3 fails the build, seen by making it
+- [x] With a drum spec the page shows no control for a seed, a voice or a pitch, and a browser test holds it to that
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
@@ -248,8 +248,8 @@ S06 publishes what the others made.
 | GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `done` |
 | GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `done` |
 | GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `done` |
-| GG44 | Every chapter is on a path, and says so (voices and chance vision, The guide) | `web/`, `docs/guide/` | Token `guide`, seen failing on a chapter with no path | `open` |
-| GG45 | The drum path stays about drums (the same, Tests that keep it clear) | `web/`, `docs/guide/`, `tools/` | Token `guide`, seen failing on a later construct in a drum chapter | `open` |
+| GG44 | Every chapter is on a path, and says so (voices and chance vision, The guide) | `web/`, `docs/guide/` | Token `guide`, seen failing on a chapter with no path | `done` |
+| GG45 | The drum path stays about drums (the same, Tests that keep it clear) | `web/`, `docs/guide/`, `tools/` | Token `guide`, seen failing on a later construct in a drum chapter | `done` |
 
 ### Slice M006/S04 — Chapters 2 to 4: patterns, accents, passages
 

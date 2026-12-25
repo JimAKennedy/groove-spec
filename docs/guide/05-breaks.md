@@ -4,6 +4,8 @@ class: gated
 
 # Breaks
 
+**Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 A groove that never stops soon stops being heard. The simplest cure is to leave something out, every so often, and let it come back.
 
 ## Leave something out

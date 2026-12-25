@@ -4,6 +4,8 @@ class: gated
 
 # Building and thinning
 
+**Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 A break is there or it is not. This chapter brings a part in one hit at a time, and takes it away the same way.
 
 ## One hit after another

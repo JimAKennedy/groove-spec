@@ -147,16 +147,19 @@ async function buildSite(moduleFolder, out) {
     const onward = next ? `<p class="next"><a href="${next.file}">Next: ${next.title}</a></p>` : "";
     write(file, pageOf({ title, main: `<article>${html}${onward}</article>`, here: file }));
   }
-  const list = chapters.map(({ file, title }) => `<li><a href="${file}">${title}</a></li>`);
+  const paths = [...new Set(chapters.map(({ path }) => path.name))].map((name) => {
+    const on = chapters.filter(({ path }) => path.name === name);
+    const list = on.map(({ file, title }) =>
+      `<li value="${chapters.findIndex((each) => each.file === file) + 1}"><a href="${file}">${title}</a></li>`);
+    return `<h2>${name}</h2>\n<p>${on[0].path.says}</p>\n<ol class="chapters">\n${list.join("\n")}\n</ol>`;
+  });
   write("index.html", pageOf({ title: "The guide", main: `<article>
 <h1>Write grooves as text</h1>
 <p>A groove spec is a text that says what each drum plays, exactly. This guide teaches you to write one. Every
 example can be changed, seen and heard on the page.</p>
 <p>Start at the first chapter. If you know the language already, the <a href="workspace.html">empty page</a> is
 yours to write on.</p>
-<ol class="chapters">
-${list.join("\n")}
-</ol>
+${paths.join("\n")}
 </article>` }));
   write("workspace.html", pageOf({ title: "Empty page", here: "workspace.html", main: `<article>
 <h1>Your own spec</h1>

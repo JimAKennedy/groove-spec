@@ -4,6 +4,8 @@ class: gated
 
 # Passages
 
+**Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 Everything until now goes round for ever. A piece has parts, in an order, and an end.
 
 ## Parts, and their order

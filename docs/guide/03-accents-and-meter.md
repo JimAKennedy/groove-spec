@@ -4,6 +4,8 @@ class: gated
 
 # Accents and meter
 
+**Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 So far every hit has been as strong as the next. An accent makes some of them stronger, and that is most of what makes a groove lean.
 
 ## Choosing the strong hits

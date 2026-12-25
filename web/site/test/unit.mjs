@@ -39,6 +39,15 @@ test("a chapter quotes the sentence that refuses its example", () => {
         assert.ok(markdown.includes(`\`${reason}\``), `${name}, ${spec.name}: ${reason}`);
 });
 
+test("a drum chapter shows nothing from after version 3, not even to refuse it", () => {
+  const drums = chapters.filter(({ path }) => path.name === "Drums");
+  assert.ok(drums.length >= 8);
+  for (const { name, specs } of drums)
+    for (const spec of specs.filter((s) => s.kind === "refused"))
+      for (const { kind, reason } of groovespec.perform(spec.text).refused)
+        assert.ok(kind !== "unsupported" && !reason.startsWith("key not allowed"), `${name}, ${spec.name}: ${reason}`);
+});
+
 test("a chapter becomes a page", () => {
   const { title, html } = chapterOf(
     "---\nclass: gated\n---\n\n# A <b> title\n\nSo it is. <!-- [verified: A.B] -->\n\n" +

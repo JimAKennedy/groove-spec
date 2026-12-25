@@ -10,6 +10,10 @@ A spec is a json block, on the line after one of these:
     <!-- exercise: name -->        where an exercise starts; it must perform
     <!-- answer: name -->          the model answer to it, which must perform
 
+A chapter is on one of PATHS, and the line after its title says which:
+
+    **Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 As a program it prints them all as JSON. run_conformance.py checks each by `faults`, and
 web/site/chapters.mjs must find the same ones, which a test compares.
 """
@@ -22,6 +26,26 @@ from pathlib import Path
 GUIDE = Path(__file__).resolve().parent.parent / "docs" / "guide"
 MARKER = re.compile(r"<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)? -->$")
 LIKE_A_MARKER = re.compile(r"<!--\s*(live|exercise|answer)\b")
+
+# What a path says of itself, and the newest version of the language that its specs may be in.
+PATHS = {"Drums": ("Everything here is for drums. You need nothing else to write them.", 3)}
+PATH = re.compile(r"\*\*Path: ([^.*]+)\.\*\* (.*)")
+VERSION = re.compile(r'"schemaVersion"\s*:\s*(\d+)')
+
+
+def path_of(chapter, text):
+    """(the chapter's path or None, [what is wrong])"""
+    lines = [line for line in text.splitlines() if line]
+    title = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
+    after = lines[title + 1] if title is not None and title + 1 < len(lines) else ""
+    said = PATH.fullmatch(after)
+    if said is None:
+        return None, ["%s: the line after its title does not say which path it is on" % chapter]
+    if said.group(1) not in PATHS:
+        return None, ["%s: there is no path %s" % (chapter, said.group(1))]
+    if said.group(2) != PATHS[said.group(1)][0]:
+        return None, ["%s: the path %s says: %s" % (chapter, said.group(1), PATHS[said.group(1)][0])]
+    return said.group(1), []
 
 
 def chapter_specs(chapter, text):
@@ -53,6 +77,14 @@ def chapter_specs(chapter, text):
             kind = "refused" if marker.group(3) else marker.group(1)
             found.append({"chapter": chapter, "name": marker.group(2), "kind": kind, "text": body})
         i = end + 1
+
+    path, no_path = path_of(chapter, text)
+    wrong += no_path
+    for spec in found if path else []:
+        for version in VERSION.findall(spec["text"]):
+            if int(version) > PATHS[path][1]:
+                wrong.append("%s: %s %s is in version %s, and the path %s stops at %d" % (
+                    chapter, spec["kind"], spec["name"], version, path, PATHS[path][1]))
 
     names = [(spec["kind"] == "answer", spec["name"]) for spec in found]
     for answer, name in sorted(set(names)):

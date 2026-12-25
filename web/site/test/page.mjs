@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  CHAPTER, CHAPTERS, SITE, barsOf, boxOf, drawn, editorOf, example, forEach, groovespec, inOrder, onPage, played, rounded, underlined, upToDate, write,
+  CHAPTER, CHAPTERS, SITE, barsOf, boxOf, drawn, editorOf, example, forEach, groovespec, inOrder, onPage, openAll, played, rounded, underlined, upToDate, write,
 } from "./browser.mjs";
 
 test("a chapter can be read without JavaScript", () =>
@@ -92,6 +92,30 @@ test("the grid shows what the library says, in every bar", () =>
       assert.equal(marks, piece.hitsBetween(0, piece.length).length);
     }
   }));
+
+test("someone who writes drums sees no control for anything else", async () => {
+  // Every control there is, so that a new one has to be thought about here.
+  const FOR_DRUMS = /^(Play|Stop|Tempo|Reset|Check|Earlier|Later|Go to|Mute [a-z_]+|Open a file|Save as a file|Line \d+, column \d+: .+)$/;
+  const assertForDrums = async (page) => {
+    const names = await page.locator("main :is(button, input, select, textarea, [role=slider], [role=switch])")
+      .evaluateAll((all) => all.filter((each) => each.checkVisibility()).map((each) =>
+        (each.getAttribute("aria-label") ?? each.labels?.[0]?.textContent ?? each.textContent).trim()));
+    assert.ok(names.includes("Play"));
+    assert.deepEqual(names.filter((name) => !FOR_DRUMS.test(name)), [], page.url());
+  };
+  await forEach(CHAPTERS.filter(({ path }) => path.name === "Drums"), ({ address }) =>
+    onPage(address, async (page) => {
+      await openAll(page);
+      await assertForDrums(page);
+    }));
+  await onPage(`${SITE}/workspace.html`, async (page) => {
+    const box = page.locator("#workspace");
+    for (const piece of ["club", "phasing", "polymetric"]) {
+      await write(page, box, example(`pieces/${piece}`));
+      await assertForDrums(page);
+    }
+  });
+});
 
 test("whatever is typed, the page goes on working", () =>
   onPage(CHAPTER, async (page) => {

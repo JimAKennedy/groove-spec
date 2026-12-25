@@ -4,6 +4,8 @@ class: gated
 
 # Patterns from parts
 
+**Path: Drums.** Everything here is for drums. You need nothing else to write them.
+
 `euclid` spreads hits evenly. Much of what drummers play is not even, so this chapter has the other ways to say where the hits go, and
 how to make one pattern out of others.
 
