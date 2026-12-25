@@ -63,3 +63,7 @@ and every choice made on the user's behalf.
 - **Decision:** `vscode-json-languageservice` 5.7.2 joins the packages for testing, and not the prerelease that npm calls the latest — **Why:** the chapter makes a claim about completion, and
   this is what VS Code runs. It is MIT and never reaches the page.
 - **Decision:** the last exercise is a spec that is valid and not what was meant — **Why:** no tool finds that, and it is what the chapter ends on.
+
+## 2026-12-24 — executing M006/S06
+
+- **Q:** (deferred from planning) May GitHub Pages be turned on, and the guide be published publicly once from the milestone branch? — **A:** Yes.
