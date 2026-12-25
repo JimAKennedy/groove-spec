@@ -11,14 +11,14 @@ class: gated
 
 - [x] Task 1 — Chapter 2, patterns from parts
 - [x] Task 2 — Chapter 3, accents and meter
-- [ ] Task 3 — Chapter 4, passages
+- [x] Task 3 — Chapter 4, passages
 
 ## Definition of Done
 
-- [ ] A reader can combine, rotate, name and invert patterns; accent from a pattern and from the meter; and put passages in order in different meters
-- [ ] Each of its chapters ends with an exercise, and its model answer passes
-- [ ] Each chapter is in the drift map against the sources it is about
-- [ ] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
+- [x] A reader can combine, rotate, name and invert patterns; accent from a pattern and from the meter; and put passages in order in different meters
+- [x] Each of its chapters ends with an exercise, and its model answer passes
+- [x] Each chapter is in the drift map against the sources it is about
+- [x] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
 
 ## Validation
 

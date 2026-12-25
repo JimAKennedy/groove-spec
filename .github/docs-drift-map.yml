@@ -52,6 +52,12 @@ mappings:
     doc: "docs/guide/03-accents-and-meter.md"
     reason: "The chapter teaches accents and their levels, and the forms of a meter."
   - sources:
+      - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/04-passages.md"
+    reason: "The chapter teaches passages, how an arrangement counts, and when a length is refused."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"

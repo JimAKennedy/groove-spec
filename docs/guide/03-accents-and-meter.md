@@ -91,7 +91,7 @@ starts on beat 1 only every fourth bar.
 
 ## When it is wrong
 
-Only `"4/4"` has a `half`. A bar of three beats has no middle one:
+Of the meters above, only `"4/4"` has a `half`. A bar of three beats has no middle one:
 
 <!-- live: no-half refused -->
 ```json

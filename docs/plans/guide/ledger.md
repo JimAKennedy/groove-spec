@@ -257,19 +257,19 @@ S06 publishes what the others made.
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S04.md
 **Plan:** M006-S04-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A reader can combine, rotate, name and invert patterns; accent from a pattern and from the meter; and put passages in order in different meters
-- [ ] Each of its chapters ends with an exercise, and its model answer passes
-- [ ] Each chapter is in the drift map against the sources it is about
-- [ ] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
+- [x] A reader can combine, rotate, name and invert patterns; accent from a pattern and from the meter; and put passages in order in different meters
+- [x] Each of its chapters ends with an exercise, and its model answer passes
+- [x] Each chapter is in the drift map against the sources it is about
+- [x] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG28 | Chapters 2 to 4 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `open` |
-| GG29 | Each chapter is mapped to what it teaches | `.github/docs-drift-map.yml` | Checks `doc-drift` and `doc-completeness` | `open` |
+| GG28 | Chapters 2 to 4 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `done` |
+| GG29 | Each chapter is mapped to what it teaches | `.github/docs-drift-map.yml` | Checks `doc-drift` and `doc-completeness` | `done` |
 
 ### Slice M006/S05 — Chapters 5 to 8: change over time, and checking
 
