@@ -11,15 +11,15 @@ class: gated
 
 - [x] Task 1 — What a drum spec needs is recorded
 - [x] Task 2 — Version 4 is read, with a title and comments
-- [ ] Task 3 — Random specs are compared, and the slice closed
+- [x] Task 3 — Random specs are compared, and the slice closed
 
 ## Definition of Done
 
-- [ ] A version 4 document is read, and every case that performs gives the same result with its version raised to 4
-- [ ] `groovespec needs` gives the declaration it gave before for every case that existed before the slice
-- [ ] Random valid and refused specs give the same answer in both evaluators, in CI, from a seed that is printed, and a planted difference is seen to fail
-- [ ] A period beyond one evaluator's own limit is not counted as a difference
-- [ ] A document may have a title and comments from version 4, and they change nothing that it plays
+- [x] A version 4 document is read, and every case that performs gives the same result with its version raised to 4
+- [x] `groovespec needs` gives the declaration it gave before for every case that existed before the slice
+- [x] Random valid and refused specs give the same answer in both evaluators, in CI, from a seed that is printed, and a planted difference is seen to fail
+- [x] A period beyond one evaluator's own limit is not counted as a difference
+- [x] A document may have a title and comments from version 4, and they change nothing that it plays
 
 ## Validation
 

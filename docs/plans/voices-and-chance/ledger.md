@@ -53,22 +53,22 @@ S04 depends on both because the example engine plays both.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M008-S01.md
 **Plan:** M008-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A version 4 document is read, and every case that performs gives the same result with its version raised to 4
-- [ ] `groovespec needs` gives the declaration it gave before for every case that existed before the slice
-- [ ] Random valid and refused specs give the same answer in both evaluators, in CI, from a seed that is printed, and a planted difference is seen to fail
-- [ ] A period beyond one evaluator's own limit is not counted as a difference
-- [ ] A document may have a title and comments from version 4, and they change nothing that it plays
+- [x] A version 4 document is read, and every case that performs gives the same result with its version raised to 4
+- [x] `groovespec needs` gives the declaration it gave before for every case that existed before the slice
+- [x] Random valid and refused specs give the same answer in both evaluators, in CI, from a seed that is printed, and a planted difference is seen to fail
+- [x] A period beyond one evaluator's own limit is not counted as a difference
+- [x] A document may have a title and comments from version 4, and they change nothing that it plays
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | VC01 | Every spec that plays today plays the same (vision, Step 1) | `tests/`, `conformance/` | Token `conformance`, no existing case changed | `done` |
 | VC02 | Moving to the new version changes nothing by itself (Step 1) | `tools/`, `src/`, `python/groovespec/`, `schema/` | Token `conformance`, every case that performs raised to 4 | `done` |
 | VC03 | A drum spec needs nothing new from an engine (Step 1) | `tests/` | Token `unit`, `needs` compared with recorded output | `done` |
-| VC04 | Random specs are compared between the two evaluators in CI (Proposed milestones). Partly there: they are compared on every case | `tools/`, `.github/workflows/ci.yml` | Token `random`, seen failing on a planted difference | `open` |
+| VC04 | Random specs are compared between the two evaluators in CI (Proposed milestones). Partly there: they are compared on every case | `tools/`, `.github/workflows/ci.yml` | Token `random`, seen failing on a planted difference | `done` |
 | VC05 | A document can carry a title and notes (Proposed milestones), written `title` and `comment` | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `done` |
 
 ### Slice M008/S02 — A lane names its sounds
