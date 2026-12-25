@@ -84,6 +84,8 @@ th, td { border: 1px solid var(--line); padding: 0.35rem 0.7rem; text-align: lef
 .pages[hidden] { display: none; }
 .grid { padding: 0.6rem 0.75rem; border-top: 1px solid var(--line); }
 .grid.stale .rows { opacity: 0.35; }
+.box .play { background: var(--accent); color: var(--paper); border-color: var(--accent); font-weight: 700; min-width: 4.5rem; }
+.box .play:disabled { background: none; color: var(--quiet); }
 .where { margin: 0 0 0.4rem; font-size: 0.875rem; color: var(--quiet); }
 .grid.stale .where { color: var(--bad); }
 .rows { position: relative; }

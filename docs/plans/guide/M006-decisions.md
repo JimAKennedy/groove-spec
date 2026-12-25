@@ -49,3 +49,6 @@ and every choice made on the user's behalf.
 
 - **Decision:** Tab always leaves the editor, where the design had it do so after Escape — **Why:** nobody has to learn how to get out, and a spec does not need
   Tab to indent.
+- **Decision:** stopping, or reaching the end, takes the grid back to the bar it was played from — **Why:** pressing play again then repeats what was just heard.
+- **Decision:** the drums are those of the approved recordings, with the hat raised — **Why:** the owner asked for a louder hat. The owner hears it at the pause.
+- **Decision:** a piece with too many hits at once to start is stopped, and the page says so — **Why:** a spec may ask for a million in a bar, and the browser would stop answering.

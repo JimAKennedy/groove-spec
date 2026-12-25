@@ -73,6 +73,11 @@ export class Grid {
   }
   #isStale = false;
 
+  /** While it follows the music, a screen reader is not told of every bar. */
+  set quiet(quiet) {
+    this.where.setAttribute("aria-live", quiet ? "off" : "polite");
+  }
+
   /** Shows the bars from number `i` on. */
   show(i) {
     this.#first = i;

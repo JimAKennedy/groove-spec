@@ -8,6 +8,8 @@ import { pathToFileURL } from "node:url";
 
 import { pageLink, refusedLicences } from "../build.mjs";
 import { chapterOf } from "../chapters.mjs";
+import { Clock } from "../src/clock.js";
+import { DRUMS, drumOf, loudnessOf, soundOf } from "../src/drums.js";
 import { placeOf } from "../src/place.js";
 import { Timeline } from "../src/timeline.js";
 
@@ -149,4 +151,39 @@ test("a refusal is marked over the value it is about", () => {
       const [{ line, column }] = groovespec.perform(text).refused;
       assert.equal(marked(text, line, column), '{"euclid": [17, 16]}', kind);
     }
+});
+
+test("the clock keeps its place through changes of tempo", () => {
+  const clock = new Clock(10, 4, 120); // a whole note is 2 seconds
+  assert.equal(clock.when(5), 12);
+  assert.equal(clock.at(11), 4.5);
+  assert.equal(clock.at(1), 4);
+  clock.change(5, 60); // from second 12, 4 seconds
+  assert.deepEqual([clock.when(4.5), clock.when(5), clock.when(6)], [11, 12, 16]);
+  assert.deepEqual([clock.at(11), clock.at(14)], [4.5, 5.5]);
+  clock.hold(6, 20);
+  assert.deepEqual([clock.when(6), clock.when(7), clock.at(22)], [20, 24, 6.5]);
+  for (let i = 0; i < 50; i++) clock.change(7 + i / 8, 100 + i);
+  assert.ok(Math.abs(clock.at(clock.when(20)) - 20) < 1e-9);
+});
+
+test("the drums are those of the example engine", () => {
+  const source = readFileSync(new URL("../../../examples/midi-engine/main.cpp", import.meta.url), "utf8");
+  const table = source.match(/kDrums\[\] = \{([^]*?)\};/)[1];
+  assert.deepEqual([...table.matchAll(/\{"(\w+)", (\d+)\}/g)].map(([, word, n]) => [word, Number(n)]), DRUMS);
+  for (const [, stratum, n] of source.matchAll(/stratum == "(\w+)"\) return (\d+);/g))
+    assert.equal(drumOf("x", stratum), Number(n));
+  assert.equal(drumOf("Open-Hat"), 46);
+  assert.equal(drumOf("x"), 76);
+});
+
+test("every drum makes a sound that dies away", () => {
+  for (const drum of new Set([...DRUMS.map(([, n]) => n), 76])) {
+    const samples = soundOf(drum, 48000);
+    const loudest = (from, to) => samples.slice(from, to).reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+    assert.ok(loudest(0) > 0.1 && loudest(0) <= 1.01, `${drum}: ${loudest(0)}`);
+    assert.ok(loudest(-50) < 0.08 * loudest(0), `${drum} ends with a click`);
+  }
+  const levels = [1, 2, 3, 9, 0].map(loudnessOf);
+  assert.deepEqual(levels, [...levels].sort((a, b) => b - a));
 });

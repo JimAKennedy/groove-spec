@@ -3,8 +3,10 @@
 import { load } from "./groovespec.mjs";
 
 import { Box } from "./box.js";
+import { Player } from "./player.js";
 
 const groovespec = await load();
+const player = new Player();
 
 const LABELS = {
   live: "Example",
@@ -16,7 +18,7 @@ const LABELS = {
 function open(place) {
   const { kind, name } = place.dataset;
   const text = place.querySelector("code").textContent.trimEnd();
-  const box = new Box(groovespec, text, { label: `${LABELS[kind]}: ${name.replaceAll("-", " ")}` });
+  const box = new Box(groovespec, player, text, { label: `${LABELS[kind]}: ${name.replaceAll("-", " ")}` });
   place.replaceChildren(box.element);
   place.classList.add("open");
 }

@@ -1,23 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
-// A live spec: the editor, what is wrong, and the grid.
+// A live spec: the editor, what is wrong, the grid, and what plays it.
 import { make } from "./dom.js";
+import { drumOf } from "./drums.js";
 import { Editor } from "./editor.js";
 import { Grid } from "./grid.js";
 import { Timeline } from "./timeline.js";
 
 const PAUSE = 250; // after the last key, in milliseconds
+const [SLOWEST, FASTEST] = [30, 300];
+const stillness = matchMedia("(prefers-reduced-motion: reduce)");
 const MOST_REFUSALS = 10; // more are counted, and not listed
 
 export class Box {
   #groovespec;
+  #player;
+  #from = 0; // the bar that it was last played from
   #start;
   #timer = 0;
   #piece = null; // the last that was right, which the grid shows
   #changed;
 
   /** `changed(box)` is called after each time the text is performed. */
-  constructor(groovespec, text, { label, changed = () => {}, reset = true } = {}) {
+  constructor(groovespec, player, text, { label, bpm = 120, changed = () => {}, reset = true } = {}) {
     this.#groovespec = groovespec;
+    this.#player = player;
     this.#start = text;
     this.#changed = changed;
     this.editor = new Editor(text, label, () => {
@@ -26,13 +32,67 @@ export class Box {
       this.#timer = setTimeout(() => this.perform(), PAUSE);
     });
     this.refusals = make("div", { class: "refusals", role: "status" });
-    this.grid = new Grid();
-    this.tools = make("div", { class: "tools" });
+    this.grid = new Grid({
+      onMute: (muted) => this.#plays && player.mute(muted),
+      onMove: (bar) => this.#plays && this.#play(bar),
+    });
+    this.#button = make("button", {
+      type: "button", class: "play",
+      onclick: () => (this.#plays ? player.stop() : this.#play(this.grid.first)),
+    }, "Play");
+    this.#tempo = make("input", {
+      type: "number", min: SLOWEST, max: FASTEST, value: bpm,
+      onchange: () => {
+        this.#tempo.value = this.bpm;
+        if (this.#plays) player.tempo(this.bpm);
+      },
+    });
+    this.#note = make("span", { role: "status" });
+    this.tools = make("div", { class: "tools" }, this.#button,
+      make("label", {}, "Tempo ", this.#tempo), this.#note);
     if (reset)
       this.tools.append(make("button", { type: "button", onclick: () => this.reset() }, "Reset"));
     this.element = make("section", { class: "box", "aria-label": label },
       this.editor.element, this.refusals, this.grid.element, this.tools);
     this.perform();
+  }
+
+  #button;
+  #tempo;
+  #note;
+  get #plays() {
+    return this.#player.box === this;
+  }
+  #play(bar) {
+    this.#from = bar;
+    this.#note.textContent = "";
+    this.#button.textContent = "Stop";
+    this.grid.quiet = true;
+    this.#player.play(this, this.timeline.bar(bar).start);
+  }
+
+  // What the player asks of a box.
+  get bpm() {
+    const wanted = Math.round(Number(this.#tempo.value)) || 120;
+    return Math.min(FASTEST, Math.max(SLOWEST, wanted));
+  }
+  get muted() {
+    return this.grid.muted;
+  }
+  drum(lane, at) {
+    return drumOf(lane, this.timeline.bar(this.timeline.barAt(at)).lanes[lane]?.stratum);
+  }
+  moved(place) {
+    const end = this.#piece.length;
+    if (end !== null && place >= end) return;
+    this.grid.follow(stillness.matches ? this.timeline.bar(this.timeline.barAt(place)).start : place);
+  }
+  stopped(why) {
+    this.#button.textContent = "Play";
+    this.grid.follow(null);
+    this.grid.quiet = false;
+    this.grid.show(Math.min(this.#from, Math.max(0, this.timeline.bars - 1)));
+    this.#note.textContent = why ?? "";
   }
 
   /** The last piece that was right, or null. */
@@ -61,8 +121,11 @@ export class Box {
       this.timeline = new Timeline(piece);
       this.grid.use(piece, this.timeline);
       before?.close();
+      this.#button.disabled = this.timeline.bars === 0;
+      if (this.#plays) this.#player.mute(this.muted);
     } else {
       this.grid.stale = true;
+      this.#button.disabled = this.#piece === null;
     }
     this.element.setAttribute("aria-busy", "false");
     this.#changed(this);

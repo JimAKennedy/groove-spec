@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILT = ROOT / "build-guide"
 SITE = ROOT / "web" / "site"
+TESTS = ("unit.mjs", "page.mjs", "sound.mjs")  # side by side
 
 
 def run(*command, quiet=False, **more):
@@ -86,7 +87,7 @@ def main():
     specs = subprocess.run([sys.executable, str(ROOT / "tools" / "guide_specs.py")], check=True,
                            capture_output=True, text=True, encoding="utf-8").stdout
     json.loads(specs)
-    run("node", "--test", "--test-reporter=spec", SITE / "test" / "unit.mjs", SITE / "test" / "page.mjs",
+    run("node", "--test", "--test-reporter=spec", *(SITE / "test" / name for name in TESTS),
         env={**os.environ, "GROOVESPEC_MODULE": str(module), "GUIDE_SPECS": specs, "SITE": address})
     return 0
 

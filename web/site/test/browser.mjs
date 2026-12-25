@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: Apache-2.0
+// What the tests in Chrome share: the one that is installed, and ways to work a live spec.
+// tools/check_guide.py sets SITE to the address of the site and GROOVESPEC_MODULE to the module.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { after } from "node:test";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright-core";
+
+const { load } = await import(pathToFileURL(process.env.GROOVESPEC_MODULE));
+export const groovespec = await load();
+export const example = (path) => readFileSync(new URL(`../../../examples/${path}.json`, import.meta.url), "utf8");
+export const SITE = process.env.SITE;
+export const CHAPTER = `${SITE}/01-a-first-rhythm.html`;
+const browser = await chromium.launch(
+  process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" },
+);
+after(() => browser.close());
+
+/** Runs `body` with a page at `address`, and fails on any error or request that leaves the site. */
+export async function onPage(address, body, options = {}) {
+  const context = await browser.newContext(options);
+  context.setDefaultTimeout(8000);
+  const page = await context.newPage();
+  const wrong = [];
+  page.on("pageerror", (error) => wrong.push(String(error)));
+  page.on("console", (said) => said.type() === "error" && wrong.push(said.text()));
+  page.on("request", (request) => {
+    if (!/^(data|blob):/.test(request.url()) && !request.url().startsWith(SITE))
+      wrong.push(`a request to ${request.url()}`);
+  });
+  page.on("response", (response) => response.status() >= 400 && wrong.push(`${response.status()} ${response.url()}`));
+  try {
+    // Every sound that is started: its lane, when, and the gain of its lane at the time asked.
+    await page.addInitScript(() => {
+      window.sounds = [];
+      const { connect } = AudioNode.prototype;
+      AudioNode.prototype.connect = function (to, ...rest) {
+        this.to = to;
+        return connect.call(this, to, ...rest);
+      };
+      const { start } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.start = function (when) {
+        window.sounds.push({ lane: this.lane, when, asked: this.context.currentTime, node: this });
+        return start.call(this, when);
+      };
+    });
+    await page.goto(address);
+    await body(page, context);
+    assert.deepEqual(wrong, []);
+  } finally {
+    await context.close();
+  }
+}
+
+export const boxOf = (page, name, kind) =>
+  page.locator(`.spec.open[data-name="${name}"]${kind ? `[data-kind="${kind}"]` : ""}`);
+export const editorOf = (box) => box.locator(".cm-content");
+export async function write(page, box, text) {
+  await editorOf(box).focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(text);
+  await upToDate(box);
+}
+export const upToDate = (box) => box.locator('.box[aria-busy="false"]').waitFor();
+export const underlined = async (box) => (await box.locator(".cm-lintRange-error").allInnerTexts()).join("");
+
+/** What the grid shows, as [lane, where in its bar, level], a list for each bar shown. */
+export const drawn = (box) =>
+  box.locator(".rows").evaluate((rows) => {
+    const bars = [];
+    for (const row of rows.querySelectorAll(".row"))
+      row.querySelectorAll(".bar").forEach((bar, i) => {
+        bars[i] ??= [];
+        for (const hit of bar.querySelectorAll(".hit"))
+          bars[i].push([row.dataset.lane, parseFloat(hit.style.left), Number(hit.dataset.level)]);
+      });
+    return bars;
+  });
+export const inOrder = (hits) => hits.map((hit) => JSON.stringify(hit)).sort();
+/** The same from the library, for a stretch from `start` to `end`. */
+export const played = (piece, start, end) =>
+  piece.hitsBetween(start, end).map(({ lane, at, level }) =>
+    [lane, parseFloat((((at - start) / (end - start)) * 100).toPrecision(6)), Math.min(level, 3)]);
+export const rounded = (hits) => hits.map(([lane, at, level]) => [lane, parseFloat(at.toPrecision(6)), level]);
+
+/** Where each bar starts, and the end; worked out from the performance and not by the page's code. */
+export function barsOf({ performance, length }) {
+  const number = (fraction) => fraction.split("/").reduce((a, b) => a / b);
+  const starts = performance.arrangement.flatMap(({ passage, start, length: long }) => {
+    const { pulse, bar } = performance.passages[passage].meter;
+    const one = number(pulse) * bar;
+    return Array.from({ length: Math.ceil(number(long) / one) }, (_, i) => number(start) + i * one);
+  });
+  return [...starts, length];
+}

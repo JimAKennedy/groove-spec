@@ -1,42 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-// The site in the Chrome that is installed. tools/check_guide.py runs it, and sets SITE to
-// the address it is served from and GROOVESPEC_MODULE to the module.
+// The pages in Chrome: what is read, typed, marked and drawn.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { after, test } from "node:test";
-import { pathToFileURL } from "node:url";
-import { chromium } from "playwright-core";
+import { test } from "node:test";
 
-const { load } = await import(pathToFileURL(process.env.GROOVESPEC_MODULE));
-const groovespec = await load();
-const example = (path) => readFileSync(new URL(`../../../examples/${path}.json`, import.meta.url), "utf8");
-const SITE = process.env.SITE;
-const CHAPTER = `${SITE}/01-a-first-rhythm.html`;
-const browser = await chromium.launch(
-  process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" },
-);
-after(() => browser.close());
-
-/** Runs `body` with a page at `address`, and fails on any error or request that leaves the site. */
-export async function onPage(address, body, options = {}) {
-  const context = await browser.newContext(options);
-  const page = await context.newPage();
-  const wrong = [];
-  page.on("pageerror", (error) => wrong.push(String(error)));
-  page.on("console", (said) => said.type() === "error" && wrong.push(said.text()));
-  page.on("request", (request) => {
-    if (!/^(data|blob):/.test(request.url()) && !request.url().startsWith(SITE))
-      wrong.push(`a request to ${request.url()}`);
-  });
-  page.on("response", (response) => response.status() >= 400 && wrong.push(`${response.status()} ${response.url()}`));
-  try {
-    await page.goto(address);
-    await body(page, context);
-    assert.deepEqual(wrong, []);
-  } finally {
-    await context.close();
-  }
-}
+import {
+  CHAPTER, SITE, barsOf, boxOf, drawn, editorOf, example, groovespec, inOrder, onPage, played, rounded, underlined, upToDate, write,
+} from "./browser.mjs";
 
 test("a chapter can be read without JavaScript", () =>
   onPage(CHAPTER, async (page) => {
@@ -55,37 +24,6 @@ test("the pages lead to each other", () =>
     const notices = await (await page.request.get(`${SITE}/notices.txt`)).text();
     assert.match(notices, /@codemirror\/view .*\(MIT\)\n\nMIT License/);
   }));
-
-const boxOf = (page, name, kind) =>
-  page.locator(`.spec.open[data-name="${name}"]${kind ? `[data-kind="${kind}"]` : ""}`);
-const editorOf = (box) => box.locator(".cm-content");
-async function write(page, box, text) {
-  await editorOf(box).focus();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText(text);
-  await upToDate(box);
-}
-const upToDate = (box) => box.locator('.box[aria-busy="false"]').waitFor();
-const underlined = async (box) => (await box.locator(".cm-lintRange-error").allInnerTexts()).join("");
-
-/** What the grid shows, as [lane, where in its bar, level], a list for each bar shown. */
-const drawn = (box) =>
-  box.locator(".rows").evaluate((rows) => {
-    const bars = [];
-    for (const row of rows.querySelectorAll(".row"))
-      row.querySelectorAll(".bar").forEach((bar, i) => {
-        bars[i] ??= [];
-        for (const hit of bar.querySelectorAll(".hit"))
-          bars[i].push([row.dataset.lane, parseFloat(hit.style.left), Number(hit.dataset.level)]);
-      });
-    return bars;
-  });
-const inOrder = (hits) => hits.map((hit) => JSON.stringify(hit)).sort();
-/** The same from the library, for a stretch from `start` to `end`. */
-const played = (piece, start, end) =>
-  piece.hitsBetween(start, end).map(({ lane, at, level }) =>
-    [lane, parseFloat((((at - start) / (end - start)) * 100).toPrecision(6)), Math.min(level, 3)]);
-const rounded = (hits) => hits.map(([lane, at, level]) => [lane, parseFloat(at.toPrecision(6)), level]);
 
 test("a mistake is marked at its place as it is typed, and cleared when it is put right", () =>
   onPage(CHAPTER, async (page) => {
@@ -152,17 +90,6 @@ test("the grid shows what the library says, in every bar", () =>
       assert.equal(marks, piece.hitsBetween(0, piece.length).length);
     }
   }));
-
-/** Where each bar starts, and the end; worked out from the performance and not by the page's code. */
-function barsOf({ performance, length }) {
-  const number = (fraction) => fraction.split("/").reduce((a, b) => a / b);
-  const starts = performance.arrangement.flatMap(({ passage, start, length: long }) => {
-    const { pulse, bar } = performance.passages[passage].meter;
-    const one = number(pulse) * bar;
-    return Array.from({ length: Math.ceil(number(long) / one) }, (_, i) => number(start) + i * one);
-  });
-  return [...starts, length];
-}
 
 test("whatever is typed, the page goes on working", () =>
   onPage(CHAPTER, async (page) => {
