@@ -109,7 +109,7 @@ Patterns that are joined need not be equally long. A pattern of 3 and one of 4 c
      {"union": [{"residue": [3, [0]]}, {"residue": [4, [0]]}]}}}]}
 ```
 
-Look at where the first hit falls after each of the numbered lines. Lengths that share no factor are a cheap way to a long pattern: 5 and 7 take 35 pulses.
+On the grid the first three whole notes all differ, and the fourth is the first again. Lengths that share no factor are a cheap way to a long pattern: 5 and 7 take 35 pulses.
 
 ## When it is wrong
 

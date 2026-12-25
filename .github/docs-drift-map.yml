@@ -47,6 +47,11 @@ mappings:
     doc: "docs/guide/02-patterns-from-parts.md"
     reason: "The chapter teaches the other patterns, names, and how deep they nest."
   - sources:
+      - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+    doc: "docs/guide/03-accents-and-meter.md"
+    reason: "The chapter teaches accents and their levels, and the forms of a meter."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"

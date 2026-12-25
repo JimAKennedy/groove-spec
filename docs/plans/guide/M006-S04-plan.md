@@ -10,7 +10,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — Chapter 2, patterns from parts
-- [ ] Task 2 — Chapter 3, accents and meter
+- [x] Task 2 — Chapter 3, accents and meter
 - [ ] Task 3 — Chapter 4, passages
 
 ## Definition of Done
