@@ -418,6 +418,28 @@ The result gives both patterns as written, and beside the second the moment it m
 - A negative `offset` is earlier, and a later shift to 0 brings the lane back.
 - Accents move with their hits.
 
+### A title and comments
+
+JSON has no comments of its own. From version 4 a spec may have a `title`, and a `comment` at its
+root, in a lane and in a passage. They are for whoever reads it, and change nothing that it plays:
+
+<!-- case: readme-12 document -->
+```json
+{"schemaVersion": 4,
+ "title": "Four on the floor",
+ "comment": "The kick alone, to start from.",
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16", "comment": "a short one"}}},
+ "statements": [
+   {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}
+```
+
+<!-- case: readme-12 expect -->
+```json
+{"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
+```
+
+Any spec of version 1, 2 or 3 plays the same when you raise its `schemaVersion` to 4.
+
 ### Checking a spec
 
 The `groovespec` command checks a spec of your own. It needs CMake and a C++17 compiler to

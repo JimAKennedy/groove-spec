@@ -1,0 +1,17 @@
+{
+  "case": "malformed-stray-key-before-passage-comment",
+  "description": "A key that a passage does not allow is judged before its comment.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"comment": 1, "statements": [], "colour": "red"}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "kick"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/colour"}]
+  }
+}

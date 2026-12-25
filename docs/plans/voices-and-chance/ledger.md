@@ -65,11 +65,11 @@ S04 depends on both because the example engine plays both.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC01 | Every spec that plays today plays the same (vision, Step 1) | `tests/`, `conformance/` | Token `conformance`, no existing case changed | `open` |
-| VC02 | Moving to the new version changes nothing by itself (Step 1) | `tools/`, `src/`, `python/groovespec/`, `schema/` | Token `conformance`, every case that performs raised to 4 | `open` |
+| VC01 | Every spec that plays today plays the same (vision, Step 1) | `tests/`, `conformance/` | Token `conformance`, no existing case changed | `done` |
+| VC02 | Moving to the new version changes nothing by itself (Step 1) | `tools/`, `src/`, `python/groovespec/`, `schema/` | Token `conformance`, every case that performs raised to 4 | `done` |
 | VC03 | A drum spec needs nothing new from an engine (Step 1) | `tests/` | Token `unit`, `needs` compared with recorded output | `done` |
 | VC04 | Random specs are compared between the two evaluators in CI (Proposed milestones). Partly there: they are compared on every case | `tools/`, `.github/workflows/ci.yml` | Token `random`, seen failing on a planted difference | `open` |
-| VC05 | A document can carry a title and notes (Proposed milestones), written `title` and `comment` | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `open` |
+| VC05 | A document can carry a title and notes (Proposed milestones), written `title` and `comment` | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `done` |
 
 ### Slice M008/S02 — A lane names its sounds
 

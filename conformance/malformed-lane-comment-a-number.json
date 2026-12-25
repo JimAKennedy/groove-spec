@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lane-comment-a-number",
+  "description": "A comment in a lane is a string.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "comment": 4}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/comment"}]
+  }
+}

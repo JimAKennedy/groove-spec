@@ -311,6 +311,8 @@ def _same(a, b):
 
 def compare(expect, result):
     """Return (path, expected, got) for the first difference, or None."""
+    for field in sorted(set(result) - {"lanes", "meter", "passages", "arrangement", "refused"}):
+        return "/expect/" + field, ABSENT, result[field]  # a title, say, is no part of a result
     for performed in ("lanes", "passages"):
         if (performed in expect) != (performed in result):
             return "/expect", _outcome(expect), _outcome(result)
@@ -452,6 +454,13 @@ def example_cases():
 # --- Running -------------------------------------------------------------
 
 
+def raised(text, oldest=1):
+    """The bytes of a document of version `oldest` to 3 with its version raised to 4, which must
+    change nothing that it plays (section 4); None for one of any other version."""
+    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-3](?![0-9])' % oldest, rb"\g<1>4", text, count=1)
+    return changed if count else None
+
+
 def run_case(label, case, failures):
     try:
         text = document_bytes(case)
@@ -475,7 +484,14 @@ def run_case(label, case, failures):
             "FAIL %s: %s: expected %s, got %s" % (label, path, _show(want), _show(got))
         )
         return False
-    return True
+    # What is refused at version 3 is refused at 4, but for the cases named as what 4 allows.
+    again = raised(text, 3 if "refused" in case["expect"] else 1)
+    if again is None or case["case"].endswith("-in-version-3"):
+        return True
+    at_4 = dict(case, documentHex=again.hex())
+    at_4.pop("document", None)
+    at_4.pop("documentText", None)
+    return run_case(label + ", raised to version 4", at_4, failures)
 
 
 def coverage(cases):

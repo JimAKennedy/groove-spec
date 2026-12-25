@@ -30,7 +30,7 @@ struct Reserved {
   const char* construct;
 };
 
-constexpr std::int64_t kNewestVersion = 3;
+constexpr std::int64_t kNewestVersion = 4;
 
 // The types of `process` the design reserves (§3.4).
 constexpr const char* kReservedProcesses[] = {"konnakol-transform", "korvai-cadence",
@@ -136,10 +136,18 @@ struct Reader {
     return true;
   }
 
+  // A title or a comment.
+  bool text(const Value& v, const std::string& pointer, std::optional<std::string>& out) {
+    if (v.type != Value::Type::String) return fail(v, pointer, "a title or a comment is a string");
+    out = v.text;
+    return true;
+  }
+
   bool lane(const Member& m, const std::string& pointer, Document& doc) {
     const Value& v = m.value;
-    if (!keys(v, pointer, {"pulse", "stratum"}, "a lane",
-              {{"articulation", "lanes.*.articulation"}}))
+    const std::initializer_list<Reserved> reserved = {{"articulation", "lanes.*.articulation"}};
+    if (!(doc.version >= 4 ? keys(v, pointer, {"pulse", "stratum", "comment"}, "a lane", reserved)
+                           : keys(v, pointer, {"pulse", "stratum"}, "a lane", reserved)))
       return false;
     if (!find(v, "pulse")) return fail(v, pointer, "a lane needs a pulse");
     Lane l;
@@ -150,6 +158,8 @@ struct Reader {
         continue;  // reserved: reported by keys(), not read
       } else if (f.key == "pulse") {
         if (!pulse(f.value, at, l.pulse)) return false;
+      } else if (f.key == "comment") {
+        if (!text(f.value, at, l.comment)) return false;
       } else {
         const std::string* s = f.value.type == Value::Type::String ? &f.value.text : nullptr;
         if (!s || (*s != "low" && *s != "mid" && *s != "high"))
@@ -524,15 +534,18 @@ struct Reader {
         return fail(m.value, child("/passages", m.key), "not a passage name: " + m.key);
     for (const Member& m : v.members) {
       const std::string at = child("/passages", m.key);
-      if (!keys(m.value, at, {"meter", "statements"}, "a passage")) return false;
+      if (!(doc.version >= 4 ? keys(m.value, at, {"meter", "statements", "comment"}, "a passage")
+                             : keys(m.value, at, {"meter", "statements"}, "a passage")))
+        return false;
       if (!find(m.value, "statements")) return fail(m.value, at, "a passage needs statements");
       Passage passage;
       passage.name = m.key;
       passage.at = position(m.value);
       for (const Member& part : m.value.members) {
         const std::string where = child(at, part.key);
-        if (!(part.key == "meter" ? meter(part.value, where, passage.meter)
-                                  : statements(part.value, where, doc.version,
+        if (!(part.key == "meter"     ? meter(part.value, where, passage.meter)
+              : part.key == "comment" ? text(part.value, where, passage.comment)
+                                      : statements(part.value, where, doc.version,
                                                documentMeter || find(m.value, "meter"),
                                                passage.plays, passage.processes)))
           return false;
@@ -606,8 +619,12 @@ struct Reader {
     if (!(doc.version == 1
               ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"},
                      "the document", reserved)
-              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements", "passages",
-                      "arrangement"},
+          : doc.version < 4
+              ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements",
+                                "passages", "arrangement"},
+                     "the document", reserved)
+              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements",
+                                "passages", "arrangement", "title", "comment"},
                      "the document", reserved)))
       return false;
     const Value* ens = find(root, "ensemble");
@@ -620,6 +637,10 @@ struct Reader {
                   doc.version == 1 ? "statements is required"
                                    : "a document has either statements, or passages and an "
                                      "arrangement");
+    if (const Value* title = find(root, "title"))
+      if (!text(*title, "/title", doc.title)) return false;
+    if (const Value* comment = find(root, "comment"))
+      if (!text(*comment, "/comment", doc.comment)) return false;
     if (!ensemble(*ens, doc)) return false;
     if (const Value* pats = find(root, "patterns"))
       if (!patterns(*pats, doc)) return false;

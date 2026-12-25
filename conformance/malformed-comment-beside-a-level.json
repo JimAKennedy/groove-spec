@@ -1,0 +1,15 @@
+{
+  "case": "malformed-comment-beside-a-level",
+  "description": "An accent that names a level has no comment.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}, "accent": {"meter": "beat", "comment": "x"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/accent/comment"}]
+  }
+}

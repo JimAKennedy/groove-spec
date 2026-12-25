@@ -1,0 +1,18 @@
+{
+  "case": "text-in-a-loop",
+  "description": "A document with statements may have a title and a comment, written after everything else.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ],
+    "comment": "",
+    "title": ""
+  },
+  "expect": {
+    "lanes": {
+      "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+    }
+  }
+}

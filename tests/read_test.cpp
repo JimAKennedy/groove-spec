@@ -3,6 +3,7 @@
 
 #include <groovespec/document.h>
 
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -105,6 +106,20 @@ TEST(Read, SilenceIsADocument) {
   EXPECT_TRUE(d.lanes.empty());
   EXPECT_TRUE(d.patterns.empty());
   EXPECT_TRUE(d.plays.empty());
+}
+
+TEST(Read, TextIsKeptAsWritten) {
+  const auto result = groovespec::read(R"({"schemaVersion": 4, "title": "Caf\u00e9", "comment": "",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "comment": "short"}, "hat": {"pulse": "1/16"}}},
+    "passages": {"A": {"comment": "all of it", "statements": []}},
+    "arrangement": [{"passage": "A", "pulses": 1, "of": "kick"}]})");
+  const auto* doc = std::get_if<groovespec::Document>(&result);
+  ASSERT_TRUE(doc);
+  EXPECT_EQ(doc->title, "Caf\xC3\xA9");
+  EXPECT_EQ(doc->comment, "");
+  EXPECT_EQ(doc->lanes[0].comment, "short");
+  EXPECT_EQ(doc->lanes[1].comment, std::nullopt);
+  EXPECT_EQ(doc->passages[0].comment, "all of it");
 }
 
 TEST(Read, FirstFaultInReadingOrder) {

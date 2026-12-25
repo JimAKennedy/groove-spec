@@ -1,0 +1,16 @@
+{
+  "case": "malformed-title-before-comment",
+  "description": "The title is judged before the comment, whichever is written first.",
+  "document": {
+    "comment": 1,
+    "schemaVersion": 4,
+    "title": 2,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/title"}]
+  }
+}

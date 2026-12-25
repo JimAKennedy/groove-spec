@@ -1,0 +1,16 @@
+{
+  "case": "malformed-stray-key-before-title",
+  "description": "A key that is not allowed is judged before the title.",
+  "document": {
+    "schemaVersion": 4,
+    "title": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ],
+    "colour": "red"
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/colour"}]
+  }
+}

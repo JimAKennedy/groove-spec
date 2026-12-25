@@ -1,0 +1,14 @@
+{
+  "case": "malformed-comment-in-the-ensemble",
+  "description": "The ensemble has no comment of its own: its lanes and the document have.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}, "comment": "x"},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/comment"}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "malformed-comment-before-ensemble",
+  "description": "A comment is judged before the ensemble, whichever is written first.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "loud"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ],
+    "comment": 1
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/comment"}]
+  }
+}

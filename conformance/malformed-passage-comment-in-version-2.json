@@ -1,0 +1,17 @@
+{
+  "case": "malformed-passage-comment-in-version-2",
+  "description": "Version 2 has no comment in a passage.",
+  "document": {
+    "schemaVersion": 2,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"comment": "x", "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "kick"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/comment"}]
+  }
+}

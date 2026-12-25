@@ -1,0 +1,14 @@
+{
+  "case": "malformed-comment-among-lanes",
+  "description": "Beside the lanes, comment is the name of a lane, and a lane is an object.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "comment": "x"}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/comment"}]
+  }
+}

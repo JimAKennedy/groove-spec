@@ -107,6 +107,16 @@ where it is located.
 `period-too-long` and `too-much-work` are not kinds of the language, so no case
 expects them.
 
+## The same document at version 4
+
+A document of version 1, 2 or 3 that performs means the same at version 4 (§4). So a runner performs
+each case that expects `lanes` or `passages` twice when its `schemaVersion` is below 4: as written, and
+with it raised to 4. Both must give what the case expects.
+
+A refused document of version 3 is refused in the same way at version 4, unless it uses what version 4
+adds, so those cases are run twice too. A case where version 4 allows what version 3 refuses has a name
+that ends in `-in-version-3`, and is run once.
+
 ## Size
 
 No case needs more than 4,096 pulses at any step of evaluation. An

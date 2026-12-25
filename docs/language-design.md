@@ -4,7 +4,7 @@ class: gated
 
 # Groove Spec — Language Design
 
-Status: current (2026-12-24)
+Status: current (2026-12-25)
 
 Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
 which stays unchanged as the dated record. This document fixes the language's
@@ -626,6 +626,7 @@ is not a passage.
 | `meter`, and `accent` naming its levels | version 2 |
 | `passages` and `arrangement`, in place of `statements` | version 2 |
 | `statements`: `process`, with `type` `break`, `construction`, `reduction` or `phase-shift-lock` | version 3; `process` is reserved in versions 1 and 2 |
+| `title`, and `comment` at the root, in a lane and in a passage | version 4 |
 | `statements`: `role`, `relation`, `section`, `require`, `prefer`, `lock` | reserved |
 | `statements`: `law`; process types `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
@@ -635,7 +636,14 @@ is not a passage.
   marks as version 2. A version 1 document means what it always did, and using a
   version 2 construct in it is malformed, as any key or shape it does not have is.
   Version 3 has every rule of version 2 and adds processes. `process` was reserved from
-  the start, so in versions 1 and 2 it is unsupported and not malformed.
+  the start, so in versions 1 and 2 it is unsupported and not malformed. Version 4 has every
+  rule of version 3 and adds `title` and `comment`. A document of version 1, 2 or 3 that
+  performs gives the same result with its `schemaVersion` raised to 4.
+
+- `title` names a document, and `comment` says something of it, of a lane or of a passage, to
+  whoever reads it. Each is optional, and is any
+  JSON string, of any length and empty or not. Neither has any part in what is
+  played, in what an engine must have, or in a performance (§4.3).
 
 - `pulse` is the length of one pattern pulse as a fraction of a whole note, so
   `"1/16"` is a sixteenth. It is required, and it may differ between lanes. Pulse
@@ -876,11 +884,12 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | A meter's levels have different names, `bar` among them | `"levels": []` |
 | An accent names a level only from version 2, by a name standing alone | `"accent": {"meter": 4}` |
 | A lane has at most one `play`, or one in each passage | two `play`s for `kick` |
-| A version 3 `process` is an object with a `type` that §3.4 gives | `"type": "pause"` |
+| From version 3 a `process` is an object with a `type` that §3.4 gives | `"type": "pause"` |
 | A `break` has `lanes`, `every` and `length`; `lanes` is a list, not empty, of different declared lanes | `"lanes": []` |
 | A `construction` or `reduction` has `lane`, a declared lane, and `span`, two integers in order from 0, where a meter is in force; two on one lane do not overlap | `"span": [8, 8]` |
 | A `phase-shift-lock` has a `lane` and a `span` alike, and `offset`, an integer; two on one lane do not overlap | `"offset": "1"` |
 | `every` and `length` are each an object with only `bars`, at least 1, where a meter is in force; `length` is less than `every` | `"every": {"pulses": 4}` |
+| A `title` and a `comment` are written only from version 4, where §4 places them, and are strings | `"title": 4` |
 | No other key appears anywhere | `"colour": "red"` |
 
 Lane, pattern and passage names exclude `.` because descriptor paths (§3.3) use it as
@@ -903,9 +912,9 @@ it. A reserved key is allowed where the table places it: at the root, in
 `ensemble`, in a lane, in a statement, and in an expression, where `archetype`
 counts as the expression's one operator, so it stands alone. In versions 1 and 2, `process` with type
 `transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
-of any other type, or of any other shape, is reported as `process`. In version 3 a
+of any other type, or of any other shape, is reported as `process`. From version 3 a
 `process` whose type is reserved is reported by its type, located at the value of `process`, and is not read
-further, so `lanes` beside it is not judged. A `schemaVersion` above 3 stops reading
+further, so `lanes` beside it is not judged. A `schemaVersion` above 4 stops reading
 with the one problem `schemaVersion N`, located at `/schemaVersion`, because a reader cannot know what else a
 newer version changed. In a document with
 `statements`, a lane with no `play` is unsupported as `unconstrained lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
@@ -957,20 +966,20 @@ In a whole document the order is this. The text as JSON, then that the root is a
 object. Then `schemaVersion`: absent is the fault at the root, and not an integer
 of at least 1 is the fault at its value; it comes before any other check of the
 root, so a document with no `schemaVersion` and a stray key reports the missing
-version. Then a `schemaVersion` above 3 ends reading with the one unsupported
+version. Then a `schemaVersion` above 4 ends reading with the one unsupported
 problem `schemaVersion N`; it comes after the integer check and before the root's
 keys, so nothing else in a newer document is reported. Then the root's keys in the
 order written, each one of `schemaVersion`, `ensemble`, `patterns` or `statements`, from
-version 2 `meter`, `passages` or `arrangement`, or the reserved `style` or `hints`; then
+version 2 `meter`, `passages` or `arrangement`, from version 4 `title` or `comment`, or the reserved `style` or `hints`; then
 `ensemble` must be present, and then `statements`, or from version 2 `passages` and
-`arrangement` without it. Then `ensemble`, `patterns`, `meter`, and `statements` or
+`arrangement` without it. Then `title` and then `comment`, where they are written, must each be a string, else it is the fault. Then `ensemble`, `patterns`, `meter`, and `statements` or
 `passages` and then `arrangement` are read in that order, whatever order they are written in, so a fault in `ensemble` is
 reported before one in an earlier-written `statements`. Within every object
 below the root, its keys in the order written come first, each of them allowed
 there; then the keys it requires and lacks; then its values, in the order
 written. So a lane `{"stratum": "loud", "colour": "red", "pulse": "1/16"}` is
 refused at `colour`, and a lane `{"colour": "red"}` too, not for its missing
-`pulse`. A `lanes`, `patterns` or `passages` object checks every name before it reads any
+`pulse`. From version 4 a lane allows `comment`, a string, else it is the fault. A `lanes`, `patterns` or `passages` object checks every name before it reads any
 value. In a statement the keys are checked first, each `play` or a reserved statement key,
 and then the statement must have exactly one key, else the fault is at the
 statement, so `play` beside `role` is refused. A statement whose one key is
@@ -1000,7 +1009,7 @@ and one an earlier level has makes this level the fault; `pattern` is an express
 at level 1. When every level has been read, `levels` is the fault if none is named
 `bar`.
 
-In version 3 the value of `process` must be an object, else it is the fault. Then `type`: absent, the
+From version 3 the value of `process` must be an object, else it is the fault. Then `type`: absent, the
 `process` value is the fault; not one of §3.4's types, the value of `type` is; and a reserved type
 is reported and ends the reading of the statement. Then, for a `break`, the keys in the order written, each `type`, `lanes`, `every`
 or `length`, the first other being the fault at its value; then the `process` value is the fault when any of the
@@ -1021,8 +1030,8 @@ the statement is when its span overlaps that of a construction or reduction of t
 earlier statement of the same `statements`. A `phase-shift-lock` is judged alike with one key more, `offset`, which is
 the fault when it is not an integer, and its span is compared only with those of others of its type.
 
-A passage allows `meter` and `statements` and requires `statements`. They are read in
-the order written, as the root's `meter` and `statements` are, and faults in them are
+A passage allows `meter` and `statements`, and from version 4 `comment`, and requires `statements`. They are read in
+the order written, as the root's are, and faults in them are
 located under `/passages/<name>`. An entry of `arrangement` allows `passage`, `bars`,
 `pulses` and `of`. An entry without `passage` is the fault, and then so is an entry that does not have,
 of the other three keys, either `bars` alone or both `pulses` and `of`. Its values are
@@ -1038,9 +1047,9 @@ exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
 unconstrained lane; two levels of a meter with one name; an entry naming an undeclared passage or lane; a
 process naming an undeclared lane; `bars` where no meter is in force; a `length` not less than its `every`; a `span` out of order, or that overlaps another; nesting beyond 64 levels and integers beyond 64 bits inside
 reserved content, which the schema accepts whole; and the JSON text rules,
-including those inside a document whose `schemaVersion` is above 3: the byte
+including those inside a document whose `schemaVersion` is above 4: the byte
 order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
-content, and any document whose `schemaVersion` is above 3. The declaration of
+content, and any document whose `schemaVersion` is above 4. The declaration of
 §4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
 JSON block in this document carries a label, and `tools/check_schema.py` validates
 each against the schema for its kind. `schema/case.schema.json` describes a
@@ -1057,7 +1066,7 @@ and one that fails to evaluate is never checked.
 A refusal of reading is final: a `malformed` refusal stands alone, and
 `unsupported` refusals come together, every reserved construct the document holds,
 in text order as §4.2 gives them, except that a document whose `schemaVersion` is
-above 3 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
+above 4 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
 reports every missing capability, in §4.1's order.
 
 **A performance** gives, for each lane, its name, its pulse, its stratum when the

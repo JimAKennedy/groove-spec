@@ -9,7 +9,7 @@
 // Reading stops at the first malformed fault, so a refused document holds that
 // one problem. The first fault is the first in this order: the text as JSON; the
 // root is an object; `schemaVersion`; the root's keys; the presence of
-// `ensemble`, and of `statements` or of `passages` and `arrangement`; then `ensemble`,
+// `ensemble`, and of `statements` or of `passages` and `arrangement`; then `title`, `comment`, `ensemble`,
 // `patterns`, `meter`, and `statements` or `passages` and `arrangement`, whatever order
 // they are written in. Within every other object: its keys in the
 // order written, each allowed there; then the keys it requires; then its values
@@ -43,6 +43,7 @@ struct Lane {
   std::string name;
   Pulse pulse;
   std::optional<std::string> stratum;  // "low", "mid" or "high"
+  std::optional<std::string> comment = {};  // for whoever reads it; it changes nothing
 };
 
 // One item of a play's `accent`: a pattern, or the name of a level of the meter.
@@ -100,6 +101,7 @@ struct Passage {
   std::vector<Play> plays;     // in statement order, at most one for each lane
   std::vector<Process> processes = {};  // in statement order
   Position at = {};
+  std::optional<std::string> comment = {};  // as a lane's
 };
 
 // One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of
@@ -113,7 +115,8 @@ struct Entry {
 
 // A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1, 2 or 3
+  std::int64_t version = 1;                 // `schemaVersion`: 1 to 4
+  std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
   std::optional<Meter> meter;
   std::vector<Lane> lanes;                  // in the order written
   PatternTable patterns;                    // sorted by name

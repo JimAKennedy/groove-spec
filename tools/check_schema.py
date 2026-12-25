@@ -39,7 +39,7 @@ Validator = validators.extend(Draft202012Validator, {"pattern": _pattern})
 # Which definition each kind of example is validated against.
 TARGETS = {
     "document": ("groove-spec", None),
-    "statement": ("groove-spec", "statement3"),
+    "statement": ("groove-spec", "statement4"),
     "meter": ("groove-spec", "meter"),
     "pattern": ("groove-spec", "pattern4"),
     "capabilities": ("capabilities", None),

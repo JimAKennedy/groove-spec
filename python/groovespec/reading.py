@@ -35,7 +35,7 @@ RESERVED_PROCESSES = (
     "transition",
 )
 MAX_EXPRESSION_LEVEL = 4
-NEWEST_VERSION = 3
+NEWEST_VERSION = 4
 MAX_NAME_LENGTH = 128
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
@@ -274,6 +274,8 @@ class _DocumentReader:
                 continue
             if key in ("meter", "passages", "arrangement") and self.version >= 2:
                 continue
+            if key in ("title", "comment") and self.version >= 4:
+                continue
             if key not in ("schemaVersion", "ensemble", "patterns", "statements"):
                 raise _Malformed(value)
         ensemble = root.member("ensemble")
@@ -287,6 +289,9 @@ class _DocumentReader:
                 raise _Malformed(root)
         elif passages_value is not None or arrangement_value is not None:
             raise _Malformed(root)
+        for key in ("title", "comment"):
+            if root.member(key) is not None:
+                self._text(root.member(key))
         for key, value in root.value:
             if key in ("style", "hints"):
                 self._report(value, key)
@@ -314,6 +319,13 @@ class _DocumentReader:
             list(passages.values()),
             arrangement,
         )
+
+    @staticmethod
+    def _text(value):
+        """A title or a comment is any string. It is judged and not kept, since it has
+        no part in a performance (section 4)."""
+        if value.kind != "string":
+            raise _Malformed(value)
 
     # -- ensemble --
 
@@ -350,6 +362,8 @@ class _DocumentReader:
         if lane.kind != "object":
             raise _Malformed(lane)
         for key, value in lane.value:
+            if key == "comment" and self.version >= 4:
+                continue
             if key not in ("pulse", "stratum", "articulation"):
                 raise _Malformed(value)
         if lane.member("pulse") is None:
@@ -362,6 +376,8 @@ class _DocumentReader:
                 if value.kind != "string" or value.value not in ("low", "mid", "high"):
                     raise _Malformed(value)
                 stratum = value.value
+            elif key == "comment":
+                self._text(value)
             else:
                 self._report(value, "lanes.*.articulation")
         return pulse, stratum
@@ -635,6 +651,8 @@ class _DocumentReader:
         if passage.kind != "object":
             raise _Malformed(passage)
         for key, value in passage.value:
+            if key == "comment" and self.version >= 4:
+                continue
             if key not in ("meter", "statements"):
                 raise _Malformed(value)
         if passage.member("statements") is None:
@@ -644,6 +662,8 @@ class _DocumentReader:
         for key, value in passage.value:
             if key == "meter":
                 meter = self._meter(value)
+            elif key == "comment":
+                self._text(value)
             else:
                 statements = self._statements(value, lanes, has_meter)
         return Passage(name, meter, *statements)

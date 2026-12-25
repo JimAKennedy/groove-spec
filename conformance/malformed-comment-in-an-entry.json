@@ -1,0 +1,17 @@
+{
+  "case": "malformed-comment-in-an-entry",
+  "description": "An entry of the arrangement has no comment.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "kick", "comment": "x"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/arrangement/0/comment"}]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "case": "malformed-passage-comment-without-statements",
+  "description": "That a passage has no statements is judged before its comment.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"comment": 1}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "kick"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A"}]
+  }
+}

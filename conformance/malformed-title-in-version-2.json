@@ -1,0 +1,15 @@
+{
+  "case": "malformed-title-in-version-2",
+  "description": "Version 2 has no title, so it is a key that is not allowed.",
+  "document": {
+    "schemaVersion": 2,
+    "title": "x",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/title"}]
+  }
+}

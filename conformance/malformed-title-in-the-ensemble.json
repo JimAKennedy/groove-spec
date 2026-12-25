@@ -1,0 +1,14 @@
+{
+  "case": "malformed-title-in-the-ensemble",
+  "description": "Only the document has a title, and not its ensemble.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}, "title": "x"},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/title"}]
+  }
+}

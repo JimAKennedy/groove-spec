@@ -1,0 +1,19 @@
+{
+  "case": "text-asks-nothing-of-an-engine",
+  "description": "A title and a comment need no capability.",
+  "document": {
+    "schemaVersion": 4,
+    "title": "x",
+    "comment": "y",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["euclid"], "accent": false, "maxLanes": 1, "maxPeriod": 4, "pulses": ["1/16"]},
+  "expect": {
+    "lanes": {
+      "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+    }
+  }
+}
