@@ -37,3 +37,6 @@ examples: cmake -S examples/midi-engine -B build-examples -DCMAKE_BUILD_TYPE=Deb
 
 # The guide, built and tested in a real browser. Created by M006/S03.
 guide: python3 tools/check_guide.py
+
+# Random specs, valid and refused, which both evaluators must answer alike. Created by M008/S01.
+random: cmake -S . -B build-command -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUILD_TESTS=OFF && cmake --build build-command --parallel && python3 tools/compare_random.py build-command/tools/groovespec/groovespec

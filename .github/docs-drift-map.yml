@@ -34,6 +34,14 @@ mappings:
     reason: "The README introduces the language a construct at a time, and the command that checks a spec."
 
 cannot_drift:
+  - doc: "docs/plans/voices-and-chance/M008-design.md"
+    reason: "Design input to four slices; the language design carries the enduring rules."
+  - doc: "docs/plans/voices-and-chance/M008-decisions.md"
+    reason: "Append-only record of decisions taken on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/voices-and-chance/ledger.md"
+    reason: "State of record for the programme; the `ledger` check gates it."
+  - doc: "docs/plans/voices-and-chance/vision.md"
+    reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
   - doc: "docs/plans/guide/M005-report.md"
     reason: "Record of the milestone at its review gate, generated from the ledger, git and the decisions file at one commit; later work does not change what it records."
   - doc: "docs/plans/guide/evidence/M005-S05.md"

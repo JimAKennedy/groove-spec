@@ -1,0 +1,336 @@
+---
+class: gated
+---
+
+# Voices, chance and pitch — delivery ledger
+
+Status: current (2026-12-25)
+
+**Source:** docs/plans/voices-and-chance/vision.md
+
+Assessed on 2026-12-25 at `917df05`. The vision is the input, `docs/language-design.md` defines the language, and this
+file is the plan of record. Milestones continue the numbers of the other two ledgers, and rows are `VC`.
+
+## Reconciliation
+
+**Already satisfied:** patterns are sets of integers and are not tied to time (§3.1), so a sieve of pitches needs no
+new operator. A passage can already use another sieve than the one before it.
+
+**Partly satisfied:**
+
+- Version numbers already keep an earlier spec's meaning, and nothing yet checks that raising a spec's version leaves
+  its result alone. The versions 1 and 2 cases that perform were raised to 3 by hand on 2026-12-25, and none changed.
+- The two evaluators are compared on every case, and on no random spec.
+- The key `law` is reserved, and is reported as unsupported.
+
+**Contradicted by the current state:** the vision's first draft put all its steps in version 4. A version that has been
+released cannot gain constructs, since a reader of it would call them malformed. So each milestone has its own version, 4 to 7,
+and the vision was corrected. Its first draft also put the guide's chapters in M008 to M010, which would have held each on
+the guide's page. They are M012, in `docs/plans/guide/ledger.md`.
+
+Everything else is outstanding.
+
+**The rule for every slice.** The design changes first, then the schema, both evaluators, the cases and the README together.
+Every case that performed before the slice performs the same after it.
+
+## Milestone M008 — One drum can have several sounds
+
+**Vision:** A person with a drum machine can say which of a drum's sounds each hit takes, or tune it by a few steps, and
+a person who writes only kick, snare and hats sees no change at all.
+**Branch:** milestone/M008-several-sounds
+**Status:** planned
+**Demo:** A hat that opens once a bar and toms that go round two sounds, in a MIDI file that plays on a drum machine. With
+the two choosing statements taken out, the same spec gives the same hits.
+
+There is no chance in this milestone, so every result can be worked out by hand.
+
+**Why the slices run in this order.** S02 depends on S01, which starts version 4 and has the random comparison
+that the new constructs then go through. S03 depends on S02 because a tuned drum is chosen for in the same way as a voice.
+S04 depends on both because the example engine plays both.
+
+### Slice M008/S01 — Drum specs are held to their meaning
+
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
+**Evidence:** evidence/M008-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A version 4 document is read, and every case that performs gives the same result with its version raised to 4
+- [ ] `groovespec needs` gives the declaration it gave before for every case that existed before the slice
+- [ ] Random valid and refused specs give the same answer in both evaluators, in CI, from a seed that is printed, and a planted difference is seen to fail
+- [ ] A period beyond one evaluator's own limit is not counted as a difference
+- [ ] A document may have a title and comments from version 4, and they change nothing that it plays
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC01 | Every spec that plays today plays the same (vision, Step 1) | `tests/`, `conformance/` | Token `conformance`, no existing case changed | `open` |
+| VC02 | Moving to the new version changes nothing by itself (Step 1) | `tools/`, `src/`, `python/groovespec/`, `schema/` | Token `conformance`, every case that performs raised to 4 | `open` |
+| VC03 | A drum spec needs nothing new from an engine (Step 1) | `tests/` | Token `unit`, `needs` compared with recorded output | `open` |
+| VC04 | Random specs are compared between the two evaluators in CI (Proposed milestones). Partly there: they are compared on every case | `tools/`, `.github/workflows/ci.yml` | Token `random`, seen failing on a planted difference | `open` |
+| VC05 | A document can carry a title and notes (Proposed milestones), written `title` and `comment` | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `open` |
+
+### Slice M008/S02 — A lane names its sounds
+
+**Depends:** M008/S01
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
+**Evidence:** evidence/M008-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles, and the owner approves before code: how `cycle` counts hits, what a silent hit does to it, how voices act with processes, and what an unchosen voice is
+- [ ] A lane can name voices, and each hit takes one by position or in turn
+- [ ] A lane that uses neither has no new field in its result
+- [ ] An engine that holds fewer voices than a chosen lane names is told how many it needs
+- [ ] Voices are shown by `groovespec show`, and `needs` asks for them
+- [ ] The two evaluators agree on every new case and on random specs with voices, and the README shows a hat that opens
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC06 | A lane names its sounds in order (Step 2) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `open` |
+| VC07 | `where` chooses by position, the first match winning (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC08 | `cycle` gives the hits the voices in turn (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases, with each process | `open` |
+| VC09 | A drum result has nothing new in it (Step 1) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`, no existing expected result changed | `open` |
+| VC10 | An engine with too few voices refuses, with the number (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `open` |
+| VC11 | The command and the README show voices | `tools/groovespec/`, `README.md` | Tokens `unit` and `conformance` | `open` |
+
+### Slice M008/S03 — A drum can be tuned
+
+**Depends:** M008/S02
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
+**Evidence:** evidence/M008-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A lane can declare steps around its own sound, and each hit takes one as it takes a voice, with 0 where nothing chooses
+- [ ] A step outside the declared range is refused at its place
+- [ ] An engine declares which steps and what range it can tune, and refuses the rest by name
+- [ ] A lane may have both voices and steps, and the README shows a tuned drum with no note or key in it
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC12 | A drum is tuned by a limited number of steps (Step 2) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `open` |
+| VC13 | An engine says how far, and how finely, it can tune (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `open` |
+
+### Slice M008/S04 — A drum machine plays them
+
+**Depends:** M008/S03
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples
+**Evidence:** evidence/M008-S04.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] `midi-engine` writes each voice as its own note, given by `--note hat.open=46`, or guessed only where General MIDI has that drum
+- [ ] A voice it cannot guess, and a tuned lane it was not told where to play, are refused with the option to use
+- [ ] Ahead and live still give the same hits, with their voices and steps, and live still allocates nothing
+- [ ] The command and library pages say how to write drums alone first, and then how to add voices, and every output on them is generated
+- [ ] The owner has heard the demo
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC14 | The example engine maps voices and steps to MIDI (Step 2) | `examples/midi-engine/` | Token `examples`, the file read back | `open` |
+| VC15 | The written pages put drums alone first (The guide) | `docs/command.md`, `docs/library.md`, `README.md` | Token `doc-discipline`; each page read by the owner | `open` |
+| VC16 | Poly performs voices, and what follows them. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
+
+## Milestone M009 — A rhythm can vary, and vary the same way everywhere
+
+**Vision:** A person can say how likely a hit or a sound is, and whether a passage repeats what was drawn or
+draws again, and every engine gives the same result from the same seed.
+**Branch:** milestone/M009-chance
+**Status:** planned
+**Demo:** A hat pattern with hits left out by chance, its passage played twice: the same both times with
+`repeat`, different with `redraw`, and the same in both evaluators each time.
+
+Everything here is version 5.
+
+**Why the slices run in this order.** S02 depends on S01, which defines the generator. S03 depends on S02 because it
+says what happens to a draw when it comes round, and there must be a second kind of draw to show that each decides for itself.
+
+### Slice M009/S01 — Hits are kept by chance
+
+**Depends:** M008/S04
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
+**Evidence:** evidence/M009-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles, and the owner approves before code: the generator, its key, the order in which laws and processes act, and how a result describes a lane that never repeats
+- [ ] A law keeps each hit of a lane with a stated chance, and a chance of 0 and of 1 are each a case
+- [ ] Both evaluators give the same hits for the same seed, using whole numbers alone, and whether a hit sounds is found without playing what comes before it
+- [ ] Over many seeds the number of hits kept follows the law, within a stated bound
+- [ ] A document with a law and no seed is refused, and the command can take another seed
+- [ ] §1 of the design no longer tests laws over many seeds alone
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC17 | A generator that every engine has alike (Step 3) | `docs/language-design.md`, `src/`, `python/groovespec/` | Token `conformance` over stated draws | `open` |
+| VC18 | `keep`: a law says how many of a pattern's hits sound (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `open` |
+| VC19 | A document has a seed, and the command can take another (Step 3) | `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Tokens `conformance` and `unit` | `open` |
+| VC20 | An engine declares the laws it performs | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `open` |
+
+### Slice M009/S02 — Sounds are drawn by weight
+
+**Depends:** M009/S01
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
+**Evidence:** evidence/M009-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A law draws each hit's voice or step by whole-number weights
+- [ ] Drawing a voice changes no hit, and adding a law to one lane changes no draw of another
+- [ ] Over many seeds the voices follow their weights, within a stated bound
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC21 | Weights over voices and steps (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `open` |
+
+### Slice M009/S03 — Repeat or redraw is always written down
+
+**Depends:** M009/S02
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
+**Evidence:** evidence/M009-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Every law in a passage says `repeat` or `redraw`; one that says neither is refused with a sentence that names both
+- [ ] `repeat` gives the same outcome each time the passage plays, and `redraw` a new one that the seed still fixes
+- [ ] Two laws of one lane can differ, and each keeps to its own
+- [ ] Adding an entry of another passage changes no draw, and is a case
+- [ ] `loop` plays a drawn length of bars round, at the root and in a passage
+- [ ] `again` at the root is refused
+- [ ] The README plays one passage twice each way, and a test shows the playings equal in one and different in the other
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC22 | A repeated passage says whether it repeats or redraws (Step 3, decided by the owner) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC23 | A drawn figure can loop (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC24 | The choice is shown to a first reader | `README.md` | The README's examples as cases, under token `conformance` | `open` |
+
+## Milestone M010 — A sieve can be a scale
+
+**Vision:** A person can write a scale as a sieve, let a law or a cycle choose from it, and hear the
+harmony turn when the next passage has other moduli.
+**Branch:** milestone/M010-pitch
+**Status:** planned
+**Demo:** A lane of notes a quarter tone apart, drawn from a sieve on 8 and 5 and then from one on 11 and 13 with the same
+seed, in a MIDI file that sounds at the right pitches.
+
+Everything here is version 6.
+
+**Why the slices run in this order.** S02 depends on S01 because lengths and dynamics are chosen in the way S01 settles for
+pitch. S03 depends on S02 because the example engine plays all three.
+
+### Slice M010/S01 — Pitch is chosen from a sieve
+
+**Depends:** M009/S03
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
+**Evidence:** evidence/M010-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles, and the owner approves before code: how an origin is written, how a member of a sieve is numbered, and what a sieve with no member in range means
+- [ ] A law or a cycle chooses from the members of a pattern within the lane's range
+- [ ] Two ways of writing one sieve give the same notes
+- [ ] A sieve on 11, 13, 17, 19 and 23 can be chosen from, without listing its period
+- [ ] What is said of Xenakis's practice has been checked against a published source, or is not a case
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC25 | A lane's pitch has an origin and a range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `open` |
+| VC26 | A pitch is chosen from a sieve, by a law or in turn (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC27 | Moduli change from one passage to the next (Step 4). Partly there: patterns do already | `conformance/`, `README.md` | The milestone's demo as a case, under token `conformance` | `open` |
+| VC28 | Whether a number is in a sieve is found without its period (Step 4) | `src/`, `include/groovespec/` | Token `unit` over sieves beyond the limit | `open` |
+
+### Slice M010/S02 — Notes have length and loudness
+
+**Depends:** M010/S01
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
+**Evidence:** evidence/M010-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A lane can give its notes lengths, and one that does not is unchanged
+- [ ] A lane can declare a range of loudness and choose from it, and the design says how that stands beside accents
+- [ ] An engine declares both, and refuses what it lacks
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC29 | Notes have a length (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC30 | Dynamics are chosen from a declared range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+
+### Slice M010/S03 — The example engine plays pitches
+
+**Depends:** M010/S02
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples
+**Evidence:** evidence/M010-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Pitches, lengths and dynamics are written to MIDI, and one finer than a semitone sounds at its pitch
+- [ ] What the engine cannot write is refused
+- [ ] The owner has heard the demo
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC31 | Melodic MIDI (Proposed milestones) | `examples/midi-engine/` | Token `examples`, the file read back | `open` |
+
+## Milestone M011 — A field can change as it plays
+
+**Vision:** A person can make a scale or a density move while a passage plays, and lay out a whole piece as a grid of
+densities.
+**Branch:** milestone/M011-moving-fields
+**Status:** planned
+**Demo:** A grid of lanes and sections, each cell with its own density, over a sieve whose moduli change on the way.
+
+Everything here is version 7.
+
+**Why the slices run in this order.** Neither needs the other, and S02 depends on S01 only so that one slice at a time
+changes the same files.
+
+### Slice M011/S01 — Moduli change within a passage
+
+**Depends:** M010/S03
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
+**Evidence:** evidence/M011-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles, and the owner approves before code: how new moduli are given, and what becomes of a remainder the new modulus has no room for: dropped, wrapped or refused, as the document says
+- [ ] A change of moduli keeps the formula, and never replaces it with its members
+- [ ] The language design's open question on changing moduli is answered, with examples from published sources
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC32 | An operator for changing moduli (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+
+### Slice M011/S02 — Density moves, and is laid out as a grid
+
+**Depends:** M011/S01
+**Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
+**Evidence:** evidence/M011-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The chance of a hit can move from one value to another over a span of bars
+- [ ] A piece can be written as densities by lane and section, and each cell is a law that can be read back
+- [ ] The owner has heard a piece made this way
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC33 | Density over a span (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC34 | A grid of densities by lane and section (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC35 | Random walks and Markov movement between passages. **Accepted:** both need memory of what came before | — | Reserved name `transition` | `accepted` |
+| VC36 | Glissandi, and several hits of a lane on one pulse. **Accepted:** out of scope | — | Vision, Out of scope | `accepted` |
+| VC37 | Sounds themselves. **Accepted:** an engine maps voices and pitches | — | Vision, Out of scope | `accepted` |
+| VC38 | The guide's paths, and the tests that keep drums to drums. **Accepted here:** they are GG44 to GG49 of the guide's ledger | `docs/plans/guide/ledger.md` | Rows in that ledger | `accepted` |
