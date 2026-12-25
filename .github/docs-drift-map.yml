@@ -34,6 +34,8 @@ mappings:
     reason: "The README introduces the language a construct at a time, and the command that checks a spec."
 
 cannot_drift:
+  - doc: "docs/plans/voices-and-chance/vision.md"
+    reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
   - doc: "docs/plans/guide/M005-report.md"
     reason: "Record of the milestone at its review gate, generated from the ledger, git and the decisions file at one commit; later work does not change what it records."
   - doc: "docs/plans/guide/evidence/M005-S05.md"
