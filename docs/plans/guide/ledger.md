@@ -289,7 +289,7 @@ S06 publishes what the others made.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG30 | Chapters 5 to 7 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `open` |
+| GG30 | Chapters 5 to 7 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `done` |
 | GG31 | Chapter 8, on using every tool to check a spec | `docs/guide/` | Check `generated-freshness` over its commands and their output | `open` |
 
 ### Slice M006/S06 — The guide is published

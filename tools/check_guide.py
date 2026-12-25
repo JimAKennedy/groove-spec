@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILT = ROOT / "build-guide"
 SITE = ROOT / "web" / "site"
-TESTS = ("unit.mjs", "page.mjs", "sound.mjs", "anyone.mjs")  # side by side
+TESTS = ("unit.mjs", "page.mjs", "sound.mjs", "anyone.mjs", "looks.mjs")  # side by side
 
 
 def run(*command, quiet=False, **more):
@@ -66,6 +66,10 @@ class Files(SimpleHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # of the usual 5, a page of many files drops some
+
+
 def main():
     if sys.argv[1:] not in ([], ["--serve"]):
         sys.stderr.write(__doc__)
@@ -75,7 +79,7 @@ def main():
             sys.exit("check_guide: there is no %s on the path" % tool)
     module = build()
     handler = functools.partial(Files, directory=str(BUILT / "site"))
-    server = ThreadingHTTPServer(("127.0.0.1", 8000 if sys.argv[1:] else 0), handler)
+    server = Server(("127.0.0.1", 8000 if sys.argv[1:] else 0), handler)
     address = "http://127.0.0.1:%d" % server.server_port
     if sys.argv[1:]:
         print("The guide is at %s until you press Ctrl-C." % address, flush=True)

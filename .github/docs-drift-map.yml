@@ -58,6 +58,24 @@ mappings:
     doc: "docs/guide/04-passages.md"
     reason: "The chapter teaches passages, how an arrangement counts, and when a length is refused."
   - sources:
+      - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/05-breaks.md"
+    reason: "The chapter teaches breaks, what they count from, and several at once."
+  - sources:
+      - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/06-building-and-thinning.md"
+    reason: "The chapter teaches how hits arrive and go over a span, and which are counted."
+  - sources:
+      - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/07-shifting.md"
+    reason: "The chapter teaches shifts, and the order in which processes on one lane act."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"
@@ -72,6 +90,8 @@ cannot_drift:
     reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/voices-and-chance/vision.md"
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
+  - doc: "docs/plans/guide/evidence/M006-S05.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
   - doc: "docs/plans/guide/M006-S05-plan.md"
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/guide/evidence/M006-S04.md"

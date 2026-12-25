@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Chapters 5 to 7: breaks, building and thinning, shifting
+- [x] Task 1 — Chapters 5 to 7: breaks, building and thinning, shifting
 - [ ] Task 2 — Chapter 8, on using every tool to check a spec
 
 ## Definition of Done

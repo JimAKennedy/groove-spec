@@ -25,6 +25,15 @@ const browser = await chromium.launch(
 );
 after(() => browser.close());
 
+/** Runs `body` for each, a few at a time: a page of each chapter at once is a lot to draw. */
+export async function forEach(all, body) {
+  const left = [...all];
+  const worker = async () => {
+    while (left.length > 0) await body(left.shift());
+  };
+  await Promise.all([worker(), worker(), worker()]);
+}
+
 /** Runs `body` with a page at `address`, and fails on any error or request that leaves the site. */
 export async function onPage(address, body, options = {}) {
   const context = await browser.newContext(options);
@@ -102,3 +111,8 @@ export function barsOf({ performance, length }) {
   });
   return [...starts, length];
 }
+
+/** Every page of the site. */
+export const PAGES = [`${SITE}/`, ...CHAPTERS.map(({ address }) => address), `${SITE}/workspace.html`];
+export const openAll = (page) =>
+  page.evaluate(() => document.querySelectorAll("details").forEach((each) => (each.open = true)));

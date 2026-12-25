@@ -35,7 +35,8 @@ When a rhythm follows no rule, list it. `fixed` has the pulses that sound, and `
 {"schemaVersion": 1,
  "ensemble": {"lanes": {"clave": {"pulse": "1/16"}}},
  "statements": [
-   {"play": {"lane": "clave", "pattern": {"fixed": [0, 3, 6, 10, 12], "steps": 16}}}]}
+   {"play": {"lane": "clave",
+             "pattern": {"fixed": [0, 3, 6, 10, 12], "steps": 16}}}]}
 ```
 
 This is the son clave, which much Cuban music is built on. You can also give the gaps between the hits, and not where they fall:

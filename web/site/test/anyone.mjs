@@ -1,45 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // That anyone can use the pages: by keyboard, on a phone, without colour, without motion.
+// looks.mjs has the automatic checks.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 
-import { CHAPTER, CHAPTERS, SITE, boxOf, editorOf, example, onPage, upToDate, write } from "./browser.mjs";
-
-const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const PAGES = [`${SITE}/`, ...CHAPTERS.map(({ address }) => address), `${SITE}/workspace.html`];
-const openAll = (page) =>
-  page.evaluate(() => document.querySelectorAll("details").forEach((each) => (each.open = true)));
-
-async function assertNoFaults(page, when) {
-  await page.evaluate(axe);
-  const { violations } = await page.evaluate(() => window.axe.run());
-  const said = violations.flatMap(({ id, nodes }) => nodes.map(({ target, failureSummary }) => `${id}: ${target}: ${failureSummary}`));
-  assert.deepEqual(said, [], when);
-}
-
-for (const colorScheme of ["light", "dark"])
-  test(`no fault is found in any page, in ${colorScheme}`, () =>
-    Promise.all(PAGES.map((address) => onPage(address, async (page) => {
-      await page.locator("html[data-ready]").waitFor();
-      await openAll(page);
-      await assertNoFaults(page, address);
-      const box = page.locator(".box").first();
-      if ((await box.count()) === 0) return;
-      // The same with a piece on the grid, playing, a lane muted, and then a mistake.
-      const place = box.locator("..");
-      await write(page, place, example("pieces/polymetric"));
-      await box.getByRole("button", { name: "Mute kick" }).click();
-      await box.getByRole("button", { name: "Play" }).click();
-      await assertNoFaults(page, `${address}, playing`);
-      await box.getByRole("button", { name: "Stop" }).click();
-      await write(page, place, "[");
-      await assertNoFaults(page, `${address}, with a mistake`);
-      if (address !== CHAPTER) return;
-      await page.getByRole("button", { name: "Check" }).click();
-      await assertNoFaults(page, `${address}, checked`);
-    }, { colorScheme }))));
+import {
+  CHAPTER, PAGES, SITE, boxOf, editorOf, example, forEach, onPage, openAll, upToDate, write,
+} from "./browser.mjs";
 
 test("chapter 1 is worked through with the keyboard alone", () =>
   onPage(`${SITE}/`, async (page) => {
@@ -96,7 +63,7 @@ test("chapter 1 is worked through with the keyboard alone", () =>
   }));
 
 test("nothing but the editor is wider than a phone", () =>
-  Promise.all(PAGES.map((address) => onPage(address, async (page) => {
+  forEach(PAGES, (address) => onPage(address, async (page) => {
     await page.locator("html[data-ready]").waitFor();
     await openAll(page);
     if ((await page.locator(".box").count()) > 0) {
@@ -111,7 +78,7 @@ test("nothing but the editor is wider than a phone", () =>
         .filter((each) => !each.closest(".cm-editor") && each.getBoundingClientRect().right > 360.5)
         .map((each) => each.textContent));
     assert.deepEqual(cut, []);
-  }, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }))));
+  }, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true })));
 
 test("an accent, a rest and a muted lane are told by their shape", () =>
   onPage(CHAPTER, async (page) => {

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  CHAPTER, CHAPTERS, SITE, barsOf, boxOf, drawn, editorOf, example, groovespec, inOrder, onPage, played, rounded, underlined, upToDate, write,
+  CHAPTER, CHAPTERS, SITE, barsOf, boxOf, drawn, editorOf, example, forEach, groovespec, inOrder, onPage, played, rounded, underlined, upToDate, write,
 } from "./browser.mjs";
 
 test("a chapter can be read without JavaScript", () =>
@@ -188,7 +188,7 @@ test("the empty page works in a browser that keeps nothing, and says so", () =>
   }));
 
 test("every chapter's specs are live, and its exercises can be done", () =>
-  Promise.all(CHAPTERS.map(({ address, title, specs }) => onPage(address, async (page) => {
+  forEach(CHAPTERS, ({ address, title, specs }) => onPage(address, async (page) => {
     assert.equal(await page.locator("h1").innerText(), title);
     await page.locator("html[data-ready]").waitFor();
     for (const { name, kind } of specs) {
@@ -204,4 +204,4 @@ test("every chapter's specs are live, and its exercises can be done", () =>
       await write(page, box, specs.find((each) => each.kind === "answer" && each.name === name).text);
       assert.equal(await check(), "Right. It sounds just like the answer.", name);
     }
-  }))));
+  })));
