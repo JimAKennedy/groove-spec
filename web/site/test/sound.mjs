@@ -114,19 +114,32 @@ test("one box plays at a time, and a piece stops at its end", () =>
     assert.equal(sounds.length, piece.hitsBetween(10, 12).length);
   }));
 
-test("the first hits are not late on a slow machine", () =>
-  onPage(CHAPTER, async (page, context) => {
+test("the first hits are not late, however long the drums take to make", () =>
+  onPage(CHAPTER, async (page) => {
+    // The audio clock runs once something has played. Until then nothing can be late.
     const box = boxOf(page, "one-kick");
+    await box.getByRole("button", { name: "Play" }).click();
+    await page.waitForFunction(() => window.sounds.at(-1)?.node.context.currentTime > 0.1);
+    await box.getByRole("button", { name: "Stop" }).click();
+    // The same on every machine. To slow the browser down would multiply how slow the machine is.
+    await page.evaluate(() => {
+      const { createBuffer } = BaseAudioContext.prototype;
+      BaseAudioContext.prototype.createBuffer = function (...all) {
+        window.made = (window.made ?? 0) + 1;
+        for (const until = performance.now() + 100; performance.now() < until;);
+        return createBuffer.apply(this, all);
+      };
+      window.sounds.length = 0;
+    });
     const text = example("pieces/polymetric");
     await write(page, box, text);
     await box.getByLabel("Go to").fill("33"); // where most of its drums come in together
     await box.getByLabel("Go to").press("Enter");
-    const chrome = await context.newCDPSession(page);
-    await chrome.send("Emulation.setCPUThrottlingRate", { rate: 40 });
     await box.getByRole("button", { name: "Play" }).click();
     await soundsUntil(page, 5);
-    const first = (await soundsOf(page)).slice(0, 5);
-    assert.deepEqual(first.filter(({ when, asked }) => when < asked), []);
+    assert.ok((await page.evaluate(() => window.made)) >= 4);
+    const piece = groovespec.perform(text);
+    assertPlayed((await soundsOf(page)).slice(0, 5), piece, barsOf(piece)[32], 120);
   }));
 
 test("reset puts the whole box back as it opened", () =>
