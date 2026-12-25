@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
-import { CHAPTER, SITE, boxOf, editorOf, example, onPage, upToDate, write } from "./browser.mjs";
+import { CHAPTER, CHAPTERS, SITE, boxOf, editorOf, example, onPage, upToDate, write } from "./browser.mjs";
 
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const PAGES = [`${SITE}/`, CHAPTER, `${SITE}/workspace.html`];
+const PAGES = [`${SITE}/`, ...CHAPTERS.map(({ address }) => address), `${SITE}/workspace.html`];
 const openAll = (page) =>
   page.evaluate(() => document.querySelectorAll("details").forEach((each) => (each.open = true)));
 

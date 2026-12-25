@@ -147,11 +147,10 @@ test("a refusal is marked over the value it is about", () => {
   assert.equal(marked('{"a": [1,\n2', 1, 7), "[1,");
   assert.equal(marked("[1 \u{1D11E}]", 1, 4), "\u{1D11E}");
   assert.equal(marked("", 1, 1), "");
-  for (const { specs } of chapters)
-    for (const { text, kind } of specs.filter((s) => s.kind === "refused")) {
-      const [{ line, column }] = groovespec.perform(text).refused;
-      assert.equal(marked(text, line, column), '{"euclid": [17, 16]}', kind);
-    }
+  for (const { name, specs } of chapters)
+    for (const { text } of specs.filter((s) => s.kind === "refused"))
+      for (const { line, column } of groovespec.perform(text).refused)
+        assert.doesNotThrow(() => JSON.parse(marked(text, line, column)), name); // one whole value
 });
 
 test("the clock keeps its place through changes of tempo", () => {

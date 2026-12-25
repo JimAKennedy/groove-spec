@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  CHAPTER, SITE, barsOf, boxOf, drawn, editorOf, example, groovespec, inOrder, onPage, played, rounded, underlined, upToDate, write,
+  CHAPTER, CHAPTERS, SITE, barsOf, boxOf, drawn, editorOf, example, groovespec, inOrder, onPage, played, rounded, underlined, upToDate, write,
 } from "./browser.mjs";
 
 test("a chapter can be read without JavaScript", () =>
@@ -186,3 +186,22 @@ test("the empty page works in a browser that keeps nothing, and says so", () =>
     await box.getByText("This browser does not keep what you write.").waitFor();
     assert.equal((await drawn(box))[0].length, 4);
   }));
+
+test("every chapter's specs are live, and its exercises can be done", () =>
+  Promise.all(CHAPTERS.map(({ address, title, specs }) => onPage(address, async (page) => {
+    assert.equal(await page.locator("h1").innerText(), title);
+    await page.locator("html[data-ready]").waitFor();
+    for (const { name, kind } of specs) {
+      if (kind === "answer") continue; // it is opened by the reader
+      const box = boxOf(page, name, kind);
+      assert.equal(await box.locator(".refusals li").count() > 0, kind === "refused", `${title}: ${name}`);
+      if (kind !== "exercise") continue;
+      const check = async () => {
+        await box.getByRole("button", { name: "Check" }).click();
+        return box.locator(".verdict").innerText();
+      };
+      assert.match(await check(), /^Not yet\. /, name);
+      await write(page, box, specs.find((each) => each.kind === "answer" && each.name === name).text);
+      assert.equal(await check(), "Right. It sounds just like the answer.", name);
+    }
+  }))));

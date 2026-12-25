@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Chapter 2, patterns from parts
+- [x] Task 1 — Chapter 2, patterns from parts
 - [ ] Task 2 — Chapter 3, accents and meter
 - [ ] Task 3 — Chapter 4, passages
 

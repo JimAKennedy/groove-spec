@@ -41,6 +41,12 @@ mappings:
     doc: "docs/guide/01-a-first-rhythm.md"
     reason: "The chapter teaches the parts of a spec, lanes, pulses and euclid."
   - sources:
+      - "schema/groove-spec.schema.json"
+      - "include/groovespec/pattern.h"
+      - "src/expression.h"
+    doc: "docs/guide/02-patterns-from-parts.md"
+    reason: "The chapter teaches the other patterns, names, and how deep they nest."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"
@@ -55,6 +61,8 @@ cannot_drift:
     reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/voices-and-chance/vision.md"
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
+  - doc: "docs/plans/guide/evidence/M006-S04.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
   - doc: "docs/plans/guide/M006-S04-plan.md"
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/guide/evidence/M006-S03.md"
