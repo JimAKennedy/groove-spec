@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { pageLink, refusedLicences } from "../build.mjs";
+import { describes, pageLink, refusedLicences } from "../build.mjs";
 import { chapterOf } from "../chapters.mjs";
 import { Clock } from "../src/clock.js";
 import { DRUMS, drumOf, loudnessOf, soundOf } from "../src/drums.js";
@@ -83,6 +83,12 @@ test("the settings that a chapter gives for an editor do what it says", async ()
   assert.ok((await wrongIn(example("specs/toms-build").replace('"statements"', '"statement"'))).length > 0);
   assert.deepEqual(await wrongIn(example("specs/toms-wrong")), []);
   assert.ok(groovespec.perform(example("specs/toms-wrong")).refused);
+});
+
+test("a page says which release it describes", () => {
+  assert.deepEqual(describes("v3.0.0-0-g1a2b3c4\n"), { says: "v3.0.0", commit: "1a2b3c4" });
+  assert.deepEqual(describes("v3.0.0-12-g1a2b3c4"), { says: "v3.0.0 and later changes", commit: "1a2b3c4" });
+  for (const not of ["", "1a2b3c4", "nightly-2-g1a2b3c4"]) assert.throws(() => describes(not), /cannot tell a release/);
 });
 
 test("links lead somewhere", () => {

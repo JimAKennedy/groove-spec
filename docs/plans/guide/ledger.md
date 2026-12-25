@@ -297,7 +297,8 @@ S06 publishes what the others made.
 **Depends:** M006/S05
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S06.md
-**Status:** open
+**Plan:** M006-S06-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -309,7 +310,7 @@ S06 publishes what the others made.
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG32 | The guide is public (source, decided by the owner) | `.github/workflows/` | The publishing job's run on `main`; the page opened and recorded in the evidence | `open` |
-| GG33 | It says what version it describes | `web/` | Token `guide` | `open` |
+| GG33 | It says what version it describes | `web/` | Token `guide` | `done` |
 
 ## Milestone M007 — Anyone can write a piece, or build an engine
 

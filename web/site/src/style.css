@@ -37,7 +37,7 @@ header .home { font-weight: 700; color: inherit; text-decoration: none; }
 header nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: baseline; }
 header nav details[open] { flex-basis: 100%; }
 header nav ol { list-style: none; margin: 0.5rem 0; padding: 0; }
-footer { display: flex; gap: 1.5rem; padding-block: 2rem; color: var(--quiet); }
+footer { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding-block: 2rem; color: var(--quiet); }
 a { color: var(--accent); }
 a[aria-current] { font-weight: 700; }
 h1 { font-size: 2rem; line-height: 1.2; margin: 1.5rem 0 1rem; }

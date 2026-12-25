@@ -22,6 +22,7 @@ test("the pages lead to each other", () =>
     assert.equal(await page.title(), "A first rhythm - Groove spec");
     await page.getByRole("link", { name: "Empty page" }).click();
     assert.equal(await page.locator("h1").innerText(), "Your own spec");
+    assert.match(await page.locator("footer").innerText(), /^This describes v\d+\.\d+\.\d+( and later changes)?, at [0-9a-f]{7,}\./);
     const notices = await (await page.request.get(`${SITE}/notices.txt`)).text();
     assert.match(notices, /@codemirror\/view .*\(MIT\)\n\nMIT License/);
   }));

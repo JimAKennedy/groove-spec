@@ -3,6 +3,8 @@
 A specification language for drum rhythms. A groove spec is a JSON document that
 says what a rhythm is; any engine that supports it can perform it.
 
+- **[The guide](https://jimakennedy.github.io/groove-spec/)**: learn to write a spec, with examples you can change
+  and hear. Its chapters are in [`docs/guide/`](docs/guide)
 - [Vision](docs/plans/language-v1/vision.md): why this exists and what is built first
 - [Language design](docs/language-design.md): what a spec can say and what it means
 - [The programs](docs/command.md): check a spec, see what it plays, and turn it into MIDI
@@ -466,6 +468,12 @@ X strongest accent, x hit, . silent
 [The programs](docs/command.md) covers the rest: what an engine needs to play a spec, checking
 one against an engine, and hearing it as MIDI. With no compiler, the Python evaluator in
 `python/groovespec/` performs a spec too; [Using the library](docs/library.md) says how.
+
+To serve the guide from a copy of the repository, you need Emscripten, Node and Chrome:
+
+```bash
+python3 tools/check_guide.py --serve
+```
 
 To run every conformance case, which includes the cases in this README:
 

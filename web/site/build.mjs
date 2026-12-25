@@ -4,6 +4,7 @@
 //
 // Makes the site: files that any web server can serve, from any path.
 import { build } from "esbuild";
+import { execFileSync } from "node:child_process";
 import {
   copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
@@ -28,6 +29,22 @@ export function pageLink(target, from = join(GUIDE, "x.md")) {
   if (dirname(file) === GUIDE) return basename(file).replace(/\.md$/, ".html") + end;
   const kind = statSync(file).isDirectory() ? "tree" : "blob";
   return `${GITHUB}/${kind}/main/${relative(ROOT, file)}${end}`;
+}
+
+/** What the site describes: { says, commit }, from what `git describe --tags --long` prints. */
+export function describes(described) {
+  const [, release, later, commit] = described.trim().match(/^(v\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]+)$/) ?? [];
+  if (!release) throw new Error(`cannot tell a release from "${described.trim()}"`);
+  return { says: later === "0" ? release : `${release} and later changes`, commit };
+}
+
+function described() {
+  const git = ["describe", "--tags", "--long", "--match", "v[0-9]*"];
+  try {
+    return describes(execFileSync("git", git, { cwd: ROOT, encoding: "utf8", stdio: "pipe" }));
+  } catch (error) {
+    throw new Error("the site says which release it describes, and there is none here: git fetch --tags", { cause: error });
+  }
 }
 
 const ON_THE_PAGE = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"];
@@ -60,7 +77,7 @@ const POLICY =
   "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
-function page({ title, main, chapters, here = "" }) {
+function page({ title, main, chapters, version, here = "" }) {
   const links = chapters
     .map(({ file, title: name }, i) => {
       const current = file === here ? ' aria-current="page"' : "";
@@ -96,6 +113,7 @@ ${links}
 ${main}
 </main>
 <footer>
+<span>This describes ${version.says}, at <a href="${GITHUB}/commit/${version.commit}">${version.commit}</a>.</span>
 <a href="${GITHUB}">The repository</a>
 <a href="notices.txt">Licences</a>
 </footer>
@@ -118,16 +136,19 @@ async function buildSite(moduleFolder, out) {
       return { ...made, file: name.replace(/\.md$/, ".html") };
     });
 
+  const version = described();
+  const pageOf = (parts) => page({ ...parts, chapters, version });
+
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const write = (name, text) => writeFileSync(join(out, name), text);
   for (const [i, { file, title, html }] of chapters.entries()) {
     const next = chapters[i + 1];
     const onward = next ? `<p class="next"><a href="${next.file}">Next: ${next.title}</a></p>` : "";
-    write(file, page({ title, main: `<article>${html}${onward}</article>`, chapters, here: file }));
+    write(file, pageOf({ title, main: `<article>${html}${onward}</article>`, here: file }));
   }
   const list = chapters.map(({ file, title }) => `<li><a href="${file}">${title}</a></li>`);
-  write("index.html", page({ title: "The guide", chapters, main: `<article>
+  write("index.html", pageOf({ title: "The guide", main: `<article>
 <h1>Write grooves as text</h1>
 <p>A groove spec is a text that says what each drum plays, exactly. This guide teaches you to write one. Every
 example can be changed, seen and heard on the page.</p>
@@ -137,7 +158,7 @@ yours to write on.</p>
 ${list.join("\n")}
 </ol>
 </article>` }));
-  write("workspace.html", page({ title: "Empty page", chapters, here: "workspace.html", main: `<article>
+  write("workspace.html", pageOf({ title: "Empty page", here: "workspace.html", main: `<article>
 <h1>Your own spec</h1>
 <p>What you write here is kept in this browser and sent nowhere. Save it as a file to keep it for good.</p>
 <div id="workspace"><noscript>This page needs JavaScript.</noscript></div>

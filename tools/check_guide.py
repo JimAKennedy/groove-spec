@@ -54,9 +54,16 @@ def build():
     return module / "web" / "groovespec.mjs"
 
 
+PATH = "/groove-spec"  # as GitHub Pages serves it, so that a link from the root is found out
+
+
 class Files(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript",
                       ".js": "text/javascript"}
+
+    def translate_path(self, path):
+        inside = path.startswith(PATH + "/")
+        return super().translate_path(path[len(PATH):] if inside else "/not-of-the-site")
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -80,9 +87,9 @@ def main():
     module = build()
     handler = functools.partial(Files, directory=str(BUILT / "site"))
     server = Server(("127.0.0.1", 8000 if sys.argv[1:] else 0), handler)
-    address = "http://127.0.0.1:%d" % server.server_port
+    address = "http://127.0.0.1:%d%s" % (server.server_port, PATH)
     if sys.argv[1:]:
-        print("The guide is at %s until you press Ctrl-C." % address, flush=True)
+        print("The guide is at %s/ until you press Ctrl-C." % address, flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
