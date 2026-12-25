@@ -5,7 +5,7 @@ class: gated
 # M006 — report: Anyone can learn the language
 
 Written at the review gate of `/jk:auto`, from the ledger, git and the decisions file, on branch
-`milestone/M006-learn-the-language` at `2362a97`. The next step is a person reading it and choosing whether
+`milestone/M006-learn-the-language` at `d28a79f`. The next step is a person reading it and choosing whether
 to run `/jk:ship`.
 
 ## M006 — Anyone can learn the language
@@ -25,7 +25,7 @@ Ledger: `docs/plans/guide/ledger.md`
 |---|---|---|---|
 | M006/S01 | An excuse names the document it excuses | GG17 (accepted), GG18 | done |
 | M006/S02 | The library can be called from JavaScript | GG19 | done |
-| M006/S03 | A page where a spec is live | GG20, GG21, GG22, GG23, GG24, GG25, GG26, GG27 | done |
+| M006/S03 | A page where a spec is live | GG20, GG21, GG22, GG23, GG24, GG25, GG26, GG27, GG44, GG45 | done |
 | M006/S04 | Chapters 2 to 4: patterns, accents, passages | GG28, GG29 | done |
 | M006/S05 | Chapters 5 to 8: change over time, and checking | GG30, GG31 | done |
 | M006/S06 | The guide is published | GG32, GG33 | done |
@@ -55,6 +55,9 @@ Ledger: `docs/plans/guide/ledger.md`
 - [x] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
 - [x] A test in a real browser covers each of these, and fails when the page logs an error
 - [x] Every spec, exercise and model answer in a chapter is run by both evaluators
+- [x] Every chapter is on a path and says which at its start, and the drum path says that a reader who writes drums needs nothing else
+- [x] A spec, exercise or answer on the drum path that uses anything from after version 3 fails the build, seen by making it
+- [x] With a drum spec the page shows no control for a seed, a voice or a pitch, and a browser test holds it to that
 
 **M006/S04**
 
@@ -80,7 +83,7 @@ Ledger: `docs/plans/guide/ledger.md`
 
 ### Validation
 
-Every token, run on `2362a97` with a clean tree. `asan`, `gcc`, `schema`, `fixtures` and
+Every token, run on `d28a79f` with a clean tree. `asan`, `gcc`, `schema`, `fixtures` and
 `examples` are not tokens of these slices; CI requires them, but for `gcc`.
 
 | Token | Result |
@@ -95,15 +98,19 @@ Every token, run on `2362a97` with a clean tree. `asan`, `gcc`, `schema`, `fixtu
 | `schema` | exit 0: check_schema: 28 examples, 33 documents and 732 cases checked |
 | `conformance` | exit 0: run_conformance: 732 cases passed, and 57 specs of the guide compare_command: 794 cases agree |
 | `examples` | exit 0: 100% tests passed out of 1 |
-| `guide` | exit 0: ℹ pass 43 ℹ fail 0 |
+| `guide` | exit 0: ℹ pass 45 ℹ fail 0 |
 
-CI passed in every job on `cb08c3f`, on Linux, macOS and Windows. The commits after it, which change only documents
-of this plan, have not been pushed.
+CI has not run on these commits. It passed in every job on Linux, macOS and Windows for the branch as it was before it was
+rebased, without the last slice's paths. The push that opens the pull request runs it again.
 
 ### To look at twice
 
-- The guide is public at https://jimakennedy.github.io/groove-spec/, published once from this branch at `9a94d54`. `main` has
-  not published yet: its first run comes with the merge.
+- `main` moved while this was at its gate: the plan of `docs/plans/voices-and-chance/` gave M006/S03 two more rows, GG44
+  and GG45. The branch was rebased onto it, S03 opened again, and both built. Nothing else changed in the rebase: both sides'
+  lines were kept.
+- This report replaces one written before that. The commit of that one is still in the list below.
+- The guide is public at https://jimakennedy.github.io/groove-spec/, published once from this branch before the rebase, so
+  without the paths, and its foot names a commit that the rebase replaced. The merge publishes it again from `main`, for the first time.
 - The first two runs that were to publish failed in the `guide` job, and published nothing. The first found a real
   fault, a late first hit on a slow machine. The second was a test that depended on the machine. Both are put right.
 - Two checks recorded in `evidence/M006-S05.md` proved nothing when they were written. They were made again, and the file says so.
@@ -112,35 +119,37 @@ of this plan, have not been pushed.
 
 ### Traceability
 
-- `0879b8a` Design and plan the library's JavaScript interface — M006/S02
-- `b39cd4e` Require an excuse to name the document it excuses — M006/S01; GG18
-- `7c99d7d` Design the guide's page — M006/S03
-- `d71700b` Perform a spec from JavaScript — M006/S02
-- `4f1eb41` Say which hits sound between two times — M006/S02
-- `f72b008` Run the library in a page, and document it — M006/S02; GG19
-- `d9c5257` Plan the guide's page — M006/S03
-- `b0d5de4` Write the guide's first chapter — M006/S03; GG26
-- `64d8722` Make a site of the guide's chapters — M006/S03
-- `298cd6e` Check, mark and draw a spec as it is typed — M006/S03; GG20, GG21
-- `fdb7669` Play a spec in the page — M006/S03; GG22
-- `7b6bf6c` Check exercises by ear, and add the empty page — M006/S03; GG23, GG24
-- `96c5944` Test that anyone can use the page, and add its job to CI — M006/S03; GG25
-- `2cd9e88` Reset the whole of a box, and not only its text — M006/S03
-- `cd25e5b` Close the guide's page: its tests pass in CI — M006/S03; GG27
-- `82464d1` Plan chapters 2 to 4 of the guide — M006/S04
-- `656df09` Write chapter 2: patterns from parts — M006/S04
-- `baa6ee1` Write chapter 3: accents and meter — M006/S04
-- `46a2e09` Write chapter 4: passages — M006/S04; GG28, GG29
-- `2dc4d1d` Plan chapters 5 to 8 of the guide — M006/S05
-- `780f68b` Write chapters 5 to 7: breaks, building and shifting — M006/S05; GG30
-- `e85ab7d` Write chapter 8: checking a spec with every tool — M006/S05; GG31
-- `0379829` Say what the guide describes, and add the job that publishes it — M006/S06; GG33
-- `260411f` Correct the evidence for the editor's settings — M006/S05
-- `731c9a1` Let this branch publish the guide once — M006/S06
-- `61bd720` Make a piece's sounds before its first one is due — M006/S06
-- `9a94d54` Test late sounds in a way that does not depend on the machine — M006/S06
-- `cb08c3f` Publish the guide from main alone — M006/S06
-- `2362a97` Close the guide's publishing: it is public, and works in Safari — M006/S06; GG32
+- `8634f9b` Design and plan the library's JavaScript interface — M006/S02
+- `e6a16ac` Require an excuse to name the document it excuses — M006/S01; GG18
+- `3b55938` Design the guide's page — M006/S03
+- `1c87464` Perform a spec from JavaScript — M006/S02
+- `c2fbe8a` Say which hits sound between two times — M006/S02
+- `61e658e` Run the library in a page, and document it — M006/S02; GG19
+- `24efede` Plan the guide's page — M006/S03
+- `ac9dcd4` Write the guide's first chapter — M006/S03; GG26
+- `a755cf3` Make a site of the guide's chapters — M006/S03
+- `35ae952` Check, mark and draw a spec as it is typed — M006/S03; GG20, GG21
+- `5752502` Play a spec in the page — M006/S03; GG22
+- `2264ed1` Check exercises by ear, and add the empty page — M006/S03; GG23, GG24
+- `7ca8452` Test that anyone can use the page, and add its job to CI — M006/S03; GG25
+- `a46cc22` Reset the whole of a box, and not only its text — M006/S03
+- `a72201f` Close the guide's page: its tests pass in CI — M006/S03; GG27
+- `bcebcfe` Plan chapters 2 to 4 of the guide — M006/S04
+- `b4b0be7` Write chapter 2: patterns from parts — M006/S04
+- `ff7c92b` Write chapter 3: accents and meter — M006/S04
+- `b8a7655` Write chapter 4: passages — M006/S04; GG28, GG29
+- `6c0436e` Plan chapters 5 to 8 of the guide — M006/S05
+- `7cb75aa` Write chapters 5 to 7: breaks, building and shifting — M006/S05; GG30
+- `4f90eb1` Write chapter 8: checking a spec with every tool — M006/S05; GG31
+- `153b029` Say what the guide describes, and add the job that publishes it — M006/S06; GG33
+- `cbee7fc` Correct the evidence for the editor's settings — M006/S05
+- `1e2cb34` Let this branch publish the guide once — M006/S06
+- `bd7ccfa` Make a piece's sounds before its first one is due — M006/S06
+- `c7f95f1` Test late sounds in a way that does not depend on the machine — M006/S06
+- `11a3b5c` Publish the guide from main alone — M006/S06
+- `3c01ac3` Close the guide's publishing: it is public, and works in Safari — M006/S06; GG32
+- `edd23f6` Report on the milestone — M006/S06
+- `d28a79f` Put every chapter on a path, and keep the drum path to drums — M006/S03; GG44, GG45
 
 **Untraced commits:** none.
 
@@ -213,3 +222,10 @@ The contents of `M006-decisions.md`.
 
 - **Q:** Does the published chapter 1 work in Safari? — **A:** "Safari is fine"
 - **Decision:** a drum's sound is made before the audio clock is read, and the test for it gives each drum a fixed 100 ms — **Why:** CI's machine was slow enough to make the first hit late, and a test that slows the browser depends on the machine.
+
+### 2026-12-25 — executing M006/S03 again
+
+- **Q:** `main` has given M006/S03 two more rows, GG44 and GG45. Rebase and build them in M006, or move them to a later milestone? — **A:** "yes, rebase and build GG44 and GG45 in M006"
+- **Decision:** a chapter says its path in its text, "Everything here is for drums. You need nothing else to write them." — **Why:** a reader on GitHub sees it too. The last three words are added to the vision's, since
+  chapter 8 goes on to ask for a compiler.
+- **Decision:** the browser test lists every control allowed, and does not look for the words seed, voice and pitch — **Why:** a control by another name would pass.
