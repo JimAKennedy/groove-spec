@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- compare_web.py serves this, and Chrome opens it. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Compare</title>
+<script>
+  const post = (path, body) => fetch(path, { method: "POST", body });
+  addEventListener("error", (e) => post("/failed", String(e.message || "a script did not load")), true);
+  addEventListener("unhandledrejection", (e) => post("/failed", String(e.reason)));
+</script>
+<script type="module">
+  import { load } from "/module/groovespec.mjs";
+  import { answer } from "/test/answer.mjs";
+
+  const groovespec = await load();
+  const questions = await (await fetch("/questions")).json();
+  await post("/answers", JSON.stringify(questions.map((q) => answer(groovespec, q))));
+</script>
+</html>

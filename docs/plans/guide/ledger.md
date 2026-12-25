@@ -165,14 +165,13 @@ wait for S04.
 seeing and hearing each change as they make it, and nothing on the page can quietly stop
 being true.
 **Branch:** milestone/M006-learn-the-language
-**Status:** planned
+**Status:** done
 **Demo:** On the published page, a reader works through chapters 1 to 8, passes the exercises, and then
 writes a spec of their own on the empty page and saves it.
 
-**S01 waits for another repository.** One `Docs-Not-Affected` line excuses every document a change
-affects. jk-standards has to let the line name the document it excuses, and to have a setting that
-requires it, in a release. `Depends` can name only slices in this ledger, so whoever starts S01
-must check. S02 does not wait for it.
+**S01 waited for another repository.** One `Docs-Not-Affected` line excused every document a change
+affects. jk-standards had to let the line name the document it excuses, and to have a setting that
+requires it, in a release. S02 did not wait for it.
 
 **Why the slices run in this order.** S03 depends on S02 because the page runs on the JavaScript
 interface, and on S01 because it holds the first chapter. The chapters, S04 and S05, depend on
@@ -181,130 +180,137 @@ S06 publishes what the others made.
 
 ### Slice M006/S01 — An excuse names the document it excuses
 
+**Waited for:** jk-standards v0.20.0, which has the rule and the setting; its tag is published, and its changelog lists both
 **Validation:** format, doc-discipline
 **Evidence:** evidence/M006-S01.md
-**Status:** open
+**Plan:** M006-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] This repository uses the jk-standards release that has the rule, in CI, pre-commit and `skills-lock.json` alike, and turns it on
-- [ ] A change that affects two documents and excuses one by name fails for the other, seen by making it
-- [ ] The commits already on `main` are not affected
+- [x] This repository uses the jk-standards release that has the rule, in CI, pre-commit and `skills-lock.json` alike, and turns it on
+- [x] A change that affects two documents and excuses one by name fails for the other, seen by making it
+- [x] The commits already on `main` are not affected
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG17 | jk-standards lets an excuse name its document, and can require it. **Accepted here:** it changes jk-standards, so it is planned and released there | jk-standards | A release of jk-standards | `accepted` |
-| GG18 | The rule is on in this repository | `jk-standards.yaml`, `skills-lock.json`, `.pre-commit-config.yaml`, `.github/workflows/ci.yml` | Check `doc-drift`, seen failing on an excuse for another document | `open` |
+| GG18 | The rule is on in this repository | `jk-standards.yaml`, `skills-lock.json`, `.pre-commit-config.yaml`, `.github/workflows/ci.yml` | Check `doc-drift`, seen failing on an excuse for another document | `done` |
 
 ### Slice M006/S02 — The library can be called from JavaScript
 
 **Depends:** M005/S01
 **Validation:** format, doc-discipline, unit, conformance, wasm
 **Evidence:** evidence/M006-S02.md
-**Status:** open
+**Plan:** M006-S02-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A small module performs a text, with or without a declaration, and gives the result or the refusals with their places and sentences
-- [ ] It answers which hits sound between two times, at which accent level, in an arrangement and in a spec that loops
-- [ ] It gives what the Python evaluator gives for every conformance case
-- [ ] It has no dependency at run time, and works in a page and under Node
+- [x] A small module performs a text, with or without a declaration, and gives the result or the refusals with their places and sentences
+- [x] It answers which hits sound between two times, at which accent level, in an arrangement and in a spec that loops
+- [x] It gives what the Python evaluator gives for every conformance case
+- [x] It has no dependency at run time, and works in a page and under Node
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG19 | A JavaScript interface to the library (source, part 4). Partly there: the library compiles to WebAssembly and passes its tests | `web/` | Token `wasm`, the module run over every conformance case | `open` |
+| GG19 | A JavaScript interface to the library (source, part 4). Partly there: the library compiles to WebAssembly and passes its tests | `web/` | Token `wasm`, the module run over every conformance case | `done` |
 
 ### Slice M006/S03 — A page where a spec is live
 
 **Depends:** M006/S01, M006/S02
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S03.md
-**Status:** open
+**Plan:** M006-S03-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Chapter 1 works from end to end: its text reads well on GitHub, and on the page its specs can be changed, checked as they are typed, seen on a grid and heard
-- [ ] A refusal is marked at its place in the text, with the library's sentence
-- [ ] The grid follows the playback from any bar; tempo can be changed and a lane muted
-- [ ] An exercise accepts any answer that sounds the same as the model answer, refuses its own starting text, and can show a hint and the answer
-- [ ] The empty page opens and saves a file, keeps what was typed in the browser and sends it nowhere
-- [ ] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
-- [ ] A test in a real browser covers each of these, and fails when the page logs an error
-- [ ] Every spec, exercise and model answer in a chapter is run by both evaluators
-- [ ] Every chapter is on a path and says which at its start, and the drum path says that a reader who writes drums needs nothing else
-- [ ] A spec, exercise or answer on the drum path that uses anything from after version 3 fails the build, seen by making it
-- [ ] With a drum spec the page shows no control for a seed, a voice or a pitch, and a browser test holds it to that
+- [x] Chapter 1 works from end to end: its text reads well on GitHub, and on the page its specs can be changed, checked as they are typed, seen on a grid and heard
+- [x] A refusal is marked at its place in the text, with the library's sentence
+- [x] The grid follows the playback from any bar; tempo can be changed and a lane muted
+- [x] An exercise accepts any answer that sounds the same as the model answer, refuses its own starting text, and can show a hint and the answer
+- [x] The empty page opens and saves a file, keeps what was typed in the browser and sends it nowhere
+- [x] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
+- [x] A test in a real browser covers each of these, and fails when the page logs an error
+- [x] Every spec, exercise and model answer in a chapter is run by both evaluators
+- [x] Every chapter is on a path and says which at its start, and the drum path says that a reader who writes drums needs nothing else
+- [x] A spec, exercise or answer on the drum path that uses anything from after version 3 fails the build, seen by making it
+- [x] With a drum spec the page shows no control for a seed, a voice or a pitch, and a browser test holds it to that
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG20 | A live editor that checks as the reader types (source, part 3) | `web/` | Token `guide` | `open` |
-| GG21 | What plays is shown and follows the playback | `web/` | Token `guide`, the grid compared with the library | `open` |
-| GG22 | It is heard: synthesised drums, tempo and mute | `web/` | Token `guide`, the times of the scheduled sounds compared with the library | `open` |
-| GG23 | Exercises are marked by what they sound like | `web/`, `docs/guide/` | Token `guide`; token `conformance` over every answer and starting text | `open` |
-| GG24 | An empty page for the reader's own work | `web/` | Token `guide` | `open` |
-| GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `open` |
-| GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `open` |
-| GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `open` |
-| GG44 | Every chapter is on a path, and says so (voices and chance vision, The guide) | `web/`, `docs/guide/` | Token `guide`, seen failing on a chapter with no path | `open` |
-| GG45 | The drum path stays about drums (the same, Tests that keep it clear) | `web/`, `docs/guide/`, `tools/` | Token `guide`, seen failing on a later construct in a drum chapter | `open` |
+| GG20 | A live editor that checks as the reader types (source, part 3) | `web/` | Token `guide` | `done` |
+| GG21 | What plays is shown and follows the playback | `web/` | Token `guide`, the grid compared with the library | `done` |
+| GG22 | It is heard: synthesised drums, tempo and mute | `web/` | Token `guide`, the times of the scheduled sounds compared with the library | `done` |
+| GG23 | Exercises are marked by what they sound like | `web/`, `docs/guide/` | Token `guide`; token `conformance` over every answer and starting text | `done` |
+| GG24 | An empty page for the reader's own work | `web/` | Token `guide` | `done` |
+| GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `done` |
+| GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `done` |
+| GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `done` |
+| GG44 | Every chapter is on a path, and says so (voices and chance vision, The guide) | `web/`, `docs/guide/` | Token `guide`, seen failing on a chapter with no path | `done` |
+| GG45 | The drum path stays about drums (the same, Tests that keep it clear) | `web/`, `docs/guide/`, `tools/` | Token `guide`, seen failing on a later construct in a drum chapter | `done` |
 
 ### Slice M006/S04 — Chapters 2 to 4: patterns, accents, passages
 
 **Depends:** M006/S03
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S04.md
-**Status:** open
+**Plan:** M006-S04-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A reader can combine, rotate, name and invert patterns; accent from a pattern and from the meter; and put passages in order in different meters
-- [ ] Each of its chapters ends with an exercise, and its model answer passes
-- [ ] Each chapter is in the drift map against the sources it is about
-- [ ] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
+- [x] A reader can combine, rotate, name and invert patterns; accent from a pattern and from the meter; and put passages in order in different meters
+- [x] Each of its chapters ends with an exercise, and its model answer passes
+- [x] Each chapter is in the drift map against the sources it is about
+- [x] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG28 | Chapters 2 to 4 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `open` |
-| GG29 | Each chapter is mapped to what it teaches | `.github/docs-drift-map.yml` | Checks `doc-drift` and `doc-completeness` | `open` |
+| GG28 | Chapters 2 to 4 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `done` |
+| GG29 | Each chapter is mapped to what it teaches | `.github/docs-drift-map.yml` | Checks `doc-drift` and `doc-completeness` | `done` |
 
 ### Slice M006/S05 — Chapters 5 to 8: change over time, and checking
 
 **Depends:** M006/S04
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S05.md
-**Status:** open
+**Plan:** M006-S05-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A reader can write breaks, builds, reductions and shifts, and predict what they do together
-- [ ] Chapter 8 takes a reader through every command, reading refusals, completion from the schema in an editor, and checking a spec against an engine; each command shown was run to make its output
-- [ ] Each of its chapters ends with an exercise, and its model answer passes
-- [ ] Each chapter is in the drift map against the sources it is about
-- [ ] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
+- [x] A reader can write breaks, builds, reductions and shifts, and predict what they do together
+- [x] Chapter 8 takes a reader through every command, reading refusals, completion from the schema in an editor, and checking a spec against an engine; each command shown was run to make its output
+- [x] Each of its chapters ends with an exercise, and its model answer passes
+- [x] Each chapter is in the drift map against the sources it is about
+- [x] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG30 | Chapters 5 to 7 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `open` |
-| GG31 | Chapter 8, on using every tool to check a spec | `docs/guide/` | Check `generated-freshness` over its commands and their output | `open` |
+| GG30 | Chapters 5 to 7 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `done` |
+| GG31 | Chapter 8, on using every tool to check a spec | `docs/guide/` | Check `generated-freshness` over its commands and their output | `done` |
 
 ### Slice M006/S06 — The guide is published
 
 **Depends:** M006/S05
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S06.md
-**Status:** open
+**Plan:** M006-S06-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The guide is public on GitHub Pages, and published again from `main` whenever its tests pass there, and not when they fail
-- [ ] The page says which release it describes, or which release and later changes
-- [ ] The README links to it
-- [ ] The published page has been opened, and chapter 1 worked through on it
+- [x] The guide is public on GitHub Pages, and published again from `main` whenever its tests pass there, and not when they fail
+- [x] The page says which release it describes, or which release and later changes
+- [x] The README links to it
+- [x] The published page has been opened, and chapter 1 worked through on it
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG32 | The guide is public (source, decided by the owner) | `.github/workflows/` | The publishing job's run on `main`; the page opened and recorded in the evidence | `open` |
-| GG33 | It says what version it describes | `web/` | Token `guide` | `open` |
+| GG32 | The guide is public (source, decided by the owner) | `.github/workflows/` | The publishing job's run on `main`; the page opened and recorded in the evidence | `done` |
+| GG33 | It says what version it describes | `web/` | Token `guide` | `done` |
 
 ## Milestone M007 — Anyone can write a piece, or build an engine
 

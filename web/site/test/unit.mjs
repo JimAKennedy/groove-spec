@@ -1,0 +1,303 @@
+// SPDX-License-Identifier: Apache-2.0
+// The parts of the site that need no browser. tools/check_guide.py runs it, and sets
+// GROOVESPEC_MODULE to the module and GUIDE_SPECS to what tools/guide_specs.py prints.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+
+import { describes, pageLink, refusedLicences } from "../build.mjs";
+import { chapterOf } from "../chapters.mjs";
+import { Clock } from "../src/clock.js";
+import { DRUMS, drumOf, loudnessOf, soundOf } from "../src/drums.js";
+import { difference } from "../src/same.js";
+import { placeOf } from "../src/place.js";
+import { Timeline } from "../src/timeline.js";
+
+const { load } = await import(pathToFileURL(process.env.GROOVESPEC_MODULE));
+const groovespec = await load();
+const GUIDE = new URL("../../../docs/guide/", import.meta.url);
+const chapters = readdirSync(GUIDE)
+  .filter((name) => name.endsWith(".md"))
+  .map((name) => {
+    const markdown = readFileSync(new URL(name, GUIDE), "utf8");
+    return { name: name.replace(".md", ""), markdown, ...chapterOf(markdown) };
+  });
+
+test("the page has the specs that the evaluators run", () => {
+  const python = JSON.parse(process.env.GUIDE_SPECS);
+  const here = chapters.flatMap(({ name, specs }) => specs.map((s) => ({ chapter: name, ...s })));
+  assert.ok(here.length > 0);
+  const inOrder = ({ chapter, name, kind, text }) => [chapter, name, kind, text];
+  assert.deepEqual(here.map(inOrder), python.map(inOrder));
+});
+
+test("a chapter quotes the sentence that refuses its example", () => {
+  for (const { name, markdown, specs } of chapters)
+    for (const spec of specs.filter((s) => s.kind === "refused"))
+      for (const { reason } of groovespec.perform(spec.text).refused)
+        assert.ok(markdown.includes(`\`${reason}\``), `${name}, ${spec.name}: ${reason}`);
+});
+
+test("a drum chapter shows nothing from after version 3, not even to refuse it", () => {
+  const drums = chapters.filter(({ path }) => path.name === "Drums");
+  assert.ok(drums.length >= 8);
+  for (const { name, specs } of drums)
+    for (const spec of specs.filter((s) => s.kind === "refused"))
+      for (const { kind, reason } of groovespec.perform(spec.text).refused)
+        assert.ok(kind !== "unsupported" && !reason.startsWith("key not allowed"), `${name}, ${spec.name}: ${reason}`);
+});
+
+test("a chapter becomes a page", () => {
+  const { title, html } = chapterOf(
+    "---\nclass: gated\n---\n\n# A <b> title\n\nSo it is. <!-- [verified: A.B] -->\n\n" +
+      '<!-- live: x -->\n```json\n{"a": "<"}\n```\n\n[there](../b.md)\n',
+    (target) => `to:${target}`,
+  );
+  assert.equal(title, "A <b> title");
+  assert.match(html, /<div class="spec" data-kind="live" data-name="x"><pre tabindex="0"><code>\{&quot;a&quot;: &quot;&lt;&quot;\}/);
+  assert.match(html, /href="to:\.\.\/b\.md"/);
+  assert.doesNotMatch(html, /verified|gated|<!--/);
+});
+
+test("a comment at the start of a line of text is refused, because Markdown reads the line as HTML", () => {
+  assert.throws(() => chapterOf("# A\n\nIt is.\n<!-- [verified: A.B] --> So `x` is.\n"), /starts a line of text/);
+  assert.doesNotMatch(chapterOf("# A\n\n<!-- runs: a -->\n```console\n$ a\n```\n").html, /<!--/);
+  for (const { html } of chapters) assert.doesNotMatch(html, /<!--|verified/);
+});
+
+test("the settings that a chapter gives for an editor do what it says", async () => {
+  const { markdown } = chapters.find(({ name }) => name === "08-is-it-right");
+  const settings = JSON.parse(markdown.match(/```json\n(\{"json\.schemas"[^]*?)```/)[1]);
+  const [{ fileMatch, url }] = settings["json.schemas"];
+  const { default: json } = await import("vscode-json-languageservice"); // which VS Code uses
+  const inTheRepository = url.replace("https://raw.githubusercontent.com/JimAKennedy/groove-spec/main/", "../../../");
+  const schema = JSON.parse(readFileSync(new URL(inTheRepository, import.meta.url), "utf8"));
+  const service = json.getLanguageService({});
+  service.configure({ validate: true, schemas: [{ uri: url, fileMatch, schema }] });
+  const open = (text) => {
+    const document = json.TextDocument.create("file:///my.groove.json", "json", 1, text);
+    return [document, service.parseJSONDocument(document)];
+  };
+  const offered = async (text) => {
+    const [document, parsed] = open(text.replace("|", ""));
+    const { items } = await service.doComplete(document, document.positionAt(text.indexOf("|")), parsed);
+    return items.map(({ label }) => label.replaceAll('"', ""));
+  };
+  const types = await offered('{"schemaVersion": 3, "statements": [{"process": {"type": |}}]}');
+  for (const type of ["break", "construction", "reduction", "phase-shift-lock", "transition"]) assert.ok(types.includes(type), type);
+  const patterns = await offered('{"schemaVersion": 3, "statements": [{"play": {"lane": "x", "pattern": {|}}}]}');
+  for (const each of ["euclid", "rotate", "union"]) assert.ok(patterns.includes(each), each);
+  const wrongIn = (text) => service.doValidation(...open(text));
+  assert.ok((await wrongIn(example("specs/toms-build").replace('"statements"', '"statement"'))).length > 0);
+  assert.deepEqual(await wrongIn(example("specs/toms-wrong")), []);
+  assert.ok(groovespec.perform(example("specs/toms-wrong")).refused);
+});
+
+test("a page says which release it describes", () => {
+  assert.deepEqual(describes("v3.0.0-0-g1a2b3c4\n"), { says: "v3.0.0", commit: "1a2b3c4" });
+  assert.deepEqual(describes("v3.0.0-12-g1a2b3c4"), { says: "v3.0.0 and later changes", commit: "1a2b3c4" });
+  for (const not of ["", "1a2b3c4", "nightly-2-g1a2b3c4"]) assert.throws(() => describes(not), /cannot tell a release/);
+});
+
+test("links lead somewhere", () => {
+  assert.equal(pageLink("01-a-first-rhythm.md#try-it"), "01-a-first-rhythm.html#try-it");
+  assert.match(pageLink("../library.md"), /^https:\/\/github\.com\/.*\/blob\/main\/docs\/library\.md$/);
+  assert.match(pageLink("../../examples/specs"), /\/tree\/main\/examples\/specs$/);
+  assert.equal(pageLink("https://example.org/"), "https://example.org/");
+  assert.throws(() => pageLink("../nowhere.md"), /there is nothing at/);
+});
+
+test("a licence that is not on the list is refused", () => {
+  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url)));
+  assert.deepEqual(refusedLicences(lock), []);
+  const packages = {
+    "": {}, "node_modules/a": { license: "GPL-3.0" }, "node_modules/b": { license: "MIT" },
+    "node_modules/c": { license: "MPL-2.0" }, "node_modules/d": { license: "MPL-2.0", dev: true },
+    "node_modules/e": {},
+  };
+  assert.deepEqual(refusedLicences({ packages }), ["a: GPL-3.0", "c: MPL-2.0", "e: undefined"]);
+});
+
+const example = (path) => readFileSync(new URL(`../../../examples/${path}.json`, import.meta.url), "utf8");
+const loop = (meter, pulse = "1/16") => `{"schemaVersion": 2, ${meter ? `"meter": ${meter},` : ""}
+  "ensemble": {"lanes": {"kick": {"pulse": "${pulse}"}}},
+  "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [1, 1]}}}]}`;
+const timelineOf = (text) => {
+  const piece = groovespec.perform(text);
+  assert.equal(piece.refused, null, JSON.stringify(piece.refused));
+  return { piece, timeline: new Timeline(piece) };
+};
+
+test("the bars of a loop go on for ever", () => {
+  const { timeline } = timelineOf(loop('"4/4"'));
+  assert.equal(timeline.bars, Infinity);
+  const { start, end, passage, beats, metered } = timeline.bar(5);
+  assert.deepEqual([start, end, passage, metered], [5, 6, null, true]);
+  assert.deepEqual(beats, [[5, 3], [5.25, 1], [5.5, 2], [5.75, 1]].map(([at, weight]) => ({ at, weight })));
+  const seven = timelineOf(loop('{"groups": [2, 2, 3], "pulse": "1/8"}')).timeline.bar(1);
+  assert.deepEqual([seven.start, seven.end], [0.875, 1.75]);
+  assert.deepEqual(seven.beats.map(({ at }) => at), [0.875, 1.125, 1.375]);
+  const none = timelineOf(loop(null)).timeline.bar(3);
+  assert.deepEqual([none.start, none.end, none.beats, none.metered], [3, 4, [], false]);
+});
+
+test("the bars of each piece follow each other to its end", () => {
+  for (const name of ["pieces/phasing", "pieces/club", "pieces/polymetric", "specs/toms-build"]) {
+    const { piece, timeline } = timelineOf(example(name));
+    let end = 0;
+    const passages = new Set();
+    for (let i = 0; i < timeline.bars; i++) {
+      const bar = timeline.bar(i);
+      assert.equal(bar.start, end, `${name}, bar ${i}`);
+      assert.ok(bar.end > bar.start && bar.inEntry < bar.ofEntry);
+      assert.equal(timeline.barAt(bar.start), i);
+      assert.equal(timeline.barAt((bar.start + bar.end) / 2), i);
+      passages.add(bar.passage);
+      end = bar.end;
+    }
+    assert.equal(end, piece.length);
+    assert.equal(timeline.barAt(end + 5), timeline.bars - 1);
+    assert.deepEqual([...passages].sort(), Object.keys(piece.performance.passages).sort());
+  }
+});
+
+test("an entry may end inside a bar, or have no meter", () => {
+  const { timeline } = timelineOf(`{"schemaVersion": 2, "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "passages": {
+      "a": {"meter": "3/4", "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [1, 1]}}}]},
+      "b": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [1, 2]}}}]}},
+    "arrangement": [{"passage": "a", "pulses": 20, "of": "kick"}, {"passage": "b", "pulses": 24, "of": "kick"}]}`);
+  const bars = Array.from({ length: timeline.bars }, (_, i) => timeline.bar(i));
+  assert.deepEqual(bars.map(({ start, end, passage, inEntry }) => [start, end, passage, inEntry]), [
+    [0, 0.75, "a", 0], [0.75, 1.25, "a", 1], [1.25, 2.25, "b", 0], [2.25, 2.75, "b", 1],
+  ]);
+  assert.deepEqual(bars[1].beats.map(({ at }) => at), [0.75, 1]);
+});
+
+test("a hit on a barline is in the bar that it begins", () => {
+  // Thirds and fifths have no exact number in a computer.
+  const { piece, timeline } = timelineOf(loop('{"groups": [2, 3], "pulse": "1/12"}', "1/12"));
+  for (let i = 0; i < 3000; i++) {
+    const { start, end } = timeline.bar(i);
+    assert.deepEqual(piece.hitsBetween(start, end).map(({ pulse }) => pulse), [0, 1, 2, 3, 4].map((p) => 5 * i + p));
+    assert.equal(timeline.barAt(start), i);
+  }
+});
+
+test("a refusal is marked over the value it is about", () => {
+  const marked = (text, line, column) => {
+    const { from, to } = placeOf(text, line, column);
+    return text.slice(from, to);
+  };
+  assert.equal(marked('{"a":\n  {"b": [1, "]"]}, "c": 2}', 2, 3), '{"b": [1, "]"]}');
+  assert.equal(marked('["\u{1D11E}\\"x", 17, 5]', 1, 10), "17");
+  assert.equal(marked('{"a": "b c", 5}', 1, 7), '"b c"');
+  assert.equal(marked("[1,2\n", 2, 1), "2\n");
+  assert.equal(marked('{"a": [1,\n2', 1, 7), "[1,");
+  assert.equal(marked("[1 \u{1D11E}]", 1, 4), "\u{1D11E}");
+  assert.equal(marked("", 1, 1), "");
+  for (const { name, specs } of chapters)
+    for (const { text } of specs.filter((s) => s.kind === "refused"))
+      for (const { line, column } of groovespec.perform(text).refused)
+        assert.doesNotThrow(() => JSON.parse(marked(text, line, column)), name); // one whole value
+});
+
+test("the clock keeps its place through changes of tempo", () => {
+  const clock = new Clock(10, 4, 120); // a whole note is 2 seconds
+  assert.equal(clock.when(5), 12);
+  assert.equal(clock.at(11), 4.5);
+  assert.equal(clock.at(1), 4);
+  clock.change(5, 60); // from second 12, 4 seconds
+  assert.deepEqual([clock.when(4.5), clock.when(5), clock.when(6)], [11, 12, 16]);
+  assert.deepEqual([clock.at(11), clock.at(14)], [4.5, 5.5]);
+  clock.hold(6, 20);
+  assert.deepEqual([clock.when(6), clock.when(7), clock.at(22)], [20, 24, 6.5]);
+  for (let i = 0; i < 50; i++) clock.change(7 + i / 8, 100 + i);
+  assert.ok(Math.abs(clock.at(clock.when(20)) - 20) < 1e-9);
+});
+
+test("the drums are those of the example engine", () => {
+  const source = readFileSync(new URL("../../../examples/midi-engine/main.cpp", import.meta.url), "utf8");
+  const table = source.match(/kDrums\[\] = \{([^]*?)\};/)[1];
+  assert.deepEqual([...table.matchAll(/\{"(\w+)", (\d+)\}/g)].map(([, word, n]) => [word, Number(n)]), DRUMS);
+  for (const [, stratum, n] of source.matchAll(/stratum == "(\w+)"\) return (\d+);/g))
+    assert.equal(drumOf("x", stratum), Number(n));
+  assert.equal(drumOf("Open-Hat"), 46);
+  assert.equal(drumOf("x"), 76);
+});
+
+test("every drum makes a sound that dies away", () => {
+  for (const drum of new Set([...DRUMS.map(([, n]) => n), 76])) {
+    const samples = soundOf(drum, 48000);
+    const loudest = (from, to) => samples.slice(from, to).reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+    assert.ok(loudest(0) > 0.1 && loudest(0) <= 1.01, `${drum}: ${loudest(0)}`);
+    assert.ok(loudest(-50) < 0.08 * loudest(0), `${drum} ends with a click`);
+  }
+  const levels = [1, 2, 3, 9, 0].map(loudnessOf);
+  assert.deepEqual(levels, [...levels].sort((a, b) => b - a));
+});
+
+const pieceOf = (text) => timelineOf(text).piece;
+/** A loop, version 3, in 4/4. `lanes` is { name: [pulse, pattern, accent] }. */
+const grooveOf = (lanes, ...processes) => pieceOf(JSON.stringify({
+  schemaVersion: 3, meter: "4/4",
+  ensemble: { lanes: Object.fromEntries(Object.entries(lanes).map(([name, [pulse]]) => [name, { pulse }])) },
+  statements: [
+    ...Object.entries(lanes).map(([lane, [, pattern, accent]]) => ({ play: { lane, pattern, ...(accent && { accent }) } })),
+    ...processes.map((process) => ({ process })),
+  ],
+}));
+
+test("what sounds the same is the same, however it is written", () => {
+  const four = grooveOf({ kick: ["1/16", { euclid: [4, 16] }] });
+  assert.equal(difference(four, grooveOf({ kick: ["1/4", { euclid: [1, 1] }] })), null);
+  assert.equal(difference(four, grooveOf({ kick: ["1/16", { residue: [4, [0]] }], hat: ["1/8", { euclid: [0, 4] }] })), null);
+  const third = { kick: ["1/12", { euclid: [1, 3] }] };
+  assert.equal(difference(grooveOf(third), four), null);
+
+  const [low, high] = [{ residue: [16, [0]] }, { residue: [16, [8]] }];
+  const accented = (accent) => grooveOf({ kick: ["1/16", { euclid: [4, 16] }, accent] });
+  assert.deepEqual(difference(four, accented(low)), { lane: "kick", at: 0, accent: true });
+  assert.deepEqual(difference(accented([low, high]), accented([high, low])), { lane: "kick", at: 0, accent: true });
+  assert.equal(difference(accented(low), accented({ meter: "bar" })), null);
+  assert.deepEqual(difference(four, grooveOf({ kick: ["1/16", { fixed: [0, 4, 8, 13], steps: 16 }] })),
+    { lane: "kick", at: 0.75, accent: false });
+  assert.deepEqual(difference(four, grooveOf({ snare: ["1/16", { euclid: [4, 16] }] })).at, 0);
+});
+
+test("a loop is compared until all of it has come round", () => {
+  const toms = { toms: ["1/16", { euclid: [4, 16] }] };
+  const build = (to) => grooveOf(toms, { type: "construction", lane: "toms", span: [0, to] });
+  assert.equal(difference(build(8), build(8)), null);
+  assert.ok(difference(build(8), build(9)).at > 0);
+  const breakAt = (every) => ({ type: "break", lanes: ["toms"], every: { bars: every }, length: { bars: 1 } });
+  assert.deepEqual(difference(grooveOf(toms, breakAt(64)), grooveOf(toms)), { lane: "toms", at: 63, accent: false });
+  const shift = (from) => ({ type: "phase-shift-lock", lane: "toms", span: [from, from + 1], offset: 1 });
+  assert.equal(difference(grooveOf(toms, shift(40)), grooveOf(toms)).at, 41);
+  // Two that part only where long patterns meet: 13 against 16, in the last bar of the round.
+  const long = (last) => grooveOf({ a: ["1/16", { euclid: [1, 13] }], b: ["1/16", { fixed: [last], steps: 208 }] });
+  assert.equal(difference(long(207), long(206)).at, 206 / 16);
+  assert.deepEqual(Object.keys(difference(
+    grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }),
+    grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }))), ["unsure"]);
+});
+
+test("pieces are compared to their ends", () => {
+  const toms = example("specs/toms-build");
+  assert.equal(difference(pieceOf(toms), pieceOf(toms)), null);
+  const shorter = toms.replace(/("passage": "B", "bars": )4/, "$13");
+  assert.notEqual(shorter, toms);
+  assert.deepEqual(difference(pieceOf(toms), pieceOf(shorter)), { lengths: [12, 11] });
+});
+
+test("the answer to an exercise is right, and where it starts is not", () => {
+  for (const { name, specs } of chapters)
+    for (const { text, name: which } of specs.filter(({ kind }) => kind === "exercise")) {
+      const answer = specs.find((s) => s.kind === "answer" && s.name === which).text;
+      assert.equal(difference(pieceOf(answer), pieceOf(answer)), null, `${name}, ${which}`);
+      const start = groovespec.perform(text);
+      const found = start.refused ? "refused" : difference(start, pieceOf(answer));
+      assert.ok(found && !found.unsure, `${name}, ${which}: ${JSON.stringify(found)}`);
+    }
+});

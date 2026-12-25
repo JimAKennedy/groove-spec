@@ -64,6 +64,9 @@ target_compile_options(groovespec_json PRIVATE ${_groovespec_warnings})
 
 if(GROOVESPEC_BUILD_TOOLS)
   add_subdirectory(tools/groovespec)
+  if(EMSCRIPTEN)
+    add_subdirectory(web)  # the library for JavaScript
+  endif()
 endif()
 
 if(GROOVESPEC_BUILD_TESTS)
