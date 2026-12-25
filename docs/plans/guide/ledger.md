@@ -221,7 +221,8 @@ S06 publishes what the others made.
 **Depends:** M006/S01, M006/S02
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S03.md
-**Status:** open
+**Plan:** M006-S03-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 

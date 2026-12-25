@@ -44,3 +44,8 @@ and every choice made on the user's behalf.
 - **Correction:** `piece.lanes` was justified above by lanes named with numbers. No lane can be: a name starts with a letter (design §4.2).
   The name stays, since the performance of an arrangement has its lanes passage by passage and nothing else gives their order in the spec.
   The design and the plan were corrected.
+
+## 2026-12-24 — executing M006/S03
+
+- **Decision:** Tab always leaves the editor, where the design had it do so after Escape — **Why:** nobody has to learn how to get out, and a spec does not need
+  Tab to indent.

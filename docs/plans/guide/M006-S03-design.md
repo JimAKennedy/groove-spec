@@ -84,7 +84,7 @@ For a piece it is all of the piece. For a loop it is until the last process has 
 
 ## Anyone can use it
 
-- Everything works from the keyboard, in the order of the page. Tab leaves the editor after Escape, and the page says so.
+- Everything works from the keyboard, in the order of the page. Tab always leaves the editor, and does not indent.
 - The grid has a text beside each row for a screen reader, such as "kick: beats 1, 2, 3, 4; accent on 1". The refusal is announced.
 - On a phone the grid shows one or two bars. Nothing scrolls sideways but the editor.
 - With reduced motion asked for, the grid turns a bar at a time and nothing glides.
