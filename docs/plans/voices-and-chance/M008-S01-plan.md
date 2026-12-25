@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — What a drum spec needs is recorded
+- [x] Task 1 — What a drum spec needs is recorded
 - [ ] Task 2 — Version 4 is read, with a title and comments
 - [ ] Task 3 — Random specs are compared, and the slice closed
 

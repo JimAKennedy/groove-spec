@@ -137,12 +137,14 @@ inline std::vector<Case> performingCases() {
       add(entry.path().stem().string(), text->text);
   }
   const std::string readme = read(root / "README.md");
-  const std::string marker = " document -->", open = "```json";
+  const std::string marker = "<!-- case: ", document = " document -->", open = "```json";
   for (std::size_t at = readme.find(marker); at != std::string::npos;
        at = readme.find(marker, at + 1)) {
+    const std::size_t name = at + marker.size(), line = readme.find('\n', at);
+    const std::size_t end = readme.find(document, name);
+    if (end == std::string::npos || end > line) continue;  // what the case expects
     const std::size_t from = readme.find(open, at) + open.size();
-    add("README.md, byte " + std::to_string(at),
-        readme.substr(from, readme.find("```", from) - from));
+    add(readme.substr(name, end - name), readme.substr(from, readme.find("```", from) - from));
   }
   std::sort(cases.begin(), cases.end(),
             [](const Case& a, const Case& b) { return a.name < b.name; });

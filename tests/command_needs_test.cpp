@@ -6,7 +6,10 @@
 #include <groovespec/capabilities.h>
 #include <groovespec/document.h>
 
+#include <algorithm>
+#include <fstream>
 #include <functional>
+#include <map>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -74,6 +77,32 @@ TEST(CommandNeeds, IsEnoughAndNoMoreThanEnough) {
     }
   }
   EXPECT_GT(tried, 1000u);
+}
+
+// tests/fixtures/needs.txt holds what the command wrote for every case that performed before
+// version 4 of the language: a name, a tab, and the declaration on one line.
+TEST(CommandNeeds, AsksOfADrumSpecWhatItAlwaysDid) {
+  std::map<std::string, std::string> texts;
+  for (const auto& c : groovespec::testing::performingCases()) texts.emplace(c.name, c.text);
+  std::ifstream recorded(std::string(GROOVESPEC_SOURCE_DIR) + "/tests/fixtures/needs.txt");
+  std::size_t compared = 0;
+  for (std::string line; std::getline(recorded, line);) {
+    if (line.empty() || line[0] == '#') continue;
+    const std::string name = line.substr(0, line.find('\t'));
+    const auto text = texts.find(name);
+    if (text == texts.end()) {
+      ADD_FAILURE() << name << " no longer performs, or is gone";
+      continue;
+    }
+    std::istringstream in(text->second);
+    std::ostringstream out, err;
+    ASSERT_EQ(groovespec::command::run({"needs", "-"}, in, out, err), 0) << name << err.str();
+    std::string declaration = out.str();
+    declaration.erase(std::remove(declaration.begin(), declaration.end(), '\n'), declaration.end());
+    EXPECT_EQ(declaration, line.substr(name.size() + 1)) << name;
+    ++compared;
+  }
+  EXPECT_GT(compared, 300u);
 }
 
 TEST(CommandNeeds, WritesADeclaration) {
