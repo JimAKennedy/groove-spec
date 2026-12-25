@@ -6,7 +6,7 @@ class: gated
 
 **Slice:** `M006/S03` in `docs/plans/guide/ledger.md`. S04 and S05 add chapters to what this makes, and S06 publishes it.
 **Classification:** architectural. The first web page here, and the form every chapter takes.
-**Review:** proposed 2026-12-24.
+**Review:** approved 2026-12-24. See `M006-decisions.md`.
 
 ## What a reader sees
 

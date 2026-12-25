@@ -28,6 +28,16 @@ from pathlib import Path  # noqa: E402
 from groovespec import perform  # noqa: E402  (run_conformance puts it on the path)
 
 
+def every_case():
+    """Every conformance case, the README's, and the specs in examples/; or None."""
+    cases = [load_case(path.read_bytes(), path.stem) for path in sorted(CASES.glob("*.json"))]
+    from_readme, problems = readme_cases(README.read_text(encoding="utf-8"))
+    examples = example_cases()
+    if not cases or not from_readme or not examples or problems:
+        return None
+    return cases + from_readme + examples
+
+
 def _difference(case, command):
     """What is wrong with the command's answer to one case, or None."""
     text, declaration = document_bytes(case), capabilities_bytes(case)
@@ -48,8 +58,13 @@ def _difference(case, command):
         )
     if ran.stderr:
         return "wrote to standard error: %s" % ran.stderr.decode("utf-8", "replace").strip()
+    return compare(want, ran.stdout)
+
+
+def compare(want, printed):
+    """How the JSON in `printed`, bytes, differs from what `perform` returned; or None."""
     try:
-        got = json.loads(ran.stdout.decode("utf-8"))
+        got = json.loads(printed.decode("utf-8"))
     except ValueError as error:
         return "not JSON: %s" % error
     if "refused" in want and len(got.get("refused", [])) == len(want["refused"]):
@@ -71,13 +86,10 @@ def main():
         sys.stderr.write("usage: compare_command.py <path to the built groovespec>\n")
         return 2
     command = os.path.abspath(sys.argv[1])
-    cases = [load_case(path.read_bytes(), path.stem) for path in sorted(CASES.glob("*.json"))]
-    from_readme, problems = readme_cases(README.read_text(encoding="utf-8"))
-    examples = example_cases()
-    if not cases or not from_readme or not examples or problems:
+    cases = every_case()
+    if cases is None:
         print("compare_command: the cases cannot be read; run tools/run_conformance.py")
         return 1
-    cases += from_readme + examples
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
         differences = list(pool.map(lambda case: _difference(case, command), cases))
     wrong = 0

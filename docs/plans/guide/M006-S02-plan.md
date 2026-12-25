@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A text is performed from JavaScript, and agrees with Python under Node
+- [x] Task 1 — A text is performed from JavaScript, and agrees with Python under Node
 - [ ] Task 2 — The hits between two times
 - [ ] Task 3 — The same in Chrome, and the document
 
@@ -53,11 +53,11 @@ registers in `.github/docs-drift-map.yml` under `cannot_drift`.
    `GROOVESPEC_MODULE`. It asserts:
    - a valid spec: `refused` is `null`, `performance.lanes` has the lane, `length` is `null`;
    - `examples/pieces/club.json`: `length` is 64, and `lanes` is in the order of the spec;
-   - lanes written `b`, `2`, `1`: `lanes` is `["b", "2", "1"]`;
+   - an arrangement whose passages play `b`, then `a` and `b`, of a spec with lanes `c`, `a`, `b`: `lanes` is `["c", "a", "b"]`;
    - `examples/specs/toms-wrong.json`: `performance` is `null`, and one refusal has line 15, column 43 and the command's sentence;
    - `toms-build.json` with `small-engine.json`: three refusals of kind `missing-capability`, each with a line and a column;
    - a declaration of `{}`: throws an `Error` whose message is not empty;
-   - a string and its UTF-8 bytes give the same `json`, and so does text with `é` and `𝄞` in a lane's name;
+   - a string and its UTF-8 bytes give the same `json`, and so does text with `é` and `𝄞` in it;
    - `perform(5)` throws a `TypeError`; `close` twice does nothing; two pieces open at once do not disturb each other;
    - 20,000 pieces performed and closed leave `load`'s memory no larger than after the first 1,000.
 

@@ -33,6 +33,19 @@ if(EMSCRIPTEN)
 endif()
 gtest_discover_tests(groovespec_tests)
 
+if(TARGET groovespec_web)
+  set(_web ${PROJECT_SOURCE_DIR}/web/test)
+  set(_node ${CMAKE_CROSSCOMPILING_EMULATOR})
+  find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+  # Not Python3::Interpreter: a target is taken for a cross-compiled program, and run by node.
+  add_test(NAME Web.Module COMMAND ${_node} --test ${_web}/module.mjs)
+  add_test(NAME Web.EveryCaseInNode
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/compare_web.py node ${_node}
+      ${GROOVESPEC_WEB_MODULE})
+  set_tests_properties(Web.Module PROPERTIES
+    ENVIRONMENT "GROOVESPEC_MODULE=${GROOVESPEC_WEB_MODULE}")
+endif()
+
 if(EMSCRIPTEN)
   return()  # the consumer projects below would be built by the host's compiler
 endif()

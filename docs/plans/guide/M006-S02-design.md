@@ -27,7 +27,7 @@ piece.close();
 | `piece.refused` | The refusals as the command gives them, each with `kind`, `line`, `column` and `reason`; or `null` |
 | `piece.performance` | What `groovespec json` prints for a valid spec, as an object; or `null` |
 | `piece.json` | The exact text of either. JavaScript rounds a whole number past 2^53, and the text does not |
-| `piece.lanes` | The names of the lanes, in the order of the spec. An object would put a lane called `1` first |
+| `piece.lanes` | The names of the lanes, in the order of the spec. The performance of a piece has them passage by passage, and not in one list |
 | `piece.length` | The length of an arrangement in whole notes, or `null` for a groove that loops for ever |
 | `piece.hitsBetween(from, to)` | The hits, by time and then in the order of the lanes: `{ lane, at, level, pulse }` |
 | `piece.close()` | Frees the piece's memory. A second call does nothing. `hitsBetween` after it throws |
@@ -61,7 +61,7 @@ piece.close();
 
 - **Against Python, over every conformance case and every spec in `examples/`:** the text of `piece.json`, and the hits of blocks of
   uneven length, at the start, around each change of entry and at the end. The same check runs under Node and in Chrome.
-- **By itself:** the errors, `close`, the order of lanes, and blocks end to end against one long block.
+- **By itself:** the errors, `close`, the order of the lanes, and blocks end to end against one long block.
 - `check_documented.py` refuses a public name that `docs/javascript.md` does not explain, and the excerpts there are copied from code
   the tests run.
 - Chrome is what is installed: GitHub's Ubuntu image has it. Where there is none the test fails and says so; it is never skipped.

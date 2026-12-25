@@ -35,3 +35,12 @@ and every choice made on the user's behalf.
 - **Deferred to M006/S06:** the owner's go-ahead to turn on GitHub Pages and publish the branch once.
 - **Decision:** S04 to S06 are bounded and get no design — **Why:** `vision.md` lists what each chapter teaches, and S03's design has the form they take.
 - **Decision:** each of S03 to S06 is planned at its boundary — **Why:** their plans name code that the slices before them write.
+- **Q:** Is the design for the page approved, with a pause after chapter 1 and one before anything is public? — **A:** Yes, approved; go ahead
+  with S02 and S03.
+- **Deferred to the end of M006/S03:** the owner opens the page and approves how it looks, how it sounds and how chapter 1 is written.
+
+## 2026-12-24 — executing M006/S02
+
+- **Correction:** `piece.lanes` was justified above by lanes named with numbers. No lane can be: a name starts with a letter (design §4.2).
+  The name stays, since the performance of an arrangement has its lanes passage by passage and nothing else gives their order in the spec.
+  The design and the plan were corrected.
