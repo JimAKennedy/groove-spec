@@ -123,9 +123,14 @@ std::variant<std::vector<std::vector<Sound>>, std::string> soundsOf(
       if (!number && !track.tuned) {
         number = v == 0 ? guessed : guessVoice(guessed, track.voices[v]);
         // Two voices on one note would sound alike.
-        if (v > 0 && number)
-          for (const Sound& each : sounds)
-            if (each.number == *number) number.reset();
+        for (std::size_t earlier = 0; earlier < v && number; ++earlier)
+          if (sounds[earlier].number == *number) {
+            if (used[t][v])
+              return "voice '" + track.voices[v] + "' of lane '" + track.name + "' would have note " +
+                     std::to_string(*number) + ", which '" + track.voices[earlier] + "' has: use --note " +
+                     track.name + "." + track.voices[earlier] + "=N or --note " + name + "=N";
+            number.reset();
+          }
       }
       if (!number && used[t][v])
         return (track.tuned ? "lane '" + track.name + "' is tuned, so it needs the note of its step 0"

@@ -136,7 +136,7 @@ S04 depends on both because the example engine plays both.
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | VC14 | The example engine maps voices and steps to MIDI (Step 2) | `examples/midi-engine/` | Token `examples`, the file read back | `done` |
-| VC15 | The written pages put drums alone first (The guide) | `docs/command.md`, `docs/library.md`, `README.md` | Token `doc-discipline`; each page read by the owner | `open` |
+| VC15 | The written pages put drums alone first (The guide) | `docs/command.md`, `docs/library.md`, `README.md` | Token `doc-discipline`; each page read by the owner | `done` |
 | VC16 | Poly performs voices, and what follows them. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
 
 ## Milestone M009 — A rhythm can vary, and vary the same way everywhere

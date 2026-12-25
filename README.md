@@ -377,6 +377,7 @@ whole notes. The first comes after two bars, and the last when the span ends:
 
 - The hits arrive in the order they are played, earliest first, spread evenly over the span.
 - Before its span the lane is silent, and after it the lane plays its whole pattern.
+- To hear the whole pattern in the last bar of a passage, end the span a bar before the passage does.
 - A `reduction` is the same backwards: the lane starts whole and loses its last hit first,
   until it is silent. A lane may have several of either, if their spans do not overlap.
 
@@ -442,6 +443,9 @@ Any spec of version 1, 2 or 3 plays the same when you raise its `schemaVersion` 
 
 ### Voices
 
+Everything above is for drums with one sound each, and most specs need no more. This section and the
+next add to it, from `"schemaVersion": 4`.
+
 A drum can have more than one sound. Name them in the lane's `voices`, its ordinary one first, and
 add a `voice` statement to say which each hit takes. Here the hat opens on the last eighth of the
 bar, and every third hit of the toms is the high one:
@@ -505,7 +509,7 @@ The result has a `voice` for each hit:
   meter. A hit in none of them takes the voice after `else`.
 - `cycle` gives the voices in turn, and goes on counting from one repeat of the pattern to the next.
   So these toms play the same thing again only after three bars.
-- A hit that a break silences still takes its turn, and a shift carries each voice with its hit.
+- A hit that a break silences, or that a build has not brought in yet, still takes its turn, and a shift carries each voice with its hit.
 - A lane with `voices` and no `voice` statement plays the first throughout, as it would without
   them.
 
@@ -553,6 +557,7 @@ The result has the unit, and a step for each hit:
  "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
 ```
 
+- `"1/12 octave"` is a semitone, and `"1/24 octave"` half of one.
 - Step 0 is the drum's own sound, whatever that is, and 3 is three units above it. There is no note
   and no key in a spec: the engine knows what its drum sounds like.
 - `cycle`, or `where` and `else`, work as they do for a voice. Steps may go up to the ends of

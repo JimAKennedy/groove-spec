@@ -110,7 +110,6 @@ private:
 Note noteOf(std::int64_t tick, std::size_t track, std::int32_t level, std::int32_t voice,
             std::int64_t step);
 
-// region:live
 template <class Play>
 void Player::next(std::int64_t ticks, Play play) {
   const std::int64_t end = now_ + ticks;
@@ -119,12 +118,13 @@ void Player::next(std::int64_t ticks, Play play) {
     for (; p.pulse < p.line->pulses; ++p.pulse) {
       const std::int64_t tick = p.line->tickOf(p.pulse);
       if (tick >= end) break;
+      // region:hit
       if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
         play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
+      // endregion:hit
     }
   }
   now_ = end;
 }
-// endregion:live
 
 }  // namespace midi_engine

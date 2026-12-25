@@ -68,3 +68,11 @@ Nothing was asked: the design is approved, and the code raised no question that 
   A DAW plays the instrument it is given.
 - **Decision:** `--note` for a tuned lane, and `--tuned` for one that is not, are refused with the option to use — **Why:** either would
   otherwise be silently ignored.
+
+## 2026-12-25 — building M008/S04 task 2
+
+- **Decision:** a small engine for drums alone, `examples/midi-engine/drums.cpp`, was added, and the first sections of `docs/library.md` show its
+  code — **Why:** the page shows only code that is built and tested, and the example engine's code now has voices and steps in it.
+- **Decision:** the first voice in a lane's list keeps the lane's note whatever it is called, as the design says, and a voice that would then
+  have the same note is refused with both options named — **Why:** guessing the first by its name would change the approved design. A
+  reader who listed `high` first found it surprising, so the owner is asked at the pause.

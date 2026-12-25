@@ -31,10 +31,13 @@ target_include_directories(engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 add_executable(midi-engine main.cpp midi_file.cpp)
 target_link_libraries(midi-engine PRIVATE engine)
 
+add_executable(drums drums.cpp)
+target_link_libraries(drums PRIVATE groovespec::groovespec_json)
+
 enable_testing()
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 add_executable(ahead_and_live test/ahead_and_live.cpp)
 target_link_libraries(ahead_and_live PRIVATE engine)
 add_test(NAME MidiEngine.PlaysEveryCase
   COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/test/check_midi.py
-    $<TARGET_FILE:midi-engine> $<TARGET_FILE:ahead_and_live>)
+    $<TARGET_FILE:midi-engine> $<TARGET_FILE:ahead_and_live> $<TARGET_FILE:drums>)

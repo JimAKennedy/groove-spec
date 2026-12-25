@@ -94,8 +94,7 @@ toms-build.json:16:6: in passage 'B', statement 3 is a process of type 'construc
 ### `needs`: what must an engine have?
 
 `needs` turns the question round. It writes the least declaration that is enough for a spec: an engine that has all of
-it can play the spec, and one that lacks any of it cannot. It is written in version 4 of the declaration only where it has to
-be, for a spec that chooses among voices or tunes a lane.
+it can play the spec, and one that lacks any of it cannot.
 <!-- [verified: CommandNeeds.IsEnoughAndNoMoreThanEnough] -->
 
 <!-- runs: groovespec needs toms-build.json -->
@@ -146,11 +145,6 @@ X strongest accent, x hit, . silent
 ```
 
 - Lanes line up in time. The ride counts in eighths and the kick in sixteenths, so the ride has gaps.
-- A lane that chooses among several voices has a row below it, with a letter for the voice of each hit, and a line at the end that says
-  what the letters are. [The README](../README.md#voices) has an example.
-  <!-- [verified: CommandShow.VoicesHaveARowBelowTheirLane] -->
-- A lane that is tuned has a row of steps below it, [such as `+3`](../README.md#tuning), or a list of them where they would touch.
-  <!-- [verified: CommandShow.StepsHaveARowBelowTheirLane] -->
 - `--bars 8-12` shows those bars only, counted from 1 through the whole piece.
 - A spec without an arrangement loops for ever, so you see 16 bars unless you ask for others.
 - A spec with no meter has no bars. It is counted in whole notes, and `--whole-notes` takes the place of `--bars`.
@@ -198,11 +192,99 @@ options:
 |---|---|---|
 | `--bpm N` | The tempo, in quarter notes a minute | 120 |
 | `--note LANE=N` | The MIDI note of a lane. Use it once for each lane | Guessed from the lane's name, or else its `stratum` |
-| `--note LANE.VOICE=N` | The same for one of a lane's voices | The first has the lane's note, and another is guessed where General MIDI has that drum, such as an `open` hat |
-| `--tuned LANE=N` | The MIDI note a tuned lane has at step 0, or `LANE.VOICE=N`. Each has a channel of its own, since channel 10 cannot be tuned | Must be told |
 | `--bars N` | How much to write of a spec that loops | 16 bars |
 | `--whole-notes N` | The same, for a spec with no meter | 16 whole notes |
 | `--live` | Plays it a block at a time, as an audio callback would. The file is the same | Off |
 | `--capabilities` | Prints what this engine can play, for `groovespec check --engine` | |
 
 A hit is as loud as its accent level: 120 for the strongest, then 104 and 88, and 72 for a hit with no accent.
+
+## A drum with more than one sound
+
+Everything above is for drums with one sound each. A spec can also give a lane several voices, such as a hat that opens, or
+tune it. [The README](../README.md#voices) shows how to write that, and `examples/specs/` has the two specs used here.
+
+`show` puts a row under a lane that chooses, with a letter for the voice of each hit, and says below what the letters are:
+<!-- [verified: CommandShow.VoicesHaveARowBelowTheirLane] -->
+
+<!-- runs: groovespec show voices.json --bars 1-1 -->
+```console
+$ groovespec show voices.json --bars 1-1
+bar 1
+  hat   x.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  l  h  l  l
+
+x hit, . silent
+hat: c closed, o open
+toms: l low, h high
+```
+
+Under a tuned lane it puts the steps, from the drum's own sound at 0, or a list of them where they would touch:
+<!-- [verified: CommandShow.StepsHaveARowBelowTheirLane] -->
+
+<!-- runs: groovespec show tuned.json --bars 1-2 -->
+```console
+$ groovespec show tuned.json --bars 1-2
+bar 1
+  bass  x....x....x.....
+        0    0    +3
+bar 2
+  bass  x....x....x.....
+        0    -2   0
+
+x hit, . silent
+bass: steps of 1/12 octave
+```
+
+`needs` then asks for an engine that has the voices, or the tuning:
+
+<!-- runs: groovespec needs voices.json -->
+```console
+$ groovespec needs voices.json
+{"capabilitiesVersion": 4,
+ "operators": ["euclid", "residue"],
+ "accent": false,
+ "processes": [],
+ "maxVoices": 2,
+ "maxLanes": 2,
+ "maxPeriod": 48,
+ "pulses": ["1/16"],
+ "arrangement": false}
+```
+
+`midi-engine` writes a note for each voice. The first in the lane's list has the note the lane would have without voices, whatever the voice is called. Another is
+guessed only where General MIDI has that drum and no voice before it took it. For the rest it tells you the option to use:
+
+<!-- runs: midi-engine voices.json voices.mid --bars 4 -->
+```console
+$ midi-engine voices.json voices.mid --bars 4
+hat.closed = 42
+hat.open = 46
+toms.low = 45
+toms.high = 50
+wrote voices.mid: 52 notes
+```
+
+A tuned lane has a channel of its own, since channel 10 cannot be tuned. Only you know which note its own sound is:
+
+<!-- runs: midi-engine tuned.json tuned.mid -->
+```console
+$ midi-engine tuned.json tuned.mid
+midi-engine: lane 'bass' is tuned, so it needs the note of its step 0: use --tuned bass=N
+```
+
+<!-- runs: midi-engine tuned.json tuned.mid --tuned bass=36 -->
+```console
+$ midi-engine tuned.json tuned.mid --tuned bass=36
+bass = 36 at step 0, on channel 1
+wrote tuned.mid: 48 notes
+```
+
+In a DAW, put the instrument you want on that track. Step 0 plays the note you gave, and each step up is the next key.
+
+| Option | What it sets | Unless told |
+|---|---|---|
+| `--note LANE.VOICE=N` | The MIDI note of one of a lane's voices | Guessed, or refused |
+| `--tuned LANE=N` | The MIDI note of a tuned lane's step 0, or of one voice of it with `LANE.VOICE=N` | Refused |

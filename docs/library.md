@@ -7,8 +7,12 @@ class: gated
 Status: current (2026-12-25)
 
 This page takes you from an engine that knows nothing of groove specs to one that reads a spec, refuses what it cannot
-play, and plays the rest. The code is from [`examples/midi-engine/`](../examples/midi-engine), which CI builds and
-checks against a second evaluator on Linux, macOS and Windows. None of it is typed into this page.
+play, and plays the rest. It starts with drums alone, one sound for each lane, which is all that most engines need.
+[Voices and tuning](#add-voices-and-tuning) come after, and you can leave them out.
+
+The code is from [`examples/midi-engine/`](../examples/midi-engine), which CI builds and
+checks against a second evaluator on Linux, macOS and Windows. `drums.cpp` there is the
+engine for drums alone, in one file, and `engine.cpp` the one that adds voices and tuning.
 
 [The language design](language-design.md) says what a spec means. The headers in `include/groovespec/` say what
 each function promises.
@@ -38,6 +42,166 @@ It needs C++17, brings in nothing else, and does not build its tests or its prog
 An engine need not play the whole language. It declares what it can, and the library compares each spec with that, so
 that your engine never plays a spec wrongly without saying so.
 
+<!-- from: examples/midi-engine/drums.cpp region:declare -->
+```cpp
+std::string_view declaration() {
+  return R"({"capabilitiesVersion": 3,
+ "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
+               "complement", "rotate", "ref"],
+ "accentLevels": 3,
+ "processes": ["break", "construction", "reduction", "phase-shift-lock"],
+ "arrangement": true,
+ "maxLanes": 16,
+ "maxPeriod": 4096}
+)";
+}
+```
+
+Leave out `maxLanes`, `maxPeriod`, `maxPassages`, `maxEntries` or `pulses` where you have no limit. Anything else you leave out means that you lack it, or have one
+of it: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none. This engine says nothing of voices or tuning, so a spec that needs them is refused.
+Section 4.1 of the language design defines every member.
+
+## Read a spec, or refuse it
+
+`perform` does it all: it reads the text, works out every lane, and checks it against your declaration. You get a
+`Performance` or a list of `Refusal`s, never an exception.
+
+<!-- from: examples/midi-engine/drums.cpp region:include -->
+```cpp
+#include <groovespec/capabilities.h>
+#include <groovespec/perform.h>
+```
+
+<!-- from: examples/midi-engine/drums.cpp region:read -->
+```cpp
+// The declaration is the engine's own, so it always reads.
+const auto engine = std::get<groovespec::Capabilities>(groovespec::readCapabilities(declaration()));
+
+const auto result = groovespec::perform(json, engine);
+if (const auto* refusals = std::get_if<std::vector<groovespec::Refusal>>(&result)) {
+  for (const groovespec::Refusal& r : *refusals) {
+    std::cout << name << ":";
+    // What this engine lacks has no place in the text; what is wrong with the spec has.
+    if (r.line != 0) std::cout << r.line << ":" << r.column << ":";
+    std::cout << " " << r.reason << "\n";
+  }
+  return 1;
+}
+const auto& piece = std::get<groovespec::Performance>(result);
+```
+
+- `reason` is a sentence to show a person. `kind`, `pointer` and the rest are for your program.
+- Everything your engine lacks is listed at once. <!-- [verified: Perform.MissingCapabilities] -->
+- What is wrong with the spec comes before what your engine lacks. <!-- [verified: Perform.EvaluationBeforeCapabilities] -->
+- A small text can ask for a great deal of work. `Limits`, the last argument of `perform`, bounds it, and has safe
+  defaults for specs from strangers. <!-- [verified: Perform.HostileChainIsRefusedByDefault] -->
+
+## Know what you have
+
+A `Performance` is one of two things:
+
+- **A groove that loops for ever.** `lanes` has every lane, and `arrangement` is empty.
+- **A piece with a length.** `arrangement` lists its entries as `PlacedPassage`s, each with the name of a passage, a start
+  and a length. `passages` has the lanes each one plays. A lane's pulses count from 0 again at the start of every entry.
+
+A `PerformedLane` has a `name`, to match with your sounds, a `pulse`, which is the length of one step as a fraction of a whole note, and its hits over one
+period. A lane may also have breaks, changes and shifts, so do not play `hits` directly: ask one of the functions
+below, which take them into account. This goes through either, with a `play` of your own:
+
+<!-- from: examples/midi-engine/drums.cpp region:piece -->
+```cpp
+// A groove that loops has only `lanes`. This plays 64 pulses of each, from the start.
+for (const groovespec::PerformedLane& lane : piece.lanes) {
+  const groovespec::Time length{64 * lane.pulse.num, lane.pulse.den};
+  play(lane, groovespec::PlacedPassage{"", {0, 1}, length});
+}
+// A piece has entries, each of which plays the lanes of one passage.
+for (const groovespec::PlacedPassage& entry : piece.arrangement)
+  for (const groovespec::PerformedPassage& passage : piece.passages)
+    if (passage.name == entry.passage)
+      for (const groovespec::PerformedLane& lane : passage.lanes) play(lane, entry);
+```
+
+A `Time` is a fraction of a whole note. Keep it a fraction for as long as you can, and turn it into samples or ticks
+last, so that lanes do not drift apart:
+
+<!-- from: examples/midi-engine/drums.cpp region:samples -->
+```cpp
+// At 48000 samples a second and 120 quarter notes a minute.
+constexpr std::int64_t kSamplesPerWhole = 96000;
+
+std::int64_t sampleOf(groovespec::Time time) { return time.num * kSamplesPerWhole / time.den; }
+```
+
+## Play ahead
+
+`hitsOf` lists every hit of a lane in one entry, in order, each with its time from the start of the piece and its accent
+level. Use it to fill a sequence, draw a grid or write a file.
+
+<!-- from: examples/midi-engine/drums.cpp region:ahead -->
+```cpp
+groovespec::Result<std::vector<Hit>> playAhead(const groovespec::PerformedLane& lane,
+                                               const groovespec::PlacedPassage& entry) {
+  const auto hits = groovespec::hitsOf(entry, lane);
+  if (const auto* error = std::get_if<groovespec::Error>(&hits)) return *error;
+  std::vector<Hit> out;
+  for (const groovespec::TimedHit& hit : std::get<std::vector<groovespec::TimedHit>>(hits))
+    out.push_back({sampleOf(hit.at), hit.level});
+  return out;
+}
+```
+
+It allocates memory, so do not call it from an audio thread. It gives an `Error` for more hits than `Limits` allows,
+and for an entry whose length is not a whole number of the lane's pulses, which only one you made yourself can be.
+
+## Play live
+
+`heard` answers one question: does this pulse of this lane sound, and at which accent level? It allocates nothing and takes
+no lock, so an audio callback can ask it.
+
+<!-- from: examples/midi-engine/drums.cpp region:live -->
+```cpp
+// One lane, playing one entry.
+struct Playing {
+  const groovespec::PerformedLane* lane;
+  groovespec::Time start;  // when the entry starts
+  std::int64_t end;        // the sample at which it ends
+  std::int64_t pulse = 0;  // the next one, counted from the entry's start
+};
+
+// Plays what falls before sample `until`, from inside the audio callback.
+template <class Play>
+void playLive(Playing& p, std::int64_t until, Play play) {
+  for (;; ++p.pulse) {
+    // The start and the pulses before this one, added as fractions and rounded once.
+    const auto [num, den] = p.lane->pulse;
+    const std::int64_t sample =
+        sampleOf({p.start.num * den + p.pulse * num * p.start.den, p.start.den * den});
+    if (sample >= until || sample >= p.end) return;
+    if (const auto level = groovespec::heard(*p.lane, p.pulse)) play(sample, *level);
+  }
+}
+```
+
+The level is 1 for the strongest accent, 2 and up for weaker ones, and 0 for a hit with none, so it is not a loudness: the example engine
+plays 1, 2, 3 and 0 at MIDI velocities 120, 104, 88 and 72. A pulse that is silent gives nothing. A groove that loops has no `end`. `sounds` is the
+same question without the level.
+
+Both ways give the same hits. The examples' tests play specs both ways to prove it. That of the
+engine in `engine.cpp` also counts the memory allocated while playing live, which must be none.
+
+**If your engine fills a fixed number of steps,** use `reduce`, which gives a lane over the shortest period after which it
+repeats. <!-- [verified: Process.ReduceKeepsWhatIsHeard] -->
+
+## Add voices and tuning
+
+A lane can have several sounds, such as a hat that is closed or open, and it can be tuned. Until your declaration says
+otherwise, a spec that uses either is refused, with what it needs, and every other spec plays as before.
+<!-- [verified: Voice.TheRefusalForAPerson] --> <!-- [verified: Pitch.TheRefusalsForAPerson] -->
+
+To play them, say how many voices of one lane you hold, and which steps you can tune by and how far. Both need version 4 of the
+declaration:
+
 <!-- from: examples/midi-engine/engine.cpp region:declare -->
 ```cpp
 std::string_view declaration() {
@@ -58,131 +222,23 @@ std::string_view declaration() {
 }
 ```
 
-Leave out a limit you do not have. Section 4.1 of the language design defines every member.
+Then ask `hitAt` where you asked `heard`. It gives a `Sounding`, with the `level`, the `voice` and the `step`, and it too allocates
+nothing. The loop is otherwise the one above. This is the line in `engine.h`, which counts in MIDI ticks:
 
-## Read a spec, or refuse it
-
-`perform` does it all: it reads the text, works out every lane, and checks it against your declaration. You get a
-`Performance` or a list of `Refusal`s, never an exception.
-
-<!-- from: examples/midi-engine/engine.cpp region:read -->
+<!-- from: examples/midi-engine/engine.h region:hit -->
 ```cpp
-// The declaration is the engine's own, so it always reads.
-static const auto kCapabilities =
-    std::get<groovespec::Capabilities>(groovespec::readCapabilities(declaration()));
-
-auto result = groovespec::perform(json, kCapabilities);
-if (const auto* refusals = std::get_if<std::vector<groovespec::Refusal>>(&result)) {
-  Refused refused;
-  for (const groovespec::Refusal& r : *refusals) {
-    // What this engine lacks has no place in the text; what is wrong with the spec has.
-    const std::string place =
-        r.line == 0 ? "" : std::to_string(r.line) + ":" + std::to_string(r.column) + ": ";
-    refused.reasons.push_back(place + r.reason);
-  }
-  return refused;
-}
+if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
+  play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
 ```
 
-- `reason` is a sentence to show a person. `kind`, `pointer` and the rest are for your program.
-- Everything your engine lacks is listed at once. <!-- [verified: Perform.MissingCapabilities] -->
-- What is wrong with the spec comes before what your engine lacks. <!-- [verified: Perform.EvaluationBeforeCapabilities] -->
-- A small text can ask for a great deal of work. `Limits`, the last argument of `perform`, bounds it, and has safe
-  defaults for specs from strangers. <!-- [verified: Perform.HostileChainIsRefusedByDefault] -->
-
-## Know what you have
-
-A `Performance` is one of two things:
-
-- **A groove that loops for ever.** `lanes` has every lane, and `arrangement` is empty.
-- **A piece with a length.** `arrangement` lists its entries as `PlacedPassage`s, each with the name of a passage, a start
-  and a length. `passages` has the lanes each one plays. A lane's pulses count from 0 again at the start of every entry.
-
-A `PerformedLane` has a pulse, which is the length of one step as a fraction of a whole note, and its hits over one
-period. A lane may also have breaks, changes and shifts, so do not play `hits` directly: ask one of the functions
-below, which take them into account.
-
-A `Time` is a fraction of a whole note. Keep it a fraction for as long as you can, and turn it into samples or ticks
-last, so that lanes do not drift apart.
-
-## Play ahead
-
-`hitsOf` lists every hit of a lane in one entry, in order, each with its time from the start of the piece and its accent
-level. Use it to fill a sequence, draw a grid or write a file.
-
-<!-- from: examples/midi-engine/engine.cpp region:ahead -->
-```cpp
-std::variant<std::vector<Note>, Refused> playAhead(const Song& song) {
-  std::vector<Note> notes;
-  for (const Line& line : song.lines) {
-    // For `pulses` pulses from the line's start. An entry's length is a whole number of them;
-    // one that was cut from a loop ends at the first pulse that is too late.
-    const auto time = [&](std::int64_t num) {
-      const std::int64_t g = std::gcd(num, line.parts);
-      return Time{num / g, line.parts / g};
-    };
-    const PlacedPassage entry{"", time(line.start), time(line.pulses * line.step)};
-    const auto hits = groovespec::hitsOf(entry, *line.lane);
-    if (const auto* error = std::get_if<groovespec::Error>(&hits))
-      return Refused{false, {error->message}};
-    for (const groovespec::TimedHit& hit : std::get<std::vector<groovespec::TimedHit>>(hits))
-      notes.push_back(noteOf(nearestTick(hit.at.num, hit.at.den), line.track, hit.level, hit.voice,
-                             hit.step));
-  }
-  std::stable_sort(notes.begin(), notes.end(), [](const Note& a, const Note& b) {
-    return std::tie(a.tick, a.track) < std::tie(b.tick, b.track);
-  });
-  return notes;
-}
-```
-
-It allocates memory, so do not call it from an audio thread. For a groove that loops, make an entry of the length you want,
-as this engine does.
-
-## Play live
-
-`heard` answers one question: does this pulse of this lane sound, and at which accent level? It allocates nothing and takes
-no lock, so an audio callback can ask it.
-
-<!-- from: examples/midi-engine/engine.h region:live -->
-```cpp
-template <class Play>
-void Player::next(std::int64_t ticks, Play play) {
-  const std::int64_t end = now_ + ticks;
-  for (Playing& p : playing_) {
-    // Each pulse that falls in this block sounds, or does not.
-    for (; p.pulse < p.line->pulses; ++p.pulse) {
-      const std::int64_t tick = p.line->tickOf(p.pulse);
-      if (tick >= end) break;
-      if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
-        play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
-    }
-  }
-  now_ = end;
-}
-```
-
-The level is 1 for the strongest accent and 0 for a hit with none. A pulse that is silent gives nothing. `sounds` is the
-same question without the level.
-
-**If a lane has more than one sound,** ask `hitAt` in place of `heard`. It gives a `Sounding`, with the `level` and the
-`voice`, and allocates nothing either. A voice is a number that counts in `PerformedLane::voices`, the names the lane gives its
-sounds, so `lane.voices[hit->voice]` is `"open"`. Match the names to your sounds before you start to play. That list is empty for a lane whose spec
-chooses among no voices, and `voice` is then 0: play the lane's one ordinary sound. `hitsOf` gives the `voice` of each hit in the same
-way. <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
-
-**If a lane is tuned,** `hitAt` and `hitsOf` give a `step` as well, 0 for the lane's own sound. `PerformedLane::unit` is how far apart two
-steps are, as a fraction of an octave, so a hit's frequency is the lane's own times two to the power `step * unit.num / unit.den`.
-It is empty for a lane that no statement tunes. <!-- [verified: Pitch.HitsOfAnEntryAreAsHitAt] -->
-
-An engine that holds more than one sound for a lane says so in its declaration, with `maxVoices`, and one that can tune a lane with `pitch`, a `Tunable`. A spec that needs more is then refused, with
-what it needs. <!-- [verified: Voice.TheRefusalForAPerson] --> <!-- [verified: Pitch.TheRefusalsForAPerson] -->
-
-Both ways give the same hits. The example engine's test plays every spec both ways to prove it, and counts the memory
-allocated while playing live, which must be none.
-
-**If your engine fills a fixed number of steps,** use `reduce`, which gives a lane over the shortest period after which it
-repeats. <!-- [verified: Process.ReduceKeepsWhatIsHeard] -->
+- **`voice`** counts in `PerformedLane::voices`, the names the lane gives its sounds, so `lane.voices[hit->voice]` is `"open"`. Match
+  the names to your sounds before you start to play. The list is empty for a lane whose spec chooses among no voices, and
+  `voice` is then 0: play the lane's ordinary sound.
+- **`step`** is 0 for the lane's own sound. `PerformedLane::unit` is how far apart two steps are, as a fraction of an octave, so
+  a hit's frequency is `own * std::exp2(double(hit->step) * lane.unit->num / lane.unit->den)`. It is empty for a lane that no
+  statement tunes.
+- A `TimedHit` from `hitsOf` has the same two members. <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
+  <!-- [verified: Pitch.HitsOfAnEntryAreAsHitAt] -->
 
 ## Check your engine
 
@@ -194,7 +250,7 @@ this library, they show that you use it rightly. If it does not, they are how yo
 | Header | What it has |
 |---|---|
 | `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, and `Break`, `Change` and `Shift` for what processes do to a lane |
-| `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
+| `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, whose `pitch` is a `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
 | `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
 | `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate` and `ref`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
 | `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
@@ -206,4 +262,4 @@ this library, they show that you use it rightly. If it does not, they are how yo
 `python/groovespec/` is a second evaluator, written without sight of the first so that the two can check each other. It needs
 Python 3.10 and nothing installed. `perform` takes the bytes of a spec, and of a declaration if you have one, and returns a
 dictionary. `heard`, `hit_at` and `sounds` take a lane of it and a pulse. It is made to be checked against and not to be fast, and its
-refusals have no sentence. The command `groovespec json` gives the same result with one.
+refusals have no sentence. The command `groovespec json` gives the same result, with a sentence for each refusal.

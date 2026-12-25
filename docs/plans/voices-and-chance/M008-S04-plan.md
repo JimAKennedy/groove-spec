@@ -10,7 +10,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — The example engine plays voices and steps
-- [ ] Task 2 — The pages put drums alone first
+- [x] Task 2 — The pages put drums alone first
 - [ ] Task 3 — The owner hears the demo and reads the pages, and the slice closed
 
 ## Definition of Done

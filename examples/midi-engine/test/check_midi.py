@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the example engine against the Python evaluator, which shares no code with it.
 
-    python3 check_midi.py <midi-engine> <ahead_and_live>
+    python3 check_midi.py <midi-engine> <ahead_and_live> <drums>
 
 For every conformance case, and every spec in examples/, the MIDI file is read back, and each note compared with what
 the case's document means. Exit status: 0 when all is right, 1 when it is not.
@@ -290,8 +290,14 @@ def check_voices(engine, scratch):
     require([n for _, n, _ in tracks["drum"][:4]] == [(1, 40), (2, 69), (1, 31), (2, 60)],
             "a channel for each voice that is tuned")
 
+    backwards = {"schemaVersion": 4,
+                 "ensemble": {"lanes": {"toms": {"pulse": "1/4", "voices": ["high", "low"]}}},
+                 "statements": [{"play": {"lane": "toms", "pattern": {"residue": [1, [0]]}}},
+                                {"voice": {"lane": "toms", "cycle": ["high", "low"]}}]}
     for document, options, says in (
         (with_(half), [], "--note hat.half=N"),
+        (with_(half), ["--note", "hat.half=61", "--note", "hat.none=40"], "hat.none"),
+        (backwards, [], "'low' of lane 'toms' would have note 45, which 'high' has"),
         (with_(hat), ["--note", "hat.none=40"], "hat.none"),
         (with_(tuned), [], "--tuned drum=N"),
         (with_(tuned, hard), ["--tuned", "drum=40"], "--tuned drum.hard=N"),
@@ -306,6 +312,30 @@ def check_voices(engine, scratch):
         out.unlink(missing_ok=True)
         ran = run(engine, spec, out, *options)
         require(ran.returncode == 2 and says in ran.stderr.decode() and not out.exists(), "%s: %s" % (options, ran))
+
+
+def check_drums(drums, scratch):
+    """The engine for drums alone: it plays the pieces that have one sound to a lane, and refuses the demo."""
+    for name in ("club", "phasing", "polymetric"):
+        path = ROOT / "examples/pieces" / (name + ".json")
+        result = perform(path.read_bytes())
+        hits = 0
+        for lanes, _, length, _ in sections_of(result):
+            for lane in lanes.values():
+                pulses = length / Fraction(lane["pulse"]) if "passages" in result else 64
+                hits += sum(hit_at(lane, p) is not None for p in range(math.ceil(pulses)))
+        ran = run(drums, path)
+        require(ran.returncode == 0 and ran.stdout.decode().rstrip().endswith(": %d hits" % hits), "%s: %s" % (name, ran))
+    # Entries that start between two samples: 1/7 of a whole note is 13714 and a bit.
+    sevenths = scratch / "sevenths.json"
+    sevenths.write_text(json.dumps({
+        "schemaVersion": 2, "ensemble": {"lanes": {"a": {"pulse": "1/7"}}},
+        "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}},
+        "arrangement": [{"passage": "A", "pulses": n, "of": "a"} for n in (1, 2, 5, 11)]}))
+    ran = run(drums, sevenths)
+    require(ran.returncode == 0 and ran.stdout.decode().rstrip().endswith(": 19 hits"), "sevenths: %s" % ran)
+    ran = run(drums, ROOT / "examples/pieces/two-sounds.json")
+    require(ran.returncode == 1 and "voices" in ran.stdout.decode() and "tuned" in ran.stdout.decode(), "%s" % ran)
 
 
 def check_options(engine, scratch):
@@ -356,7 +386,7 @@ def check_options(engine, scratch):
 
 
 def main():
-    engine, ahead_and_live = (str(Path(p).resolve()) for p in sys.argv[1:3])
+    engine, ahead_and_live, drums = (str(Path(p).resolve()) for p in sys.argv[1:4])
     declaration = run(engine, "--capabilities").stdout
     cases = [load_case(path.read_bytes(), path.stem) for path in sorted(CASES.glob("*.json"))]
     cases += readme_cases(README.read_text(encoding="utf-8"))[0] + example_cases()
@@ -378,6 +408,7 @@ def main():
                     became.setdefault(outcome, []).append(str(scratch / (case["case"] + ".json")))
         try:
             check_options(engine, scratch)
+            check_drums(drums, scratch)
         except Wrong as error:
             wrong.append("FAIL options: %s" % error)
         played = became.get("played", [])
