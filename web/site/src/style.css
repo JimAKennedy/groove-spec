@@ -54,6 +54,7 @@ th, td { border: 1px solid var(--line); padding: 0.35rem 0.7rem; text-align: lef
 .next { margin-top: 3rem; font-weight: 700; }
 
 /* A live spec. */
+@media (min-width: 40rem) { .rows { --names: 8.5rem; } }
 .spec.open { background: none; border: 0; }
 .box { border: 1px solid var(--line); border-radius: 6px; background: var(--raised); }
 .box button, .box input {
@@ -64,7 +65,7 @@ th, td { border: 1px solid var(--line); padding: 0.35rem 0.7rem; text-align: lef
 .box button:disabled { color: var(--quiet); border-color: var(--line); cursor: default; }
 .box input { width: 5rem; }
 .cm-editor { background: var(--paper); border-radius: 6px 6px 0 0; font-size: 0.875rem; }
-.cm-editor.cm-focused { outline: 3px solid var(--accent); outline-offset: 0; }
+.cm-editor:focus-within { outline: 3px solid var(--accent); outline-offset: 0; }
 .cm-editor .cm-scroller { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; line-height: 1.5; }
 .cm-editor .cm-gutters { background: var(--raised); color: var(--quiet); border-right: 1px solid var(--line); }
 .cm-editor .cm-cursor { border-left-color: var(--ink); }
@@ -89,14 +90,14 @@ th, td { border: 1px solid var(--line); padding: 0.35rem 0.7rem; text-align: lef
 .where { margin: 0 0 0.4rem; font-size: 0.875rem; color: var(--quiet); }
 .grid.stale .where { color: var(--bad); }
 .rows { position: relative; }
-.ruler, .row, .cursors { display: grid; grid-template-columns: 6.5rem repeat(var(--bars), minmax(0, 1fr)); }
+.ruler, .row, .cursors { display: grid; grid-template-columns: var(--names, 6.5rem) repeat(var(--bars), minmax(0, 1fr)); }
 .ruler { font-size: 0.75rem; color: var(--quiet); }
 .row { height: 2.4rem; position: relative; }
 .row .name { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; padding-right: 0.5rem; }
 .row .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; }
 .box .mute { font-size: 0.75rem; padding: 0 0.35rem; min-height: 1.5rem; }
 .box .mute[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.row.muted .bar { opacity: 0.35; }
+.row.muted .hit { background: none; border: 1px solid var(--ink); }
 .row .bar { position: relative; border-left: 2px solid var(--quiet); border-bottom: 1px solid var(--line); }
 .row .bar i { position: absolute; bottom: 0; }
 .beat { width: 1px; height: 100%; background: var(--line); }

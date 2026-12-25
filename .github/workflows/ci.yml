@@ -127,6 +127,21 @@ jobs:
       - name: Test
         run: ctest --test-dir build-wasm --output-on-failure --no-tests=error --parallel
 
+  # The guide's site, built and tested in the Chrome that the runner has.
+  guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+        with:
+          version: 3.1.61
+      # After Emscripten, which may put an older Node of its own first on the path.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Build and test
+        run: python3 tools/check_guide.py
+
   # Regenerates the reference tables and fails when the committed copies differ.
   fixtures:
     runs-on: ubuntu-latest
@@ -189,7 +204,7 @@ jobs:
   # The one check the main ruleset requires. Add every new job to `needs`; the
   # condition covers them all, and a skipped job counts as a failure.
   ci-complete:
-    needs: [code-quality, doc-discipline, secrets-scan, build-and-test, asan, wasm, fixtures, schema, conformance, examples]
+    needs: [code-quality, doc-discipline, secrets-scan, build-and-test, asan, wasm, guide, fixtures, schema, conformance, examples]
     if: always()
     runs-on: ubuntu-latest
     steps:

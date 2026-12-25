@@ -106,7 +106,7 @@ export class Grid {
   }
 
   #room() {
-    const width = this.element.clientWidth - 110; // the names of the lanes
+    const width = this.element.clientWidth - 130; // the names of the lanes
     return Math.min(MOST_BARS, Math.max(1, Math.floor(width / WIDTH_OF_A_BAR))) || 1;
   }
 

@@ -23,7 +23,7 @@ export class Editor {
       json(),
       syntaxHighlighting(classHighlighter),
       keymap.of([...defaultKeymap, ...historyKeymap]),
-      EditorView.contentAttributes.of({ "aria-label": label }),
+      EditorView.contentAttributes.of({ "aria-label": label, tabindex: "0" }),
       EditorView.updateListener.of((update) => update.docChanged && changed()),
     ];
     this.#view = new EditorView({ state: EditorState.create({ doc: text, extensions }) });

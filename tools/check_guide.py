@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILT = ROOT / "build-guide"
 SITE = ROOT / "web" / "site"
-TESTS = ("unit.mjs", "page.mjs", "sound.mjs")  # side by side
+TESTS = ("unit.mjs", "page.mjs", "sound.mjs", "anyone.mjs")  # side by side
 
 
 def run(*command, quiet=False, **more):

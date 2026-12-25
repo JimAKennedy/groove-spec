@@ -245,7 +245,7 @@ S06 publishes what the others made.
 | GG22 | It is heard: synthesised drums, tempo and mute | `web/` | Token `guide`, the times of the scheduled sounds compared with the library | `done` |
 | GG23 | Exercises are marked by what they sound like | `web/`, `docs/guide/` | Token `guide`; token `conformance` over every answer and starting text | `done` |
 | GG24 | An empty page for the reader's own work | `web/` | Token `guide` | `done` |
-| GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `open` |
+| GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `done` |
 | GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `done` |
 | GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `open` |
 | GG44 | Every chapter is on a path, and says so (voices and chance vision, The guide) | `web/`, `docs/guide/` | Token `guide`, seen failing on a chapter with no path | `open` |
