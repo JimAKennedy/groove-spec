@@ -14,6 +14,7 @@ const MOST_REFUSALS = 10; // more are counted, and not listed
 export class Box {
   #groovespec;
   #player;
+  #bpm; // the tempo it opened with
   #from = 0; // the bar that it was last played from
   #start;
   #timer = 0;
@@ -25,6 +26,7 @@ export class Box {
     this.#groovespec = groovespec;
     this.#player = player;
     this.#start = text;
+    this.#bpm = bpm;
     this.#changed = changed;
     this.editor = new Editor(text, label, () => {
       clearTimeout(this.#timer);
@@ -102,7 +104,13 @@ export class Box {
   /** Whether the text, as it is now, is right. */
   right = false;
 
+  /** Puts everything back as it opened. Undoing in the editor brings the text back. */
   reset() {
+    if (this.#plays) this.#player.stop();
+    this.#from = 0;
+    this.#tempo.value = this.#bpm;
+    this.#note.textContent = "";
+    this.grid.reset();
     this.editor.text = this.#start;
     this.perform();
   }

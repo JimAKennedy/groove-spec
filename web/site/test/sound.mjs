@@ -113,3 +113,38 @@ test("one box plays at a time, and a piece stops at its end", () =>
     assertPlayed(sounds, piece, 10, 300);
     assert.equal(sounds.length, piece.hitsBetween(10, 12).length);
   }));
+
+test("reset puts the whole box back as it opened", () =>
+  onPage(CHAPTER, async (page) => {
+    const box = boxOf(page, "twice-the-hats", "exercise");
+    const button = (name) => box.getByRole("button", { name, exact: true });
+    const state = async () => ({
+      text: await editorOf(box).innerText(),
+      tempo: await box.getByLabel("Tempo").inputValue(),
+      bar: await box.getByLabel("Go to").inputValue(),
+      muted: await box.locator('.mute[aria-pressed="true"], .row.muted').count(),
+      playing: await button("Stop").count(),
+      verdict: await box.locator(".verdict").innerText(),
+    });
+    const opened = await state();
+    // With the text as it was, which is when nothing used to happen.
+    await box.getByLabel("Tempo").fill("200");
+    await button("Mute hat").click();
+    await box.getByLabel("Go to").fill("9");
+    await box.getByLabel("Go to").press("Enter");
+    await button("Check").click();
+    await button("Play").click();
+    await soundsUntil(page, 2);
+    await button("Reset").click();
+    assert.deepEqual(await state(), opened);
+    // And with another text, and then heard again: the hat is not still muted.
+    await write(page, box, opened.text.replaceAll("[4, 16]", "[3, 16]"));
+    await button("Mute hat").click();
+    await button("Reset").click();
+    assert.deepEqual(await state(), opened);
+    await page.evaluate(() => (window.sounds.length = 0));
+    await button("Play").click();
+    await soundsUntil(page, 4);
+    const gains = await page.evaluate(() => window.sounds.map(({ node }) => node.to.to.gain.value));
+    assert.ok(gains.every((gain) => gain === 1), String(gains));
+  }));

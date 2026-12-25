@@ -55,3 +55,5 @@ and every choice made on the user's behalf.
 - **Decision:** two loops that agree for 20,000 whole notes are not compared further, and the page says so. An exercise that long is refused when the guide is tested — **Why:** patterns of
   coprime lengths may take years to come round.
 - **Decision:** the empty page opens with one kick on it, not with nothing — **Why:** nothing at all is refused, and a first visit would begin with an error.
+- **Q:** (the pause after S03) Is the owner happy with how the page looks, how it sounds and how chapter 1 is written? — **A:** Yes: "all looks good except for the Reset button
+  doesn't do anything (e.g. doesn't reset the tempo etc.)". Reset now puts back the tempo, the mutes and the bar as well as the text, and stops playing.

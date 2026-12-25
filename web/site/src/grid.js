@@ -66,6 +66,13 @@ export class Grid {
     this.#draw();
   }
 
+  /** Back to the first bar with every lane heard. It is drawn when a piece is next used. */
+  reset() {
+    this.#first = 0;
+    this.#muted.clear();
+    this.#onMute(this.#muted);
+  }
+
   set stale(stale) {
     this.element.classList.toggle("stale", stale);
     if (this.#timeline) this.#say(stale);
