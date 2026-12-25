@@ -165,7 +165,7 @@ wait for S04.
 seeing and hearing each change as they make it, and nothing on the page can quietly stop
 being true.
 **Branch:** milestone/M006-learn-the-language
-**Status:** in-progress
+**Status:** done
 **Demo:** On the published page, a reader works through chapters 1 to 8, passes the exercises, and then
 writes a spec of their own on the empty page and saves it.
 
