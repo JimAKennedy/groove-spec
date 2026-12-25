@@ -62,16 +62,18 @@ std::string midiFile(const MidiSong& song) {
   out += track(std::move(tempo), song.ticks);
   for (const MidiTrack& t : song.tracks) {
     std::vector<Event> events{meta(0, 0x03, t.name)};
+    for (const MidiTrack::Program& p : t.programs)
+      events.push_back(Event{0, bytes(0xC0 + p.channel - 1, 1) + bytes(p.number, 1)});
     const auto note = [&](int status, std::int64_t tick, const MidiNote& n, int velocity) {
-      events.push_back(Event{tick, bytes(status, 1) + bytes(n.number, 1) + bytes(velocity, 1)});
+      events.push_back(Event{tick, bytes(status + n.channel - 1, 1) + bytes(n.number, 1) + bytes(velocity, 1)});
     };
     // Where one note ends as the next starts, it ends first.
     for (std::size_t i = 0; i < t.notes.size(); ++i) {
       const MidiNote& n = t.notes[i];
       std::int64_t end = n.end;
       if (i + 1 < t.notes.size()) end = std::min(end, t.notes[i + 1].start);
-      note(0x99, n.start, n, n.velocity);
-      note(0x89, end, n, 0);
+      note(0x90, n.start, n, n.velocity);
+      note(0x80, end, n, 0);
     }
     out += track(std::move(events), song.ticks);
   }

@@ -41,12 +41,14 @@ that your engine never plays a spec wrongly without saying so.
 <!-- from: examples/midi-engine/engine.cpp region:declare -->
 ```cpp
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 3,
+  return R"({"capabilitiesVersion": 4,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
                "complement", "rotate", "ref"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
+ "maxVoices": 16,
+ "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,
@@ -124,7 +126,8 @@ std::variant<std::vector<Note>, Refused> playAhead(const Song& song) {
     if (const auto* error = std::get_if<groovespec::Error>(&hits))
       return Refused{false, {error->message}};
     for (const groovespec::TimedHit& hit : std::get<std::vector<groovespec::TimedHit>>(hits))
-      notes.push_back(Note{nearestTick(hit.at.num, hit.at.den), line.track, velocityOf(hit.level)});
+      notes.push_back(noteOf(nearestTick(hit.at.num, hit.at.den), line.track, hit.level, hit.voice,
+                             hit.step));
   }
   std::stable_sort(notes.begin(), notes.end(), [](const Note& a, const Note& b) {
     return std::tie(a.tick, a.track) < std::tie(b.tick, b.track);
@@ -151,8 +154,8 @@ void Player::next(std::int64_t ticks, Play play) {
     for (; p.pulse < p.line->pulses; ++p.pulse) {
       const std::int64_t tick = p.line->tickOf(p.pulse);
       if (tick >= end) break;
-      if (const auto level = groovespec::heard(*p.line->lane, p.pulse))
-        play(Note{tick, p.line->track, velocityOf(*level)});
+      if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
+        play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
     }
   }
   now_ = end;

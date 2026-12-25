@@ -123,7 +123,7 @@ S04 depends on both because the example engine plays both.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples
 **Evidence:** evidence/M008-S04.md
 **Plan:** M008-S04-plan.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -135,7 +135,7 @@ S04 depends on both because the example engine plays both.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC14 | The example engine maps voices and steps to MIDI (Step 2) | `examples/midi-engine/` | Token `examples`, the file read back | `open` |
+| VC14 | The example engine maps voices and steps to MIDI (Step 2) | `examples/midi-engine/` | Token `examples`, the file read back | `done` |
 | VC15 | The written pages put drums alone first (The guide) | `docs/command.md`, `docs/library.md`, `README.md` | Token `doc-discipline`; each page read by the owner | `open` |
 | VC16 | Poly performs voices, and what follows them. **Accepted here:** it changes Poly, so it belongs in Poly's ledger | Poly | Row in Poly's ledger | `accepted` |
 

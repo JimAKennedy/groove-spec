@@ -29,6 +29,8 @@ struct Note {
   std::int64_t tick;
   std::size_t track;
   int velocity;
+  std::int32_t voice;  // an index into Track::voices, and 0 for a lane without any
+  int step;            // semitones from the drum's own sound, and 0 for a lane that is not tuned
 };
 
 // A lane for as long as one entry of the piece plays it, with its times in whole numbers:
@@ -45,6 +47,8 @@ struct Line {
 struct Track {
   std::string name;
   std::optional<std::string> stratum;
+  std::vector<std::string> voices;  // those it chooses among; empty when it chooses none
+  bool tuned = false;               // whether a statement gives it steps
 };
 
 struct Meter {
@@ -101,8 +105,10 @@ private:
   std::int64_t now_ = 0;
 };
 
-// How hard to hit at an accent level: 1 is the strongest, and 0 is no accent.
-int velocityOf(std::int32_t level);
+// A hit of the library's as this engine's. An accent level is how hard to hit: 1 is the
+// strongest, and 0 is no accent.
+Note noteOf(std::int64_t tick, std::size_t track, std::int32_t level, std::int32_t voice,
+            std::int64_t step);
 
 // region:live
 template <class Play>
@@ -113,8 +119,8 @@ void Player::next(std::int64_t ticks, Play play) {
     for (; p.pulse < p.line->pulses; ++p.pulse) {
       const std::int64_t tick = p.line->tickOf(p.pulse);
       if (tick >= end) break;
-      if (const auto level = groovespec::heard(*p.line->lane, p.pulse))
-        play(Note{tick, p.line->track, velocityOf(*level)});
+      if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
+        play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
     }
   }
   now_ = end;

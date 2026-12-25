@@ -180,7 +180,7 @@ groovespec check grooves/verse.json || exit 1
 ## `midi-engine`
 
 An engine small enough to read, in [`examples/midi-engine/`](../examples/midi-engine). It writes a MIDI file with a
-track for each lane, all on channel 10, so that a DAW plays them as drums and can mute one alone.
+track for each lane on channel 10, so that a DAW plays them as drums and can mute one alone.
 
 <!-- runs: midi-engine toms-build.json toms-build.mid --bpm 96 -->
 ```console
@@ -198,6 +198,8 @@ options:
 |---|---|---|
 | `--bpm N` | The tempo, in quarter notes a minute | 120 |
 | `--note LANE=N` | The MIDI note of a lane. Use it once for each lane | Guessed from the lane's name, or else its `stratum` |
+| `--note LANE.VOICE=N` | The same for one of a lane's voices | The first has the lane's note, and another is guessed where General MIDI has that drum, such as an `open` hat |
+| `--tuned LANE=N` | The MIDI note a tuned lane has at step 0, or `LANE.VOICE=N`. Each has a channel of its own, since channel 10 cannot be tuned | Must be told |
 | `--bars N` | How much to write of a spec that loops | 16 bars |
 | `--whole-notes N` | The same, for a spec with no meter | 16 whole notes |
 | `--live` | Plays it a block at a time, as an audio callback would. The file is the same | Off |

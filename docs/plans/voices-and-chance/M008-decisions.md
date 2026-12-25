@@ -57,3 +57,14 @@ Nothing was asked: the design is approved, and the code raised no question that 
   first — **Why:** the design names one refusal, `pitch-range`, and a person needs both numbers to mend the spec.
 - **Decision:** ranges are compared as numbers of steps, whatever the units — **Why:** an engine that lacks the unit is told so already, and
   a comparison in octaves would then compare what it cannot play.
+
+## 2026-12-25 — building M008/S04 task 1
+
+- **Decision:** a voice whose guessed drum another voice of the lane already has is not guessed, and the program asks for its `--note` —
+  **Why:** two voices on one note would sound alike, which hides what the spec says.
+- **Decision:** a lane with both voices and steps takes `--tuned LANE.VOICE=N`, each voice on a channel of its own — **Why:** the design
+  does not cover a lane with both; one channel has one instrument, so two voices on it would be two notes of one drum.
+- **Decision:** a tuned channel starts with General MIDI's Synth Drum — **Why:** without it a player that has no other sound uses a piano.
+  A DAW plays the instrument it is given.
+- **Decision:** `--note` for a tuned lane, and `--tuned` for one that is not, are refused with the option to use — **Why:** either would
+  otherwise be silently ignored.
