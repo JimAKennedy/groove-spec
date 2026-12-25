@@ -4,7 +4,7 @@ class: gated
 
 # A guide to groove specs — delivery ledger
 
-Status: current (2026-12-24)
+Status: current (2026-12-25)
 
 **Source:** docs/plans/guide/vision.md
 
@@ -29,6 +29,11 @@ were, and they were corrected before it was approved. The other 25 are outstandi
 
 The design proposed two milestones. The second was too large to review on one branch, so it is
 M006 and M007 here, by agreement, and the guide is published at the end of M006.
+
+**Changed on 2026-12-25** for `docs/plans/voices-and-chance/vision.md`, which adds steps to the language beyond drums.
+The guide gains paths, and its chapters 1 to 11 are the path for drums. M006/S03 makes the paths and the tests that keep
+that one to drums, before a second chapter exists. M012 holds the later paths. M008 to M011 are
+in `docs/plans/voices-and-chance/ledger.md`.
 
 ## Milestone M005 — Anyone can check a spec, and hear it
 
@@ -226,6 +231,9 @@ S06 publishes what the others made.
 - [ ] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
 - [ ] A test in a real browser covers each of these, and fails when the page logs an error
 - [ ] Every spec, exercise and model answer in a chapter is run by both evaluators
+- [ ] Every chapter is on a path and says which at its start, and the drum path says that a reader who writes drums needs nothing else
+- [ ] A spec, exercise or answer on the drum path that uses anything from after version 3 fails the build, seen by making it
+- [ ] With a drum spec the page shows no control for a seed, a voice or a pitch, and a browser test holds it to that
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
@@ -237,6 +245,8 @@ S06 publishes what the others made.
 | GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `open` |
 | GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `open` |
 | GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `open` |
+| GG44 | Every chapter is on a path, and says so (voices and chance vision, The guide) | `web/`, `docs/guide/` | Token `guide`, seen failing on a chapter with no path | `open` |
+| GG45 | The drum path stays about drums (the same, Tests that keep it clear) | `web/`, `docs/guide/`, `tools/` | Token `guide`, seen failing on a later construct in a drum chapter | `open` |
 
 ### Slice M006/S04 — Chapters 2 to 4: patterns, accents, passages
 
@@ -368,3 +378,74 @@ pages are linked from.
 | GG41 | Packages for npm and PyPI. **Accepted:** nothing asks for them yet, and a published name has to be kept | — | Stated under "Limits on the work" in the source | `accepted` |
 | GG42 | Translations. **Accepted:** the English text has to settle first | — | Stated under "Limits on the work" in the source | `accepted` |
 | GG43 | Changes to the language. **Accepted:** a flaw found by writing the guide is recorded, and decided in the language's own ledger | — | Stated under "Limits on the work" in the source | `accepted` |
+
+## Milestone M012 — Anyone can learn the later steps
+
+**Vision:** A reader who can write drums can give one drum several sounds, let a rhythm vary, and draw pitches
+from a sieve, always knowing which of these a page is about and how to go back to drums alone.
+**Branch:** milestone/M012-later-paths
+**Status:** planned
+**Demo:** A reader opens a drum spec from chapter 1, gives its hat an open sound, then lets it vary, and hears one passage
+played twice, first with `repeat` and then with `redraw`.
+
+**Each slice waits for the other ledger.** `Depends` can name only slices in this one, so whoever starts a slice must
+check: S01 needs M008 of `docs/plans/voices-and-chance/ledger.md`, S02 needs its M009, and S03 its M010.
+
+**Why the slices run in this order.** S01 needs the published page. S02 depends on S01 and S03 on S02
+because each starts from a spec that the one before it made.
+
+### Slice M012/S01 — One drum, several sounds
+
+**Depends:** M006/S06
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M012-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A reader can name a lane's sounds, choose between them by position and in turn, and tune a drum by a few steps
+- [ ] A chapter takes one drum machine's instruments and their options, writes them as lanes, and maps them to MIDI notes
+- [ ] Each chapter starts from a drum spec it names, and a test shows that its first spec without the additions gives that spec's onsets
+- [ ] The page plays the voices of its own drums, and shows which one each hit has without relying on colour
+- [ ] Each chapter ends with an exercise, and its model answer passes
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG46 | The path on voices and tuning, with a drum machine worked through | `docs/guide/` | Tokens `guide` and `conformance` over its specs and exercises | `open` |
+| GG47 | A later chapter builds on a drum spec, and a test proves it | `tools/`, `docs/guide/` | Token `guide`, seen failing on a chapter whose first spec has other onsets | `open` |
+
+### Slice M012/S02 — Chance, and whether it repeats
+
+**Depends:** M012/S01
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M012-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The path says at its start that it goes beyond a fixed drum rhythm, and links back to the drum path
+- [ ] One passage is played twice with `repeat` and twice with `redraw`, side by side on the grid, and a test shows that the two playings are equal in the first and differ in the second
+- [ ] A reader can say what `loop`, `again` and the seed each decide
+- [ ] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG48 | The chapters on chance, and on repeat and redraw | `docs/guide/` | Tokens `guide` and `conformance` over their specs, both playings compared | `open` |
+
+### Slice M012/S03 — A scale from a sieve, and a piece
+
+**Depends:** M012/S02
+**Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Evidence:** evidence/M012-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A reader can write a pitch sieve, choose from it, and move to other moduli in the next passage, and the page plays its pitches
+- [ ] What the chapters say of Xenakis cites a published source that has been read
+- [ ] The path ends with a whole piece, which the owner has heard and approved
+- [ ] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG49 | The chapters on pitch sieves, and a piece | `docs/guide/`, `examples/pieces/` | Tokens `guide` and `conformance`; the owner's approval, recorded in `M012-decisions.md` | `open` |

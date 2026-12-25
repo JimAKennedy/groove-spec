@@ -4,7 +4,7 @@ class: gated
 
 # Voices, chance and pitch — vision
 
-Status: proposed (2026-12-25)
+Status: approved (2026-12-25)
 
 **Input document for `/jk:assess`.** It says what is to be added to the language, for whom, and what must
 not change for someone who only writes drums. The syntax shown is a proposal, to be settled in the
@@ -44,7 +44,7 @@ Each promise is a test, not an intention.
 | Moving to the new version changes nothing by itself | Every case that performs gives the same result with its `schemaVersion` raised to 4 |
 | A drum spec needs nothing new from an engine | `groovespec needs` gives the same declaration for every existing case |
 | A drum result has nothing new in it | A lane that uses no new construct has no new field in its result |
-| The drum chapters need no later idea | A test refuses any version 4 construct in a spec, exercise or answer of the drum path |
+| The drum chapters need no later idea | A test refuses any construct from after version 3 in a spec, exercise or answer of the drum path |
 
 ## Step 2: one drum, several sounds
 
@@ -77,7 +77,7 @@ declared, and what chooses from it, and never how a rhythm is written.
 ## Step 3: chance that can be repeated
 
 ```json
-{"schemaVersion": 4, "seed": 7,
+{"schemaVersion": 5, "seed": 7,
  "meter": "4/4",
  "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "open"]}}},
  "passages": {
@@ -124,7 +124,7 @@ The same spec and seed give the same hits in every engine, and playback can star
 ## Step 4: pitch from sieves
 
 ```json
-{"schemaVersion": 4, "seed": 7,
+{"schemaVersion": 6, "seed": 7,
  "meter": "4/4",
  "ensemble": {"lanes": {"cello": {"pulse": "1/64",
    "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
@@ -189,10 +189,11 @@ Numbers continue from the guide's ledger.
 
 | | Outcome | Holds |
 |---|---|---|
-| **M008** | One drum can have several sounds | Version 4, `voices`, tuning steps, `where` and `cycle`, capabilities, the example engine, the promises to a drum spec, and the path on voices |
-| **M009** | A rhythm can vary, and vary the same way everywhere | `seed`, the generator, `keep`, weights over voices, `loop`, `again`, and the first half of the path on chance |
-| **M010** | A sieve can be a scale | Pitch with an origin, note lengths, dynamics, choosing from a sieve, long periods, melodic MIDI, and the rest of that path |
-| **M011** | A field can change as it plays | Changing moduli within a passage, density over a span, and a grid of densities by lane and section, as in *Achorripsis* |
+| **M008** | One drum can have several sounds | Version 4: `voices`, tuning steps, `where` and `cycle`, capabilities, the example engine, and the promises to a drum spec |
+| **M009** | A rhythm can vary, and vary the same way everywhere | Version 5: `seed`, the generator, `keep`, weights over voices, `loop` and `again` |
+| **M010** | A sieve can be a scale | Version 6: pitch with an origin, note lengths, dynamics, choosing from a sieve, long periods and melodic MIDI |
+| **M011** | A field can change as it plays | Version 7: changing moduli within a passage, density over a span, and a grid of densities by lane and section, as in *Achorripsis* |
+| **M012** | Anyone can learn the later steps | The guide's second and third paths |
 
 Each is useful without the next. M008 has no chance in it, so the new shape of a result is tested where its answers can
 be worked out by hand.
@@ -200,8 +201,10 @@ be worked out by hand.
 **M008 also takes two repairs** that later work leans on: random specs compared between the two evaluators in CI,
 and a title and notes in a document, which are refused today.
 
-**Against the guide's own milestones.** The language work of M008 can run beside M006. Its chapter needs the page, so
-it waits for M006. M006 gains the paths and the test that keeps the drum path to drums.
+**Against the guide's own milestones.** The language work of M008 runs beside M006. The chapters of the later
+paths need the page, so they are a milestone of their own, M012, in the guide's ledger: a milestone lands on one branch,
+and M008 to M010 need not wait for a page. Until then the README teaches each construct. M006 gains the paths and the test
+that keeps the drum path to drums.
 
 ## Out of scope
 
@@ -217,12 +220,9 @@ it waits for M006. M006 gains the paths and the test that keeps the drum path to
 - 2026-12-25: a repeated passage says explicitly whether it repeats or redraws.
 - 2026-12-25: the guide must always make clear how to write drums alone, and how to add limited pitch variation for a
   drum machine, and tests must hold it to that.
-
-## To decide in assessment
-
-1. Are the four milestones and their order right?
-2. Is `again` required, as proposed, or should leaving it out mean `repeat`?
-3. Does the drum path get published before the language work of M008 starts, or do they run side by side?
+- 2026-12-25: the milestones and their order are as proposed.
+- 2026-12-25: `again` is required, and leaving it out is refused.
+- 2026-12-25: the language work of M008 runs beside the guide's M006.
 
 ## Evidence so far
 

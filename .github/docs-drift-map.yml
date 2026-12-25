@@ -34,6 +34,8 @@ mappings:
     reason: "The README introduces the language a construct at a time, and the command that checks a spec."
 
 cannot_drift:
+  - doc: "docs/plans/voices-and-chance/ledger.md"
+    reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/voices-and-chance/vision.md"
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
   - doc: "docs/plans/guide/M005-report.md"
