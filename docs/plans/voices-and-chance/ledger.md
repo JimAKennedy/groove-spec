@@ -38,7 +38,7 @@ Every case that performed before the slice performs the same after it.
 **Vision:** A person with a drum machine can say which of a drum's sounds each hit takes, or tune it by a few steps, and
 a person who writes only kick, snare and hats sees no change at all.
 **Branch:** milestone/M008-several-sounds
-**Status:** planned
+**Status:** in-progress
 **Demo:** A hat that opens once a bar and toms that go round two sounds, in a MIDI file that plays on a drum machine. With
 the two choosing statements taken out, the same spec gives the same hits.
 
@@ -52,7 +52,8 @@ S04 depends on both because the example engine plays both.
 
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M008-S01.md
-**Status:** open
+**Plan:** M008-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -75,6 +76,7 @@ S04 depends on both because the example engine plays both.
 **Depends:** M008/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M008-S02.md
+**Plan:** M008-S02-plan.md
 **Status:** open
 
 **Definition of Done**
@@ -100,6 +102,7 @@ S04 depends on both because the example engine plays both.
 **Depends:** M008/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M008-S03.md
+**Plan:** M008-S03-plan.md
 **Status:** open
 
 **Definition of Done**
@@ -119,6 +122,7 @@ S04 depends on both because the example engine plays both.
 **Depends:** M008/S03
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples
 **Evidence:** evidence/M008-S04.md
+**Plan:** M008-S04-plan.md
 **Status:** open
 
 **Definition of Done**
