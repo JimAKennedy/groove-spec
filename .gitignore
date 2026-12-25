@@ -80,3 +80,6 @@ build*/
 # Python virtual environment for tools/
 .venv/
 __pycache__/
+
+# Packages of the guide, from web/site/package-lock.json
+node_modules/

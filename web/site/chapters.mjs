@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: Apache-2.0
+// A chapter of docs/guide/ as HTML, with its specs marked for the page to make live.
+// tools/guide_specs.py says how a chapter is written, and refuses one that is not.
+import MarkdownIt from "markdown-it";
+
+const MARKER = /^<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)? -->\s*$/;
+
+/**
+ * { title, html, specs: [{ name, kind, text }] }. `linkTo` turns the target of a link in
+ * the chapter into one for the page.
+ */
+export function chapterOf(markdown, linkTo = (target) => target) {
+  const markdownIt = new MarkdownIt({ html: true });
+  const { escapeHtml } = markdownIt.utils;
+  const text = markdown.replace(/^---\n[^]*?\n---\n/, "");
+  const tokens = markdownIt.parse(text, {});
+  const specs = [];
+  let title = "";
+  let marker = null;
+  for (const [i, token] of tokens.entries()) {
+    if (token.type === "heading_open" && token.tag === "h1") title = tokens[i + 1].content;
+    if (token.type === "heading_open" && token.tag === "h2")
+      token.attrSet("id", tokens[i + 1].content.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+    const found = token.type === "html_block" && token.content.match(MARKER);
+    if (found) {
+      marker = { name: found[2], kind: found[3] ? "refused" : found[1] };
+      token.content = "";
+    } else if (token.type === "fence" && marker) {
+      specs.push({ ...marker, text: token.content });
+      token.meta = marker;
+      marker = null;
+    }
+    for (const child of token.children ?? []) {
+      if (child.type === "link_open") child.attrSet("href", linkTo(child.attrGet("href")));
+      // A citation is for the check that reads it, and not for the reader.
+      if (child.type === "html_inline" && child.content.startsWith("<!--")) child.content = "";
+    }
+  }
+  markdownIt.renderer.rules.fence = (all, i) => {
+    const { content, info, meta } = all[i];
+    const code = `<pre tabindex="0"><code>${escapeHtml(content)}</code></pre>\n`;
+    if (!meta) return `<div class="code" data-language="${escapeHtml(info)}">${code}</div>\n`;
+    return `<div class="spec" data-kind="${meta.kind}" data-name="${meta.name}">${code}</div>\n`;
+  };
+  return { title, html: markdownIt.renderer.render(tokens, markdownIt.options, {}), specs };
+}
