@@ -10,14 +10,14 @@ class: gated
 ## Task status
 
 - [x] Task 1 — The site says what it describes, works under a path, and has a job that publishes it
-- [ ] Task 2 — It is published once from this branch, and worked through
+- [x] Task 2 — It is published once from this branch, and worked through
 
 ## Definition of Done
 
-- [ ] The guide is public on GitHub Pages, and published again from `main` whenever its tests pass there, and not when they fail
-- [ ] The page says which release it describes, or which release and later changes
-- [ ] The README links to it
-- [ ] The published page has been opened, and chapter 1 worked through on it
+- [x] The guide is public on GitHub Pages, and published again from `main` whenever its tests pass there, and not when they fail
+- [x] The page says which release it describes, or which release and later changes
+- [x] The README links to it
+- [x] The published page has been opened, and chapter 1 worked through on it
 
 ## Validation
 

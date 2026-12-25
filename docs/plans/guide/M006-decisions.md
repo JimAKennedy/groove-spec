@@ -67,3 +67,8 @@ and every choice made on the user's behalf.
 ## 2026-12-24 — executing M006/S06
 
 - **Q:** (deferred from planning) May GitHub Pages be turned on, and the guide be published publicly once from the milestone branch? — **A:** Yes.
+
+## 2026-12-25 — executing M006/S06
+
+- **Q:** Does the published chapter 1 work in Safari? — **A:** "Safari is fine"
+- **Decision:** a drum's sound is made before the audio clock is read, and the test for it gives each drum a fixed 100 ms — **Why:** CI's machine was slow enough to make the first hit late, and a test that slows the browser depends on the machine.

@@ -298,18 +298,18 @@ S06 publishes what the others made.
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S06.md
 **Plan:** M006-S06-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The guide is public on GitHub Pages, and published again from `main` whenever its tests pass there, and not when they fail
-- [ ] The page says which release it describes, or which release and later changes
-- [ ] The README links to it
-- [ ] The published page has been opened, and chapter 1 worked through on it
+- [x] The guide is public on GitHub Pages, and published again from `main` whenever its tests pass there, and not when they fail
+- [x] The page says which release it describes, or which release and later changes
+- [x] The README links to it
+- [x] The published page has been opened, and chapter 1 worked through on it
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG32 | The guide is public (source, decided by the owner) | `.github/workflows/` | The publishing job's run on `main`; the page opened and recorded in the evidence | `open` |
+| GG32 | The guide is public (source, decided by the owner) | `.github/workflows/` | The publishing job's run on `main`; the page opened and recorded in the evidence | `done` |
 | GG33 | It says what version it describes | `web/` | Token `guide` | `done` |
 
 ## Milestone M007 — Anyone can write a piece, or build an engine
