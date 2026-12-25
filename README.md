@@ -55,7 +55,7 @@ The result is a list of lanes, and here it is empty:
 
 ### A lane and its pattern
 
-A lane is one voice of the kit, such as a kick. Each lane has a pulse, the
+A lane is one drum of the kit, such as a kick. Each lane has a pulse, the
 smallest step the lane counts in. `"1/16"` is a sixteenth note.
 
 Every lane needs a `play` statement. A lane with none is refused as
@@ -439,6 +439,75 @@ root, in a lane and in a passage. They are for whoever reads it, and change noth
 ```
 
 Any spec of version 1, 2 or 3 plays the same when you raise its `schemaVersion` to 4.
+
+### Voices
+
+A drum can have more than one sound. Name them in the lane's `voices`, its ordinary one first, and
+add a `voice` statement to say which each hit takes. Here the hat opens on the last eighth of the
+bar, and every third hit of the toms is the high one:
+
+<!-- case: readme-13 document -->
+```json
+{"schemaVersion": 4,
+ "ensemble": {"lanes": {"hat":  {"pulse": "1/16", "voices": ["closed", "open"]},
+                       "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+   {"voice": {"lane": "hat",
+              "where": [{"use": "open", "in": {"residue": [16, [14]]}}], "else": "closed"}},
+   {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+   {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}}]}
+```
+
+Saved as `voices.json`, `groovespec show` puts the voices below the hits:
+
+<!-- runs: groovespec show voices.json --bars 1-3 -->
+```console
+$ groovespec show voices.json --bars 1-3
+bar 1
+  hat   x.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  l  h  l  l
+bar 2
+  hat   x.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        h  l  l  h  l
+bar 3
+  hat   x.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  h  l  l  h
+
+x hit, . silent
+hat: c closed, o open
+toms: l low, h high
+```
+
+The result has a `voice` for each hit:
+
+<!-- case: readme-13 expect -->
+```json
+{"lanes": {"hat":  {"pulse": "1/16", "period": 16,
+                    "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [],
+                    "voice": ["closed", "closed", "closed", "closed", "closed",
+                              "closed", "closed", "open"]},
+           "toms": {"pulse": "1/16", "period": 48,
+                    "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [],
+                    "voice": ["low", "low", "high", "low", "low", "high", "low", "low",
+                              "high", "low", "low", "high", "low", "low", "high"]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- `where` works as accents do. Its items are tried in order, and `in` may also name a level of the
+  meter. A hit in none of them takes the voice after `else`.
+- `cycle` gives the voices in turn, and goes on counting from one repeat of the pattern to the next.
+  So these toms play the same thing again only after three bars.
+- A hit that a break silences still takes its turn, and a shift carries each voice with its hit.
+- A lane with `voices` and no `voice` statement plays the first throughout, as it would without
+  them.
 
 ### Checking a spec
 

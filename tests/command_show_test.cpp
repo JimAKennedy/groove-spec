@@ -37,6 +37,7 @@ Ran show(const std::string& spec, std::vector<std::string> options = {}) {
 // What a printed grid says of one entry: each lane's pulses in order, from its first.
 struct Read {
   std::map<std::string, std::string> lanes;
+  std::map<std::string, std::string> voices;  // of a lane that chooses, a letter for each hit
   std::int64_t units = 0;
 };
 
@@ -48,6 +49,7 @@ std::map<std::size_t, Read> readBack(const std::string& grid) {
   std::map<std::size_t, Read> entries;
   Read* entry = nullptr;
   std::int64_t times = 0;
+  std::string lane;
   std::istringstream lines(grid);
   for (std::string line; std::getline(lines, line) && !line.empty();) {
     std::smatch m;
@@ -67,7 +69,9 @@ std::map<std::size_t, Read> readBack(const std::string& grid) {
       std::string cells;
       for (const char c : line.substr(end == std::string::npos ? line.size() : end))
         if (c != ' ') cells += c;
-      for (std::int64_t i = 0; i < times; ++i) entry->lanes[line.substr(2, end - 2)] += cells;
+      const bool ofVoices = end == 2;  // it has no name: it belongs to the lane above
+      if (!ofVoices) lane = line.substr(2, end - 2);
+      for (std::int64_t i = 0; i < times; ++i) (ofVoices ? entry->voices : entry->lanes)[lane] += cells;
     }
   }
   return entries;
@@ -87,8 +91,38 @@ void expectHeard(const std::string& where, const PerformedLane& lane, const std:
   EXPECT_EQ(cells, heard) << where << ", " << lane.name;
 }
 
+// What each letter stands for, by lane, from the lines below the grid.
+std::map<std::string, std::map<char, std::string>> keysOf(const std::string& grid) {
+  std::map<std::string, std::map<char, std::string>> keys;
+  std::istringstream lines(grid.substr(grid.find("\n\n") + 2));
+  std::string line;
+  for (std::getline(lines, line); std::getline(lines, line);) {
+    const std::size_t colon = line.find(": ");
+    std::istringstream each(line.substr(colon + 1));
+    char letter = 0;
+    for (std::string name; each >> letter >> name;) {
+      if (name.back() == ',') name.pop_back();
+      EXPECT_TRUE(keys[line.substr(0, colon)].emplace(letter, name).second) << line;
+    }
+  }
+  return keys;
+}
+
+// Whether `letters` name the voice of each hit among the lane's first `pulses` pulses.
+void expectVoices(const std::string& where, const PerformedLane& lane, std::size_t pulses,
+                  const Read& entry, const std::string& grid) {
+  const auto found = entry.voices.find(lane.name);
+  const std::string letters = found == entry.voices.end() ? "" : found->second;
+  std::string got, want;
+  for (const char c : letters) got += keysOf(grid)[lane.name][c] + " ";
+  for (std::size_t p = 0; p < pulses && !lane.voices.empty(); ++p)
+    if (const auto hit = groovespec::hitAt(lane, static_cast<std::int64_t>(p)))
+      want += lane.voices.at(static_cast<std::size_t>(hit->voice)) + " ";
+  EXPECT_EQ(got, want) << where << ", " << lane.name << "\n" << grid;
+}
+
 TEST(CommandShow, AgreesWithHeardOverEveryCase) {
-  std::size_t shown = 0, tooLong = 0;
+  std::size_t shown = 0, tooLong = 0, chosen = 0;
   for (const auto& c : groovespec::testing::performingCases()) {
     const Performance p = std::get<Performance>(groovespec::perform(c.text));
     Ran ran = show(c.text);
@@ -109,6 +143,8 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         const auto cells = entries.at(0).lanes.find(lane.name);
         ASSERT_NE(cells, entries.at(0).lanes.end()) << c.name;
         expectHeard(c.name, lane, cells->second);
+        expectVoices(c.name, lane, cells->second.size(), entries.at(0), ran.out);
+        chosen += lane.voices.empty() ? 0 : 1;
       }
       continue;
     }
@@ -120,6 +156,7 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         for (const PerformedLane& lane : passage.lanes) {
           const std::string& cells = entry.lanes.at(lane.name);
           expectHeard(c.name, lane, cells);
+          expectVoices(c.name, lane, cells.size(), entry, ran.out);
           // All of it: as many pulses as the entry lasts.
           if (ran.out.find("--") == std::string::npos && show(c.text).code == 0) {
             const double pulses = double(placed.length.num) / double(placed.length.den) /
@@ -132,6 +169,73 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
   }
   EXPECT_GT(shown, 100u);
   EXPECT_LT(tooLong, 20u);
+  EXPECT_GT(chosen, 20u);
+}
+
+TEST(CommandShow, VoicesHaveARowBelowTheirLane) {
+  EXPECT_EQ(show(R"({"schemaVersion": 4, "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/8"}, "hat": {"pulse": "1/16", "voices": ["closed", "open"]},
+                           "toms": {"pulse": "1/16", "voices": ["low", "large", "la"]},
+                           "ride": {"pulse": "1/16", "voices": ["bow", "bell"]}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 8]}}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}, "accent": {"meter": "bar"}}},
+      {"voice": {"lane": "hat", "where": [{"use": "open", "in": {"residue": [16, [14]]}}], "else": "closed"}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "large", "la", "low", "large", "low", "low", "low", "low", "low"]}},
+      {"play": {"lane": "ride", "pattern": {"euclid": [1, 16]}}}]})", {"--bars", "1-4"}).out,
+            R"(bar 1
+  kick  x . x . x . x .
+  hat   X.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  a  A  l  a
+  ride  x...............
+bar 2
+  kick  x . x . x . x .
+  hat   X.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  l  l  l  l
+  ride  x...............
+bar 3
+  kick  x . x . x . x .
+  hat   X.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  a  A  l  a
+  ride  x...............
+bar 4
+  kick  x . x . x . x .
+  hat   X.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  l  l  l  l
+  ride  x...............
+
+X strongest accent, x hit, . silent
+hat: c closed, o open
+toms: l low, a large, A la
+)");
+}
+
+// With no hit to name, a lane that chooses is drawn as any other.
+TEST(CommandShow, NoVoicesWhereNothingSounds) {
+  EXPECT_EQ(show(R"({"schemaVersion": 4, "meter": "4/4",
+    "ensemble": {"lanes": {"toms": {"pulse": "1/4", "voices": ["low", "high"]}}},
+    "statements": [{"play": {"lane": "toms", "pattern": {"euclid": [1, 4]}}},
+                   {"voice": {"lane": "toms", "cycle": ["high"]}},
+                   {"process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}}]})",
+                 {"--bars", "1-2"}).out,
+            R"(bar 1
+  toms  x...
+        h
+bar 2
+  toms  ....
+
+x hit, . silent
+toms: h high
+)");
 }
 
 // Lanes of 1/16 and 1/8 line up. The toms build over three bars of four.

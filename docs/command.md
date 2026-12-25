@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-24)
+Status: current (2026-12-25)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -94,7 +94,8 @@ toms-build.json:16:6: in passage 'B', statement 3 is a process of type 'construc
 ### `needs`: what must an engine have?
 
 `needs` turns the question round. It writes the least declaration that is enough for a spec: an engine that has all of
-it can play the spec, and one that lacks any of it cannot.
+it can play the spec, and one that lacks any of it cannot. It is written in version 4 of the declaration only where it has to
+be, for a spec that chooses among voices.
 <!-- [verified: CommandNeeds.IsEnoughAndNoMoreThanEnough] -->
 
 <!-- runs: groovespec needs toms-build.json -->
@@ -145,6 +146,9 @@ X strongest accent, x hit, . silent
 ```
 
 - Lanes line up in time. The ride counts in eighths and the kick in sixteenths, so the ride has gaps.
+- A lane that chooses among several voices has a row below it, with a letter for the voice of each hit, and a line at the end that says
+  what the letters are. [The README](../README.md#voices) has an example.
+  <!-- [verified: CommandShow.VoicesHaveARowBelowTheirLane] -->
 - `--bars 8-12` shows those bars only, counted from 1 through the whole piece.
 - A spec without an arrangement loops for ever, so you see 16 bars unless you ask for others.
 - A spec with no meter has no bars. It is counted in whole notes, and `--whole-notes` takes the place of `--bars`.

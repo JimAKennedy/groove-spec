@@ -44,7 +44,7 @@ ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], 
        {"ref": "p0"}, {"euclid": [3, 8]}, {"meter": "bar"})
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
-        "articulation", "template", "archetype", "steps", "euclid")
+        "voices", "voice", "cycle", "where", "use", "in", "else", "maxVoices", "articulation", "template", "archetype", "steps", "euclid")
 
 
 class Writer:
@@ -55,6 +55,8 @@ class Writer:
         self.version = r.choice((1, 2, 3, 3, 4, 4, 4))
         self.names = ["p%d" % i for i in range(r.randrange(4))]
         self.lanes = r.sample(["kick", "snare", "hat", "toms"], r.randint(1, 4))
+        self.voices = {lane: r.sample(("low", "mid", "high", "open", "p0"), r.randint(1, 4))
+                       for lane in self.lanes if self.version >= 4 and self.chance(50)}
 
     def chance(self, percent):
         return self.r.random() * 100 < percent
@@ -114,6 +116,14 @@ class Writer:
                 play["accent"] = [self.accent_item(metered) for _ in range(self.r.randint(1, 3))]
         return {"play": self.shuffled(play)}
 
+    def voice(self, lane, metered):
+        r, names = self.r, self.voices[lane]
+        one = lambda: r.choice(names) if self.chance(99.7) else "nobody"  # noqa: E731
+        if self.chance(50):
+            return {"voice": self.shuffled({"lane": lane, "cycle": [one() for _ in range(r.randint(1, 7))]})}
+        places = [self.shuffled({"use": one(), "in": self.accent_item(metered)}) for _ in range(r.randint(1, 3))]
+        return {"voice": self.shuffled({"lane": lane, "where": places, "else": one()})}
+
     def shuffled(self, members):
         """The same object with its keys in another order, now and then."""
         if self.chance(80):
@@ -147,6 +157,8 @@ class Writer:
         statements = [self.play(lane, metered) for lane in lanes]
         if self.version >= 3 and metered:
             statements += self.processes()
+        # Whether or not the lane is played.
+        statements += [self.voice(lane, metered) for lane in self.voices if self.chance(60)]
         if self.chance(2):
             statements.append({r.choice(RESERVED): self.odd()})
         return r.sample(statements, len(statements))
@@ -168,6 +180,8 @@ class Writer:
             lanes[lane] = self.comment({"pulse": r.choice(PULSES)})
             if self.chance(20):
                 lanes[lane]["stratum"] = r.choice(("low", "mid", "high"))
+            if lane in self.voices:
+                lanes[lane]["voices"] = self.voices[lane]
         spec["ensemble"] = {"lanes": lanes}
         if self.names:
             spec["patterns"] = {name: self.pattern() for name in self.names}
@@ -195,7 +209,7 @@ class Writer:
 
     def declaration(self):
         r = self.r
-        version = r.randint(1, 3)
+        version = r.randint(1, 4)
         made = {"capabilitiesVersion": version,
                 "operators": [op for op in OPERATORS if self.chance(90)]}
         optional = {"accent": self.chance(80), "maxLanes": r.randint(1, 4), "maxPeriod": r.choice((4, 16, 64, 256)),
@@ -205,6 +219,8 @@ class Writer:
         if version >= 3:
             optional.update(processes=[p for p in PROCESSES if self.chance(80)],
                             maxPassages=r.randint(1, 3), maxEntries=r.randint(1, 5))
+        if version >= 4:
+            optional.update(maxVoices=r.randint(1, 4))
         made.update({key: value for key, value in optional.items() if self.chance(50)})
         return made
 

@@ -10,16 +10,16 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A lane names its sounds, and each hit takes one, in both evaluators
-- [ ] Task 2 — The command and the README show voices, and the slice closed
+- [x] Task 2 — The command and the README show voices, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the owner approves before code: how `cycle` counts hits, what a silent hit does to it, how voices act with processes, and what an unchosen voice is
-- [ ] A lane can name voices, and each hit takes one by position or in turn
-- [ ] A lane that uses neither has no new field in its result
-- [ ] An engine that holds fewer voices than a chosen lane names is told how many it needs
-- [ ] Voices are shown by `groovespec show`, and `needs` asks for them
-- [ ] The two evaluators agree on every new case and on random specs with voices, and the README shows a hat that opens
+- [x] The design settles, and the owner approves before code: how `cycle` counts hits, what a silent hit does to it, how voices act with processes, and what an unchosen voice is
+- [x] A lane can name voices, and each hit takes one by position or in turn
+- [x] A lane that uses neither has no new field in its result
+- [x] An engine that holds fewer voices than a chosen lane names is told how many it needs
+- [x] Voices are shown by `groovespec show`, and `needs` asks for them
+- [x] The two evaluators agree on every new case and on random specs with voices, and the README shows a hat that opens
 
 ## Validation
 
