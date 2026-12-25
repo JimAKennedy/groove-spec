@@ -14,18 +14,18 @@ class: gated
 - [x] Task 3 — A spec is edited, checked and shown
 - [x] Task 4 — It is heard
 - [x] Task 5 — Exercises, and the empty page
-- [ ] Task 6 — Anyone can use it, and CI tests it
+- [x] Task 6 — Anyone can use it, and CI tests it
 
 ## Definition of Done
 
-- [ ] Chapter 1 works from end to end: its text reads well on GitHub, and on the page its specs can be changed, checked as they are typed, seen on a grid and heard
-- [ ] A refusal is marked at its place in the text, with the library's sentence
-- [ ] The grid follows the playback from any bar; tempo can be changed and a lane muted
-- [ ] An exercise accepts any answer that sounds the same as the model answer, refuses its own starting text, and can show a hint and the answer
-- [ ] The empty page opens and saves a file, keeps what was typed in the browser and sends it nowhere
-- [ ] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
-- [ ] A test in a real browser covers each of these, and fails when the page logs an error
-- [ ] Every spec, exercise and model answer in a chapter is run by both evaluators
+- [x] Chapter 1 works from end to end: its text reads well on GitHub, and on the page its specs can be changed, checked as they are typed, seen on a grid and heard
+- [x] A refusal is marked at its place in the text, with the library's sentence
+- [x] The grid follows the playback from any bar; tempo can be changed and a lane muted
+- [x] An exercise accepts any answer that sounds the same as the model answer, refuses its own starting text, and can show a hint and the answer
+- [x] The empty page opens and saves a file, keeps what was typed in the browser and sends it nowhere
+- [x] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
+- [x] A test in a real browser covers each of these, and fails when the page logs an error
+- [x] Every spec, exercise and model answer in a chapter is run by both evaluators
 
 ## Validation
 

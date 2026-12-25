@@ -222,18 +222,18 @@ S06 publishes what the others made.
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S03.md
 **Plan:** M006-S03-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Chapter 1 works from end to end: its text reads well on GitHub, and on the page its specs can be changed, checked as they are typed, seen on a grid and heard
-- [ ] A refusal is marked at its place in the text, with the library's sentence
-- [ ] The grid follows the playback from any bar; tempo can be changed and a lane muted
-- [ ] An exercise accepts any answer that sounds the same as the model answer, refuses its own starting text, and can show a hint and the answer
-- [ ] The empty page opens and saves a file, keeps what was typed in the browser and sends it nowhere
-- [ ] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
-- [ ] A test in a real browser covers each of these, and fails when the page logs an error
-- [ ] Every spec, exercise and model answer in a chapter is run by both evaluators
+- [x] Chapter 1 works from end to end: its text reads well on GitHub, and on the page its specs can be changed, checked as they are typed, seen on a grid and heard
+- [x] A refusal is marked at its place in the text, with the library's sentence
+- [x] The grid follows the playback from any bar; tempo can be changed and a lane muted
+- [x] An exercise accepts any answer that sounds the same as the model answer, refuses its own starting text, and can show a hint and the answer
+- [x] The empty page opens and saves a file, keeps what was typed in the browser and sends it nowhere
+- [x] It works with the keyboard alone and on a phone-sized screen, and tells nothing by colour alone
+- [x] A test in a real browser covers each of these, and fails when the page logs an error
+- [x] Every spec, exercise and model answer in a chapter is run by both evaluators
 - [ ] Every chapter is on a path and says which at its start, and the drum path says that a reader who writes drums needs nothing else
 - [ ] A spec, exercise or answer on the drum path that uses anything from after version 3 fails the build, seen by making it
 - [ ] With a drum spec the page shows no control for a seed, a voice or a pitch, and a browser test holds it to that
@@ -247,7 +247,7 @@ S06 publishes what the others made.
 | GG24 | An empty page for the reader's own work | `web/` | Token `guide` | `done` |
 | GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `done` |
 | GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `done` |
-| GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `open` |
+| GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `done` |
 | GG44 | Every chapter is on a path, and says so (voices and chance vision, The guide) | `web/`, `docs/guide/` | Token `guide`, seen failing on a chapter with no path | `open` |
 | GG45 | The drum path stays about drums (the same, Tests that keep it clear) | `web/`, `docs/guide/`, `tools/` | Token `guide`, seen failing on a later construct in a drum chapter | `open` |
 
