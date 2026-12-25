@@ -11,14 +11,14 @@ class: gated
 
 - [x] Task 1 — A text is performed from JavaScript, and agrees with Python under Node
 - [x] Task 2 — The hits between two times
-- [ ] Task 3 — The same in Chrome, and the document
+- [x] Task 3 — The same in Chrome, and the document
 
 ## Definition of Done
 
-- [ ] A small module performs a text, with or without a declaration, and gives the result or the refusals with their places and sentences
-- [ ] It answers which hits sound between two times, at which accent level, in an arrangement and in a spec that loops
-- [ ] It gives what the Python evaluator gives for every conformance case
-- [ ] It has no dependency at run time, and works in a page and under Node
+- [x] A small module performs a text, with or without a declaration, and gives the result or the refusals with their places and sentences
+- [x] It answers which hits sound between two times, at which accent level, in an arrangement and in a spec that loops
+- [x] It gives what the Python evaluator gives for every conformance case
+- [x] It has no dependency at run time, and works in a page and under Node
 
 ## Validation
 

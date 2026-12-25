@@ -28,7 +28,7 @@ PROGRAMS = {
     "groovespec": BUILT / "_deps/groovespec-build/tools/groovespec/groovespec",
     "midi-engine": BUILT / "midi-engine",
 }
-LANGUAGES = {".cpp": "cpp", ".h": "cpp", ".json": "json", ".py": "python", ".txt": "cmake"}
+LANGUAGES = {".mjs": "js", ".cpp": "cpp", ".h": "cpp", ".json": "json", ".py": "python", ".txt": "cmake"}
 MARKER = re.compile(r"<!-- (runs|from|file): (.+?) -->$")
 REGION = re.compile(r"\s*(?://|#) (end)?region:([\w-]+)\s*$")
 

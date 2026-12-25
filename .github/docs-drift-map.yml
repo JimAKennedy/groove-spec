@@ -29,6 +29,13 @@ mappings:
     doc: "docs/library.md"
     reason: "The page says how to use the public interface, and explains excerpts of the example engine."
   - sources:
+      - "web/groovespec.mjs"
+      - "web/binding.cpp"
+      - "web/CMakeLists.txt"
+      - "web/test/example.mjs"
+    doc: "docs/javascript.md"
+    reason: "The page says how to use the module, what each name does and when it throws."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"

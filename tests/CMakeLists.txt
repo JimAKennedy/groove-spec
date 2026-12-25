@@ -42,7 +42,11 @@ if(TARGET groovespec_web)
   add_test(NAME Web.EveryCaseInNode
     COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/compare_web.py node ${_node}
       ${GROOVESPEC_WEB_MODULE})
-  set_tests_properties(Web.Module PROPERTIES
+  add_test(NAME Web.EveryCaseInChrome
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/compare_web.py chrome
+      ${GROOVESPEC_WEB_MODULE})
+  add_test(NAME Web.Example COMMAND ${_node} ${_web}/example.mjs)
+  set_tests_properties(Web.Module Web.Example PROPERTIES
     ENVIRONMENT "GROOVESPEC_MODULE=${GROOVESPEC_WEB_MODULE}")
 endif()
 

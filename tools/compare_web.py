@@ -4,8 +4,10 @@ and every spec in examples/: the result, and the hits of blocks of uneven length
 places where one could go wrong.
 
     python3 tools/compare_web.py node <node> <groovespec.mjs>
+    python3 tools/compare_web.py chrome <groovespec.mjs>
 
-The two share no code. The wasm token runs it, through ctest.
+The two share no code. The wasm token runs both, through ctest. Chrome is the one installed, or
+the one that the environment variable CHROME names; with none, this fails.
 
 Exit status: 0 when every case agrees, 1 when one does not, 2 for wrong use.
 """
@@ -18,8 +20,14 @@ from run_conformance import capabilities_bytes, document_bytes
 import base64  # noqa: E402
 import json  # noqa: E402
 import math  # noqa: E402
+import os  # noqa: E402
+import queue  # noqa: E402
+import shutil  # noqa: E402
 import subprocess  # noqa: E402
+import tempfile  # noqa: E402
+import threading  # noqa: E402
 from fractions import Fraction  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 from groovespec import heard, perform  # noqa: E402  (run_conformance puts it on the path)
@@ -116,9 +124,78 @@ def in_node(node, module, asked):
     return [json.loads(line) for line in ran.stdout.splitlines()]
 
 
+def chrome():
+    """The Chrome that is installed, or None."""
+    usual = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    for name in (os.environ.get("CHROME"), "google-chrome", usual):
+        found = name and shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def in_chrome(module, asked):
+    program = chrome()
+    if program is None:
+        print("compare_web: there is no Chrome here; install it, or name one in CHROME")
+        return []
+    outcome = queue.Queue()  # (what the page posted to, its text)
+    files = {"/": TESTS / "page.html", "/test/answer.mjs": TESTS / "answer.mjs"}
+    for name in ("groovespec.mjs", "groovespec-wasm.mjs"):
+        files["/module/" + name] = Path(module).parent / name
+
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, status, kind="text/plain", body=b""):
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == "/questions":
+                self._send(200, "application/json", json.dumps(asked).encode("utf-8"))
+            elif self.path in files:
+                file = files[self.path]
+                kind = "text/html" if file.suffix == ".html" else "text/javascript"
+                self._send(200, kind, file.read_bytes())
+            else:
+                self._send(204 if self.path == "/favicon.ico" else 404)
+
+        def do_POST(self):
+            text = self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8")
+            self._send(204)
+            outcome.put((self.path, text))
+
+        def log_message(self, *_):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        browser = subprocess.Popen(
+            [program, "--headless=new", "--no-first-run", "--user-data-dir=" + profile,
+             "http://127.0.0.1:%d/" % server.server_port],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            path, text = outcome.get(timeout=90)
+        except queue.Empty:
+            path, text = "/failed", "nothing came back in 90 seconds; Chrome's exit: %s" % browser.poll()
+        finally:
+            browser.terminate()
+            browser.wait(timeout=20)
+            server.shutdown()
+    if path != "/answers":
+        print("compare_web: the page failed: %s" % text)
+        return []
+    return json.loads(text)
+
+
 def main():
     if len(sys.argv) == 4 and sys.argv[1] == "node":
         answers_to = lambda asked: in_node(sys.argv[2], sys.argv[3], asked)  # noqa: E731
+    elif len(sys.argv) == 3 and sys.argv[1] == "chrome":
+        answers_to = lambda asked: in_chrome(sys.argv[2], asked)  # noqa: E731
     else:
         sys.stderr.write(__doc__)
         return 2

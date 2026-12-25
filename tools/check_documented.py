@@ -4,7 +4,7 @@
     python3 tools/check_documented.py
 
 The names come from the headers in include/groovespec/, from __all__ of the Python
-evaluator, and from what the two programs print for --help. Each must stand in backquotes
+evaluator, from web/groovespec.mjs, and from what the two programs print for --help. Each must stand in backquotes
 in the text of its page. A code block does not count: it shows a name and does not
 explain it. The programs are those the doc-discipline token builds.
 """
@@ -17,6 +17,7 @@ from fill_docs import PROGRAMS, ROOT
 
 LIBRARY = "docs/library.md"
 COMMAND = "docs/command.md"
+JAVASCRIPT = "docs/javascript.md"
 # What the regular expressions below take for a function and is not one.
 NOT_FUNCTIONS = {"if", "for", "while", "return", "switch", "sizeof", "defined"}
 
@@ -33,6 +34,14 @@ def header_names(text):
     return {name for name in names if name not in NOT_FUNCTIONS and name != "operator"}
 
 
+def module_names(text):
+    """What the module exports, and the public members of its classes."""
+    names = re.findall(r"^export (?:async )?function (\w+)", text, flags=re.M)
+    names += re.findall(r"^  (?:async |get )?(\w+)\([^)]*\) \{$", text, flags=re.M)
+    names += re.findall(r"^  (\w+)(?: = .*)?;$", text, flags=re.M)
+    return set(names) - NOT_FUNCTIONS - {"constructor"}
+
+
 def mentioned(page):
     text = re.sub(r"(?ms)^```.*?^```$", "", (ROOT / page).read_text(encoding="utf-8"))
     return set(re.findall(r"[\w-]+", " ".join(re.findall(r"`([^`]+)`", text))))
@@ -46,6 +55,9 @@ def expected():
     python = (ROOT / "python/groovespec/__init__.py").read_text(encoding="utf-8")
     for name in re.findall(r'"(\w+)"', python[python.index("__all__") :]):
         yield name, "the Python evaluator", LIBRARY
+    module = (ROOT / "web/groovespec.mjs").read_text(encoding="utf-8")
+    for name in sorted(module_names(module)):
+        yield name, "groovespec.mjs", JAVASCRIPT
     for program, path in PROGRAMS.items():
         text = subprocess.run([path, "--help"], capture_output=True, text=True, check=True).stdout
         for option in sorted(set(re.findall(r"--[a-z][a-z-]*", text))):
@@ -55,7 +67,7 @@ def expected():
 
 
 def main():
-    pages = {page: mentioned(page) for page in (LIBRARY, COMMAND)}
+    pages = {page: mentioned(page) for page in (LIBRARY, COMMAND, JAVASCRIPT)}
     names = list(expected())
     missing = [each for each in names if each[0] not in pages[each[2]]]
     for name, where, page in missing:

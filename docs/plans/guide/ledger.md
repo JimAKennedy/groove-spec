@@ -203,18 +203,18 @@ S06 publishes what the others made.
 **Validation:** format, doc-discipline, unit, conformance, wasm
 **Evidence:** evidence/M006-S02.md
 **Plan:** M006-S02-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A small module performs a text, with or without a declaration, and gives the result or the refusals with their places and sentences
-- [ ] It answers which hits sound between two times, at which accent level, in an arrangement and in a spec that loops
-- [ ] It gives what the Python evaluator gives for every conformance case
-- [ ] It has no dependency at run time, and works in a page and under Node
+- [x] A small module performs a text, with or without a declaration, and gives the result or the refusals with their places and sentences
+- [x] It answers which hits sound between two times, at which accent level, in an arrangement and in a spec that loops
+- [x] It gives what the Python evaluator gives for every conformance case
+- [x] It has no dependency at run time, and works in a page and under Node
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG19 | A JavaScript interface to the library (source, part 4). Partly there: the library compiles to WebAssembly and passes its tests | `web/` | Token `wasm`, the module run over every conformance case | `open` |
+| GG19 | A JavaScript interface to the library (source, part 4). Partly there: the library compiles to WebAssembly and passes its tests | `web/` | Token `wasm`, the module run over every conformance case | `done` |
 
 ### Slice M006/S03 — A page where a spec is live
 

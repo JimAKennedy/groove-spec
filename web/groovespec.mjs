@@ -26,7 +26,8 @@ function bytesOf(text, what) {
 }
 
 function textOf(wasm, start, size) {
-  return decoder.decode(wasm.HEAPU8.subarray(start, start + size));
+  // A copy: a browser does not decode memory that can grow.
+  return decoder.decode(wasm.HEAPU8.slice(start, start + size));
 }
 
 class Library {

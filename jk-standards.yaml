@@ -17,12 +17,16 @@ generated:
     command: python3 tools/fill_docs.py docs/command.md
   - doc: docs/library.md
     command: python3 tools/fill_docs.py docs/library.md
+  - doc: docs/javascript.md
+    command: python3 tools/fill_docs.py docs/javascript.md
 
 # The regions of code that a document names exist.
 snippet_regions:
   source_roots:
     - path: examples
       extensions: [".cpp", ".h", ".txt"]
+    - path: web/test
+      extensions: [".mjs"]
 
 # A sentence about behaviour cites a test as [verified: Suite.Name], in a comment where the
 # reader need not see it. The test must exist.
