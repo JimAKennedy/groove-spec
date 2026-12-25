@@ -22,4 +22,5 @@ and every choice made on the user's behalf.
 
 - **Decision:** one design covers the four slices — **Why:** S03 and S04 reuse what S02 settles.
 - **Decision:** `comment` in place of the vision's "notes" — **Why:** in a language for music, notes are something else.
-- **Open:** is the design approved? No code is written before it is.
+- **Q:** Is the design approved, with its three choices: a lane that nothing chooses for plays its first voice, a silenced hit
+  still takes its turn in a cycle, and text is called `comment`? — **A:** Approved.

@@ -7,7 +7,7 @@ class: gated
 **Slices:** `M008/S01` to `M008/S04` in `docs/plans/voices-and-chance/ledger.md`
 **Classification:** architectural. It adds a schema version, two statements that are neither `play` nor `process`,
 and something new to say of a hit.
-**Review:** proposed 2026-12-25. No code is written until the owner approves it.
+**Review:** approved 2026-12-25. See `M008-decisions.md`.
 
 One design covers the four slices, since how a voice is chosen, how a drum is tuned and how an engine plays both are one
 question.
