@@ -11,7 +11,7 @@ class: gated
 
 - [x] Task 1 — Chapter 1 is written, and its specs are run by both evaluators
 - [x] Task 2 — The chapters become a site
-- [ ] Task 3 — A spec is edited, checked and shown
+- [x] Task 3 — A spec is edited, checked and shown
 - [ ] Task 4 — It is heard
 - [ ] Task 5 — Exercises, and the empty page
 - [ ] Task 6 — Anyone can use it, and CI tests it

@@ -240,8 +240,8 @@ S06 publishes what the others made.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG20 | A live editor that checks as the reader types (source, part 3) | `web/` | Token `guide` | `open` |
-| GG21 | What plays is shown and follows the playback | `web/` | Token `guide`, the grid compared with the library | `open` |
+| GG20 | A live editor that checks as the reader types (source, part 3) | `web/` | Token `guide` | `done` |
+| GG21 | What plays is shown and follows the playback | `web/` | Token `guide`, the grid compared with the library | `done` |
 | GG22 | It is heard: synthesised drums, tempo and mute | `web/` | Token `guide`, the times of the scheduled sounds compared with the library | `open` |
 | GG23 | Exercises are marked by what they sound like | `web/`, `docs/guide/` | Token `guide`; token `conformance` over every answer and starting text | `open` |
 | GG24 | An empty page for the reader's own work | `web/` | Token `guide` | `open` |

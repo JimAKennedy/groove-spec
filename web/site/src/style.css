@@ -9,6 +9,7 @@
   --accent: #9a3412;
   --good: #1f5f33;
   --bad: #a11d1d;
+  --number: #1d4e89;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -20,6 +21,7 @@
     --accent: #f0a070;
     --good: #8fd3a0;
     --bad: #ff9d94;
+    --number: #9cc4f0;
   }
 }
 * { box-sizing: border-box; }
@@ -50,3 +52,58 @@ summary { cursor: pointer; color: var(--accent); }
 table { border-collapse: collapse; display: block; overflow-x: auto; }
 th, td { border: 1px solid var(--line); padding: 0.35rem 0.7rem; text-align: left; vertical-align: top; }
 .next { margin-top: 3rem; font-weight: 700; }
+
+/* A live spec. */
+.spec.open { background: none; border: 0; }
+.box { border: 1px solid var(--line); border-radius: 6px; background: var(--raised); }
+.box button, .box input {
+  font: inherit; font-size: 0.875rem; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--quiet); border-radius: 4px; padding: 0.25rem 0.65rem; min-height: 2rem;
+}
+.box button { cursor: pointer; }
+.box button:disabled { color: var(--quiet); border-color: var(--line); cursor: default; }
+.box input { width: 5rem; }
+.cm-editor { background: var(--paper); border-radius: 6px 6px 0 0; font-size: 0.875rem; }
+.cm-editor.cm-focused { outline: 3px solid var(--accent); outline-offset: 0; }
+.cm-editor .cm-scroller { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; line-height: 1.5; }
+.cm-editor .cm-gutters { background: var(--raised); color: var(--quiet); border-right: 1px solid var(--line); }
+.cm-editor .cm-cursor { border-left-color: var(--ink); }
+.cm-editor .cm-tooltip { background: var(--raised); color: var(--ink); border-color: var(--line); }
+.cm-editor .cm-lintRange-error {
+  background-image: none; text-decoration: underline wavy var(--bad); text-underline-offset: 3px;
+}
+.tok-propertyName { color: var(--accent); }
+.tok-string { color: var(--good); }
+.tok-number { color: var(--number); font-weight: 600; }
+.tok-punctuation { color: var(--quiet); }
+.refusals ul { list-style: none; margin: 0; padding: 0.5rem 0.75rem; border-top: 2px solid var(--bad); }
+.refusals button { border: 0; background: none; color: var(--bad); text-align: left; padding: 0.25rem 0; text-decoration: underline; }
+.tools, .pages { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; }
+.tools { padding: 0.6rem 0.75rem; border-top: 1px solid var(--line); }
+.pages { padding-top: 0.6rem; font-size: 0.875rem; }
+.pages[hidden] { display: none; }
+.grid { padding: 0.6rem 0.75rem; border-top: 1px solid var(--line); }
+.grid.stale .rows { opacity: 0.35; }
+.where { margin: 0 0 0.4rem; font-size: 0.875rem; color: var(--quiet); }
+.grid.stale .where { color: var(--bad); }
+.rows { position: relative; }
+.ruler, .row, .cursors { display: grid; grid-template-columns: 6.5rem repeat(var(--bars), minmax(0, 1fr)); }
+.ruler { font-size: 0.75rem; color: var(--quiet); }
+.row { height: 2.4rem; position: relative; }
+.row .name { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; padding-right: 0.5rem; }
+.row .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; }
+.box .mute { font-size: 0.75rem; padding: 0 0.35rem; min-height: 1.5rem; }
+.box .mute[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.row.muted .bar { opacity: 0.35; }
+.row .bar { position: relative; border-left: 2px solid var(--quiet); border-bottom: 1px solid var(--line); }
+.row .bar i { position: absolute; bottom: 0; }
+.beat { width: 1px; height: 100%; background: var(--line); }
+.hit { width: 5px; margin-left: 1px; height: 38%; background: var(--ink); border-radius: 1px 1px 0 0; }
+.hit[data-level="1"] { height: 92%; background: var(--accent); }
+.hit[data-level="2"] { height: 74%; background: var(--accent); }
+.hit[data-level="3"] { height: 58%; background: var(--accent); }
+.rest { width: 3px; height: 3px; margin-left: 2px; background: var(--quiet); border-radius: 50%; }
+.cursors { position: absolute; inset: 1.1rem 0 0; pointer-events: none; }
+.cursors .bar { position: relative; }
+.cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--bad); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
