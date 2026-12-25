@@ -5,6 +5,7 @@
 
 #include <groovespec/perform.h>
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <regex>
@@ -37,7 +38,8 @@ Ran show(const std::string& spec, std::vector<std::string> options = {}) {
 // What a printed grid says of one entry: each lane's pulses in order, from its first.
 struct Read {
   std::map<std::string, std::string> lanes;
-  std::map<std::string, std::string> voices;  // of a lane that chooses, a letter for each hit
+  // The rows below a lane, first and second: of its hits' voices, their steps, or both.
+  std::map<std::string, std::array<std::string, 2>> below;
   std::int64_t units = 0;
 };
 
@@ -50,6 +52,7 @@ std::map<std::size_t, Read> readBack(const std::string& grid) {
   Read* entry = nullptr;
   std::int64_t times = 0;
   std::string lane;
+  std::size_t rows = 0;  // below the lane so far
   std::istringstream lines(grid);
   for (std::string line; std::getline(lines, line) && !line.empty();) {
     std::smatch m;
@@ -66,12 +69,22 @@ std::map<std::size_t, Read> readBack(const std::string& grid) {
       entry->units = to;
     } else if (line != "  (no lanes)") {
       const std::size_t end = line.find(' ', 2);
+      const std::string rest = line.substr(end == std::string::npos ? line.size() : end);
+      if (end == 2) {  // it has no name: it belongs to the lane above
+        if (rows == 2) {
+          ADD_FAILURE() << "a third row below " << lane;
+          return entries;
+        }
+        for (std::int64_t i = 0; i < times; ++i) entry->below[lane][rows] += rest + " ";
+        ++rows;
+        continue;
+      }
+      rows = 0;
+      lane = line.substr(2, end - 2);
       std::string cells;
-      for (const char c : line.substr(end == std::string::npos ? line.size() : end))
+      for (const char c : rest)
         if (c != ' ') cells += c;
-      const bool ofVoices = end == 2;  // it has no name: it belongs to the lane above
-      if (!ofVoices) lane = line.substr(2, end - 2);
-      for (std::int64_t i = 0; i < times; ++i) (ofVoices ? entry->voices : entry->lanes)[lane] += cells;
+      for (std::int64_t i = 0; i < times; ++i) entry->lanes[lane] += cells;
     }
   }
   return entries;
@@ -92,12 +105,22 @@ void expectHeard(const std::string& where, const PerformedLane& lane, const std:
 }
 
 // What each letter stands for, by lane, from the lines below the grid.
-std::map<std::string, std::map<char, std::string>> keysOf(const std::string& grid) {
-  std::map<std::string, std::map<char, std::string>> keys;
+struct Keys {
+  std::map<std::string, std::map<char, std::string>> voices;
+  std::map<std::string, std::string> units;
+};
+Keys keysOf(const std::string& grid) {
+  Keys all;
+  auto& keys = all.voices;
+  auto& units = all.units;
   std::istringstream lines(grid.substr(grid.find("\n\n") + 2));
   std::string line;
   for (std::getline(lines, line); std::getline(lines, line);) {
     const std::size_t colon = line.find(": ");
+    if (line.compare(colon, 11, ": steps of ") == 0) {
+      EXPECT_TRUE(units.emplace(line.substr(0, colon), line.substr(colon + 11)).second) << line;
+      continue;
+    }
     std::istringstream each(line.substr(colon + 1));
     char letter = 0;
     for (std::string name; each >> letter >> name;) {
@@ -105,24 +128,43 @@ std::map<std::string, std::map<char, std::string>> keysOf(const std::string& gri
       EXPECT_TRUE(keys[line.substr(0, colon)].emplace(letter, name).second) << line;
     }
   }
-  return keys;
+  return all;
 }
 
-// Whether `letters` name the voice of each hit among the lane's first `pulses` pulses.
-void expectVoices(const std::string& where, const PerformedLane& lane, std::size_t pulses,
+// Whether the rows below the lane say what each hit among its first `pulses` pulses takes.
+void expectChosen(const std::string& where, const PerformedLane& lane, std::size_t pulses,
                   const Read& entry, const std::string& grid) {
-  const auto found = entry.voices.find(lane.name);
-  const std::string letters = found == entry.voices.end() ? "" : found->second;
-  std::string got, want;
-  for (const char c : letters) got += keysOf(grid)[lane.name][c] + " ";
-  for (std::size_t p = 0; p < pulses && !lane.voices.empty(); ++p)
-    if (const auto hit = groovespec::hitAt(lane, static_cast<std::int64_t>(p)))
-      want += lane.voices.at(static_cast<std::size_t>(hit->voice)) + " ";
-  EXPECT_EQ(got, want) << where << ", " << lane.name << "\n" << grid;
+  const auto found = entry.below.find(lane.name);
+  std::array<std::string, 2> rows;
+  if (found != entry.below.end()) rows = found->second;
+  Keys keys = keysOf(grid);
+  std::string voices, steps, wantVoices, wantSteps;
+  std::size_t next = 0;
+  if (!lane.voices.empty())
+    for (const char c : rows[next++])
+      if (c != ' ') voices += keys.voices[lane.name][c] + " ";
+  if (lane.unit) {
+    for (char& c : rows[next])
+      if (c == '(' || c == ',' || c == ')') c = ' ';
+    std::istringstream each(rows[next++]);
+    for (std::string step; each >> step;) steps += step + " ";
+  }
+  for (; next < 2; ++next) EXPECT_EQ(rows[next], "") << where << ", " << lane.name;
+  for (std::size_t p = 0; p < pulses; ++p) {
+    const auto hit = groovespec::hitAt(lane, static_cast<std::int64_t>(p));
+    if (!hit) continue;
+    if (!lane.voices.empty()) wantVoices += lane.voices.at(static_cast<std::size_t>(hit->voice)) + " ";
+    if (lane.unit) wantSteps += (hit->step > 0 ? "+" : "") + std::to_string(hit->step) + " ";
+  }
+  EXPECT_EQ(voices, wantVoices) << where << ", " << lane.name << "\n" << grid;
+  EXPECT_EQ(steps, wantSteps) << where << ", " << lane.name << "\n" << grid;
+  if (!wantSteps.empty()) {
+    EXPECT_EQ(keys.units[lane.name], toString(*lane.unit) + " octave") << where;
+  }
 }
 
 TEST(CommandShow, AgreesWithHeardOverEveryCase) {
-  std::size_t shown = 0, tooLong = 0, chosen = 0;
+  std::size_t shown = 0, tooLong = 0, chosen = 0, tuned = 0;
   for (const auto& c : groovespec::testing::performingCases()) {
     const Performance p = std::get<Performance>(groovespec::perform(c.text));
     Ran ran = show(c.text);
@@ -143,8 +185,9 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         const auto cells = entries.at(0).lanes.find(lane.name);
         ASSERT_NE(cells, entries.at(0).lanes.end()) << c.name;
         expectHeard(c.name, lane, cells->second);
-        expectVoices(c.name, lane, cells->second.size(), entries.at(0), ran.out);
+        expectChosen(c.name, lane, cells->second.size(), entries.at(0), ran.out);
         chosen += lane.voices.empty() ? 0 : 1;
+        tuned += lane.unit ? 1 : 0;
       }
       continue;
     }
@@ -156,7 +199,7 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         for (const PerformedLane& lane : passage.lanes) {
           const std::string& cells = entry.lanes.at(lane.name);
           expectHeard(c.name, lane, cells);
-          expectVoices(c.name, lane, cells.size(), entry, ran.out);
+          expectChosen(c.name, lane, cells.size(), entry, ran.out);
           // All of it: as many pulses as the entry lasts.
           if (ran.out.find("--") == std::string::npos && show(c.text).code == 0) {
             const double pulses = double(placed.length.num) / double(placed.length.den) /
@@ -170,6 +213,7 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
   EXPECT_GT(shown, 100u);
   EXPECT_LT(tooLong, 20u);
   EXPECT_GT(chosen, 20u);
+  EXPECT_GT(tuned, 10u);
 }
 
 TEST(CommandShow, VoicesHaveARowBelowTheirLane) {
@@ -220,6 +264,37 @@ toms: l low, a large, A la
 }
 
 // With no hit to name, a lane that chooses is drawn as any other.
+TEST(CommandShow, StepsHaveARowBelowTheirLane) {
+  EXPECT_EQ(show(R"({"schemaVersion": 4, "meter": "4/4",
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "2/24 octave", "range": [-12, 12]}},
+                           "toms": {"pulse": "1/8", "voices": ["low", "high"], "pitch": {"unit": "1/24 octave", "range": [-1, 2]}},
+                           "bell": {"pulse": "1/16", "pitch": {"unit": "1/1 octave", "range": [0, 1]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "bass", "cycle": [0, 3, -12, 0, -2]}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 8]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high"]}},
+      {"pitch": {"lane": "toms", "cycle": [0, 0, 2, -1]}},
+      {"play": {"lane": "bell", "pattern": {"euclid": [8, 16]}}},
+      {"pitch": {"lane": "bell", "where": [{"use": 1, "in": {"residue": [8, [2, 4]]}}], "else": 0}}]})",
+                 {"--bars", "1-1"}).out,
+            R"(bar 1
+  bass  x..x..x..x..x...
+        (0, +3, -12, 0, -2)
+  toms  x . x . x . x .
+        l   h   l   h
+        0   0   +2  -1
+  bell  x.x.x.x.x.x.x.x.
+        (0, +1, +1, 0, 0, +1, +1, 0)
+
+x hit, . silent
+bass: steps of 1/12 octave
+toms: l low, h high
+toms: steps of 1/24 octave
+bell: steps of 1/1 octave
+)");
+}
+
 TEST(CommandShow, NoVoicesWhereNothingSounds) {
   EXPECT_EQ(show(R"({"schemaVersion": 4, "meter": "4/4",
     "ensemble": {"lanes": {"toms": {"pulse": "1/4", "voices": ["low", "high"]}}},

@@ -509,6 +509,57 @@ The result has a `voice` for each hit:
 - A lane with `voices` and no `voice` statement plays the first throughout, as it would without
   them.
 
+### Tuning
+
+Some drums are tuned: an 808's bass drum, congas, a set of rototoms. Say in the lane's `pitch` how
+fine its steps are and how far they go, and add a `pitch` statement to give each hit a step:
+
+<!-- case: readme-14 document -->
+```json
+{"schemaVersion": 4,
+ "ensemble": {"lanes": {"bass": {"pulse": "1/16",
+                                 "pitch": {"unit": "1/12 octave", "range": [-5, 5]}}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "bass", "pattern": {"euclid": [3, 16]}}},
+   {"pitch": {"lane": "bass", "cycle": [0, 0, 3, 0, -2]}}]}
+```
+
+Saved as `tuned.json`:
+
+<!-- runs: groovespec show tuned.json --bars 1-2 -->
+```console
+$ groovespec show tuned.json --bars 1-2
+bar 1
+  bass  x....x....x.....
+        0    0    +3
+bar 2
+  bass  x....x....x.....
+        0    -2   0
+
+x hit, . silent
+bass: steps of 1/12 octave
+```
+
+The result has the unit, and a step for each hit:
+
+<!-- case: readme-14 expect -->
+```json
+{"lanes": {"bass": {"pulse": "1/16", "period": 80,
+                    "onsets": [0, 5, 10, 16, 21, 26, 32, 37, 42, 48, 53, 58, 64, 69, 74],
+                    "accented": [],
+                    "pitchUnit": "1/12",
+                    "pitch": [0, 0, 3, 0, -2, 0, 0, 3, 0, -2, 0, 0, 3, 0, -2]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- Step 0 is the drum's own sound, whatever that is, and 3 is three units above it. There is no note
+  and no key in a spec: the engine knows what its drum sounds like.
+- `cycle`, or `where` and `else`, work as they do for a voice. Steps may go up to the ends of
+  `range`, which holds 0.
+- A lane can have both `voices` and `pitch`, and each is chosen on its own.
+- An engine says in its declaration which units it can step by, and how far.
+
 ### Checking a spec
 
 The `groovespec` command checks a spec of your own. It needs CMake and a C++17 compiler to

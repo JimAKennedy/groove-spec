@@ -95,7 +95,7 @@ toms-build.json:16:6: in passage 'B', statement 3 is a process of type 'construc
 
 `needs` turns the question round. It writes the least declaration that is enough for a spec: an engine that has all of
 it can play the spec, and one that lacks any of it cannot. It is written in version 4 of the declaration only where it has to
-be, for a spec that chooses among voices.
+be, for a spec that chooses among voices or tunes a lane.
 <!-- [verified: CommandNeeds.IsEnoughAndNoMoreThanEnough] -->
 
 <!-- runs: groovespec needs toms-build.json -->
@@ -149,6 +149,8 @@ X strongest accent, x hit, . silent
 - A lane that chooses among several voices has a row below it, with a letter for the voice of each hit, and a line at the end that says
   what the letters are. [The README](../README.md#voices) has an example.
   <!-- [verified: CommandShow.VoicesHaveARowBelowTheirLane] -->
+- A lane that is tuned has a row of steps below it, [such as `+3`](../README.md#tuning), or a list of them where they would touch.
+  <!-- [verified: CommandShow.StepsHaveARowBelowTheirLane] -->
 - `--bars 8-12` shows those bars only, counted from 1 through the whole piece.
 - A spec without an arrangement loops for ever, so you see 16 bars unless you ask for others.
 - A spec with no meter has no bars. It is counted in whole notes, and `--whole-notes` takes the place of `--bars`.

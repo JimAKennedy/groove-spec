@@ -44,7 +44,7 @@ ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], 
        {"ref": "p0"}, {"euclid": [3, 8]}, {"meter": "bar"})
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
-        "voices", "voice", "cycle", "where", "use", "in", "else", "maxVoices", "articulation", "template", "archetype", "steps", "euclid")
+        "voices", "voice", "cycle", "where", "use", "in", "else", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid")
 
 
 class Writer:
@@ -57,6 +57,8 @@ class Writer:
         self.lanes = r.sample(["kick", "snare", "hat", "toms"], r.randint(1, 4))
         self.voices = {lane: r.sample(("low", "mid", "high", "open", "p0"), r.randint(1, 4))
                        for lane in self.lanes if self.version >= 4 and self.chance(50)}
+        self.tunings = {lane: (r.choice(("1/12", "2/24", "1/24", "3/2")), -r.randint(0, 4), r.randint(0, 4))
+                        for lane in self.lanes if self.version >= 4 and self.chance(50)}
 
     def chance(self, percent):
         return self.r.random() * 100 < percent
@@ -117,12 +119,19 @@ class Writer:
         return {"play": self.shuffled(play)}
 
     def voice(self, lane, metered):
-        r, names = self.r, self.voices[lane]
-        one = lambda: r.choice(names) if self.chance(99.7) else "nobody"  # noqa: E731
+        names = self.voices[lane]
+        return self.choice("voice", lane, metered, lambda: self.r.choice(names) if self.chance(99.7) else "nobody")
+
+    def pitch(self, lane, metered):
+        _, low, high = self.tunings[lane]
+        return self.choice("pitch", lane, metered, lambda: self.r.randint(low, high) if self.chance(99.7) else high + 1)
+
+    def choice(self, key, lane, metered, one):
+        r = self.r
         if self.chance(50):
-            return {"voice": self.shuffled({"lane": lane, "cycle": [one() for _ in range(r.randint(1, 7))]})}
+            return {key: self.shuffled({"lane": lane, "cycle": [one() for _ in range(r.randint(1, 7))]})}
         places = [self.shuffled({"use": one(), "in": self.accent_item(metered)}) for _ in range(r.randint(1, 3))]
-        return {"voice": self.shuffled({"lane": lane, "where": places, "else": one()})}
+        return {key: self.shuffled({"lane": lane, "where": places, "else": one()})}
 
     def shuffled(self, members):
         """The same object with its keys in another order, now and then."""
@@ -158,7 +167,10 @@ class Writer:
         if self.version >= 3 and metered:
             statements += self.processes()
         # Whether or not the lane is played.
-        statements += [self.voice(lane, metered) for lane in self.voices if self.chance(60)]
+        choices = [self.voice(lane, metered) for lane in self.voices if self.chance(60)]
+        choices += [self.pitch(lane, metered) for lane in self.tunings if self.chance(60)]
+        r.shuffle(choices)
+        statements += choices
         if self.chance(2):
             statements.append({r.choice(RESERVED): self.odd()})
         return r.sample(statements, len(statements))
@@ -182,6 +194,9 @@ class Writer:
                 lanes[lane]["stratum"] = r.choice(("low", "mid", "high"))
             if lane in self.voices:
                 lanes[lane]["voices"] = self.voices[lane]
+            if lane in self.tunings:
+                unit, low, high = self.tunings[lane]
+                lanes[lane]["pitch"] = self.shuffled({"unit": unit + " octave", "range": [low, high]})
         spec["ensemble"] = {"lanes": lanes}
         if self.names:
             spec["patterns"] = {name: self.pattern() for name in self.names}
@@ -220,7 +235,9 @@ class Writer:
             optional.update(processes=[p for p in PROCESSES if self.chance(80)],
                             maxPassages=r.randint(1, 3), maxEntries=r.randint(1, 5))
         if version >= 4:
-            optional.update(maxVoices=r.randint(1, 4))
+            optional.update(maxVoices=r.randint(1, 4),
+                            pitch={"units": [unit + " octave" for unit in r.sample(("1/12", "1/24", "3/2"), r.randint(0, 3))],
+                                   "range": [-r.randint(0, 4), r.randint(0, 4)]})
         made.update({key: value for key, value in optional.items() if self.chance(50)})
         return made
 

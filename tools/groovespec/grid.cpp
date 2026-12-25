@@ -144,6 +144,7 @@ struct Seen {
     std::string lane, letters;
     std::vector<std::string> names;
     std::vector<bool> drawn;
+    std::string unit;  // of its steps, once one is drawn
   };
   std::string marks;
   std::vector<Voices> lanes;  // of the lanes that choose, in the order first drawn
@@ -152,11 +153,31 @@ struct Seen {
   Voices& of(const PerformedLane& lane) {
     const auto found = std::find_if(lanes.begin(), lanes.end(),
                                     [&](const Voices& each) { return each.lane == lane.name; });
-    if (found != lanes.end()) return *found;
-    return lanes.emplace_back(Voices{lane.name, lettersOf(lane.voices), lane.voices,
-                                     std::vector<bool>(lane.voices.size())});
+    Voices& its = found != lanes.end() ? *found : lanes.emplace_back(Voices{lane.name, "", {}, {}, ""});
+    if (its.names.empty() && !lane.voices.empty()) {  // another passage may have chosen steps alone
+      its.letters = lettersOf(lane.voices);
+      its.names = lane.voices;
+      its.drawn.resize(its.names.size());
+    }
+    return its;
   }
 };
+
+// The row of a lane's steps: each from its hit's column on, or where one would then touch the
+// next, all of them in a list.
+std::string stepRow(const std::vector<std::pair<std::size_t, std::int64_t>>& steps, std::size_t start) {
+  std::string row, list;
+  bool fits = true;
+  for (const auto& [column, step] : steps) {
+    const std::string text = (step > 0 ? "+" : "") + std::to_string(step);
+    list += (list.empty() ? "(" : ", ") + text;
+    fits = fits && (row.empty() || row.size() < column);
+    if (!fits) continue;
+    row.resize(column, ' ');
+    row += text;
+  }
+  return fits ? row : std::string(start, ' ') + list + ")";
+}
 
 // The rows of unit `unit`, counted from 0.
 std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_t width,
@@ -168,6 +189,8 @@ std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_
     line.resize(width + 4, ' ');
     std::string below(line.size(), ' ');  // the voices, each under its hit
     Seen::Voices* voices = row.lane->voices.empty() ? nullptr : &seen.of(*row.lane);
+    const std::size_t indent = line.size();
+    std::vector<std::pair<std::size_t, std::int64_t>> steps;  // each with the column of its hit
     const auto first = row.firstIn(unit), last = row.firstIn(unit + 1);
     if (!first || !last) return std::nullopt;
     std::int64_t gap = 0;
@@ -180,6 +203,7 @@ std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_
       line.append(static_cast<std::size_t>(gap), ' ');
       below.append(static_cast<std::size_t>(gap), ' ');
       const auto hit = hitAt(*row.lane, p);
+      if (hit && row.lane->unit) steps.emplace_back(line.size(), hit->step);
       line += mark(hit ? std::optional(hit->level) : std::nullopt);
       if (seen.marks.find(line.back()) == std::string::npos) seen.marks += line.back();
       if (hit && voices) {
@@ -195,6 +219,10 @@ std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_
     out += line + "\n";
     below.erase(below.find_last_not_of(' ') + 1);
     if (!below.empty()) out += below + "\n";
+    if (!steps.empty()) {
+      out += stepRow(steps, indent) + "\n";
+      seen.of(*row.lane).unit = toString(*row.lane->unit);
+    }
   }
   return out;
 }
@@ -230,6 +258,7 @@ std::string legend(const Seen& all) {
       if (voices.drawn[i])
         line += (line.empty() ? ": " : ", ") + std::string(1, voices.letters[i]) + " " + voices.names[i];
     if (!line.empty()) out += voices.lane + line + "\n";
+    if (!voices.unit.empty()) out += voices.lane + ": steps of " + voices.unit + " octave\n";
   }
   return out;
 }

@@ -103,14 +103,14 @@ S04 depends on both because the example engine plays both.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M008-S03.md
 **Plan:** M008-S03-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A lane can declare steps around its own sound, and each hit takes one as it takes a voice, with 0 where nothing chooses
-- [ ] A step outside the declared range is refused at its place
-- [ ] An engine declares which steps and what range it can tune, and refuses the rest by name
-- [ ] A lane may have both voices and steps, and the README shows a tuned drum with no note or key in it
+- [x] A lane can declare steps around its own sound, and each hit takes one as it takes a voice, with 0 where nothing chooses
+- [x] A step outside the declared range is refused at its place
+- [x] An engine declares which steps and what range it can tune, and refuses the rest by name
+- [x] A lane may have both voices and steps, and the README shows a tuned drum with no note or key in it
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
