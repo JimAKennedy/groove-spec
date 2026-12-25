@@ -1,0 +1,18 @@
+{
+  "case": "capability-pitch-operator-of-unplayed",
+  "description": "The operators of a pitch count though its passage does not play the lane.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "passages": {
+      "A": {"statements": [{"pitch": {"lane": "bass", "where": [{"use": 1, "in": {"fixed": [0], "steps": 4}}], "else": 0}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "bass"}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}, "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "bass", "unsupported": "operator", "name": "fixed", "needs": 0, "limit": 0}]
+  }
+}

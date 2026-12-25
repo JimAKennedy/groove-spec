@@ -1,0 +1,17 @@
+{
+  "case": "pitch-unit-of-any-size",
+  "description": "A unit may be any fraction of an octave, and larger than one.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "7/5 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "cycle": [1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "pitchUnit": "7/5", "pitch": [1, 1, 1]}
+    }
+  }
+}

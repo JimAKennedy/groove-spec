@@ -340,8 +340,9 @@ TEST(Laws, AShiftArrivesAtRotate) {
     }
 }
 
-// A voice chooses among the hits and changes nothing else (design §3.8), whatever processes act.
-TEST(Laws, AVoiceChangesOnlyTheVoice) {
+// A voice and a step are each chosen for the hits, and change nothing else (design §3.8, §3.9),
+// whatever processes act.
+TEST(Laws, AVoiceAndAStepChangeNothingElse) {
     Generator g;
     for (int i = 0; i < kCases; ++i) {
         const auto written = [&] {
@@ -357,6 +358,12 @@ TEST(Laws, AVoiceChangesOnlyTheVoice) {
         for (auto n = g.between(1, 7); n > 0; --n) {
             cycle.push_back(static_cast<std::int32_t>(g.between(0, 2)));
             names += std::string(names.empty() ? "" : ", ") + "\"v" + std::to_string(cycle.back()) + "\"";
+        }
+        std::vector<std::int64_t> steps;
+        std::string stepList;
+        for (auto n = g.between(1, 5); n > 0; --n) {
+            steps.push_back(g.between(-2, 2));
+            stepList += (stepList.empty() ? "" : ", ") + std::to_string(steps.back());
         }
         const bool inTurn = g.between(0, 1) == 0, processed = g.between(0, 1) == 0;
         const std::string voice =
@@ -374,8 +381,8 @@ TEST(Laws, AVoiceChangesOnlyTheVoice) {
         }
         const std::string text =
             R"({"schemaVersion": 4, "meter": "3/4", "ensemble": {"lanes": {
-                "a": {"pulse": "1/16", "voices": ["v0", "v1", "v2"]}, "b": {"pulse": "1/16"}}}, "statements": [)" +
-            statements + R"({"voice": {"lane": "a", )" + voice + "}}" + (processed ? processes : "") + "]}";
+                "a": {"pulse": "1/16", "voices": ["v0", "v1", "v2"], "pitch": {"unit": "1/12 octave", "range": [-2, 2]}}, "b": {"pulse": "1/16"}}}, "statements": [)" +
+            statements + R"({"voice": {"lane": "a", )" + voice + R"(}}, {"pitch": {"lane": "a", "cycle": [)" + stepList + "]}}" + (processed ? processes : "") + "]}";
         const auto r = perform(text);
         ASSERT_TRUE(std::holds_alternative<Performance>(r)) << text;
         const PerformedLane& a = std::get<Performance>(r).lanes[0];
@@ -389,6 +396,7 @@ TEST(Laws, AVoiceChangesOnlyTheVoice) {
             ASSERT_EQ(hit.has_value(), again.has_value()) << text << ", pulse " << p;
             if (hit) {
                 ASSERT_EQ(hit->voice, again->voice) << text << ", pulse " << p;
+                ASSERT_EQ(hit->step, again->step) << text << ", pulse " << p;
             }
             const auto holds = [&](const Onsets& o) {
                 return std::binary_search(o.pulses.begin(), o.pulses.end(), p % o.period);
@@ -397,6 +405,7 @@ TEST(Laws, AVoiceChangesOnlyTheVoice) {
             ASSERT_TRUE(hit) << text << ", pulse " << p;
             ASSERT_EQ(hit->voice, inTurn ? cycle[counted % cycle.size()] : holds(place) ? 2 : 1)
                 << text << ", pulse " << p;
+            ASSERT_EQ(hit->step, steps[counted % steps.size()]) << text << ", pulse " << p;
             ++counted;
         }
     }

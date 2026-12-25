@@ -158,10 +158,13 @@ LanesByName lanesOf(const Document& doc) {
   return lanes;
 }
 
-// Whether every voice `choice` gives is one of `lane`'s, and it gives them in one way. `read`
+// Whether everything `choice` gives is one of `lane`'s, and it gives them in one way. `read`
 // sees to it; a Document built in code may hold anything.
 bool isWhole(const Choice& choice, const Lane& lane) {
+  const bool steps = choice.of == Choice::Of::Step;
+  if (steps && !lane.tuning) return false;
   const auto known = [&](std::int64_t voice) {
+    if (steps) return voice >= lane.tuning->low && voice <= lane.tuning->high;
     return voice >= 0 && voice < static_cast<std::int64_t>(lane.voices.size()) &&
            voice <= std::numeric_limits<std::int32_t>::max();
   };
@@ -171,7 +174,8 @@ bool isWhole(const Choice& choice, const Lane& lane) {
                      [&](const Choice::Place& place) { return known(place.use); });
 }
 
-// Gives each hit of the part's lanes the voice that the part's choices give it (design §3.8),
+// Gives each hit of the part's lanes the voice and the step that the part's choices give it
+// (design §3.8, §3.9),
 // each lane over a period in which they too repeat.
 std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
                                                     const std::string& pointer,
@@ -181,16 +185,18 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
                                                     Evaluator& evaluator,
                                                     detail::EvaluatedPart& out) {
   out.chosen.resize(part.plays.size());
+  out.tuned.resize(part.plays.size());
   if (part.choices.empty()) return std::nullopt;
   std::unordered_map<std::string, std::size_t> playOf;
   for (std::size_t i = 0; i < part.plays.size(); ++i) playOf.emplace(part.plays[i].lane, i);
   for (const Choice& choice : part.choices) {
-    const std::string at = pointer + "/statements/" + std::to_string(choice.statement) + "/voice";
+    const std::string at = pointer + "/statements/" + std::to_string(choice.statement) +
+                           (choice.of == Choice::Of::Step ? "/pitch" : "/voice");
     const auto refuse = [&](Error e) { return detail::LocatedError{std::move(e), at, choice.at}; };
     const auto lane = lanes.find(choice.lane);
     if (lane == lanes.end() || !isWhole(choice, *lane->second))
       return refuse(entryError(Error::Kind::InvalidArgument,
-                               "a voice needs a lane that has the voices it gives"));
+                               "a voice or a pitch needs a lane that has what it gives"));
     std::vector<Onsets> places;
     for (std::size_t k = 0; k < choice.where.size(); ++k) {
       const Accent& in = choice.where[k].in;
@@ -219,8 +225,9 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     hits = std::get<Hits>(std::move(longer));
     const std::vector<std::int64_t>& pulses = hits.onsets.pulses;
 
+    std::vector<std::int64_t> taken;  // by each hit
     if (choice.cycle.empty()) {
-      hits.voices.assign(pulses.size(), static_cast<std::int32_t>(choice.otherwise));
+      taken.assign(pulses.size(), choice.otherwise);
       // From the last to the first, so that the first that holds a hit is what stays.
       for (std::size_t k = places.size(); k-- > 0;) {
         if (auto e = evaluator.countWork(hits.onsets.period)) return refuse(*std::move(e));
@@ -228,13 +235,21 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
         for (const std::int64_t p : places[k].pulses) holds[static_cast<std::size_t>(p)] = true;
         for (std::size_t i = 0; i < pulses.size(); ++i)
           if (holds[static_cast<std::size_t>(pulses[i] % places[k].period)])
-            hits.voices[i] = static_cast<std::int32_t>(choice.where[k].use);
+            taken[i] = choice.where[k].use;
       }
     } else {
-      hits.voices.reserve(pulses.size());
+      taken.reserve(pulses.size());
       for (std::size_t i = 0; i < pulses.size(); ++i)
-        hits.voices.push_back(static_cast<std::int32_t>(choice.cycle[i % choice.cycle.size()]));
+        taken.push_back(choice.cycle[i % choice.cycle.size()]);
     }
+    if (choice.of == Choice::Of::Step) {
+      hits.steps = std::move(taken);
+      out.tuned[play->second] = lane->second;
+      continue;
+    }
+    hits.voices.assign(taken.size(), 0);
+    std::transform(taken.begin(), taken.end(), hits.voices.begin(),
+                   [](std::int64_t voice) { return static_cast<std::int32_t>(voice); });
     // A performance holds the names once for each passage that chooses among them.
     std::int64_t names = 0;
     for (const std::string& name : lane->second->voices) names += static_cast<std::int64_t>(name.size());
@@ -490,6 +505,12 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
 
 namespace detail {
 
+std::optional<Pulse> parseUnit(std::string_view text) {
+  constexpr std::string_view after = " octave";
+  if (text.size() < after.size() || text.substr(text.size() - after.size()) != after) return std::nullopt;
+  return parsePulse(text.substr(0, text.size() - after.size()));
+}
+
 std::vector<Part> partsOf(const Document& doc) {
   std::vector<Part> parts;
   if (doc.arrangement.empty()) parts.push_back(Part{nullptr, doc.plays, doc.processes, doc.choices});
@@ -609,7 +630,22 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
       for (const Choice::Place& place : choice.where)
         if (place.in.pattern) addOperators(*place.in.pattern, ofNames, used);
       lacksOperators(choice.statement, choice.lane, used);
-      const auto voices = static_cast<std::int64_t>(lanes.at(choice.lane)->voices.size());
+      const Lane& lane = *lanes.at(choice.lane);
+      if (choice.of == Choice::Of::Step) {
+        const auto lacks = [&](const char* what, std::string name, std::int64_t needs, std::int64_t limit) {
+          missing.push_back(Missing{choice.statement, choice.lane, what, std::move(name), needs, limit});
+        };
+        if (!caps.pitch) return lacks("pitch", "", 0, 0);
+        const std::vector<Pulse>& units = caps.pitch->units;
+        if (std::find(units.begin(), units.end(), lane.tuning->unit) == units.end())
+          lacks("pitch-unit", toString(lane.tuning->unit) + " octave", 0, 0);
+        if (lane.tuning->low < caps.pitch->low)
+          lacks("pitch-range", "", lane.tuning->low, caps.pitch->low);
+        if (lane.tuning->high > caps.pitch->high)
+          lacks("pitch-range", "", lane.tuning->high, caps.pitch->high);
+        return;
+      }
+      const auto voices = static_cast<std::int64_t>(lane.voices.size());
       if (voices > caps.maxVoices)
         missing.push_back(
             Missing{choice.statement, choice.lane, "voices", "", voices, caps.maxVoices});
@@ -695,6 +731,11 @@ std::string describe(const Missing& m) {
     return lane + " has " + std::to_string(m.needs) + " accent levels" + limit;
   if (m.unsupported == "voices")
     return lane + " chooses among " + std::to_string(m.needs) + " voices" + limit;
+  if (m.unsupported == "pitch") return lane + " is tuned, which this engine does not support";
+  if (m.unsupported == "pitch-unit")
+    return lane + " is tuned in steps of " + m.name + ", which this engine does not support";
+  if (m.unsupported == "pitch-range")
+    return lane + " is tuned as far as step " + std::to_string(m.needs) + limit;
   if (m.unsupported == "pulse")
     return lane + " has a pulse of " + m.name + ", which this engine does not support";
   if (m.unsupported == "accent") return lane + " has accents, which this engine does not support";
@@ -722,7 +763,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   if (root.type != Value::Type::Object) return refuse("", "a declaration is an object");
 
   static const char* const kKeys[] = {"capabilitiesVersion", "operators", "accent", "accentLevels", "arrangement",
-                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices"};
+                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch"};
   for (const auto& m : root.members) {
     if (std::find_if(std::begin(kKeys), std::end(kKeys),
                      [&](const char* k) { return m.key == k; }) == std::end(kKeys))
@@ -747,8 +788,9 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (version->integer < 3 && find(key))
       return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 3");
 
-  if (version->integer < 4 && find("maxVoices"))
-    return refuse("/maxVoices", "maxVoices needs capabilitiesVersion 4");
+  for (const char* key : {"maxVoices", "pitch"})
+    if (version->integer < 4 && find(key))
+      return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 4");
 
   Capabilities caps;
   const Value* ops = find("operators");
@@ -779,6 +821,34 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (v->type != Value::Type::Integer || v->integer < 1)
       return refuse("/maxVoices", "maxVoices must be a positive integer");
     caps.maxVoices = v->integer;
+  }
+  if (const Value* v = find("pitch")) {
+    const Value *units = nullptr, *range = nullptr;
+    if (v->type != Value::Type::Object) return refuse("/pitch", "pitch must be an object");
+    for (const auto& m : v->members) {
+      if (m.key == "units") units = &m.value;
+      else if (m.key == "range") range = &m.value;
+      else return refuse("/pitch/" + json::pointerToken(m.key), "unknown key '" + m.key + "'");
+    }
+    if (!units || !range) return refuse("/pitch", "pitch needs units and range");
+    Tunable pitch;
+    if (units->type != Value::Type::Array)
+      return refuse("/pitch/units", "units must be an array of \"p/q octave\" strings");
+    for (std::size_t i = 0; i < units->items.size(); ++i) {
+      const Value& item = units->items[i];
+      const auto unit = item.type == Value::Type::String ? detail::parseUnit(item.text) : std::nullopt;
+      if (!unit)
+        return refuse("/pitch/units/" + std::to_string(i), "a unit is a string \"p/q octave\"");
+      pitch.units.push_back(*unit);
+    }
+    const std::vector<Value>& ends = range->items;
+    if (range->type != Value::Type::Array || ends.size() != 2 ||
+        ends[0].type != Value::Type::Integer || ends[1].type != Value::Type::Integer ||
+        ends[0].integer > 0 || ends[1].integer < 0)
+      return refuse("/pitch/range", "range must be two integers, the first 0 or less and the second 0 or more");
+    pitch.low = ends[0].integer;
+    pitch.high = ends[1].integer;
+    caps.pitch = std::move(pitch);
   }
   if (const Value* a = find("arrangement")) {
     if (a->type != Value::Type::Bool) return refuse("/arrangement", "arrangement must be a boolean");

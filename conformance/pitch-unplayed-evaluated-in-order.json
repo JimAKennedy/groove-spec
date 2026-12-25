@@ -1,0 +1,17 @@
+{
+  "case": "pitch-unplayed-evaluated-in-order",
+  "description": "A pitch for a lane that its passage does not play is evaluated in its turn.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}, "tom": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "passages": {
+      "A": {"statements": [{"pitch": {"lane": "bass", "where": [{"use": 1, "in": {"euclid": [5, 4]}}], "else": 0}}, {"play": {"lane": "tom", "pattern": {"euclid": [1, 4]}}}, {"pitch": {"lane": "tom", "where": [{"use": 1, "in": {"ref": "n"}}], "else": 0}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "bass"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/passages/A/statements/0/pitch/where/0/in"}]
+  }
+}

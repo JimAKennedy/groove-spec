@@ -7,6 +7,7 @@
 #include <iterator>
 #include <map>
 #include <numeric>
+#include <tuple>
 #include <unordered_map>
 #include <string>
 #include <utility>
@@ -606,7 +607,7 @@ Result<Hits> Evaluator::over(const Hits& lane, const std::vector<std::int64_t>& 
     out.onsets.period = period;
     out.onsets.pulses = unrolled(lane.onsets, period);
     const std::size_t hits = lane.onsets.pulses.size();
-    const auto repeated = [&](const std::vector<std::int32_t>& values, std::vector<std::int32_t>& to) {
+    const auto repeated = [&](const auto& values, auto& to) {
         if (values.empty()) {
             return;
         }
@@ -617,6 +618,7 @@ Result<Hits> Evaluator::over(const Hits& lane, const std::vector<std::int64_t>& 
     };
     repeated(lane.levels, out.levels);
     repeated(lane.voices, out.voices);
+    repeated(lane.steps, out.steps);
     return out;
 }
 
@@ -748,13 +750,14 @@ Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& acc
 Hits reduce(const Hits& hits) {
     const std::int64_t period = hits.onsets.period;
     const std::vector<std::int64_t>& pulses = hits.onsets.pulses;
-    // A number for each hit, alike for two that have the same level and the same voice.
+    // A number for each hit, alike for two that have the same level, voice and step.
     std::vector<std::int32_t> alike = hits.levels;
-    if (!hits.voices.empty()) {
-        std::map<std::pair<std::int32_t, std::int32_t>, std::int32_t> numbers;
+    if (!hits.voices.empty() || !hits.steps.empty()) {
+        std::map<std::tuple<std::int32_t, std::int32_t, std::int64_t>, std::int32_t> numbers;
         for (std::size_t i = 0; i < alike.size(); ++i) {
             alike[i] = numbers
-                           .emplace(std::pair(hits.levels[i], hits.voices[i]),
+                           .emplace(std::tuple(hits.levels[i], hits.voices.empty() ? 0 : hits.voices[i],
+                                               hits.steps.empty() ? std::int64_t{0} : hits.steps[i]),
                                     static_cast<std::int32_t>(numbers.size()))
                            .first->second;
         }
@@ -780,6 +783,9 @@ Hits reduce(const Hits& hits) {
         out.levels.push_back(hits.levels[i]);
         if (!hits.voices.empty()) {
             out.voices.push_back(hits.voices[i]);
+        }
+        if (!hits.steps.empty()) {
+            out.steps.push_back(hits.steps[i]);
         }
     }
     return out;

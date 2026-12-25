@@ -1,0 +1,18 @@
+{
+  "case": "pitch-and-voices-of-one-length",
+  "description": "Voices and steps that come round together need no longer than one of them.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [1, 4]}}},
+      {"voice": {"lane": "bass", "cycle": ["low", "high"]}},
+      {"pitch": {"lane": "bass", "cycle": [0, 1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": [], "voice": ["low", "high"], "pitchUnit": "1/12", "pitch": [0, 1]}
+    }
+  }
+}

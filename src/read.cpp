@@ -46,7 +46,8 @@ struct Reader {
   std::vector<Problem> unsupported;  // collected across the whole document
   std::set<std::string> declared;    // lanes
   std::map<std::string, std::map<std::string, std::int64_t>> voices;  // of each lane that has any, by name, its place
-  std::set<std::string> voiced;      // lanes some `voice` names, in the statements being read
+  std::map<std::string, Tuning> tunings;  // of each lane that has one
+  std::set<std::pair<std::string, bool>> chosen;  // lanes some `voice` or, with true, `pitch` names, in the statements being read
   std::set<std::string> played;      // lanes some play names, whatever its pattern yields
   // The spans of each lane's shifts, and those of its constructions and reductions: `from`
   // and then `to`.
@@ -160,10 +161,37 @@ struct Reader {
     return true;
   }
 
+  bool tuning(const Value& v, const std::string& pointer, Lane& l) {
+    if (!keys(v, pointer, {"unit", "range"}, "a pitch")) return false;
+    if (!find(v, "unit") || !find(v, "range")) return fail(v, pointer, "a lane's pitch needs a unit and a range");
+    Tuning t;
+    for (const Member& m : v.members) {
+      const std::string at = child(pointer, m.key);
+      if (m.key == "unit") {
+        const auto unit = m.value.type == Value::Type::String ? detail::parseUnit(m.value.text) : std::nullopt;
+        if (!unit) return fail(m.value, at, "a unit is a string \"p/q octave\", with p and q positive integers");
+        t.unit = *unit;
+        continue;
+      }
+      if (m.value.type != Value::Type::Array || m.value.items.size() != 2)
+        return fail(m.value, at, "a range is a list of its lowest step and its highest");
+      for (std::size_t i = 0; i < 2; ++i) {
+        const Value& end = m.value.items[i];
+        if (end.type != Value::Type::Integer)
+          return fail(end, at + "/" + std::to_string(i), "a step is an integer");
+        (i == 0 ? t.low : t.high) = end.integer;
+      }
+      if (t.low > 0 || t.high < 0) return fail(m.value, at, "a range goes from 0 or below to 0 or above");
+    }
+    l.tuning = t;
+    tunings.emplace(l.name, t);
+    return true;
+  }
+
   bool lane(const Member& m, const std::string& pointer, Document& doc) {
     const Value& v = m.value;
     const std::initializer_list<Reserved> reserved = {{"articulation", "lanes.*.articulation"}};
-    if (!(doc.version >= 4 ? keys(v, pointer, {"pulse", "stratum", "comment", "voices"}, "a lane", reserved)
+    if (!(doc.version >= 4 ? keys(v, pointer, {"pulse", "stratum", "comment", "voices", "pitch"}, "a lane", reserved)
                            : keys(v, pointer, {"pulse", "stratum"}, "a lane", reserved)))
       return false;
     if (!find(v, "pulse")) return fail(v, pointer, "a lane needs a pulse");
@@ -179,6 +207,8 @@ struct Reader {
         if (!text(f.value, at, l.comment)) return false;
       } else if (f.key == "voices") {
         if (!namesOfVoices(f.value, at, l)) return false;
+      } else if (f.key == "pitch") {
+        if (!tuning(f.value, at, l)) return false;
       } else {
         const std::string* s = f.value.type == Value::Type::String ? &f.value.text : nullptr;
         if (!s || (*s != "low" && *s != "mid" && *s != "high"))
@@ -354,27 +384,41 @@ struct Reader {
     return true;
   }
 
-  bool voice(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
-             std::vector<Choice>& choices) {
-    const std::string pointer = at + "/voice";
+  // A `voice` or a `pitch` statement, which differ only in what they give.
+  bool choice(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
+              std::vector<Choice>& choices) {
+    const std::string kind = statement.members[0].key, pointer = at + "/" + kind;
+    const bool steps = kind == "pitch";
     const Value& v = statement.members[0].value;
-    if (!keys(v, pointer, {"lane", "cycle", "where", "else"}, "a voice")) return false;
+    if (!keys(v, pointer, {"lane", "cycle", "where", "else"}, steps ? "a pitch" : "a voice")) return false;
     const Value* lane = find(v, "lane");
     const bool inTurn = find(v, "cycle") && !find(v, "where") && !find(v, "else");
     const bool byPlace = !find(v, "cycle") && find(v, "where") && find(v, "else");
     if (!lane || (!inTurn && !byPlace))
-      return fail(v, pointer, "a voice needs a lane, and either a cycle or both where and else");
+      return fail(v, pointer, "a " + kind + " needs a lane, and either a cycle or both where and else");
     if (!declaredLane(*lane, child(pointer, "lane"))) return false;
     const auto known = voices.find(lane->text);
-    if (known == voices.end())
+    const auto tuned = tunings.find(lane->text);
+    if (steps && tuned == tunings.end())
+      return fail(*lane, child(pointer, "lane"), "this lane has no pitch: " + lane->text);
+    if (!steps && known == voices.end())
       return fail(*lane, child(pointer, "lane"), "this lane names no voices: " + lane->text);
     const auto one = [&](const Value& given, const std::string& where, std::int64_t& out) {
+      if (steps) {
+        const Tuning& range = tuned->second;
+        if (given.type != Value::Type::Integer || given.integer < range.low || given.integer > range.high)
+          return fail(given, where, "a step of lane '" + lane->text + "' is an integer from " +
+                                        std::to_string(range.low) + " to " + std::to_string(range.high));
+        out = given.integer;
+        return true;
+      }
       const auto found = given.type == Value::Type::String ? known->second.find(given.text) : known->second.end();
       if (found == known->second.end()) return fail(given, where, "not a voice of lane '" + lane->text + "'");
       out = found->second;
       return true;
     };
     Choice c;
+    c.of = steps ? Choice::Of::Step : Choice::Of::Voice;
     c.statement = index;
     c.lane = lane->text;
     c.at = position(v);
@@ -403,8 +447,8 @@ struct Reader {
             return false;
       }
     }
-    if (!voiced.insert(c.lane).second)
-      return fail(statement, at, "a lane has at most one voice statement: " + c.lane);
+    if (!chosen.emplace(c.lane, steps).second)
+      return fail(statement, at, "a lane has at most one " + kind + " statement: " + c.lane);
     choices.push_back(std::move(c));
     return true;
   }
@@ -546,14 +590,14 @@ struct Reader {
         {"role", "role"},       {"relation", "relation"}, {"section", "section"},
         {"require", "require"}, {"prefer", "prefer"},     {"lock", "lock"},
         {"law", "law"},         {"process", "process"}};
-    if (!(version >= 4   ? keys(statement, at, {"play", "process", "voice"}, "a statement", reserved)
+    if (!(version >= 4   ? keys(statement, at, {"play", "process", "voice", "pitch"}, "a statement", reserved)
           : version >= 3 ? keys(statement, at, {"play", "process"}, "a statement", reserved)
                        : keys(statement, at, {"play"}, "a statement", reserved)))
       return false;
     if (statement.members.size() != 1) return fail(statement, at, "a statement has exactly one key");
     const Member& only = statement.members[0];
     if (only.key == "play") return play(statement, index, at, version, plays);
-    if (only.key == "voice") return voice(statement, index, at, version, choices);
+    if (only.key == "voice" || only.key == "pitch") return choice(statement, index, at, version, choices);
     if (only.key == "process" && version >= 3)
       return process(statement, index, at, metered, processes);
     return true;  // reserved: reported by keys()
@@ -600,7 +644,7 @@ struct Reader {
                   std::vector<Choice>& choices) {
     if (v.type != Value::Type::Array) return fail(v, pointer, "statements is an array");
     played.clear();
-    voiced.clear();
+    chosen.clear();
     spans.clear();
     for (std::size_t i = 0; i < v.items.size(); ++i)
       if (!statement(v.items[i], i, pointer + "/" + std::to_string(i), version, metered, plays,

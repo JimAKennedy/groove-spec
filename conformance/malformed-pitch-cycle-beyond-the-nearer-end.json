@@ -1,0 +1,14 @@
+{
+  "case": "malformed-pitch-cycle-beyond-the-nearer-end",
+  "description": "Each end of a range is its own limit.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 1]}}}},
+    "statements": [
+      {"pitch": {"lane": "bass", "cycle": [2]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/pitch/cycle/0"}]
+  }
+}

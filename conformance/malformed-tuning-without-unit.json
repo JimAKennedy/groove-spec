@@ -1,0 +1,14 @@
+{
+  "case": "malformed-tuning-without-unit",
+  "description": "A lane's pitch needs its unit.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch"}]
+  }
+}

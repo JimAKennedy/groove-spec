@@ -1,0 +1,16 @@
+{
+  "case": "pitch-declared-and-not-chosen",
+  "description": "A lane whose steps no statement gives says nothing of them, and is as it would be without.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": []}
+    }
+  }
+}

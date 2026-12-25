@@ -1,0 +1,15 @@
+{
+  "case": "malformed-pitch-beside-voice",
+  "description": "A statement has exactly one key.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/24 octave", "range": [-4, 4]}}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [1, 4]}}},
+      {"pitch": {"lane": "toms", "cycle": [0]}, "voice": {"lane": "toms", "cycle": ["low"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1"}]
+  }
+}

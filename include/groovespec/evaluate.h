@@ -100,6 +100,9 @@ struct Hits {
     // voices[i] is the voice of onsets.pulses[i], its place in the lane's list from 0 (design
     // §3.8). Empty when no statement chooses one, and every hit then has the first.
     std::vector<std::int32_t> voices = {};
+    // steps[i] is how many steps onsets.pulses[i] is from the lane's own sound (design §3.9).
+    // Empty when no statement chooses one, and every hit is then at 0.
+    std::vector<std::int64_t> steps = {};
 };
 
 // The lane of `hits` with an optional `accent`. A hit is accented when its pulse is
@@ -113,7 +116,7 @@ struct Hits {
 Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& accent,
                           const PatternTable& table = {}, Limits limits = {});
 
-// The same lane over the shortest period after which it repeats, hits, accents and voices
+// The same lane over the shortest period after which it repeats, hits, accents, voices and steps
 // together (design §4.1). A lane with no hits reduces to period 1. An engine that
 // fills a fixed number of steps fills them from this, since a lane's own period is
 // the period as written and may be longer than its rhythm.

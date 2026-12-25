@@ -55,6 +55,15 @@ std::vector<std::pair<std::string, Capabilities>> withLess(const Capabilities& e
   if (engine.maxEntries && *engine.maxEntries > 1)
     add("maxEntries", [](Capabilities& c) { --*c.maxEntries; });
   if (engine.maxVoices > 1) add("maxVoices", [](Capabilities& c) { --c.maxVoices; });
+  if (engine.pitch) {
+    add("pitch", [](Capabilities& c) { c.pitch.reset(); });
+    for (std::size_t i = 0; i < engine.pitch->units.size(); ++i)
+      add("a unit", [&](Capabilities& c) {
+        c.pitch->units.erase(c.pitch->units.begin() + static_cast<std::ptrdiff_t>(i));
+      });
+    if (engine.pitch->low < 0) add("a low step", [](Capabilities& c) { ++c.pitch->low; });
+    if (engine.pitch->high > 0) add("a high step", [](Capabilities& c) { --c.pitch->high; });
+  }
   return less;
 }
 

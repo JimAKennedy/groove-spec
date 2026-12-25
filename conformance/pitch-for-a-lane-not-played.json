@@ -1,0 +1,22 @@
+{
+  "case": "pitch-for-a-lane-not-played",
+  "description": "In a passage that does not play the lane, a pitch has no effect.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "passages": {
+      "A": {"statements": [{"pitch": {"lane": "bass", "cycle": [1]}}]},
+      "B": {"statements": []}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "bass"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {}},
+      "B": {"lanes": {}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "capability-pitch-period-cycle-shorter-than-written",
+  "description": "A cycle that repeats within itself counts as the shorter one.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"residue": [1, [0]]}}},
+      {"pitch": {"lane": "bass", "cycle": [0, 1, 0, 1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}, "maxPeriod": 1},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "bass", "unsupported": "period", "name": "", "needs": 2, "limit": 1}]
+  }
+}

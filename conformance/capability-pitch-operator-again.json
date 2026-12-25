@@ -1,0 +1,16 @@
+{
+  "case": "capability-pitch-operator-again",
+  "description": "An operator that a play lacks is told again for the pitch that uses it.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"fixed": [0], "steps": 4}}},
+      {"pitch": {"lane": "bass", "where": [{"use": 1, "in": {"fixed": [0], "steps": 4}}], "else": 0}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "bass", "unsupported": "operator", "name": "fixed", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "bass", "unsupported": "operator", "name": "fixed", "needs": 0, "limit": 0}]
+  }
+}

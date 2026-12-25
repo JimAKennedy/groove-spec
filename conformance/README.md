@@ -45,7 +45,7 @@ not part of the case. Text that breaks a JSON text rule cannot be written as a
 
 ## What a case expects
 
-**`lanes`** is for a document with `statements`. It maps every declared lane to an object with these members, of which `levels`, `voice`, `changes`, `shifts`, `breaks`
+**`lanes`** is for a document with `statements`. It maps every declared lane to an object with these members, of which `levels`, `voice`, `pitchUnit`, `pitch`, `changes`, `shifts`, `breaks`
 and `sounds` may be left out:
 
 - `pulse`: the lane's pulse as `"p/q"`, reduced (§4.3), so a lane written `"2/32"`
@@ -64,8 +64,9 @@ and `sounds` may be left out:
 - `breaks`: the lane's breaks (§4.3), in order, each an object with exactly `every` and
   `length`, in whole notes as `"p/q"`, reduced. Left out of a case, the lane has none;
 - `voice`: the voice of each hit (§3.8, §4.3), by name, a list as long as `onsets`. Left out of a case, the lane gives none;
-- `sounds`: an object with exactly `from`, `to` and `pulses`, and `levels` and `voice` if the case asks for them: the pulses that sound (§4.3)
-  from pulse `from` up to and not including `to`, ascending, the accent level of each, 0 for a hit that is not accented, and the voice of each. Pulses count from where the lane's do, on past
+- `pitchUnit` and `pitch`: the unit of the lane's steps (§3.9, §4.3), as `"p/q"` of an octave, reduced, and the step of each hit, a list as long as `onsets`. Both are there or neither. Left out of a case, the lane gives none;
+- `sounds`: an object with exactly `from`, `to` and `pulses`, and `levels`, `voice` and `pitch` if the case asks for them: the pulses that sound (§4.3)
+  from pulse `from` up to and not including `to`, ascending, the accent level of each, 0 for a hit that is not accented, and the voice and the step of each. Pulses count from where the lane's do, on past
   its period. It is not a part of a result: a runner asks the implementation about each
   pulse in turn. Left out of a case, nothing is asked. In a passage it takes no account
   of where an entry ends.
@@ -136,8 +137,8 @@ with `<value>` written as compact JSON.
 1. Whether the result is `lanes`, `passages` or `refused`: path `/expect`. The values are
    `"lanes"`, `"passages"` or `"refused"`, and for a result of `refused` its first refusal.
 2. For `lanes`: the lane names, sorted, at path `/expect/lanes`; then each lane in
-   name order, its `pulse`, `period`, `onsets`, `accented`, `levels`, `voice`, `changes`, `shifts`, `breaks` and `sounds`, at path
-   `/expect/lanes/<lane>/<field>`, the values of `sounds` being the two lists of pulses, or where those agree the two of levels, and then of voices; then `meter`, at path `/expect/meter`, written
+   name order, its `pulse`, `period`, `onsets`, `accented`, `levels`, `voice`, `pitchUnit`, `pitch`, `changes`, `shifts`, `breaks` and `sounds`, at path
+   `/expect/lanes/<lane>/<field>`, the values of `sounds` being the two lists of pulses, or where those agree the two of levels, then of voices and then of steps; then `meter`, at path `/expect/meter`, written
    `absent` where there is none, and its `pulse`, `bar` and `weights`, each at path
    `/expect/meter/<field>`.
 3. For `passages`: a result that has `meter` beside them differs, at path

@@ -46,3 +46,14 @@ Nothing was asked: the design is approved, and the code raised no question that 
   the lane, as what a process holds depends on its `type`.
 - **Decision:** `needs` learnt to ask for voices in task 1, and not in task 2 as planned — **Why:** a test holds it to every case, and
   the cases with voices came in task 1.
+
+## 2026-12-25 — building M008/S02 task 2 and M008/S03
+
+- **Decision:** `show` gives a voice the first character of its name that no voice before it took, or else the next free capital, and
+  `?` when none is left — **Why:** the design asks for a letter for each voice and does not say which.
+- **Decision:** a step is written under its hit with its sign, and a bar whose steps would touch has them as a list — **Why:** the plan
+  says to use a list where a step takes more columns than there are.
+- **Decision:** both ends of a tuned lane's range are compared with the engine's, and each that is beyond is told on its own, the low one
+  first — **Why:** the design names one refusal, `pitch-range`, and a person needs both numbers to mend the spec.
+- **Decision:** ranges are compared as numbers of steps, whatever the units — **Why:** an engine that lacks the unit is told so already, and
+  a comparison in octaves would then compare what it cannot play.

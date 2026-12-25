@@ -1,0 +1,14 @@
+{
+  "case": "malformed-tuning-null",
+  "description": "A lane's pitch is left out where there is none.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": null}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch"}]
+  }
+}

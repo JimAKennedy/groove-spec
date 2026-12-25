@@ -1,0 +1,18 @@
+{
+  "case": "pitch-before-the-next-passage",
+  "description": "A passage is evaluated whole, its pitches too, before the next.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "passages": {
+      "A": {"statements": [{"pitch": {"lane": "bass", "where": [{"use": 1, "in": {"euclid": [5, 4]}}], "else": 0}}]},
+      "B": {"statements": [{"play": {"lane": "bass", "pattern": {"ref": "n"}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "bass"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/passages/A/statements/0/pitch/where/0/in"}]
+  }
+}

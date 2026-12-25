@@ -39,12 +39,20 @@ struct Position {
   std::size_t line = 0, column = 0;
 };
 
+// How a lane is tuned (design §3.9): the steps from `low` to `high`, each `unit` of an octave
+// from the next, round the drum's own sound at 0.
+struct Tuning {
+  Pulse unit;  // a fraction of an octave, reduced
+  std::int64_t low = 0, high = 0;
+};
+
 struct Lane {
   std::string name;
   Pulse pulse;
   std::optional<std::string> stratum;  // "low", "mid" or "high"
   std::optional<std::string> comment = {};  // for whoever reads it; it changes nothing
   std::vector<std::string> voices = {};     // all different; the first is its ordinary sound
+  std::optional<Tuning> tuning = {};
 };
 
 // One item of a play's `accent`: a pattern, or the name of a level of the meter.
@@ -80,13 +88,15 @@ struct Process {
   Position at = {};
 };
 
-// One `voice` statement (design §3.8): which of its lane's voices each hit takes. A voice is
-// its place in the lane's `voices`, from 0.
+// One `voice` or `pitch` statement (design §3.8, §3.9): what each hit of its lane takes. A voice
+// is its place in the lane's `voices`, from 0, and a step is itself.
 struct Choice {
+  enum class Of { Voice, Step };
   struct Place {  // one item of `where`
     std::int64_t use = 0;
     Accent in = {};
   };
+  Of of = Of::Voice;
   std::size_t statement = 0;  // index in "statements"
   std::string lane = {};
   // One of the two is empty: hits take `cycle` in turn, or the first of `where` that holds
@@ -120,7 +130,7 @@ struct Passage {
   std::vector<Process> processes = {};  // in statement order
   Position at = {};
   std::optional<std::string> comment = {};  // as a lane's
-  std::vector<Choice> choices = {};  // in statement order, at most one for each lane
+  std::vector<Choice> choices = {};  // in statement order, at most one of each kind for each lane
 };
 
 // One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of

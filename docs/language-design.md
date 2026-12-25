@@ -648,6 +648,33 @@ an accent's would count there; for a `cycle` of *c* items over a pattern of peri
 a cycle adds nothing. The toms above have a period of 48. A construction still counts the hits of
 one period of the pattern alone (§3.4).
 
+### 3.9 Tuning (version 4)
+
+A drum can be tuned round its own sound, as an 808's bass drum or a set of rototoms is. A lane says how finely and how far
+with `pitch`, and a `pitch` statement gives each hit a **step**:
+
+<!-- example: document -->
+```json
+{"schemaVersion": 4,
+ "ensemble": {"lanes": {
+   "bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+ "statements": [
+   {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+   {"pitch": {"lane": "bass", "cycle": [0, 0, 3, -2]}}]}
+```
+
+- `unit` is how far apart two steps are: a fraction of an octave, written as a pulse is and then ` octave`. It is read reduced, so
+  `"2/24 octave"` is `"1/12 octave"`.
+- `range` is `[low, high]`, two integers with *low* ≤ 0 ≤ *high*: the steps the lane's hits may have.
+- **Step 0 is the drum's own sound**, and a step of *k* is *k* units above it, or below for a negative *k*. The language names no
+  note, no key and no frequency: what the drum's own sound is belongs to the engine.
+- A lane that no `pitch` statement names plays step 0 throughout.
+- A `pitch` statement is a `voice` statement with steps in place of names. It has a `lane`, which must have `pitch`, and either `cycle`,
+  or `where` and `else`, and everything §3.8 says holds for it: how a hit takes its item, that the statement neither
+  plays nor accents, what processes do, and what it adds to the period.
+- A lane may have both `voices` and `pitch`, and a `voice` and a `pitch` statement. Each counts for itself, and the lane's
+  period takes in both.
+
 ---
 
 ## 4. Top-level spec shape
@@ -682,6 +709,7 @@ one period of the pattern alone (§3.4).
 | `statements`: `process`, with `type` `break`, `construction`, `reduction` or `phase-shift-lock` | version 3; `process` is reserved in versions 1 and 2 |
 | `title`, and `comment` at the root, in a lane and in a passage | version 4 |
 | `lanes.*.voices`, and `statements`: `voice` | version 4 |
+| `lanes.*.pitch`, and `statements`: `pitch` | version 4 |
 | `statements`: `role`, `relation`, `section`, `require`, `prefer`, `lock` | reserved |
 | `statements`: `law`; process types `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
@@ -692,7 +720,7 @@ one period of the pattern alone (§3.4).
   version 2 construct in it is malformed, as any key or shape it does not have is.
   Version 3 has every rule of version 2 and adds processes. `process` was reserved from
   the start, so in versions 1 and 2 it is unsupported and not malformed. Version 4 has every
-  rule of version 3 and adds `title`, `comment` and voices (§3.8). A document of version 1, 2 or 3 that
+  rule of version 3 and adds `title`, `comment`, voices (§3.8) and tuning (§3.9). A document of version 1, 2 or 3 that
   performs gives the same result with its `schemaVersion` raised to 4.
 
 - `title` names a document, and `comment` says something of it, of a lane or of a passage, to
@@ -713,7 +741,7 @@ one period of the pattern alone (§3.4).
   levels are evaluated first, in order, `bar` being judged by its own rule (§3.6) as
   soon as it is evaluated, then each statement's `play` is evaluated in statement order, its pattern and then its
   accent, a list's patterns in
-  order, then each `voice`, in statement order, the `in` of each of its `where` in order, and then each named pattern that neither a meter nor a statement reaches, in
+  order, then each `voice` and `pitch` together, in statement order, the `in` of each of its `where` in order, and then each named pattern that neither a meter nor a statement reaches, in
   the order the names are written. The document's meter and every passage count here,
   whether or not an entry comes to use them. With an arrangement, each passage is evaluated in
   place of the statements, in the order the passages are written, its own meter and then
@@ -755,13 +783,14 @@ A refusal has up to seven fields, and an engine sets all that apply:
   `lane`; that of any other process has one. For `lanes`, `arrangement`, `passages` and `entries` both are absent, or empty in
   a reader that has no absent: they belong to no statement.
 - `unsupported` is one of `operator`, `accent`, `accent-levels`, `lanes`,
-  `arrangement`, `passages`, `entries`, `period`, `pulse`, `process` and `voices`.
+  `arrangement`, `passages`, `entries`, `period`, `pulse`, `process`, `voices`,
+  `pitch`, `pitch-unit` and `pitch-range`.
 - `name` is the operator's name for `operator`, the type for `process`, the lane's pulse reduced and
-  written `p/q` for `pulse`, and empty otherwise.
+  written `p/q` for `pulse`, the lane's unit reduced and written `p/q octave` for `pitch-unit`, and empty otherwise.
 - `needs` and `limit` are set for `lanes`, the document's lane count and
   `maxLanes`, for `passages` and `entries`, how many the document has and `maxPassages` or
   `maxEntries`, for `accent-levels`, the length of the accent list and `accentLevels`, for `voices`, how many
-  voices the lane names and `maxVoices`,
+  voices the lane names and `maxVoices`, for `pitch-range`, an end of the lane's range and the same end of the engine's,
   and for `period`, the period needed and `maxPeriod`; they are 0 otherwise.
 
 A declared pulse is compared with a lane's pulse reduced, so a declaration of
@@ -792,11 +821,12 @@ Version 3 adds `processes`, `maxPassages` and `maxEntries`:
 {"capabilitiesVersion": 3, "operators": ["euclid"], "arrangement": true, "maxPassages": 8, "maxEntries": 64}
 ```
 
-Version 4 adds `maxVoices`:
+Version 4 adds `maxVoices` and `pitch`:
 
 <!-- example: capabilities -->
 ```json
 {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2}
+{"capabilitiesVersion": 4, "operators": ["euclid"], "pitch": {"units": ["1/12 octave", "1/24 octave"], "range": [-12, 12]}}
 ```
 
 A declaration of any version is checked against a document of any version.
@@ -820,6 +850,10 @@ A declaration of any version is checked against a document of any version.
 - `maxVoices` is a positive integer, the most voices of one lane that an engine holds, and is 1 when absent. It is
   compared with the voices the lane names, whether or not a hit takes each, and only where a `voice` statement
   names the lane, since every engine can play a lane's one ordinary sound.
+- `pitch` says that an engine can tune a lane, and absent, that it tunes nothing. It is an object with exactly `units`, a list of the
+  units it can step by, each written as a lane's is and compared reduced, and `range`, the lowest and the highest step it can give, formed as a
+  lane's is. Both are compared with what the lane declares, whether or not a hit takes such a step, and only where a `pitch`
+  statement names the lane. The two ranges are compared as numbers, though the units differ.
 - The check reports every missing capability, not the first. `lanes` comes
   first, then `arrangement`, `passages` and `entries`. Then the statements in order, passage by
   passage in the order they are written where there is an arrangement. A `process` whose type is
@@ -830,14 +864,15 @@ A declaration of any version is checked against a document of any version.
   meter level counting as nothing;
   then that play's `accent`, then its `accent-levels`, then its `pulse`, then its
   `period`. A `voice` has its refusals together too, in the passage whether or not the lane is played there: each operator
-  in its `where` that is not listed, counted in the same way, and then `voices`. Then the next
+  in its `where` that is not listed, counted in the same way, and then `voices`. So does a `pitch`: its operators, and then `pitch` alone, or where the engine
+  has `pitch`, `pitch-unit` and then `pitch-range`, once for each end of the lane's range that is beyond the engine's, the low one first. Then the next
   statement. So two plays that each lack an operator and `accent` are reported as
   the first play's operator and accent, then the second's, never all operators
   first.
 - The period checked is the shortest one after which the lane repeats, hits and
   accents together, never the period as written: the least divisor *d* of the lane's
   period (§3.5) for which moving every hit *d* pulses later gives the same hits, each at the
-  same accent level, or at none, and with the same voice where a `voice` statement names the lane, as before. All must repeat: the hits, and the level and the voice of each. It
+  same accent level, or at none, and with the same voice and the same step where a statement chooses them, as before. All must repeat: the hits, and the level, the voice and the step of each. It
   is found from the lane they make, not from the periods of the patterns, so an
   accent that falls only on rests does not lengthen it. Hits on every second pulse,
   with an accent of period 70 that no hit meets, need 2. A break does not change it, for the lane goes on
@@ -962,6 +997,8 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | A `voice` has either `cycle` alone, or both `where` and `else` | `where` without `else` |
 | `cycle` and `where` are lists, not empty; an item of `where` has `use` and `in`; each voice given is one of the lane's | `"cycle": []` |
 | A lane has at most one `voice`, or one in each passage | two `voice`s for `hat` |
+| A lane's `pitch` is written only from version 4, and has a `unit`, `"p/q octave"`, and a `range`, two integers, the first 0 or less and the second 0 or more | `"range": [1, 12]` |
+| A `pitch` statement keeps every rule of a `voice`, for a lane that has `pitch`, and each step given is an integer in the lane's range | a step of 13 in `[-12, 12]` |
 | No other key appears anywhere | `"colour": "red"` |
 
 Lane, pattern and passage names exclude `.` because descriptor paths (§3.3) use it as
@@ -1008,10 +1045,12 @@ that holds both reports only the malformed one.
   `statements` and either of the others: the root.
 - Two `play` statements for one lane: the second statement, `/statements/1`, or in a
   passage `/passages/A/statements/1`.
-- Two `voice` statements for one lane: the second statement, likewise.
+- Two `voice` statements for one lane, or two `pitch` statements: the second statement, likewise.
 - A `voice` with neither or both of `cycle` and `where`, with `where` and no `else`, or with `cycle` and `else`: the value of
   `voice`.
-- A `voice` for a lane that has no `voices`: the value of `lane`. A voice that its lane does not name: that value.
+- A `voice` for a lane that has no `voices`: the value of `lane`. A voice that its lane does not name: that value. For a
+  `pitch` statement the same, with a lane that has no `pitch`, and a step that is not an integer in its range.
+- A `range` that leaves out 0 or is out of order: the value of `range`.
 - An entry with neither `bars` nor both `pulses` and `of`, or with `bars` and either of
   the others: the entry, `/arrangement/0`.
 - `bars` where no meter is in force: the value of `bars`; in a process, that of `every`.
@@ -1056,8 +1095,10 @@ there; then the keys it requires and lacks; then its values, in the order
 written. So a lane `{"stratum": "loud", "colour": "red", "pulse": "1/16"}` is
 refused at `colour`, and a lane `{"colour": "red"}` too, not for its missing
 `pulse`. From version 4 a lane allows `comment`, a string, else it is the fault, and `voices`: an array, not empty, else it is
-the fault, and then each item in order must be a name that no earlier item is, else that item is the fault. A `lanes`, `patterns` or `passages` object checks every name before it reads any
-value. In a statement the keys are checked first, each `play`, from version 4 `voice`, or a reserved statement key,
+the fault, and then each item in order must be a name that no earlier item is, else that item is the fault. It allows `pitch` too: an object
+with the keys `unit` and `range`, both required, read in the order written, `unit` a string of the form above and `range` an array of two, else it is
+the fault, each then an integer, else that item is, and then `range` is the fault when the first is above 0 or the second below. A `lanes`, `patterns` or `passages` object checks every name before it reads any
+value. In a statement the keys are checked first, each `play`, from version 4 `voice` or `pitch`, or a reserved statement key,
 and then the statement must have exactly one key, else the fault is at the
 statement, so `play` beside `role` is refused. A statement whose one key is
 reserved is reported as unsupported and is not read further. From version 3 `process` is not
@@ -1080,6 +1121,9 @@ of the lane, else that item is. `else` is a voice of the lane. `where` is an arr
 order is an object with the keys `use` and `in`, both required, read in the order written: `use` is a voice of the
 lane, and `in` is what one item of an `accent` list may be, an expression read at level 1 or a level of the meter. An `in` that is an array is
 the fault. When all have been read, the statement is the fault where an earlier one of the same `statements` is a `voice` for the lane.
+
+A `pitch` statement is read as a `voice` is, its `lane` being the fault when that has no `pitch`, and each step where a voice would
+stand being the fault when it is not an integer in the lane's range. A lane may have one of each in the same `statements`.
 
 From version 2 an accent, alone or in a list, that is an object with the key `meter`
 names a level. Any other key in it is the fault, at that key's value, and then a value
@@ -1133,7 +1177,7 @@ except these, which a reader checks: duplicate keys; integers written as `4.0`; 
 exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
 unconstrained lane; two levels of a meter with one name; an entry naming an undeclared passage or lane; a
 process naming an undeclared lane; a `voice` for an undeclared lane or one without `voices`, a second for one lane, or one
-that gives a voice its lane does not name; `bars` where no meter is in force; a `length` not less than its `every`; a `span` out of order, or that overlaps another; nesting beyond 64 levels and integers beyond 64 bits inside
+that gives a voice its lane does not name; the same of a `pitch` and its steps; a unit whose parts exceed 64 bits; `bars` where no meter is in force; a `length` not less than its `every`; a `span` out of order, or that overlaps another; nesting beyond 64 levels and integers beyond 64 bits inside
 reserved content, which the schema accepts whole; and the JSON text rules,
 including those inside a document whose `schemaVersion` is above 4: the byte
 order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
@@ -1171,6 +1215,9 @@ A lane that a `voice` statement names also gives its **voices**: a list as long 
 each hit takes (§3.8), by name. It is there though the lane has no hits. In a passage only the statements of that
 passage count. Any other lane gives none, whether or not it names voices.
 
+A lane that a `pitch` statement names gives in the same way its **steps**, an integer for each hit, and the **unit** they count, as
+`p/q` of an octave, reduced (§3.9).
+
 A lane that a break names also gives its **breaks**, one for each, in statement order: `every`
 and `length`, both in whole notes as `p/q`, reduced, so a bar in every eight of 4/4 is `8/1`
 and `1/1`. They count from where the lane's pulses do, and a lane no break names has none. The
@@ -1194,7 +1241,7 @@ bars from 8 to 24 of 4/4 gives `24/1` and 1. The hits, and the times in `changes
 shift. The number of moments counts towards an evaluator's limit on work.
 
 An implementation also gives a way to ask whether a given pulse of a lane
-**sounds**, by the rule of §3.4, at which accent level, and where the lane gives voices, with which.
+**sounds**, by the rule of §3.4, at which accent level, and where the lane gives voices or steps, with which.
 
 A performance of a document with a meter also gives the meter: its pulse, reduced, the
 length of its bar in its own pulses, and the weight of each pulse in its period (§3.6).
@@ -1240,10 +1287,10 @@ in §4's order, located where its evaluation started: a level of the meter at
 `/meter/levels/<i>/pattern`, a statement's pattern at
 `/statements/<i>/play/pattern`, its accent at `/statements/<i>/play/accent`, or, in a
 list, at `/statements/<i>/play/accent/<k>` for the item it starts from, an `in` at
-`/statements/<i>/voice/where/<k>/in`, and a named pattern neither a meter nor a statement
+`/statements/<i>/voice/where/<k>/in`, or under `pitch` likewise, and a named pattern neither a meter nor a statement
 reaches at `/patterns/<name>`, even when the fault lies
 in a pattern it refers to. A lane whose combined period exceeds the evaluator's
-limit is located at `/statements/<i>/play`, or where it is a `voice` that makes it so long, at `/statements/<i>/voice`, and a meter whose own does at `/meter`, as is
+limit is located at `/statements/<i>/play`, or where it is a `voice` that makes it so long, at `/statements/<i>/voice`, or a `pitch`, at that, and a meter whose own does at `/meter`, as is
 one written in a short form whose level does. A process whose times are beyond those an evaluator holds is refused at
 `/statements/<i>/process`, as `period-too-long` with `needs` 0. A level too long in a lane's pulses is
 located at the accent, or the `in`, that names it. In a passage each of these stands under

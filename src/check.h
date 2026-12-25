@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -43,7 +44,8 @@ struct EvaluatedPart {
   std::vector<std::vector<Break>> breaks;    // of each of `lanes`
   std::vector<std::vector<Change>> changes;  // of each of `lanes`, by start
   std::vector<std::vector<Shift>> shifts;    // of each of `lanes`, by time
-  std::vector<const Lane*> chosen;           // of each of `lanes`, itself where a choice names it, or null
+  std::vector<const Lane*> chosen;           // of each of `lanes`, itself where a choice of voices names it, or null
+  std::vector<const Lane*> tuned;            // the same for a choice of steps
 };
 
 struct EvaluatedDocument {
@@ -54,6 +56,9 @@ struct EvaluatedDocument {
 // The names of the types of process, as Process::Type orders them.
 constexpr std::array<const char*, 4> kProcessNames = {"break", "construction", "reduction",
                                                       "phase-shift-lock"};
+
+// "p/q octave", reduced; empty for any other text, and for parts beyond 64 bits.
+std::optional<Pulse> parseUnit(std::string_view text);
 
 // The shortest period of `hits` with `changes`, each as long as its onsets.
 std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes);

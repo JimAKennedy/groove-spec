@@ -1,0 +1,12 @@
+{
+  "case": "malformed-tuning-unit-numerator-beyond-64-bits",
+  "description": "Both parts of a unit fit in 64 bits.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "9223372036854775808/1 octave", "range": [-3, 3]}}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch/unit"}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "capability-pitch-range-low",
+  "description": "A range beyond the engine's at its low end is told with that end.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "cycle": [0, 0, 3, -2]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-2, 12]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "bass", "unsupported": "pitch-range", "name": "", "needs": -3, "limit": -2}]
+  }
+}

@@ -16,6 +16,16 @@ void grant(Capabilities& engine, const Missing& m, const std::vector<Lane>& lane
   if (m.unsupported == "arrangement") engine.arrangement = true;
   if (m.unsupported == "accent-levels") engine.accentLevels = std::max(engine.accentLevels, m.needs);
   if (m.unsupported == "voices") engine.maxVoices = std::max(engine.maxVoices, m.needs);
+  if (m.unsupported == "pitch") engine.pitch.emplace();
+  if (m.unsupported == "pitch-unit")
+    for (const Lane& lane : lanes)
+      if (lane.name == m.lane &&
+          std::find(engine.pitch->units.begin(), engine.pitch->units.end(), lane.tuning->unit) == engine.pitch->units.end())
+        engine.pitch->units.push_back(lane.tuning->unit);
+  if (m.unsupported == "pitch-range") {
+    engine.pitch->low = std::min(engine.pitch->low, m.needs);
+    engine.pitch->high = std::max(engine.pitch->high, m.needs);
+  }
   if (m.unsupported == "lanes") engine.maxLanes = std::max(*engine.maxLanes, m.needs);
   if (m.unsupported == "period") engine.maxPeriod = std::max(*engine.maxPeriod, m.needs);
   if (m.unsupported == "passages") engine.maxPassages = std::max(*engine.maxPassages, m.needs);

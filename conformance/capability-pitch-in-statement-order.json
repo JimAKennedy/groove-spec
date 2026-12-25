@@ -1,0 +1,17 @@
+{
+  "case": "capability-pitch-in-statement-order",
+  "description": "What a pitch lacks is told in the order of the statements.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}, "tom": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [1, 4]}}},
+      {"play": {"lane": "tom", "pattern": {"fixed": [0], "steps": 4}}},
+      {"pitch": {"lane": "bass", "cycle": [1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "tom", "unsupported": "operator", "name": "fixed", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 2, "lane": "bass", "unsupported": "pitch", "name": "", "needs": 0, "limit": 0}]
+  }
+}

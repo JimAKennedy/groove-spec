@@ -1,0 +1,12 @@
+{
+  "case": "malformed-tuning-after-voices",
+  "description": "A lane's pitch written after its voices is judged after them.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "voices": 4, "pitch": 4}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/voices"}]
+  }
+}

@@ -168,8 +168,12 @@ sounds, so `lane.voices[hit->voice]` is `"open"`. Match the names to your sounds
 chooses among no voices, and `voice` is then 0: play the lane's one ordinary sound. `hitsOf` gives the `voice` of each hit in the same
 way. <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
 
-An engine that holds more than one sound for a lane says so in its declaration, with `maxVoices`. A spec that needs more is then refused, with
-how many it needs. <!-- [verified: Voice.TheRefusalForAPerson] -->
+**If a lane is tuned,** `hitAt` and `hitsOf` give a `step` as well, 0 for the lane's own sound. `PerformedLane::unit` is how far apart two
+steps are, as a fraction of an octave, so a hit's frequency is the lane's own times two to the power `step * unit.num / unit.den`.
+It is empty for a lane that no statement tunes. <!-- [verified: Pitch.HitsOfAnEntryAreAsHitAt] -->
+
+An engine that holds more than one sound for a lane says so in its declaration, with `maxVoices`, and one that can tune a lane with `pitch`, a `Tunable`. A spec that needs more is then refused, with
+what it needs. <!-- [verified: Voice.TheRefusalForAPerson] --> <!-- [verified: Pitch.TheRefusalsForAPerson] -->
 
 Both ways give the same hits. The example engine's test plays every spec both ways to prove it, and counts the memory
 allocated while playing live, which must be none.
@@ -187,8 +191,8 @@ this library, they show that you use it rightly. If it does not, they are how yo
 | Header | What it has |
 |---|---|
 | `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, and `Break`, `Change` and `Shift` for what processes do to a lane |
-| `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
-| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Choice`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
+| `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
+| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
 | `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate` and `ref`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
 | `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
 | `onsets.h` | `Onsets`, a period and the pulses in it. `reduce` gives its shortest period, and `sameRhythm` compares two however they were written |

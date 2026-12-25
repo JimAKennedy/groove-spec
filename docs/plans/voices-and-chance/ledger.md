@@ -103,7 +103,7 @@ S04 depends on both because the example engine plays both.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M008-S03.md
 **Plan:** M008-S03-plan.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -114,8 +114,8 @@ S04 depends on both because the example engine plays both.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC12 | A drum is tuned by a limited number of steps (Step 2) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `open` |
-| VC13 | An engine says how far, and how finely, it can tune (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `open` |
+| VC12 | A drum is tuned by a limited number of steps (Step 2) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `done` |
+| VC13 | An engine says how far, and how finely, it can tune (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `done` |
 
 ### Slice M008/S04 — A drum machine plays them
 

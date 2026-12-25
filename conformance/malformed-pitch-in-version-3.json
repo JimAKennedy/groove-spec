@@ -1,0 +1,15 @@
+{
+  "case": "malformed-pitch-in-version-3",
+  "description": "Version 3 has no pitch statement.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/pitch"}]
+  }
+}

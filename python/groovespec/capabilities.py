@@ -3,7 +3,17 @@
 language design."""
 
 from .jsontext import TextFault, parse
-from .reading import OPERATORS, PROCESSES, Break, LevelName, Play, Voice, read_pulse
+from .reading import (
+    OPERATORS,
+    PROCESSES,
+    Break,
+    Choice,
+    LevelName,
+    Play,
+    range_fault,
+    read_pulse,
+    read_unit,
+)
 from .patterns import (
     changes_repeat_after,
     cycle_repeats_after,
@@ -27,6 +37,7 @@ class Declaration:
         max_entries,
         max_voices,
         pulses,
+        tuning,
     ):
         self.operators = operators
         self.accent = accent
@@ -39,13 +50,14 @@ class Declaration:
         self.max_entries = max_entries
         self.max_voices = max_voices
         self.pulses = pulses
+        self.tuning = tuning  # (the set of its units, low, high), or None when it tunes nothing
 
 
 # The keys each version of a declaration allows.
 _KEYS_1 = ("capabilitiesVersion", "operators", "accent", "maxLanes", "maxPeriod", "pulses")
 _KEYS_2 = _KEYS_1 + ("accentLevels", "arrangement")
 _KEYS_3 = _KEYS_2 + ("processes", "maxPassages", "maxEntries")
-_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_3, 4: _KEYS_3 + ("maxVoices",)}
+_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_3, 4: _KEYS_3 + ("maxVoices", "pitch")}
 
 
 def read_declaration(text):
@@ -108,16 +120,11 @@ def read_declaration(text):
             raise ValueError("capabilities: %s is not a positive integer" % key)
         limits[key] = None if value is None else value.value
     pulses = None
-    pulses_value = root.member("pulses")
-    if pulses_value is not None:
-        if pulses_value.kind != "array":
-            raise ValueError("capabilities: pulses is not an array")
-        pulses = set()
-        for item in pulses_value.value:
-            pulse = read_pulse(item.value) if item.kind == "string" else None
-            if pulse is None:
-                raise ValueError("capabilities: %r is not a pulse" % item.pointer)
-            pulses.add(pulse)
+    if root.member("pulses") is not None:
+        pulses = _fractions(root.member("pulses"), read_pulse, "pulse")
+    tuning = None
+    if root.member("pitch") is not None:
+        tuning = _tuning(root.member("pitch"))
     accent_levels = 1 if limits["accentLevels"] is None else limits["accentLevels"]
     max_voices = 1 if limits["maxVoices"] is None else limits["maxVoices"]
     return Declaration(
@@ -132,11 +139,36 @@ def read_declaration(text):
         limits["maxEntries"],
         max_voices,
         pulses,
+        tuning,
     )
 
 
+def _fractions(value, read, noun):
+    """The set of the fractions in a list, each reduced; read gives one, or None for a text
+    that is not one."""
+    if value.kind != "array":
+        raise ValueError("capabilities: %r is not an array" % value.pointer)
+    fractions = set()
+    for item in value.value:
+        fraction = read(item.value) if item.kind == "string" else None
+        if fraction is None:
+            raise ValueError("capabilities: %r is not a %s" % (item.pointer, noun))
+        fractions.add(fraction)
+    return fractions
+
+
+def _tuning(value):
+    if value.kind != "object" or set(value.keys()) != {"units", "range"}:
+        raise ValueError("capabilities: pitch is not an object of units and range alone")
+    fault = range_fault(value.member("range"))
+    if fault is not None:
+        raise ValueError("capabilities: %r is not a range of steps, or its end" % fault.pointer)
+    low, high = (end.value for end in value.member("range").value)
+    return _fractions(value.member("units"), read_unit, "unit"), low, high
+
+
 def _missing(unsupported, name="", needs=0, limit=0, statement=None, passage=None):
-    """statement is a Play, a process or a Voice, and passage the name of the passage it is in,
+    """statement is a Play, a process or a Choice, and passage the name of the passage it is in,
     None at the document's root. A Break may name several lanes, so its refusal has none."""
     refusal = {"kind": "missing-capability"}
     if passage is not None:
@@ -154,8 +186,8 @@ def check(document, evaluator, performed, declaration):
 
     performed maps a passage's name, None for the document's own statements, to
     {statement index: Patterns}: for a play (pattern, accents), the hits' Pattern and the
-    list of its accents' Patterns, empty when the play has none, and for a voice the list
-    of its where's. A meter's level is among them like any other accent, but uses no
+    list of its accents' Patterns, empty when the play has none, and for a voice or a
+    pitch the list of its where's. A meter's level is among them like any other accent, but uses no
     operator (section 4.1)."""
     refusals = []
     if declaration.max_lanes is not None and len(document.lanes) > declaration.max_lanes:
@@ -173,17 +205,16 @@ def check(document, evaluator, performed, declaration):
                     refusals.append(_missing(unsupported, needs=needs, limit=limit))
         else:
             refusals.append(_missing("arrangement"))
-    lanes = {name: (pulse, voices) for name, pulse, _, voices in document.lanes}
     for passage in document.passages:
         refusals += _check_statements(
-            passage, evaluator, performed[passage.name], lanes, declaration
+            passage, evaluator, performed[passage.name], document.lanes, declaration
         )
     return refusals
 
 
 def _check_statements(passage, evaluator, performed, lanes, declaration):
     """What each statement of a passage lacks, in statement order; performed holds the
-    passage's Patterns and lanes maps each lane to its pulse and its voices."""
+    passage's Patterns and lanes maps each lane's name to its Lane."""
     refusals = []
 
     def refuse(unsupported, **fields):
@@ -199,14 +230,24 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
                     reported.append(op)
                     refuse("operator", name=op)
 
-    voices = {voice.lane: voice for voice in passage.voices}
     processes = passage.breaks + passage.changes + passage.shifts
-    for statement in sorted(passage.plays + processes + passage.voices, key=lambda s: s.index):
-        if isinstance(statement, Voice):
+    for statement in sorted(passage.plays + processes + passage.choices, key=lambda s: s.index):
+        if isinstance(statement, Choice):
             refuse_operators(chosen for _, chosen in statement.where or [])
-            named = len(lanes[statement.lane][1])
-            if named > declaration.max_voices:
-                refuse("voices", needs=named, limit=declaration.max_voices)
+            lane = lanes[statement.lane]
+            if statement.kind == "voice":
+                if len(lane.voices) > declaration.max_voices:
+                    refuse("voices", needs=len(lane.voices), limit=declaration.max_voices)
+            elif declaration.tuning is None:
+                refuse("pitch")
+            else:
+                units, low, high = declaration.tuning
+                if lane.tuning.unit not in units:
+                    refuse("pitch-unit", name="%d/%d octave" % lane.tuning.unit)
+                if lane.tuning.low < low:
+                    refuse("pitch-range", needs=lane.tuning.low, limit=low)
+                if lane.tuning.high > high:
+                    refuse("pitch-range", needs=lane.tuning.high, limit=high)
             continue
         if not isinstance(statement, Play):
             if statement.type not in declaration.processes:
@@ -219,7 +260,7 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
             refuse("accent")
         elif levels > declaration.accent_levels:
             refuse("accent-levels", needs=levels, limit=declaration.accent_levels)
-        pulse = lanes[play.lane][0]
+        pulse = lanes[play.lane].pulse
         if declaration.pulses is not None and pulse not in declaration.pulses:
             refuse("pulse", name="%d/%d" % pulse)
         if declaration.max_period is not None:
@@ -228,17 +269,17 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
             needs = lcm(
                 lane_repeats_after(pattern, accents), changes_repeat_after(pattern, changes)
             )
-            voice = voices.get(play.lane)
-            if voice is not None:
-                needs = lcm(needs, _voices_repeat_after(pattern, voice, performed[voice.index]))
+            for choice in passage.choices:
+                if choice.lane == play.lane:
+                    needs = lcm(needs, _repeats_after(pattern, choice, performed[choice.index]))
             if needs > declaration.max_period:
                 refuse("period", needs=needs, limit=declaration.max_period)
     return refusals
 
 
-def _voices_repeat_after(pattern, voice, chosen):
+def _repeats_after(pattern, choice, chosen):
     """The shortest period after which the hits of pattern repeat, each with the same
-    voice; chosen holds the Patterns of the voice's where."""
-    if voice.cycle is not None:
-        return cycle_repeats_after(pattern, voice.cycle)
-    return where_repeats_after(pattern, [use for use, _ in voice.where], chosen, voice.otherwise)
+    voice or step; chosen holds the Patterns of the choice's where."""
+    if choice.cycle is not None:
+        return cycle_repeats_after(pattern, choice.cycle)
+    return where_repeats_after(pattern, [use for use, _ in choice.where], chosen, choice.otherwise)

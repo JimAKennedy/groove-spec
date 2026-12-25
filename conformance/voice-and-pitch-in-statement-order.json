@@ -1,0 +1,16 @@
+{
+  "case": "voice-and-pitch-in-statement-order",
+  "description": "A voice written before a pitch is evaluated before it.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/24 octave", "range": [-4, 4]}}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [1, 4]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"ref": "n"}}], "else": "low"}},
+      {"pitch": {"lane": "toms", "where": [{"use": 1, "in": {"euclid": [5, 4]}}], "else": 0}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/1/voice/where/0/in", "name": "n"}]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-pitch-cycle-in-another-lanes-range",
+  "description": "A step is judged by the range of its own lane.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-1, 1]}}, "tom": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"pitch": {"lane": "bass", "cycle": [2]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/pitch/cycle/0"}]
+  }
+}

@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A lane is tuned by steps, in both evaluators
+- [x] Task 1 — A lane is tuned by steps, in both evaluators
 - [ ] Task 2 — The command and the README show a tuned drum, and the slice closed
 
 ## Definition of Done

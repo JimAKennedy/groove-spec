@@ -1,0 +1,15 @@
+{
+  "case": "malformed-tuning-at-the-root",
+  "description": "Tuning belongs to a lane.",
+  "document": {
+    "schemaVersion": 4,
+    "pitch": {"unit": "1/12 octave", "range": [-3, 3]},
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/pitch"}]
+  }
+}

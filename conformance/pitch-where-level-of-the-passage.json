@@ -1,0 +1,23 @@
+{
+  "case": "pitch-where-level-of-the-passage",
+  "description": "A place names a level of the meter in force in its passage, and not of the document's.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "passages": {
+      "A": {"meter": "3/4", "statements": [{"play": {"lane": "bass", "pattern": {"residue": [4, [0]]}}}, {"pitch": {"lane": "bass", "where": [{"use": 1, "in": {"meter": "bar"}}], "else": 0}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "bass": {"pulse": "1/16", "period": 12, "onsets": [0, 4, 8], "accented": [], "pitchUnit": "1/12", "pitch": [1, 0, 0]}
+      }, "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "3/4"}]
+  }
+}

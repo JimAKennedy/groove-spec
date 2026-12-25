@@ -1,0 +1,15 @@
+{
+  "case": "malformed-pitch-where-for-a-lane-with-voices",
+  "description": "A step is not a voice's name.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/24 octave", "range": [-4, 4]}}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [1, 4]}}},
+      {"pitch": {"lane": "toms", "where": [{"use": 5, "in": {"euclid": [1, 4]}}], "else": 0}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/pitch/where/0/use"}]
+  }
+}

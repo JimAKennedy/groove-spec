@@ -1,0 +1,12 @@
+{
+  "case": "malformed-tuning-unit-leading-space",
+  "description": "Nothing comes before a unit's fraction.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": " 1/12 octave", "range": [-3, 3]}}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch/unit"}]
+  }
+}

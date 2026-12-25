@@ -1,0 +1,12 @@
+{
+  "case": "malformed-tuning-before-voices",
+  "description": "A lane's pitch written before its voices is judged before them.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": 4, "voices": 4}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch"}]
+  }
+}

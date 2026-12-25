@@ -1,0 +1,17 @@
+{
+  "case": "voices-without-pitch-chosen",
+  "description": "A lane with both that chooses only a voice gives no step.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/24 octave", "range": [-4, 4]}}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 32, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "accented": [], "voice": ["low", "high", "low", "high", "low", "high", "low", "high", "low", "high"]}
+    }
+  }
+}

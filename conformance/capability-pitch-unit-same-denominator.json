@@ -1,0 +1,16 @@
+{
+  "case": "capability-pitch-unit-same-denominator",
+  "description": "A unit that differs only in its numerator is another.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "5/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [1, 4]}}},
+      {"pitch": {"lane": "bass", "cycle": [1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "bass", "unsupported": "pitch-unit", "name": "5/12 octave", "needs": 0, "limit": 0}]
+  }
+}

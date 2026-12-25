@@ -1,0 +1,14 @@
+{
+  "case": "malformed-tuning-before-pulse",
+  "description": "The values of a lane are judged in the order written, its pitch among them.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pitch": 4, "pulse": "loud"}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch"}]
+  }
+}

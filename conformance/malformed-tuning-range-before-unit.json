@@ -1,0 +1,14 @@
+{
+  "case": "malformed-tuning-range-before-unit",
+  "description": "The values of a lane's pitch are judged in the order written.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"range": 1, "unit": 1}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch/range"}]
+  }
+}

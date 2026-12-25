@@ -7,7 +7,7 @@
 // refused nothing. First it reads the text (§4.2): the problems of a refused
 // read, in the order `read` returns them. Then it evaluates, and the first
 // error met ends it with that one refusal: the meter; each `play` in statement order,
-// its pattern, then its accent, then the lane's own period; then each `voice`; passage by passage where
+// its pattern, then its accent, then the lane's own period; then each `voice` and `pitch`; passage by passage where
 // there is an arrangement; each named pattern in the order the names are written; and
 // each entry's length. Then, only when `capabilities` is
 // given, it checks the document (§4.1) and returns every missing capability.
@@ -75,16 +75,20 @@ struct PerformedLane {
   // The names of its voices, which `hits.voices` counts in. Empty when no `voice` statement
   // names the lane, though the document names voices for it (design §3.8).
   std::vector<std::string> voices = {};
+  // How far apart the steps of `hits.steps` are, a fraction of an octave, reduced. Empty when no
+  // `pitch` statement names the lane (design §3.9).
+  std::optional<Pulse> unit = {};
 };
 
 // What is heard at one pulse of a lane.
 struct Sounding {
   std::int32_t level = 0;  // as in Hits: 1 for the strongest accent, 0 for none
   std::int32_t voice = 0;  // as in Hits; 0, the first, when nothing chooses
+  std::int64_t step = 0;   // as in Hits; 0, the lane's own sound, when nothing chooses
 };
 
 // What sounds at pulse `pulse`, 0 or later, of `lane`, and empty when nothing does (design
-// §3.4, §3.8). As `heard`, which gives its level alone, it allocates nothing and takes no lock.
+// §3.4, §3.8, §3.9). As `heard`, which gives its level alone, it allocates nothing and takes no lock.
 std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse);
 
 // The accent level at which pulse `pulse`, 0 or later, of `lane` sounds, 0 for a hit that is
@@ -96,8 +100,8 @@ std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse)
 // Whether it sounds at all.
 bool sounds(const PerformedLane& lane, std::int64_t pulse);
 
-// The same lane over the shortest period after which its hits, their levels, their voices
-// and their times of change all repeat (design §4.1). An engine that fills a fixed number of steps
+// The same lane over the shortest period after which its hits, their levels, voices, steps
+// and times of change all repeat (design §4.1). An engine that fills a fixed number of steps
 // fills them from this. Allocates, in proportion to the period; not for an audio thread.
 PerformedLane reduce(const PerformedLane& lane);
 
@@ -154,6 +158,7 @@ struct TimedHit {
   Time at;             // in whole notes from the start of the arrangement
   std::int32_t level;  // as in Hits: 1 for the strongest accent, 0 for none
   std::int32_t voice = 0;  // as in Hits; 0, the first, when nothing chooses
+  std::int64_t step = 0;   // as in Hits; 0, the lane's own sound, when nothing chooses
 };
 
 // Every hit of `lane` that sounds while `entry` plays, in order. `lane` is one of the lanes of the
