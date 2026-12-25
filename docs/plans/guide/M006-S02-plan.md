@@ -10,7 +10,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A text is performed from JavaScript, and agrees with Python under Node
-- [ ] Task 2 — The hits between two times
+- [x] Task 2 — The hits between two times
 - [ ] Task 3 — The same in Chrome, and the document
 
 ## Definition of Done

@@ -6,6 +6,7 @@ import instantiate from "./groovespec-wasm.mjs";
 
 const REFUSED = 1;
 const BAD_DECLARATION = 2;
+const HIT_BYTES = 24; // struct Hit of binding.cpp
 
 let loading;
 
@@ -100,6 +101,33 @@ class Piece {
     this.lanes = JSON.parse(textOf(wasm, wasm._gs_lanes(at), wasm._gs_lanes_size(at)));
     const length = wasm._gs_length(at);
     if (length >= 0) this.length = length;
+  }
+
+  /**
+   * The hits from `from` up to but not at `to`, both in whole notes from the start, in
+   * order: { lane, at, level, pulse }. The level is 1 for the strongest accent and 0 for
+   * none, and pulses count from the start of the entry. Blocks end to end give each hit once.
+   */
+  hitsBetween(from, to) {
+    if (this.#at === 0)
+      throw new Error(this.refused ? "a refused spec has no hits" : "this piece is closed");
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to < from)
+      throw new RangeError("give two times in whole notes, the first 0 or later and not after the second");
+    const wasm = this.#wasm;
+    const count = wasm._gs_hits(this.#at, from, to);
+    if (count === -1) throw new RangeError("this is too long to work out at once: more than 2^20 pulses");
+    if (count < 0) throw new RangeError("this is too far on: past pulse 2^53 of a lane");
+    const { buffer } = wasm.HEAPU8;
+    const data = new DataView(buffer, wasm._gs_hits_data(this.#at), count * HIT_BYTES);
+    const hits = [];
+    for (let at = 0; at < data.byteLength; at += HIT_BYTES)
+      hits.push({
+        lane: this.lanes[data.getInt32(at + 16, true)],
+        at: data.getFloat64(at, true),
+        level: data.getInt32(at + 20, true),
+        pulse: data.getFloat64(at + 8, true),
+      });
+    return hits;
   }
 
   /** Gives the piece's memory back. What it said can still be read. */

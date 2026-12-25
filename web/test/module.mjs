@@ -130,3 +130,74 @@ test("closing gives the memory back", () => {
   };
   assert.equal(many(1000), many(9000));
 });
+
+const times = (hits) => hits.map((hit) => hit.at);
+
+test("a loop goes on for ever", () => {
+  const piece = groovespec.perform(FOUR);
+  assert.deepEqual(piece.hitsBetween(0, 1), [
+    { lane: "kick", at: 0, level: 0, pulse: 0 },
+    { lane: "kick", at: 0.25, level: 0, pulse: 4 },
+    { lane: "kick", at: 0.5, level: 0, pulse: 8 },
+    { lane: "kick", at: 0.75, level: 0, pulse: 12 },
+  ]);
+  assert.deepEqual(times(piece.hitsBetween(1000, 1001)), [1000, 1000.25, 1000.5, 1000.75]);
+  piece.close();
+});
+
+test("a block has its start and not its end", () => {
+  const piece = groovespec.perform(FOUR);
+  assert.deepEqual(times(piece.hitsBetween(0, 0.25)), [0]);
+  assert.deepEqual(times(piece.hitsBetween(0.25, 0.25)), []);
+  assert.deepEqual(times(piece.hitsBetween(0.25, 0.5)), [0.25]);
+  piece.close();
+});
+
+test("blocks end to end give each hit once", () => {
+  const piece = groovespec.perform(
+    loop([
+      ["a", "1/3", { euclid: [2, 3] }],
+      ["b", "1/7", { euclid: [3, 5] }],
+    ]),
+  );
+  const blocks = [];
+  for (let i = 0; i < 1000; ++i) blocks.push(...piece.hitsBetween(i * 0.0173, (i + 1) * 0.0173));
+  assert.ok(blocks.length > 80);
+  assert.deepEqual(blocks, piece.hitsBetween(0, 1000 * 0.0173));
+  piece.close();
+});
+
+test("a piece ends, and counts pulses from the start of each entry", () => {
+  const piece = groovespec.perform(file("pieces/club.json"));
+  assert.deepEqual(piece.hitsBetween(64, 1000), []);
+  assert.ok(piece.hitsBetween(63, 1000).length > 0);
+  const kick = (from, to) => piece.hitsBetween(from, to).filter((hit) => hit.lane === "kick");
+  assert.deepEqual(kick(7.75, 8.25), [
+    { lane: "kick", at: 7.75, level: 0, pulse: 124 },
+    { lane: "kick", at: 8, level: 1, pulse: 0 },
+  ]);
+  assert.deepEqual(
+    piece.hitsBetween(32, 32.0625).map((hit) => hit.lane),
+    ["kick", "hat", "toms", "crash"],
+  );
+  piece.close();
+});
+
+test("a span that cannot be answered is refused", () => {
+  const piece = groovespec.perform(FOUR);
+  const most = 2 ** 20 / 16;
+  assert.equal(piece.hitsBetween(0, most).length, most * 4);
+  for (const [from, to] of [
+    [NaN, 1], [0, NaN], [0, Infinity], [-1, 1], [2, 1], ["0", 1], [0],
+    [0, most + 1 / 16], [1e18, 1e18], [0, 1e18],
+  ])
+    assert.throws(() => piece.hitsBetween(from, to), RangeError, `${from} to ${to}`);
+  piece.close();
+});
+
+test("a piece that is closed or refused has no hits to give", () => {
+  const piece = groovespec.perform(FOUR);
+  piece.close();
+  assert.throws(() => piece.hitsBetween(0, 1), { name: "Error", message: /closed/ });
+  assert.throws(() => groovespec.perform("").hitsBetween(0, 1), { name: "Error", message: /refused/ });
+});
