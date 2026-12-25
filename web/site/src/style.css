@@ -109,3 +109,7 @@ th, td { border: 1px solid var(--line); padding: 0.35rem 0.7rem; text-align: lef
 .cursors .bar { position: relative; }
 .cursor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--bad); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.verdict { margin: 0; padding: 0 0.75rem 0.6rem; font-weight: 600; }
+.verdict:empty { display: none; }
+.verdict.right { color: var(--good); }
+.tall .cm-editor .cm-scroller { min-height: 16rem; max-height: 60vh; }

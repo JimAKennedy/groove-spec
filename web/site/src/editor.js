@@ -12,10 +12,9 @@ import { placeOf } from "./place.js";
 /** An editor of a spec. Tab is left alone, so that it always moves on to what comes next. */
 export class Editor {
   #view;
-  #extensions;
 
   constructor(text, label, changed) {
-    this.#extensions = [
+    const extensions = [
       EditorState.lineSeparator.of("\n"), // so that a file comes back as it was
       lineNumbers(),
       history(),
@@ -27,12 +26,8 @@ export class Editor {
       EditorView.contentAttributes.of({ "aria-label": label }),
       EditorView.updateListener.of((update) => update.docChanged && changed()),
     ];
-    this.#view = new EditorView({ state: this.#stateOf(text) });
+    this.#view = new EditorView({ state: EditorState.create({ doc: text, extensions }) });
     this.element = this.#view.dom;
-  }
-
-  #stateOf(text) {
-    return EditorState.create({ doc: text, extensions: this.#extensions });
   }
 
   get text() {
@@ -40,11 +35,6 @@ export class Editor {
   }
   set text(text) {
     this.#view.dispatch({ changes: { from: 0, to: this.#view.state.doc.length, insert: text } });
-  }
-
-  /** Forgets what was there before, so that undoing cannot bring it back. */
-  open(text) {
-    this.#view.setState(this.#stateOf(text));
   }
 
   /** Underlines what is refused, and nothing else. */

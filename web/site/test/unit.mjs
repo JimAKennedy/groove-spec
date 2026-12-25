@@ -10,6 +10,7 @@ import { pageLink, refusedLicences } from "../build.mjs";
 import { chapterOf } from "../chapters.mjs";
 import { Clock } from "../src/clock.js";
 import { DRUMS, drumOf, loudnessOf, soundOf } from "../src/drums.js";
+import { difference } from "../src/same.js";
 import { placeOf } from "../src/place.js";
 import { Timeline } from "../src/timeline.js";
 
@@ -186,4 +187,68 @@ test("every drum makes a sound that dies away", () => {
   }
   const levels = [1, 2, 3, 9, 0].map(loudnessOf);
   assert.deepEqual(levels, [...levels].sort((a, b) => b - a));
+});
+
+const pieceOf = (text) => timelineOf(text).piece;
+/** A loop, version 3, in 4/4. `lanes` is { name: [pulse, pattern, accent] }. */
+const grooveOf = (lanes, ...processes) => pieceOf(JSON.stringify({
+  schemaVersion: 3, meter: "4/4",
+  ensemble: { lanes: Object.fromEntries(Object.entries(lanes).map(([name, [pulse]]) => [name, { pulse }])) },
+  statements: [
+    ...Object.entries(lanes).map(([lane, [, pattern, accent]]) => ({ play: { lane, pattern, ...(accent && { accent }) } })),
+    ...processes.map((process) => ({ process })),
+  ],
+}));
+
+test("what sounds the same is the same, however it is written", () => {
+  const four = grooveOf({ kick: ["1/16", { euclid: [4, 16] }] });
+  assert.equal(difference(four, grooveOf({ kick: ["1/4", { euclid: [1, 1] }] })), null);
+  assert.equal(difference(four, grooveOf({ kick: ["1/16", { residue: [4, [0]] }], hat: ["1/8", { euclid: [0, 4] }] })), null);
+  const third = { kick: ["1/12", { euclid: [1, 3] }] };
+  assert.equal(difference(grooveOf(third), four), null);
+
+  const [low, high] = [{ residue: [16, [0]] }, { residue: [16, [8]] }];
+  const accented = (accent) => grooveOf({ kick: ["1/16", { euclid: [4, 16] }, accent] });
+  assert.deepEqual(difference(four, accented(low)), { lane: "kick", at: 0, accent: true });
+  assert.deepEqual(difference(accented([low, high]), accented([high, low])), { lane: "kick", at: 0, accent: true });
+  assert.equal(difference(accented(low), accented({ meter: "bar" })), null);
+  assert.deepEqual(difference(four, grooveOf({ kick: ["1/16", { fixed: [0, 4, 8, 13], steps: 16 }] })),
+    { lane: "kick", at: 0.75, accent: false });
+  assert.deepEqual(difference(four, grooveOf({ snare: ["1/16", { euclid: [4, 16] }] })).at, 0);
+});
+
+test("a loop is compared until all of it has come round", () => {
+  const toms = { toms: ["1/16", { euclid: [4, 16] }] };
+  const build = (to) => grooveOf(toms, { type: "construction", lane: "toms", span: [0, to] });
+  assert.equal(difference(build(8), build(8)), null);
+  assert.ok(difference(build(8), build(9)).at > 0);
+  const breakAt = (every) => ({ type: "break", lanes: ["toms"], every: { bars: every }, length: { bars: 1 } });
+  assert.deepEqual(difference(grooveOf(toms, breakAt(64)), grooveOf(toms)), { lane: "toms", at: 63, accent: false });
+  const shift = (from) => ({ type: "phase-shift-lock", lane: "toms", span: [from, from + 1], offset: 1 });
+  assert.equal(difference(grooveOf(toms, shift(40)), grooveOf(toms)).at, 41);
+  // Two that part only where long patterns meet: 13 against 16, in the last bar of the round.
+  const long = (last) => grooveOf({ a: ["1/16", { euclid: [1, 13] }], b: ["1/16", { fixed: [last], steps: 208 }] });
+  assert.equal(difference(long(207), long(206)).at, 206 / 16);
+  assert.deepEqual(Object.keys(difference(
+    grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }),
+    grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }))), ["unsure"]);
+});
+
+test("pieces are compared to their ends", () => {
+  const toms = example("specs/toms-build");
+  assert.equal(difference(pieceOf(toms), pieceOf(toms)), null);
+  const shorter = toms.replace(/("passage": "B", "bars": )4/, "$13");
+  assert.notEqual(shorter, toms);
+  assert.deepEqual(difference(pieceOf(toms), pieceOf(shorter)), { lengths: [12, 11] });
+});
+
+test("the answer to an exercise is right, and where it starts is not", () => {
+  for (const { name, specs } of chapters)
+    for (const { text, name: which } of specs.filter(({ kind }) => kind === "exercise")) {
+      const answer = specs.find((s) => s.kind === "answer" && s.name === which).text;
+      assert.equal(difference(pieceOf(answer), pieceOf(answer)), null, `${name}, ${which}`);
+      const start = groovespec.perform(text);
+      const found = start.refused ? "refused" : difference(start, pieceOf(answer));
+      assert.ok(found && !found.unsure, `${name}, ${which}: ${JSON.stringify(found)}`);
+    }
 });

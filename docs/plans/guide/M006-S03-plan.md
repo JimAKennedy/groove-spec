@@ -13,7 +13,7 @@ class: gated
 - [x] Task 2 — The chapters become a site
 - [x] Task 3 — A spec is edited, checked and shown
 - [x] Task 4 — It is heard
-- [ ] Task 5 — Exercises, and the empty page
+- [x] Task 5 — Exercises, and the empty page
 - [ ] Task 6 — Anyone can use it, and CI tests it
 
 ## Definition of Done

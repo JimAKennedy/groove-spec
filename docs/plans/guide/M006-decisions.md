@@ -52,3 +52,6 @@ and every choice made on the user's behalf.
 - **Decision:** stopping, or reaching the end, takes the grid back to the bar it was played from — **Why:** pressing play again then repeats what was just heard.
 - **Decision:** the drums are those of the approved recordings, with the hat raised — **Why:** the owner asked for a louder hat. The owner hears it at the pause.
 - **Decision:** a piece with too many hits at once to start is stopped, and the page says so — **Why:** a spec may ask for a million in a bar, and the browser would stop answering.
+- **Decision:** two loops that agree for 20,000 whole notes are not compared further, and the page says so. An exercise that long is refused when the guide is tested — **Why:** patterns of
+  coprime lengths may take years to come round.
+- **Decision:** the empty page opens with one kick on it, not with nothing — **Why:** nothing at all is refused, and a first visit would begin with an error.
