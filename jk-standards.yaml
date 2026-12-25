@@ -3,6 +3,11 @@ doc_roots:
   - path: docs
     extensions: [".md"]
 
+# A change that leaves a mapped document alone says why, for that document by name:
+# `Docs-Not-Affected: docs/library.md: <reason>`. A reason that names none excuses nothing.
+doc_drift:
+  require_named_trailers: true
+
 # Documents whose code blocks are made from the code and the programs. Each entry writes one
 # document. The programs are built by the doc-discipline token before this runs.
 generated:

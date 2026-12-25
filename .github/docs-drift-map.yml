@@ -1,5 +1,6 @@
 # When a change touches a mapping's sources, it must also touch the mapped doc,
-# or a commit must carry a `Docs-Not-Affected: <reason>` trailer.
+# or a commit must carry a `Docs-Not-Affected: <doc>: <reason>` trailer, which excuses that
+# doc alone.
 #
 # README.md is outside the document roots, since the checks there want front matter that
 # GitHub would show as a table. Its mapping here works all the same.
@@ -42,6 +43,10 @@ cannot_drift:
     reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/voices-and-chance/vision.md"
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
+  - doc: "docs/plans/guide/evidence/M006-S01.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/guide/M006-S01-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/guide/M006-S02-design.md"
     reason: "Design input to one slice; the interface's own page will carry the enduring rules."
   - doc: "docs/plans/guide/M006-decisions.md"

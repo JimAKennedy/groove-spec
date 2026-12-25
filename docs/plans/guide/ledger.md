@@ -169,10 +169,9 @@ being true.
 **Demo:** On the published page, a reader works through chapters 1 to 8, passes the exercises, and then
 writes a spec of their own on the empty page and saves it.
 
-**S01 waits for another repository.** One `Docs-Not-Affected` line excuses every document a change
-affects. jk-standards has to let the line name the document it excuses, and to have a setting that
-requires it, in a release. `Depends` can name only slices in this ledger, so whoever starts S01
-must check. S02 does not wait for it.
+**S01 waited for another repository.** One `Docs-Not-Affected` line excused every document a change
+affects. jk-standards had to let the line name the document it excuses, and to have a setting that
+requires it, in a release. S02 did not wait for it.
 
 **Why the slices run in this order.** S03 depends on S02 because the page runs on the JavaScript
 interface, and on S01 because it holds the first chapter. The chapters, S04 and S05, depend on
@@ -181,20 +180,22 @@ S06 publishes what the others made.
 
 ### Slice M006/S01 — An excuse names the document it excuses
 
+**Waited for:** jk-standards v0.20.0, which has the rule and the setting; its tag is published, and its changelog lists both
 **Validation:** format, doc-discipline
 **Evidence:** evidence/M006-S01.md
-**Status:** open
+**Plan:** M006-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] This repository uses the jk-standards release that has the rule, in CI, pre-commit and `skills-lock.json` alike, and turns it on
-- [ ] A change that affects two documents and excuses one by name fails for the other, seen by making it
-- [ ] The commits already on `main` are not affected
+- [x] This repository uses the jk-standards release that has the rule, in CI, pre-commit and `skills-lock.json` alike, and turns it on
+- [x] A change that affects two documents and excuses one by name fails for the other, seen by making it
+- [x] The commits already on `main` are not affected
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG17 | jk-standards lets an excuse name its document, and can require it. **Accepted here:** it changes jk-standards, so it is planned and released there | jk-standards | A release of jk-standards | `accepted` |
-| GG18 | The rule is on in this repository | `jk-standards.yaml`, `skills-lock.json`, `.pre-commit-config.yaml`, `.github/workflows/ci.yml` | Check `doc-drift`, seen failing on an excuse for another document | `open` |
+| GG18 | The rule is on in this repository | `jk-standards.yaml`, `skills-lock.json`, `.pre-commit-config.yaml`, `.github/workflows/ci.yml` | Check `doc-drift`, seen failing on an excuse for another document | `done` |
 
 ### Slice M006/S02 — The library can be called from JavaScript
 

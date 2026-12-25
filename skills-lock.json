@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "jkStandardsVersion": "0.19.0",
+  "jkStandardsVersion": "0.20.0",
   "skills": {
     "branch-discipline": {
       "source": "JimAKennedy/jk-standards",
@@ -18,7 +18,7 @@
       "source": "JimAKennedy/jk-standards",
       "sourceType": "github",
       "skillPath": "skills/doc-anti-drift/SKILL.md",
-      "computedHash": "f2e688a5d3aaa6ce2d7c6fc6e1e4a7eb6613f5245ddbf3882c444a4f2c681a46"
+      "computedHash": "0c2e6f3c254e8ae91bd50a8617704892bf221b485d9c397bad10cd3a25dd696a"
     },
     "escape-hatch-discipline": {
       "source": "JimAKennedy/jk-standards",
@@ -38,31 +38,31 @@
       "source": "JimAKennedy/jk-standards",
       "sourceType": "github",
       "commandPath": "commands/assess.md",
-      "computedHash": "763f5e1678e185ef7a2ccf181d152484108b9cefb0a66fa2070188fd7c308e00"
+      "computedHash": "530dbf8d326808db666574ecf0f199b684666b97ae92271740ed641c2eff8c65"
     },
     "auto": {
       "source": "JimAKennedy/jk-standards",
       "sourceType": "github",
       "commandPath": "commands/auto.md",
-      "computedHash": "9a47d8ca6c4555edd53de15af358f96d260c21716be1ae0c5596e860fc0551ba"
+      "computedHash": "ed1b06edacda3b665330826bab2e8adad9401d04b04f11c6cd075a131ff02f55"
     },
     "close": {
       "source": "JimAKennedy/jk-standards",
       "sourceType": "github",
       "commandPath": "commands/close.md",
-      "computedHash": "b3ff6bac245f56a913528edba037bdf4585afacae2fff7922659b38aa2a3b5ba"
+      "computedHash": "e2348bfc13e8adf10da8da340385b667d3e8d7b69085cc24c1682bc0eb015b1b"
     },
     "next": {
       "source": "JimAKennedy/jk-standards",
       "sourceType": "github",
       "commandPath": "commands/next.md",
-      "computedHash": "f1f32e57c7bfd51b029ba4031987d7516101eba4f8bf486643e6626fa1eec457"
+      "computedHash": "4587ce1bdc16b2065cb2d89bb32a5db4eab2854565e244e7c8d86d12eeabef1a"
     },
     "plan": {
       "source": "JimAKennedy/jk-standards",
       "sourceType": "github",
       "commandPath": "commands/plan.md",
-      "computedHash": "519e9828b88215fb87c012bdbe8a12843b24917dc6e1f4fbd89fd68322f3c427"
+      "computedHash": "9c05cbe6d1de2faf9930e31e60ac38dd3ce2eb35431a0b55ff9637157ee442f3"
     },
     "ship": {
       "source": "JimAKennedy/jk-standards",
@@ -74,7 +74,7 @@
       "source": "JimAKennedy/jk-standards",
       "sourceType": "github",
       "commandPath": "commands/status.md",
-      "computedHash": "a5b8a5cbf57398d2fafd2be9c8af1ebe314d66662718d6bec1d68323dacefc81"
+      "computedHash": "1c92d15026847e0f4bb5e45c4380abebc71b46f4f26c000f915c5cbbe942f3c4"
     }
   }
 }
