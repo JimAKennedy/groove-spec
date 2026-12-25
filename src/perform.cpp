@@ -65,7 +65,9 @@ std::vector<PerformedLane> performedLanes(const Document& doc,
     out.push_back(PerformedLane{doc.lanes[lane].name, doc.lanes[lane].pulse,
                                 doc.lanes[lane].stratum, std::move(part.lanes[play]),
                                 std::move(part.breaks[play]), std::move(part.changes[play]),
-                                std::move(part.shifts[play])});
+                                std::move(part.shifts[play]),
+                                part.chosen[play] ? part.chosen[play]->voices
+                                                  : std::vector<std::string>{}});
   return out;
 }
 
@@ -152,6 +154,8 @@ bool present(const std::vector<Change>& changes, std::size_t i, std::int64_t pul
   return (pulse >= last->atPulse[i]) == (last->type == Change::Type::Construction);
 }
 
+std::int32_t voiceOf(const Hits& hits, std::size_t i) { return hits.voices.empty() ? 0 : hits.voices[i]; }
+
 // Which pulse of one period pulse `pulse` of a lane at `offset` plays.
 std::int64_t movedBack(std::int64_t pulse, std::int64_t offset, std::int64_t period) {
   const std::int64_t turned = offset % period;  // the sign of `offset`
@@ -183,11 +187,12 @@ std::int64_t hitsIn(const Stretch& stretch, const Onsets& onsets) {
 
 std::int64_t detail::shortestPeriod(const Hits& hits, const std::vector<Change>& changes) {
   if (changes.empty()) return reduce(hits).onsets.period;
-  // Give each hit a number for its level and its times together, and let those repeat.
+  // Give each hit a number for its level, voice and times together, and let those repeat.
   std::map<std::vector<std::int64_t>, std::int32_t> numbers;
   Hits numbered = hits;
+  numbered.voices.clear();
   for (std::size_t i = 0; i < hits.levels.size(); ++i) {
-    std::vector<std::int64_t> what{hits.levels[i]};
+    std::vector<std::int64_t> what{hits.levels[i], hits.voices.empty() ? 0 : hits.voices[i]};
     for (const Change& change : changes) {
       what.push_back(change.at[i].num);
       what.push_back(change.at[i].den);
@@ -207,6 +212,7 @@ PerformedLane reduce(const PerformedLane& lane) {
       onsets.pulses.begin());
   onsets.pulses.resize(kept);
   out.hits.levels.resize(kept);
+  if (!out.hits.voices.empty()) out.hits.voices.resize(kept);
   for (Change& change : out.changes) {
     change.at.resize(kept);
     change.atPulse.resize(kept);
@@ -214,7 +220,7 @@ PerformedLane reduce(const PerformedLane& lane) {
   return out;
 }
 
-std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse) {
+std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse) {
   const std::vector<std::int64_t>& hits = lane.hits.onsets.pulses;
   const auto next =
       std::upper_bound(lane.shifts.begin(), lane.shifts.end(), pulse,
@@ -225,7 +231,12 @@ std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse)
   if (hit == hits.end() || *hit != p) return std::nullopt;
   const auto i = static_cast<std::size_t>(hit - hits.begin());
   if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse)) return std::nullopt;
-  return lane.hits.levels[i];
+  return Sounding{lane.hits.levels[i], voiceOf(lane.hits, i)};
+}
+
+std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse) {
+  const auto hit = hitAt(lane, pulse);
+  return hit ? std::optional(hit->level) : std::nullopt;
 }
 
 bool sounds(const PerformedLane& lane, std::int64_t pulse) { return heard(lane, pulse).has_value(); }
@@ -295,7 +306,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
         e.limit = limits.maxPeriod;
         return e;
       }
-      out.push_back(TimedHit{*at, lane.hits.levels[k]});
+      out.push_back(TimedHit{*at, lane.hits.levels[k], voiceOf(lane.hits, k)});
     }
   }
   return out;

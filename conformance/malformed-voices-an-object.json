@@ -1,0 +1,14 @@
+{
+  "case": "malformed-voices-an-object",
+  "description": "Voices are a list of names, and not an object of them.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": {"low": {}}}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/toms/voices"}]
+  }
+}

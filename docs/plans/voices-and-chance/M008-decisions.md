@@ -37,3 +37,12 @@ Nothing was asked: the design is approved, and the code raised no question that 
   `docs/javascript.md` says so — **Why:** the page that needs it is M012's, in the guide's ledger.
 - **Decision:** the empty branch of the guide's M007 stays as it is — **Why:** it holds no commit of its own.
 - **Deferred:** whether the demo sounds right, and whether the pages put drums first, wait at `M008/S04` task 3 — **Why:** only the owner can say.
+
+## 2026-12-25 — building M008/S02
+
+- **Decision:** `else` beside `cycle` is malformed, at the value of `voice` — **Why:** the design says a choice has either `cycle`, or
+  `where` and `else`; an `else` that nothing can reach would be a mistake worth telling.
+- **Decision:** a voice's `lane` is judged before its other values, wherever it is written — **Why:** which names are voices depends on
+  the lane, as what a process holds depends on its `type`.
+- **Decision:** `needs` learnt to ask for voices in task 1, and not in task 2 as planned — **Why:** a test holds it to every case, and
+  the cases with voices came in task 1.

@@ -1,0 +1,19 @@
+{
+  "case": "capability-voices-in-each-passage",
+  "description": "Each statement that needs more voices is told, though they are one lane's.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"voice": {"lane": "a", "cycle": ["x"]}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"voice": {"lane": "a", "cycle": ["y"]}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "a"}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 1, "lane": "a", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}, {"kind": "missing-capability", "passage": "B", "statement": 1, "lane": "a", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}]
+  }
+}

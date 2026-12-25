@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-operators",
+  "description": "The operators of each place count, a name being read as its target, and a level as nothing, before the voices.",
+  "document": {
+    "schemaVersion": 4,
+    "patterns": {"x": {"cells": [3, 1]}},
+    "meter": "4/4",
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"union": [{"ref": "x"}, {"residue": [4, [0]]}]}}, {"use": "low", "in": {"meter": "bar"}}, {"use": "high", "in": {"rotate": [{"residue": [4, [0]]}, 1]}}], "else": "low"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "toms", "unsupported": "operator", "name": "union", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "toms", "unsupported": "operator", "name": "ref", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "toms", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "toms", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "toms", "unsupported": "operator", "name": "rotate", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "toms", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}]
+  }
+}

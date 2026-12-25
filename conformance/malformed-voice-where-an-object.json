@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-where-an-object",
+  "description": "Places are a list, though there is one.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": {"use": "high", "in": {"euclid": [1, 4]}}, "else": "low"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/where"}]
+  }
+}

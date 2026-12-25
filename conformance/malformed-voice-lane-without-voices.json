@@ -1,0 +1,16 @@
+{
+  "case": "malformed-voice-lane-without-voices",
+  "description": "A voice names a lane that has voices.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "kick", "cycle": ["low"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2/voice/lane"}]
+  }
+}

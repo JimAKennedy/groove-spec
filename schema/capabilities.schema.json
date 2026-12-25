@@ -10,7 +10,8 @@
       "enum": [
         1,
         2,
-        3
+        3,
+        4
       ]
     },
     "operators": {
@@ -73,6 +74,10 @@
     "maxEntries": {
       "type": "integer",
       "minimum": 1
+    },
+    "maxVoices": {
+      "type": "integer",
+      "minimum": 1
     }
   },
   "required": [
@@ -114,6 +119,24 @@
           "maxEntries": false
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "maxVoices": false
+        }
+      }
     }
   ],
   "$defs": {
@@ -145,7 +168,8 @@
             "entries",
             "period",
             "pulse",
-            "process"
+            "process",
+            "voices"
           ]
         },
         "name": {

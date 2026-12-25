@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-period-where-as-else",
+  "description": "A place that gives the voice that else gives does not lengthen the period checked.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "x", "in": {"residue": [2, [0]]}}], "else": "x"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 1},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 2, "onsets": [0, 1], "accented": [], "voice": ["x", "x"]}
+    }
+  }
+}

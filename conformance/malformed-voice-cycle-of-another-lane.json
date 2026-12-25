@@ -1,0 +1,16 @@
+{
+  "case": "malformed-voice-cycle-of-another-lane",
+  "description": "A voice of another lane is not one of this lane's.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "open"]}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 16]}}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["closed"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2/voice/cycle/0"}]
+  }
+}

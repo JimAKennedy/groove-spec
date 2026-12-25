@@ -44,6 +44,7 @@ struct Lane {
   Pulse pulse;
   std::optional<std::string> stratum;  // "low", "mid" or "high"
   std::optional<std::string> comment = {};  // for whoever reads it; it changes nothing
+  std::vector<std::string> voices = {};     // all different; the first is its ordinary sound
 };
 
 // One item of a play's `accent`: a pattern, or the name of a level of the meter.
@@ -79,6 +80,23 @@ struct Process {
   Position at = {};
 };
 
+// One `voice` statement (design §3.8): which of its lane's voices each hit takes. A voice is
+// its place in the lane's `voices`, from 0.
+struct Choice {
+  struct Place {  // one item of `where`
+    std::int64_t use = 0;
+    Accent in = {};
+  };
+  std::size_t statement = 0;  // index in "statements"
+  std::string lane = {};
+  // One of the two is empty: hits take `cycle` in turn, or the first of `where` that holds
+  // them, and `otherwise` when none does.
+  std::vector<std::int64_t> cycle = {};
+  std::vector<Place> where = {};
+  std::int64_t otherwise = 0;
+  Position at = {};
+};
+
 struct MeterLevel {
   std::string name;
   Pattern pattern;  // counted in the meter's pulse
@@ -102,6 +120,7 @@ struct Passage {
   std::vector<Process> processes = {};  // in statement order
   Position at = {};
   std::optional<std::string> comment = {};  // as a lane's
+  std::vector<Choice> choices = {};  // in statement order, at most one for each lane
 };
 
 // One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of
@@ -126,6 +145,7 @@ struct Document {
   std::vector<Position> patternsAt;         // of each name's pattern, as patternOrder
   std::vector<Play> plays;                  // in the order written
   std::vector<Process> processes;           // in the order written
+  std::vector<Choice> choices;              // in the order written
   std::vector<Passage> passages;   // in the order written
   std::vector<Entry> arrangement;  // empty for a document with statements
 };

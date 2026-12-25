@@ -1,0 +1,20 @@
+{
+  "case": "voice-cycle-before-pulse-0",
+  "description": "Shifted later than a whole pattern, the lane takes the voices it would have before pulse 0: those at the end of its period.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y", "z"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "a", "cycle": ["x", "y", "z"]}},
+      {"process": {"type": "phase-shift-lock", "lane": "a", "span": [0, 1], "offset": 20}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 48, "onsets": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], "accented": [], "voice": ["x", "y", "z", "x", "y", "z", "x", "y", "z", "x", "y", "z"], "shifts": [{"at": "1/1", "offset": 20}], "sounds": {"from": 0, "to": 64, "pulses": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60], "voice": ["x", "y", "z", "x", "z", "x", "y", "z", "x", "y", "z", "x", "y", "z", "x", "y"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

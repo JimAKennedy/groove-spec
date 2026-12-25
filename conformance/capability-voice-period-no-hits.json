@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-period-no-hits",
+  "description": "A cycle over no hits needs no more than one pulse.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"fixed": [], "steps": 1}}},
+      {"voice": {"lane": "a", "cycle": ["x", "y"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["fixed"], "maxVoices": 2, "maxPeriod": 1},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 1, "onsets": [], "accented": [], "voice": []}
+    }
+  }
+}

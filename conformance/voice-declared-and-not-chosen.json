@@ -1,0 +1,16 @@
+{
+  "case": "voice-declared-and-not-chosen",
+  "description": "A lane whose voices no statement chooses among gives none, and is as it would be without them.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+    }
+  }
+}

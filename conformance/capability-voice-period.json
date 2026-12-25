@@ -1,0 +1,16 @@
+{
+  "case": "capability-voice-period",
+  "description": "The period checked is one after which the voices repeat too: five hits and a cycle of three need three times sixteen.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 47},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "toms", "unsupported": "period", "name": "", "needs": 48, "limit": 47}]
+  }
+}

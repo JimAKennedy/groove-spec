@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-where-in-five-levels",
+  "description": "A place nests as deep as an accent does.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "low", "in": {"euclid": [1, 4]}}, {"use": "high", "in": {"complement": {"complement": {"complement": {"complement": {"euclid": [1, 4]}}}}}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/where/1/in/complement/complement/complement/complement"}]
+  }
+}

@@ -77,7 +77,7 @@ S04 depends on both because the example engine plays both.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M008-S02.md
 **Plan:** M008-S02-plan.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -90,11 +90,11 @@ S04 depends on both because the example engine plays both.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC06 | A lane names its sounds in order (Step 2) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `open` |
-| VC07 | `where` chooses by position, the first match winning (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC08 | `cycle` gives the hits the voices in turn (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases, with each process | `open` |
-| VC09 | A drum result has nothing new in it (Step 1) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`, no existing expected result changed | `open` |
-| VC10 | An engine with too few voices refuses, with the number (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `open` |
+| VC06 | A lane names its sounds in order (Step 2) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `done` |
+| VC07 | `where` chooses by position, the first match winning (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC08 | `cycle` gives the hits the voices in turn (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases, with each process | `done` |
+| VC09 | A drum result has nothing new in it (Step 1) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`, no existing expected result changed | `done` |
+| VC10 | An engine with too few voices refuses, with the number (Step 2) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `done` |
 | VC11 | The command and the README show voices | `tools/groovespec/`, `README.md` | Tokens `unit` and `conformance` | `open` |
 
 ### Slice M008/S03 — A drum can be tuned

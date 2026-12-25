@@ -1,0 +1,17 @@
+{
+  "case": "voice-where-all-alike",
+  "description": "A place counts in the period though it gives the voice that the rest have.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "x", "in": {"residue": [3, [0]]}}], "else": "x"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 3, "onsets": [0, 1, 2], "accented": [], "voice": ["x", "x", "x"]}
+    }
+  }
+}

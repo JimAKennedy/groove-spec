@@ -1,0 +1,17 @@
+{
+  "case": "voice-cycle-under-rotate",
+  "description": "The hits are counted in the pattern as rotated, not as it was before: the first hit from pulse 0 on takes the first item.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"rotate": [{"euclid": [3, 8]}, 2]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 5, 8, 10, 13], "accented": [], "voice": ["low", "high", "low", "high", "low", "high"]}
+    }
+  }
+}

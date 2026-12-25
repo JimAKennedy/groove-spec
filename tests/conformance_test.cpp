@@ -229,6 +229,19 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if (wantLevels != levels) {
       return line(file, base + "levels", showInts(wantLevels), showInts(levels));
     }
+    // The voices of each hit, by name, or "absent" where the lane gives none.
+    const auto listed = [](const json::Value* given) {
+      std::string out = given ? "" : "absent";
+      for (std::size_t i = 0; given && i < given->items.size(); ++i) out += given->items[i].text + " ";
+      return out;
+    };
+    std::string voices = lane->voices.empty() ? "absent" : "";
+    for (std::size_t i = 0; !lane->voices.empty() && i < hits.onsets.pulses.size(); ++i) {
+      voices += lane->voices.at(static_cast<std::size_t>(hits.voices.at(i))) + " ";
+    }
+    if (const std::string wanted = listed(member(*want, "voice")); wanted != voices) {
+      return line(file, base + "voice", wanted, voices);
+    }
     std::string wantChanges, changes;
     if (const json::Value* given = member(*want, "changes")) {
       for (const auto& c : given->items) {
@@ -286,6 +299,7 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     }
     if (const json::Value* window = member(*want, "sounds")) {
       std::vector<std::int64_t> heard, heardAt;
+      std::string heardAs;
       const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
       for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
         const auto level = groovespec::heard(*lane, p);
@@ -295,6 +309,13 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
         if (level) {
           heard.push_back(p);
           heardAt.push_back(*level);
+          const auto hit = groovespec::hitAt(*lane, p);
+          if (!hit || hit->level != *level) {
+            return line(file, base + "sounds", "hitAt as heard", std::to_string(p));
+          }
+          if (!lane->voices.empty()) {
+            heardAs += lane->voices.at(static_cast<std::size_t>(hit->voice)) + " ";
+          }
         }
       }
       const std::vector<std::int64_t> pulses =
@@ -305,6 +326,10 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       const json::Value* wantHeardAt = member(*window, "levels");
       if (wantHeardAt && intsOf(*wantHeardAt) != heardAt) {
         return line(file, base + "sounds", showInts(intsOf(*wantHeardAt)), showInts(heardAt));
+      }
+      const json::Value* wantHeardAs = member(*window, "voice");
+      if (wantHeardAs && listed(wantHeardAs) != heardAs) {
+        return line(file, base + "sounds", listed(wantHeardAs), heardAs);
       }
     }
   }

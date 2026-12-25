@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voices-at-the-root",
+  "description": "Voices belong to a lane.",
+  "document": {
+    "schemaVersion": 4,
+    "voices": ["low"],
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/voices"}]
+  }
+}

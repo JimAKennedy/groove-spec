@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-cycle-and-else",
+  "description": "A cycle leaves no hit out, so it has no else.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low"], "else": "high"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice"}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-cycle-in-another-case",
+  "description": "A voice is named exactly as the lane names it.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["Low"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/cycle/0"}]
+  }
+}

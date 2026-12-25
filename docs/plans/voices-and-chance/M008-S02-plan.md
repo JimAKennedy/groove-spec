@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A lane names its sounds, and each hit takes one, in both evaluators
+- [x] Task 1 — A lane names its sounds, and each hit takes one, in both evaluators
 - [ ] Task 2 — The command and the README show voices, and the slice closed
 
 ## Definition of Done

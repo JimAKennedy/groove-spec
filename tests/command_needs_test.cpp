@@ -54,6 +54,7 @@ std::vector<std::pair<std::string, Capabilities>> withLess(const Capabilities& e
     add("maxPassages", [](Capabilities& c) { --*c.maxPassages; });
   if (engine.maxEntries && *engine.maxEntries > 1)
     add("maxEntries", [](Capabilities& c) { --*c.maxEntries; });
+  if (engine.maxVoices > 1) add("maxVoices", [](Capabilities& c) { --c.maxVoices; });
   return less;
 }
 

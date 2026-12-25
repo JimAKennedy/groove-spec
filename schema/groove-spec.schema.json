@@ -1248,6 +1248,14 @@
         },
         "comment": {
           "$ref": "#/$defs/text"
+        },
+        "voices": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
         }
       },
       "required": [
@@ -1281,6 +1289,9 @@
       "properties": {
         "play": {
           "$ref": "#/$defs/play2"
+        },
+        "voice": {
+          "$ref": "#/$defs/voice"
         },
         "role": {
           "$ref": "#/$defs/reserved"
@@ -1419,6 +1430,81 @@
           }
         }
       ]
+    },
+    "voice": {
+      "$comment": "Section 3.8. That the lane has voices, and that each voice given is one of them, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "cycle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "where": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "use": {
+                "$ref": "#/$defs/name"
+              },
+              "in": {
+                "$ref": "#/$defs/accentItem"
+              }
+            },
+            "required": [
+              "use",
+              "in"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "else": {
+          "$ref": "#/$defs/name"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "cycle"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "where"
+                ]
+              },
+              {
+                "required": [
+                  "else"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "where",
+            "else"
+          ],
+          "not": {
+            "required": [
+              "cycle"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
     }
   }
 }

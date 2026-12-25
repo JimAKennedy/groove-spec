@@ -1,0 +1,17 @@
+{
+  "case": "voice-accent-levels",
+  "description": "A hit has a level and a voice, and neither changes the other.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [8, 16]}, "accent": [{"residue": [4, [0]]}, {"residue": [8, [6]]}]}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"residue": [16, [6, 12]]}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [0, 4, 6, 8, 12, 14], "levels": [1, 1, 2, 1, 1, 2], "voice": ["low", "low", "low", "high", "low", "low", "high", "low"]}
+    }
+  }
+}

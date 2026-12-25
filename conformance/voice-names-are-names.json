@@ -1,0 +1,18 @@
+{
+  "case": "voice-names-are-names",
+  "description": "A voice may be called what a lane, a pattern or a key is.",
+  "document": {
+    "schemaVersion": 4,
+    "patterns": {"cycle": {"euclid": [1, 2]}},
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["toms", "cycle", "where"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [3, 8]}}},
+      {"voice": {"lane": "toms", "cycle": ["cycle", "where", "toms"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "voice": ["cycle", "where", "toms"]}
+    }
+  }
+}

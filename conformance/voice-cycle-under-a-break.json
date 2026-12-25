@@ -1,0 +1,20 @@
+{
+  "case": "voice-cycle-under-a-break",
+  "description": "A hit that a break silences still takes its turn.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}},
+      {"process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "voice": ["low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high"], "breaks": [{"every": "2/1", "length": "1/1"}], "sounds": {"from": 0, "to": 96, "pulses": [0, 3, 6, 9, 12, 32, 35, 38, 41, 44, 64, 67, 70, 73, 76], "voice": ["low", "low", "high", "low", "low", "low", "high", "low", "low", "high", "high", "low", "low", "high", "low"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

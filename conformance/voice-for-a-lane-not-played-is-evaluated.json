@@ -1,0 +1,21 @@
+{
+  "case": "voice-for-a-lane-not-played-is-evaluated",
+  "description": "A voice for a lane that its passage does not play is evaluated all the same.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}, {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"euclid": [5, 4]}}], "else": "low"}}]},
+      "B": {"statements": []}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 2},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/passages/A/statements/1/voice/where/0/in"}]
+  }
+}

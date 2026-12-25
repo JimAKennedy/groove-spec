@@ -1,0 +1,16 @@
+{
+  "case": "capability-voice-period-without-voices",
+  "description": "The period counts the voices though the engine lacks them.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "cycle": ["x", "y"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxPeriod": 1},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 2, "limit": 1}, {"kind": "missing-capability", "statement": 1, "lane": "a", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}]
+  }
+}

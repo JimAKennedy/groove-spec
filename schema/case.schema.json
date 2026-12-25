@@ -222,6 +222,12 @@
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "voice": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": [
@@ -282,6 +288,12 @@
               "offset"
             ],
             "additionalProperties": false
+          }
+        },
+        "voice": {
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       },
@@ -477,7 +489,8 @@
                 "entries",
                 "period",
                 "pulse",
-                "process"
+                "process",
+                "voices"
               ]
             },
             "name": {

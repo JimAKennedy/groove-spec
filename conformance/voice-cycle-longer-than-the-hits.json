@@ -1,0 +1,17 @@
+{
+  "case": "voice-cycle-longer-than-the-hits",
+  "description": "A cycle of six over four hits takes three periods of the pattern to come round.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "mid", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "low", "mid", "high", "mid", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], "accented": [], "voice": ["low", "low", "mid", "high", "mid", "high", "low", "low", "mid", "high", "mid", "high"]}
+    }
+  }
+}

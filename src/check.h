@@ -33,6 +33,7 @@ struct Part {
   const Passage* passage;  // null for the document's own statements
   const std::vector<Play>& plays;
   const std::vector<Process>& processes;
+  const std::vector<Choice>& choices;
 };
 std::vector<Part> partsOf(const Document& doc);
 
@@ -42,6 +43,7 @@ struct EvaluatedPart {
   std::vector<std::vector<Break>> breaks;    // of each of `lanes`
   std::vector<std::vector<Change>> changes;  // of each of `lanes`, by start
   std::vector<std::vector<Shift>> shifts;    // of each of `lanes`, by time
+  std::vector<const Lane*> chosen;           // of each of `lanes`, itself where a choice names it, or null
 };
 
 struct EvaluatedDocument {
@@ -57,8 +59,8 @@ constexpr std::array<const char*, 4> kProcessNames = {"break", "construction", "
 std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes);
 
 // The document, or the first error in §4's order: the document's meter; each part, its
-// own meter, then each play's pattern, its accents and its lane's period, and then its
-// processes; each named
+// own meter, then each play's pattern, its accents and its lane's period, then its
+// choices, and then its processes; each named
 // pattern in the order written; then each entry's length.
 std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
                                                                Evaluator& evaluator);

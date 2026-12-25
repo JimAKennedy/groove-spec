@@ -1,0 +1,14 @@
+{
+  "case": "malformed-voices-a-string",
+  "description": "Voices are a list.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": "low"}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/toms/voices"}]
+  }
+}

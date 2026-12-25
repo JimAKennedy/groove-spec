@@ -1,0 +1,16 @@
+{
+  "case": "capability-voice-period-two-places",
+  "description": "The period checked takes in every place that a hit takes its voice from.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y", "z"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "y", "in": {"residue": [3, [0]]}}, {"use": "z", "in": {"residue": [2, [0]]}}], "else": "x"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 3, "maxPeriod": 5},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 6, "limit": 5}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "voice-after-every-play",
+  "description": "Every play is evaluated before any voice, whatever order they are in.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"euclid": [5, 4]}}], "else": "low"}},
+      {"play": {"lane": "kick", "pattern": {"euclid": [9, 8]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/2/play/pattern"}]
+  }
+}

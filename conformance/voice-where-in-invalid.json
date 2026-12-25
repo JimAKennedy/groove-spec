@@ -1,0 +1,15 @@
+{
+  "case": "voice-where-in-invalid",
+  "description": "A place that is not a legal pattern is refused at that place.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "low", "in": {"euclid": [1, 4]}}, {"use": "high", "in": {"euclid": [5, 4]}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/voice/where/1/in"}]
+  }
+}

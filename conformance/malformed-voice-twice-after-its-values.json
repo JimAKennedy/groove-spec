@@ -1,0 +1,16 @@
+{
+  "case": "malformed-voice-twice-after-its-values",
+  "description": "A second voice statement is judged for its values before it is judged for being the second.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low"]}},
+      {"voice": {"lane": "toms", "cycle": ["mid"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2/voice/cycle/0"}]
+  }
+}

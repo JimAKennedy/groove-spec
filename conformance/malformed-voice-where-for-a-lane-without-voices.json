@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-where-for-a-lane-without-voices",
+  "description": "Choosing by place needs a lane with voices too.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "x", "in": {"residue": [1, [0]]}}], "else": "x"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/lane"}]
+  }
+}

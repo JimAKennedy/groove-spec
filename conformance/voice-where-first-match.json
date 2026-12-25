@@ -1,0 +1,17 @@
+{
+  "case": "voice-where-first-match",
+  "description": "A hit that two items hold takes the voice of the first.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "mid", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [8, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "mid", "in": {"residue": [8, [0, 4]]}}, {"use": "high", "in": {"residue": [16, [4, 8, 10]]}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [], "voice": ["mid", "low", "mid", "low", "mid", "high", "mid", "low"]}
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "case": "voice-in-a-passage-no-entry-names",
+  "description": "A passage that no entry names is evaluated, its voices too.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"voice": {"lane": "a", "where": [{"use": "y", "in": {"residue": [4, [4]]}}], "else": "x"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "a"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/passages/B/statements/1/voice/where/0/in"}]
+  }
+}

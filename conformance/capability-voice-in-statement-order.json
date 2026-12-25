@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-in-statement-order",
+  "description": "The refusals of plays, voices and processes come in the order of the statements.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"voice": {"lane": "toms", "cycle": ["low", "high"]}},
+      {"process": {"type": "break", "lanes": ["toms"], "every": {"bars": 2}, "length": {"bars": 1}}},
+      {"play": {"lane": "toms", "pattern": {"residue": [4, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "toms", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}, {"kind": "missing-capability", "statement": 1, "unsupported": "process", "name": "break", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 2, "lane": "toms", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

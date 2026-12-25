@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-where-item-a-string",
+  "description": "A place is an object.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "low", "in": {"euclid": [1, 4]}}, "high"], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/where/1"}]
+  }
+}

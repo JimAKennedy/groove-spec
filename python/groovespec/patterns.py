@@ -79,6 +79,55 @@ def lane_repeats_after(pattern, accents):
     return needs
 
 
+def cycle_period(pattern, items):
+    """How many pulses it takes for a count of the hits of pattern, taken by turns of
+    items, to start again together with the pattern, both as written (section 3.8); 1
+    when there is no hit to count."""
+    hits = len(pattern.onsets)
+    return pattern.period * items // gcd(hits, items) if hits else 1
+
+
+def cycle_repeats_after(pattern, cycle):
+    """The shortest period after which the hits of pattern repeat, each with the same
+    item of cycle, taken in turn (section 4.1).
+
+    A shift that keeps the hits moves the count on by the hits it passes, and keeps the
+    items exactly when that is a multiple of the shortest period of the cycle itself."""
+    if not pattern.onsets:
+        return 1
+    places = {}
+    for place, item in enumerate(cycle):
+        places.setdefault(item, []).append(place)
+    turns = 1
+    for part in places.values():
+        turns = lcm(turns, Pattern(len(cycle), part).reduced_period())
+    least = pattern.reduced_period()
+    return cycle_period(Pattern(least, [o for o in pattern.onsets if o < least]), turns)
+
+
+def where_repeats_after(pattern, uses, chosen, otherwise):
+    """The shortest period after which the hits of pattern repeat, each with the same
+    voice, a hit taking the first of uses whose Pattern in chosen contains it, or
+    otherwise (section 4.1).
+
+    A shift that keeps the hits keeps their voices exactly when it keeps the hits of
+    each voice. Those of otherwise need no look: they are the rest of the hits."""
+    period = 1
+    for part in chosen:
+        period = lcm(period, part.period)
+    taken = {}
+    rest = set(range(period))
+    for use, part in zip(uses, chosen):
+        met = rest & part.over(period)
+        taken.setdefault(use, set()).update(met)
+        rest -= met
+    needs = pattern.reduced_period()
+    for use, pulses in taken.items():
+        if use != otherwise:
+            needs = lcm(needs, _meeting_period(pattern, Pattern(period, pulses)))
+    return needs
+
+
 def change_bars(kind, hits, bars):
     """When each hit of a pattern comes in a construction, or goes in a reduction, in the
     order of their pulses: the bars passed since the span began. hits is the number of

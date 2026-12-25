@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-lane-judged-first",
+  "description": "The lane is judged before what depends on it, wherever it is written.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"cycle": [], "lane": "tom"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/lane"}]
+  }
+}

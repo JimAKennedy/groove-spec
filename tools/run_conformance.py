@@ -32,13 +32,13 @@ sys.path.insert(0, str(ROOT / "python"))
 # as an edited source would run the old code.
 sys.dont_write_bytecode = True
 
-from groovespec import heard, perform  # noqa: E402
+from groovespec import hit_at, perform  # noqa: E402
 import guide_specs  # noqa: E402
 from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
 LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required
-OPTIONAL_LANE_FIELDS = {"levels", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
+OPTIONAL_LANE_FIELDS = {"levels", "voice", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
 INT64_MAX = 2**63 - 1
 ENTRY_FIELDS = ("passage", "start", "length")
 
@@ -345,19 +345,24 @@ def _compare_part(base, expect, result):
         b = got[lane].get("levels", ABSENT)
         if a != b:
             return "%slanes/%s/levels" % (base, lane), a, b
-        for field in ("changes", "shifts", "breaks"):  # left out where there are none
-            a, b = want[lane].get(field, []), got[lane].get(field, [])
+        for field in ("voice", "changes", "shifts", "breaks"):  # left out where there are none
+            # A lane with no hits may have a voice, which is then empty and not absent.
+            none = ABSENT if field == "voice" else []
+            a, b = want[lane].get(field, none), got[lane].get(field, none)
             if a != b:
                 return "%slanes/%s/%s" % (base, lane, field), a, b
         window = want[lane].get("sounds")
         if window:
-            asked = [(p, heard(got[lane], p)) for p in range(window["from"], window["to"])]
-            pulses = [p for p, level in asked if level is not None]
+            asked = [(p, hit_at(got[lane], p)) for p in range(window["from"], window["to"])]
+            pulses = [p for p, hit in asked if hit is not None]
             if window["pulses"] != pulses:
                 return "%slanes/%s/sounds" % (base, lane), window["pulses"], pulses
-            levels = [level for _, level in asked if level is not None]
+            levels = [hit["level"] for _, hit in asked if hit is not None]
             if window.get("levels", levels) != levels:
                 return "%slanes/%s/sounds" % (base, lane), window["levels"], levels
+            voices = [hit.get("voice", ABSENT) for _, hit in asked if hit is not None]
+            if window.get("voice", voices) != voices:
+                return "%slanes/%s/sounds" % (base, lane), window["voice"], [str(v) for v in voices]
     want, got = expect.get("meter", ABSENT), result.get("meter", ABSENT)
     if want is ABSENT or got is ABSENT:
         return None if want is got else (base + "meter", want, got)
@@ -530,6 +535,10 @@ def _expressions(part):
         if isinstance(play, dict):
             accent = play.get("accent")
             found += [play.get("pattern")] + (accent if isinstance(accent, list) else [accent])
+        voice = statement.get("voice") if isinstance(statement, dict) else None
+        where = voice.get("where") if isinstance(voice, dict) else None
+        for place in where if isinstance(where, list) else []:
+            found += [place.get("in")] if isinstance(place, dict) else []
     return found
 
 

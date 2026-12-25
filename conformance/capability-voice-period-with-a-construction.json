@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-period-with-a-construction",
+  "description": "A construction and voices each lengthen the period checked.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "cycle": ["x", "y"]}},
+      {"process": {"type": "construction", "lane": "a", "span": [0, 1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 1, "processes": ["construction"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 2, "limit": 1}]
+  }
+}

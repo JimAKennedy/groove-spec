@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-period-accents-alike",
+  "description": "Accents and voices that both repeat every two need two.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"residue": [2, [0]]}}},
+      {"voice": {"lane": "a", "cycle": ["x", "y"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 2},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 2, "onsets": [0, 1], "accented": [0], "voice": ["x", "y"]}
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-period-in-a-passage",
+  "description": "The period checked in a passage takes in its voices.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"voice": {"lane": "a", "cycle": ["x", "y"]}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "a"}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 1, "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 2, "limit": 1}]
+  }
+}

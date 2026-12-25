@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-lane-a-number",
+  "description": "A lane is named by a string.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": 4, "cycle": ["low"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/lane"}]
+  }
+}

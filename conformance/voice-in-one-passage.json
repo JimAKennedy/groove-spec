@@ -1,0 +1,29 @@
+{
+  "case": "voice-in-one-passage",
+  "description": "A voice chosen in one passage says nothing of another, where the lane plays its first voice.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}}, {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}}]},
+      "B": {"statements": [{"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 2},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "voice": ["low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high"]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+      "B": {"lanes": {
+        "toms": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}, {"passage": "B", "start": "1/1", "length": "2/1"}, {"passage": "A", "start": "3/1", "length": "1/1"}]
+  }
+}

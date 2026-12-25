@@ -1,0 +1,21 @@
+{
+  "case": "malformed-voice-twice-in-a-passage",
+  "description": "A lane has at most one voice statement in a passage.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}}, {"voice": {"lane": "toms", "cycle": ["low"]}}, {"voice": {"lane": "toms", "cycle": ["high"]}}]},
+      "B": {"statements": []}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 2},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/statements/2"}]
+  }
+}

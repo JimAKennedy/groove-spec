@@ -1,0 +1,18 @@
+{
+  "case": "capability-voices-of-one",
+  "description": "A lane with one voice asks for no more than any engine has, though a statement names it.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [1, 4]}}},
+      {"voice": {"lane": "hat", "cycle": ["closed"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["euclid", "residue"]},
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 4, "onsets": [0], "accented": [], "voice": ["closed"]}
+    }
+  }
+}

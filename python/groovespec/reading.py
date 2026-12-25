@@ -134,20 +134,36 @@ class Shift:
         self.offset = offset
 
 
+class Voice:
+    """A voice statement: which of its lane's voices each hit takes (section 3.8). cycle
+    is the names taken in turn, or None; otherwise where is [(name, Expr or LevelName)],
+    tried in order, and otherwise the voice of a hit in none of them."""
+
+    __slots__ = ("index", "lane", "cycle", "where", "otherwise")
+
+    def __init__(self, index, lane, cycle, where, otherwise):
+        self.index = index
+        self.lane = lane
+        self.cycle = cycle
+        self.where = where
+        self.otherwise = otherwise
+
+
 class Passage:
     """name; meter, the passage's own Meter or None; plays: [Play], breaks: [Break],
-    changes: [Change] and shifts: [Shift], each in statement order.
+    changes: [Change], shifts: [Shift] and voices: [Voice], each in statement order.
     The statements at a document's root are held as a passage whose name is None."""
 
-    __slots__ = ("name", "meter", "plays", "breaks", "changes", "shifts")
+    __slots__ = ("name", "meter", "plays", "breaks", "changes", "shifts", "voices")
 
-    def __init__(self, name, meter, plays, breaks, changes, shifts):
+    def __init__(self, name, meter, plays, breaks, changes, shifts, voices):
         self.name = name
         self.meter = meter
         self.plays = plays
         self.breaks = breaks
         self.changes = changes
         self.shifts = shifts
+        self.voices = voices
 
     @property
     def pointer(self):
@@ -169,7 +185,8 @@ class Entry:
 
 
 class Document:
-    """lanes: [(name, (p, q) reduced, stratum or None)] in the order written;
+    """lanes: [(name, (p, q) reduced, stratum or None, voices)] in the order written,
+    voices the set of the names the lane gives its voices, empty when it gives none;
     patterns: {name: Expr} as written; meter: Meter or None; passages: [Passage] in
     the order written, and arrangement: [Entry]. A document with statements has the
     one Passage named None, and its arrangement is None."""
@@ -309,11 +326,11 @@ class _DocumentReader:
             passages = {None: Passage(None, None, *found)}
             arrangement = None
             played = {play.lane for play in plays}
-            for name, (_, _, value) in lanes.items():
+            for name, (_, _, _, value) in lanes.items():
                 if name not in played:
                     self._report(value, "unconstrained lane")
         return Document(
-            [(name, pulse, stratum) for name, (pulse, stratum, _) in lanes.items()],
+            [(name, *lane[:3]) for name, lane in lanes.items()],
             patterns,
             meter,
             list(passages.values()),
@@ -358,17 +375,19 @@ class _DocumentReader:
         return lanes
 
     def _lane(self, lane):
-        """The lane's pulse, reduced, and its stratum, None when it states none."""
+        """The lane's pulse, reduced, its stratum, None when it states none, and the set
+        of its voices' names, empty when it names none."""
         if lane.kind != "object":
             raise _Malformed(lane)
         for key, value in lane.value:
-            if key == "comment" and self.version >= 4:
+            if key in ("comment", "voices") and self.version >= 4:
                 continue
             if key not in ("pulse", "stratum", "articulation"):
                 raise _Malformed(value)
         if lane.member("pulse") is None:
             raise _Malformed(lane)
         pulse = stratum = None
+        voices = frozenset()
         for key, value in lane.value:
             if key == "pulse":
                 pulse = self._pulse(value)
@@ -378,9 +397,21 @@ class _DocumentReader:
                 stratum = value.value
             elif key == "comment":
                 self._text(value)
+            elif key == "voices":
+                voices = self._voices(value)
             else:
                 self._report(value, "lanes.*.articulation")
-        return pulse, stratum
+        return pulse, stratum, voices
+
+    def _voices(self, value):
+        """The names a lane gives its voices: at least one, each once."""
+        names = set()
+        for item in self._filled(value):
+            name = self._name(item)
+            if name in names:
+                raise _Malformed(item)
+            names.add(name)
+        return frozenset(names)
 
     @staticmethod
     def _pulse(value):
@@ -461,23 +492,30 @@ class _DocumentReader:
     # -- statements --
 
     def _statements(self, statements, lanes, has_meter):
-        """The plays, the breaks, the changes and the shifts. has_meter is whether a meter
-        is in force."""
+        """The plays, the breaks, the changes, the shifts and the voices. has_meter is
+        whether a meter is in force."""
         if statements.kind != "array":
             raise _Malformed(statements)
-        plays, breaks, changes, shifts = [], [], [], []
-        played = set()
+        plays, breaks, changes, shifts, voices = [], [], [], [], []
+        played, voiced = set(), set()
+        allowed = ("play", "process") + (("voice",) if self.version >= 4 else ())
         for index, statement in enumerate(statements.value):
             if statement.kind != "object":
                 raise _Malformed(statement)
             for key, value in statement.value:
-                if key not in ("play", "process") and key not in RESERVED_STATEMENTS:
+                if key not in allowed and key not in RESERVED_STATEMENTS:
                     raise _Malformed(value)
             if len(statement.value) != 1:
                 raise _Malformed(statement)
             key, value = statement.value[0]
             if key == "play":
                 plays.append(self._play(index, statement, value, lanes, played))
+            elif key == "voice":
+                voice = self._voice(index, value, lanes)
+                if voice.lane in voiced:
+                    raise _Malformed(statement)
+                voiced.add(voice.lane)
+                voices.append(voice)
             elif key != "process":
                 self._report(value, key)
             elif self.version < 3:
@@ -493,7 +531,7 @@ class _DocumentReader:
                     if any(self._overlap(process, earlier) for earlier in alike):
                         raise _Malformed(statement)
                     alike.append(process)
-        return plays, breaks, changes, shifts
+        return plays, breaks, changes, shifts, voices
 
     @staticmethod
     def _overlap(a, b):
@@ -623,8 +661,49 @@ class _DocumentReader:
                 accents = [self._accent(value)]
         return Play(index, lane, pattern, accents, accent_is_list)
 
+    def _voice(self, index, voice, lanes):
+        if voice.kind != "object":
+            raise _Malformed(voice)
+        for key, value in voice.value:
+            if key not in ("lane", "cycle", "where", "else"):
+                raise _Malformed(value)
+        if set(voice.keys()) not in ({"lane", "cycle"}, {"lane", "where", "else"}):
+            raise _Malformed(voice)
+        # The lane is read first, wherever it is written: the rest names its voices.
+        lane = self._declared(voice.member("lane"), lanes)
+        names = lanes[lane][2]
+        if not names:
+            raise _Malformed(voice.member("lane"))
+        cycle = where = otherwise = None
+        for key, value in voice.value:
+            if key == "cycle":
+                cycle = [self._declared(item, names) for item in self._filled(value)]
+            elif key == "where":
+                where = [self._where(item, names) for item in self._filled(value)]
+            elif key == "else":
+                otherwise = self._declared(value, names)
+        return Voice(index, lane, cycle, where, otherwise)
+
+    def _where(self, item, names):
+        """An item of a voice's where: (the voice it uses, an Expr or a LevelName)."""
+        if item.kind != "object":
+            raise _Malformed(item)
+        for key, value in item.value:
+            if key not in ("use", "in"):
+                raise _Malformed(value)
+        if len(item.value) != 2:
+            raise _Malformed(item)
+        use = chosen = None
+        for key, value in item.value:
+            if key == "use":
+                use = self._declared(value, names)
+            else:
+                chosen = self._accent(value)
+        return use, chosen
+
     def _accent(self, value):
-        """An accent alone or an item of a list: a LevelName or an Expr."""
+        """An accent alone, an item of a list, or the in of a voice: a LevelName or an
+        Expr."""
         if self.version < 2 or value.kind != "object" or value.member("meter") is None:
             return self._expression(value, 1)
         for key, item in value.value:
@@ -760,8 +839,16 @@ class _DocumentReader:
 
     @staticmethod
     def _declared(value, names):
-        """A string that is one of names, the lanes or the passages declared."""
+        """A string that is one of names: the lanes or the passages declared, or a
+        lane's voices."""
         if value.kind != "string" or value.value not in names:
+            raise _Malformed(value)
+        return value.value
+
+    @staticmethod
+    def _filled(value):
+        """The items of an array that is not empty."""
+        if value.kind != "array" or not value.value:
             raise _Malformed(value)
         return value.value
 
@@ -822,6 +909,7 @@ __all__ = [
     "Passage",
     "Play",
     "Shift",
+    "Voice",
     "is_name",
     "read_document",
     "read_pulse",

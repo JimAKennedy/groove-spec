@@ -1,0 +1,18 @@
+{
+  "case": "voice-where-named-pattern",
+  "description": "An item may be a name, and any expression an accent may be.",
+  "document": {
+    "schemaVersion": 4,
+    "patterns": {"end": {"residue": [16, [14]]}},
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [8, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"union": [{"ref": "end"}, {"residue": [16, [2]]}]}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [], "voice": ["low", "high", "low", "low", "low", "low", "low", "high"]}
+    }
+  }
+}

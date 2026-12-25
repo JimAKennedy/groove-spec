@@ -1,0 +1,16 @@
+{
+  "case": "capability-voice-period-every-hit-accented",
+  "description": "Voices lengthen the period checked though the accents do not.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "cycle": ["x", "y"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 1},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 2, "limit": 1}]
+  }
+}

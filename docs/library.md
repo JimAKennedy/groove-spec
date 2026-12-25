@@ -4,7 +4,7 @@ class: gated
 
 # Using the library in your engine
 
-Status: current (2026-12-24)
+Status: current (2026-12-25)
 
 This page takes you from an engine that knows nothing of groove specs to one that reads a spec, refuses what it cannot
 play, and plays the rest. The code is from [`examples/midi-engine/`](../examples/midi-engine), which CI builds and
@@ -162,6 +162,15 @@ void Player::next(std::int64_t ticks, Play play) {
 The level is 1 for the strongest accent and 0 for a hit with none. A pulse that is silent gives nothing. `sounds` is the
 same question without the level.
 
+**If a lane has more than one sound,** ask `hitAt` in place of `heard`. It gives a `Sounding`, with the `level` and the
+`voice`, and allocates nothing either. A voice is a number that counts in `PerformedLane::voices`, the names the lane gives its
+sounds, so `lane.voices[hit->voice]` is `"open"`. Match the names to your sounds before you start to play. That list is empty for a lane whose spec
+chooses among no voices, and `voice` is then 0: play the lane's one ordinary sound. `hitsOf` gives the `voice` of each hit in the same
+way. <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
+
+An engine that holds more than one sound for a lane says so in its declaration, with `maxVoices`. A spec that needs more is then refused, with
+how many it needs. <!-- [verified: Voice.TheRefusalForAPerson] -->
+
 Both ways give the same hits. The example engine's test plays every spec both ways to prove it, and counts the memory
 allocated while playing live, which must be none.
 
@@ -177,11 +186,11 @@ this library, they show that you use it rightly. If it does not, they are how yo
 
 | Header | What it has |
 |---|---|
-| `perform.h` | `perform`, `heard`, `sounds`, `hitsOf` and `reduce`. Their types: `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, and `Break`, `Change` and `Shift` for what processes do to a lane |
+| `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, and `Break`, `Change` and `Shift` for what processes do to a lane |
 | `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
-| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
+| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Choice`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
 | `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate` and `ref`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
-| `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `evaluate`, `lane`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
+| `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
 | `onsets.h` | `Onsets`, a period and the pulses in it. `reduce` gives its shortest period, and `sameRhythm` compares two however they were written |
 | `pulse.h` | `Pulse` and `Time`, both fractions of a whole note |
 
@@ -189,5 +198,5 @@ this library, they show that you use it rightly. If it does not, they are how yo
 
 `python/groovespec/` is a second evaluator, written without sight of the first so that the two can check each other. It needs
 Python 3.10 and nothing installed. `perform` takes the bytes of a spec, and of a declaration if you have one, and returns a
-dictionary. `heard` and `sounds` take a lane of it and a pulse. It is made to be checked against and not to be fast, and its
+dictionary. `heard`, `hit_at` and `sounds` take a lane of it and a pulse. It is made to be checked against and not to be fast, and its
 refusals have no sentence. The command `groovespec json` gives the same result with one.

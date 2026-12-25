@@ -1,0 +1,17 @@
+{
+  "case": "voice-cycle-of-one",
+  "description": "A cycle of one voice is that voice throughout, and adds nothing to the period.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "voice": ["high", "high", "high", "high", "high"]}
+    }
+  }
+}

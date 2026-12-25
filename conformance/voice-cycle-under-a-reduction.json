@@ -1,0 +1,20 @@
+{
+  "case": "voice-cycle-under-a-reduction",
+  "description": "A hit that a reduction leaves out still takes its turn, and the hits it counts are those of the pattern alone.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"process": {"type": "reduction", "lane": "toms", "span": [1, 5]}},
+      {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "voice": ["low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high"], "changes": [{"type": "reduction", "start": "1/1", "at": ["5/1", "4/1", "3/1", "2/1", "2/1", "5/1", "4/1", "3/1", "2/1", "2/1", "5/1", "4/1", "3/1", "2/1", "2/1"]}], "sounds": {"from": 0, "to": 112, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 48, 51, 64], "voice": ["low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "low", "high"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "voice-where-in-circular",
+  "description": "A place that leads round in a circle is refused at that place.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "low", "in": {"euclid": [1, 4]}}, {"use": "high", "in": {"ref": "a"}}], "else": "low"}}
+    ],
+    "patterns": {"a": {"ref": "b"}, "b": {"ref": "a"}}
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/1/voice/where/1/in", "name": "a"}]
+  }
+}

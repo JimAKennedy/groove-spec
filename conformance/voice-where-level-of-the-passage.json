@@ -1,0 +1,23 @@
+{
+  "case": "voice-where-level-of-the-passage",
+  "description": "A place names a level of the meter in force in its passage, and not of the document's.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "passages": {
+      "A": {"meter": "3/4", "statements": [{"play": {"lane": "a", "pattern": {"residue": [4, [0]]}}}, {"voice": {"lane": "a", "where": [{"use": "y", "in": {"meter": "bar"}}], "else": "x"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "a": {"pulse": "1/16", "period": 12, "onsets": [0, 4, 8], "accented": [], "voice": ["y", "x", "x"]}
+      }, "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "3/4"}]
+  }
+}
