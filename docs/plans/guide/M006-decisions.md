@@ -25,3 +25,13 @@ and every choice made on the user's behalf.
   is easier to follow than two.
 - **Decision:** plans that have run keep the old form of the excuse in their text — **Why:** they record what was done.
 - **Left out:** 0.20.0 can check a single file such as the README for claims and counts. It is not part of this slice.
+
+## 2026-12-24 — planning M006/S03 to M006/S06
+
+- **Q:** S06 must be done before M006 merges, and the guide is published only from `main`, after it. How is the published page proved? — **A:** Publish
+  once from the milestone branch, with the owner's go-ahead at that point; after that only `main` publishes.
+- **Q:** Which editor? — **A:** CodeMirror 6.
+- **Q:** How is a chapter laid out? — **A:** One column of text with live examples in it.
+- **Deferred to M006/S06:** the owner's go-ahead to turn on GitHub Pages and publish the branch once.
+- **Decision:** S04 to S06 are bounded and get no design — **Why:** `vision.md` lists what each chapter teaches, and S03's design has the form they take.
+- **Decision:** each of S03 to S06 is planned at its boundary — **Why:** their plans name code that the slices before them write.

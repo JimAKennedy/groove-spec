@@ -43,6 +43,8 @@ cannot_drift:
     reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/voices-and-chance/vision.md"
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
+  - doc: "docs/plans/guide/M006-S03-design.md"
+    reason: "Design input to the page's slices; the code and its tests carry what endures."
   - doc: "docs/plans/guide/evidence/M006-S01.md"
     reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
   - doc: "docs/plans/guide/M006-S01-plan.md"
