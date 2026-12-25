@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Chapter 1 is written, and its specs are run by both evaluators
+- [x] Task 1 — Chapter 1 is written, and its specs are run by both evaluators
 - [ ] Task 2 — The chapters become a site
 - [ ] Task 3 — A spec is edited, checked and shown
 - [ ] Task 4 — It is heard
@@ -45,7 +45,7 @@ Each task starts with tests that are seen failing, and ends with one or more fau
 
 1. The form, as the design has it. The answer is a `json` block after `<!-- answer: name -->`, inside the second `<details>`. `guide_specs.py` refuses: a marker with no `json` block after it; a
    name used twice in a chapter; an exercise with no answer or an answer with no exercise; a `json` block with no marker that is a whole spec. As a program it prints what it finds as JSON.
-2. `example_cases()` adds every one, so that `compare_command.py`, `compare_web.py` and `check_midi.py` all run them. `guide_specs.py --check`, run by `run_conformance.py`, says
+2. `example_cases()` adds every one, so that `compare_command.py`, `compare_web.py` and `check_midi.py` all run them. `run_conformance.py` calls its `faults`, which says
    whether each `live`, `exercise` and `answer` performs and each `refused` is refused, by Python.
 3. The chapter: what a spec is, lanes and pulses, `euclid`, two lanes of different pulses, a refusal read on purpose, and an exercise. Claims cite tests. It is mapped in the drift map to
    the schema and to `include/groovespec/pattern.h`.

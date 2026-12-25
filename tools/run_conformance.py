@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "python"))
 sys.dont_write_bytecode = True
 
 from groovespec import heard, perform  # noqa: E402
+import guide_specs  # noqa: E402
 from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
@@ -436,12 +437,15 @@ def readme_cases(text):
 
 
 def example_cases():
-    """The specs in examples/, as cases that say nothing of the result. For the scripts that
+    """The specs in examples/ and in the guide, as cases that say nothing of the result. For the scripts that
     compare one program with another; there is nothing here to run them against."""
     return [
         {"case": "%s-%s" % (path.parent.name, path.stem), "documentText": path.read_text(encoding="utf-8")}
         for path in sorted(ROOT.glob("examples/*/*.json"))
         if '"schemaVersion"' in path.read_text(encoding="utf-8")
+    ] + [
+        {"case": "guide-%s-%s-%s" % (spec["chapter"], spec["kind"], spec["name"]), "documentText": spec["text"]}
+        for spec in guide_specs.specs()[0]
     ]
 
 
@@ -577,6 +581,11 @@ def main():
         if run_case("README.md#" + case["case"], case, failures):
             passed += 1
 
+    of_guide, wrong = guide_specs.faults(perform)
+    failures += ["FAIL docs/guide/" + each for each in wrong]
+    if not of_guide:
+        failures.append("FAIL docs/guide: no specs")
+
     failures += ["FAIL coverage: no case covers %s" % name for name in coverage(cases)]
 
     for line in failures:
@@ -584,7 +593,7 @@ def main():
     if failures:
         print("run_conformance: %d failures, %d of %d cases passed" % (len(failures), passed, total))
         return 1
-    print("run_conformance: %d cases passed" % passed)
+    print("run_conformance: %d cases passed, and %d specs of the guide" % (passed, len(of_guide)))
     return 0
 
 

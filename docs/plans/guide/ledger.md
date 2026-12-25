@@ -246,7 +246,7 @@ S06 publishes what the others made.
 | GG23 | Exercises are marked by what they sound like | `web/`, `docs/guide/` | Token `guide`; token `conformance` over every answer and starting text | `open` |
 | GG24 | An empty page for the reader's own work | `web/` | Token `guide` | `open` |
 | GG25 | Anyone can use it: keyboard, small screens, no meaning by colour alone | `web/` | Token `guide` | `open` |
-| GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `open` |
+| GG26 | Specs in chapters are run by both evaluators. Partly there: the README's are | `tools/`, `tests/` | Tokens `conformance` and `unit`, seen failing on a wrong result | `done` |
 | GG27 | The page itself is tested in a real browser | `web/`, `.github/workflows/ci.yml` | Token `guide` in CI | `open` |
 | GG44 | Every chapter is on a path, and says so (voices and chance vision, The guide) | `web/`, `docs/guide/` | Token `guide`, seen failing on a chapter with no path | `open` |
 | GG45 | The drum path stays about drums (the same, Tests that keep it clear) | `web/`, `docs/guide/`, `tools/` | Token `guide`, seen failing on a later construct in a drum chapter | `open` |
