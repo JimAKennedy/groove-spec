@@ -57,8 +57,8 @@ A `reduction` is the same thing backwards. The lane starts whole, and the last h
 
 After four bars the hat is gone, and it does not come back. This is a loop with a beginning, and most processes are of more use in a passage, which ends.
 
-What counts is the pattern as you wrote it. `{"euclid": [8, 16]}` has eight hits to lose, and `{"residue": [2, [0]]}`, which sounds the same, has only one: it goes all at once.
-<!-- [verified: Conformance.AllCases] The case is construction-counts-the-pattern-as-written. --> Put it in the box and see. To make more steps, write the pattern longer.
+What counts is the pattern as you wrote it. `{"euclid": [8, 16]}` has eight hits to lose, and `{"residue": [2, [0]]}`, which sounds the same, has only one: it goes all at once. <!-- [verified: Conformance.AllCases] The case is construction-counts-the-pattern-as-written. -->
+Put it in the box and see. To make more steps, write the pattern longer.
 
 ## In, and out again
 

@@ -277,20 +277,20 @@ S06 publishes what the others made.
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M006-S05.md
 **Plan:** M006-S05-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A reader can write breaks, builds, reductions and shifts, and predict what they do together
-- [ ] Chapter 8 takes a reader through every command, reading refusals, completion from the schema in an editor, and checking a spec against an engine; each command shown was run to make its output
-- [ ] Each of its chapters ends with an exercise, and its model answer passes
-- [ ] Each chapter is in the drift map against the sources it is about
-- [ ] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
+- [x] A reader can write breaks, builds, reductions and shifts, and predict what they do together
+- [x] Chapter 8 takes a reader through every command, reading refusals, completion from the schema in an editor, and checking a spec against an engine; each command shown was run to make its output
+- [x] Each of its chapters ends with an exercise, and its model answer passes
+- [x] Each chapter is in the drift map against the sources it is about
+- [x] Each sentence about behaviour that a reader relies on cites a test, and the page does not show the citation
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG30 | Chapters 5 to 7 | `docs/guide/` | Tokens `guide` and `conformance` over their specs and exercises | `done` |
-| GG31 | Chapter 8, on using every tool to check a spec | `docs/guide/` | Check `generated-freshness` over its commands and their output | `open` |
+| GG31 | Chapter 8, on using every tool to check a spec | `docs/guide/` | Check `generated-freshness` over its commands and their output | `done` |
 
 ### Slice M006/S06 — The guide is published
 

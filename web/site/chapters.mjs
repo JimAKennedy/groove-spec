@@ -25,6 +25,11 @@ export function chapterOf(markdown, linkTo = (target) => target) {
     if (found) {
       marker = { name: found[2], kind: found[3] ? "refused" : found[1] };
       token.content = "";
+    } else if (token.type === "html_block" && token.content.startsWith("<!--")) {
+      // One for tools/fill_docs.py, alone on its line. Text after it would be read as HTML.
+      if (!/^<!--(?:(?!-->)[^])*-->\s*$/.test(token.content))
+        throw new Error(`a comment starts a line of text: ${token.content.trim().slice(0, 90)}`);
+      token.content = "";
     } else if (token.type === "fence" && marker) {
       specs.push({ ...marker, text: token.content });
       token.meta = marker;

@@ -51,9 +51,44 @@ test("a chapter becomes a page", () => {
   assert.doesNotMatch(html, /verified|gated|<!--/);
 });
 
+test("a comment at the start of a line of text is refused, because Markdown reads the line as HTML", () => {
+  assert.throws(() => chapterOf("# A\n\nIt is.\n<!-- [verified: A.B] --> So `x` is.\n"), /starts a line of text/);
+  assert.doesNotMatch(chapterOf("# A\n\n<!-- runs: a -->\n```console\n$ a\n```\n").html, /<!--/);
+  for (const { html } of chapters) assert.doesNotMatch(html, /<!--|verified/);
+});
+
+test("the settings that a chapter gives for an editor do what it says", async () => {
+  const { markdown } = chapters.find(({ name }) => name === "08-is-it-right");
+  const settings = JSON.parse(markdown.match(/```json\n(\{"json\.schemas"[^]*?)```/)[1]);
+  const [{ fileMatch, url }] = settings["json.schemas"];
+  const { default: json } = await import("vscode-json-languageservice"); // which VS Code uses
+  const inTheRepository = url.replace("https://raw.githubusercontent.com/JimAKennedy/groove-spec/main/", "../../../");
+  const schema = JSON.parse(readFileSync(new URL(inTheRepository, import.meta.url), "utf8"));
+  const service = json.getLanguageService({});
+  service.configure({ validate: true, schemas: [{ uri: url, fileMatch, schema }] });
+  const open = (text) => {
+    const document = json.TextDocument.create("file:///my.groove.json", "json", 1, text);
+    return [document, service.parseJSONDocument(document)];
+  };
+  const offered = async (text) => {
+    const [document, parsed] = open(text.replace("|", ""));
+    const { items } = await service.doComplete(document, document.positionAt(text.indexOf("|")), parsed);
+    return items.map(({ label }) => label.replaceAll('"', ""));
+  };
+  const types = await offered('{"schemaVersion": 3, "statements": [{"process": {"type": |}}]}');
+  for (const type of ["break", "construction", "reduction", "phase-shift-lock", "transition"]) assert.ok(types.includes(type), type);
+  const patterns = await offered('{"schemaVersion": 3, "statements": [{"play": {"lane": "x", "pattern": {|}}}]}');
+  for (const each of ["euclid", "rotate", "union"]) assert.ok(patterns.includes(each), each);
+  const wrongIn = (text) => service.doValidation(...open(text));
+  assert.ok((await wrongIn(example("specs/toms-build").replace('"statements"', '"statement"'))).length > 0);
+  assert.deepEqual(await wrongIn(example("specs/toms-wrong")), []);
+  assert.ok(groovespec.perform(example("specs/toms-wrong")).refused);
+});
+
 test("links lead somewhere", () => {
   assert.equal(pageLink("01-a-first-rhythm.md#try-it"), "01-a-first-rhythm.html#try-it");
   assert.match(pageLink("../library.md"), /^https:\/\/github\.com\/.*\/blob\/main\/docs\/library\.md$/);
+  assert.match(pageLink("../../examples/specs"), /\/tree\/main\/examples\/specs$/);
   assert.equal(pageLink("https://example.org/"), "https://example.org/");
   assert.throws(() => pageLink("../nowhere.md"), /there is nothing at/);
 });

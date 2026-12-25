@@ -76,6 +76,11 @@ mappings:
     doc: "docs/guide/07-shifting.md"
     reason: "The chapter teaches shifts, and the order in which processes on one lane act."
   - sources:
+      - "schema/groove-spec.schema.json"
+      - "tools/groovespec/command.cpp"
+    doc: "docs/guide/08-is-it-right.md"
+    reason: "The chapter teaches every command, and completion from the schema."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"

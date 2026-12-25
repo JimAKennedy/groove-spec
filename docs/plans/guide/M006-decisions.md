@@ -57,3 +57,9 @@ and every choice made on the user's behalf.
 - **Decision:** the empty page opens with one kick on it, not with nothing — **Why:** nothing at all is refused, and a first visit would begin with an error.
 - **Q:** (the pause after S03) Is the owner happy with how the page looks, how it sounds and how chapter 1 is written? — **A:** Yes: "all looks good except for the Reset button
   doesn't do anything (e.g. doesn't reset the tempo etc.)". Reset now puts back the tempo, the mutes and the bar as well as the text, and stops playing.
+
+## 2026-12-24 — executing M006/S04 and S05
+
+- **Decision:** `vscode-json-languageservice` 5.7.2 joins the packages for testing, and not the prerelease that npm calls the latest — **Why:** the chapter makes a claim about completion, and
+  this is what VS Code runs. It is MIT and never reaches the page.
+- **Decision:** the last exercise is a spec that is valid and not what was meant — **Why:** no tool finds that, and it is what the chapter ends on.

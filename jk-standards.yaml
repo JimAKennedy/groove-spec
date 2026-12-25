@@ -19,6 +19,8 @@ generated:
     command: python3 tools/fill_docs.py docs/library.md
   - doc: docs/javascript.md
     command: python3 tools/fill_docs.py docs/javascript.md
+  - doc: docs/guide/08-is-it-right.md
+    command: python3 tools/fill_docs.py docs/guide/08-is-it-right.md
 
 # The regions of code that a document names exist.
 snippet_regions:

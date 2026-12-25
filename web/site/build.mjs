@@ -5,7 +5,7 @@
 // Makes the site: files that any web server can serve, from any path.
 import { build } from "esbuild";
 import {
-  copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +26,8 @@ export function pageLink(target, from = join(GUIDE, "x.md")) {
     throw new Error(`${basename(from)}: there is nothing at ${target}`);
   const end = part ? `#${part}` : "";
   if (dirname(file) === GUIDE) return basename(file).replace(/\.md$/, ".html") + end;
-  return `${GITHUB}/blob/main/${relative(ROOT, file)}${end}`;
+  const kind = statSync(file).isDirectory() ? "tree" : "blob";
+  return `${GITHUB}/${kind}/main/${relative(ROOT, file)}${end}`;
 }
 
 const ON_THE_PAGE = ["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"];
