@@ -81,6 +81,12 @@ export class Box {
   get muted() {
     return this.grid.muted;
   }
+  /** Every drum that the piece needs. */
+  get drums() {
+    const { lanes, passages = { "": { lanes } } } = this.#piece.performance;
+    return new Set(Object.values(passages).flatMap((each) =>
+      Object.entries(each.lanes).map(([lane, { stratum }]) => drumOf(lane, stratum))));
+  }
   drum(lane, at) {
     return drumOf(lane, this.timeline.bar(this.timeline.barAt(at)).lanes[lane]?.stratum);
   }

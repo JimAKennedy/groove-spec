@@ -114,6 +114,21 @@ test("one box plays at a time, and a piece stops at its end", () =>
     assert.equal(sounds.length, piece.hitsBetween(10, 12).length);
   }));
 
+test("the first hits are not late on a slow machine", () =>
+  onPage(CHAPTER, async (page, context) => {
+    const box = boxOf(page, "one-kick");
+    const text = example("pieces/polymetric");
+    await write(page, box, text);
+    await box.getByLabel("Go to").fill("33"); // where most of its drums come in together
+    await box.getByLabel("Go to").press("Enter");
+    const chrome = await context.newCDPSession(page);
+    await chrome.send("Emulation.setCPUThrottlingRate", { rate: 40 });
+    await box.getByRole("button", { name: "Play" }).click();
+    await soundsUntil(page, 5);
+    const first = (await soundsOf(page)).slice(0, 5);
+    assert.deepEqual(first.filter(({ when, asked }) => when < asked), []);
+  }));
+
 test("reset puts the whole box back as it opened", () =>
   onPage(CHAPTER, async (page) => {
     const box = boxOf(page, "twice-the-hats", "exercise");

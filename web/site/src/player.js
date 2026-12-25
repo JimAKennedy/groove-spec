@@ -28,13 +28,15 @@ export class Player {
 
   /**
    * Plays the piece of `box` from `place`, in whole notes. A box has `piece`, `muted`,
-   * `bpm`, `moved(place)` for each picture while it plays, and `stopped(why)`.
+   * `bpm`, its `drums`, `drum(lane, at)`, `moved(place)` for each picture while it plays, and `stopped(why)`.
    */
   play(box, place) {
     if (this.#playing && this.#playing.box !== box) this.stop();
     this.#silence();
     this.#audio ??= this.#open();
     this.#audio.resume();
+    // Before the clock is read, since on a slow machine it takes longer than SOON.
+    for (const drum of box.drums) this.#soundOf(drum);
     const clock = new Clock(this.#audio.currentTime + SOON, place, box.bpm);
     this.#playing = { box, clock, done: place, timer: setInterval(() => this.#more(), EVERY) };
     this.mute(box.muted);
