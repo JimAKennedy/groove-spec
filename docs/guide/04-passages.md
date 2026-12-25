@@ -120,7 +120,7 @@ The library says `the passage 'A' lasts 15/16 of a whole note, which is not a wh
 
 ## Try it
 
-**One.** Bring the groove back: after the break, play it again for 2 more bars.
+**One.** Bring the groove back: after the fill, play it again for 2 more bars.
 
 <!-- exercise: bring-it-back -->
 ```json
