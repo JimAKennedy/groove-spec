@@ -146,7 +146,7 @@ jobs:
         run: python3 tools/check_guide.py
       # The site that was tested is the one that is published.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/milestone/M006-learn-the-language')
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: build-guide/site
 
@@ -223,7 +223,7 @@ jobs:
   # Puts the guide on GitHub Pages, from main and only when every job has passed.
   publish-guide:
     needs: ci-complete
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/milestone/M006-learn-the-language')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
