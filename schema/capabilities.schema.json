@@ -117,7 +117,9 @@
       "uniqueItems": true,
       "items": {
         "enum": [
-          "keep"
+          "keep",
+          "voice",
+          "pitch"
         ]
       }
     }

@@ -1,0 +1,20 @@
+{
+  "case": "law-of-each-kind",
+  "description": "A lane may have one law of each kind, and each draws apart from the others.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"law": {"lane": "hat", "pitch": {"0": 5, "3": 1, "-2": 1}}},
+      {"law": {"lane": "hat", "keep": "2/3"}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"closed": 5, "open": 2, "pedal": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "pitchUnit": "1/12", "laws": [{"pitch": {"-2": 1, "0": 5, "3": 1}, "key": "5c7b9977410d8229"}, {"keep": "2/3", "key": "ac68004ea9007d40"}, {"voice": {"closed": 5, "pedal": 1, "open": 2}, "key": "ec79f99336fe6211"}], "sounds": {"from": 0, "to": 64, "pulses": [0, 1, 2, 5, 6, 8, 10, 11, 12, 13, 15, 16, 19, 24, 25, 26, 27, 30, 31, 34, 35, 38, 39, 41, 42, 43, 45, 47, 51, 52, 54, 55, 57, 58, 60, 61, 62, 63], "voice": ["closed", "closed", "pedal", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "open", "pedal", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "open", "closed", "closed", "closed", "pedal", "open", "open", "open", "open", "pedal", "closed", "closed", "open", "closed"], "pitch": [-2, 0, -2, 0, 3, 0, -2, 0, 3, 0, 0, -2, 3, 0, 0, 0, 0, 0, 0, 3, -2, 0, 0, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0, -2, 0, 0, 0]}}
+    }
+  }
+}

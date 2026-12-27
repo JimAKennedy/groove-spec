@@ -184,7 +184,7 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S02.md
 **Plan:** M009-S02-plan.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -194,7 +194,7 @@ says what happens to a draw when it comes round, and there must be a second kind
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC21 | Weights over voices and steps (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `open` |
+| VC21 | Weights over voices and steps (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `done` |
 
 ### Slice M009/S03 — Repeat or redraw is always written down
 

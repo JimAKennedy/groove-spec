@@ -170,9 +170,22 @@ bool concerns(const PerformedLaw& law, std::int64_t pulse) {
 bool kept(const std::vector<PerformedLaw>& laws, std::int64_t onset, std::int64_t pulse, std::int64_t offset) {
   const std::uint64_t n = static_cast<std::uint64_t>(pulse) - static_cast<std::uint64_t>(offset);
   for (const PerformedLaw& law : laws)
-    if (concerns(law, onset) && chance::choose(chance::draw(law.key, 0, n), law.keep.den) >= law.keep.num)
+    if (law.kind == Law::Kind::Keep && concerns(law, onset) && chance::choose(chance::draw(law.key, 0, n), law.keep.den) >= law.keep.num)
       return false;
   return true;
+}
+
+// Gives `hit`, at `pulse` while the lane is at `offset`, the voice and the step the laws draw.
+void drawInto(Sounding& hit, const std::vector<PerformedLaw>& laws, std::int64_t pulse, std::int64_t offset) {
+  const std::uint64_t n = static_cast<std::uint64_t>(pulse) - static_cast<std::uint64_t>(offset);
+  for (const PerformedLaw& law : laws) {
+    if (law.kind == Law::Kind::Keep) continue;
+    const std::int64_t choice = chance::choose(chance::draw(law.key, 0, n), law.upTo.back());
+    const auto first = std::upper_bound(law.upTo.begin(), law.upTo.end(), choice);
+    const std::int64_t taken = law.weights[static_cast<std::size_t>(first - law.upTo.begin())].of;
+    if (law.kind == Law::Kind::Voice) hit.voice = static_cast<std::int32_t>(taken);
+    else hit.step = taken;
+  }
 }
 
 std::int32_t voiceOf(const Hits& hits, std::size_t i) { return hits.voices.empty() ? 0 : hits.voices[i]; }
@@ -262,7 +275,9 @@ std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse) {
   const auto i = static_cast<std::size_t>(hit - hits.begin());
   if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse) || !kept(lane.laws, p, pulse, offset))
     return std::nullopt;
-  return Sounding{lane.hits.levels[i], voiceOf(lane.hits, i), stepOf(lane.hits, i)};
+  Sounding out{lane.hits.levels[i], voiceOf(lane.hits, i), stepOf(lane.hits, i)};
+  drawInto(out, lane.laws, pulse, offset);
+  return out;
 }
 
 std::string keyText(std::uint64_t key) {
@@ -345,7 +360,9 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
         e.limit = limits.maxPeriod;
         return e;
       }
-      out.push_back(TimedHit{*at, lane.hits.levels[k], voiceOf(lane.hits, k), stepOf(lane.hits, k)});
+      Sounding hit{lane.hits.levels[k], voiceOf(lane.hits, k), stepOf(lane.hits, k)};
+      drawInto(hit, lane.laws, pulse, stretch.offset);
+      out.push_back(TimedHit{*at, hit.level, hit.voice, hit.step});
     }
   }
   return out;

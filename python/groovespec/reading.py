@@ -34,13 +34,13 @@ RESERVED_PROCESSES = (
     "korvai-cadence",
     "transition",
 )
-# The kinds of a law (section 3.10): the one the language gives, and the keys that reserve one.
-LAWS = ("keep",)
-RESERVED_LAWS = ("voice", "pitch", "loop")
+# The kinds of a law (section 3.10).
+LAWS = ("keep", "voice", "pitch")
 MAX_EXPRESSION_LEVEL = 4
 NEWEST_VERSION = 5
 GREATEST_SEED = 9007199254740991
 GREATEST_CHANCE_DENOMINATOR = 2147483647
+GREATEST_WEIGHT = 2147483647  # of one weight, and of a law's together
 MAX_NAME_LENGTH = 128
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
@@ -170,18 +170,21 @@ class Choice:
 
 
 class Law:
-    """A law that keeps each hit of its lane with a chance (section 3.10): keep is (p, q)
-    reduced, and within the Expr or LevelName of the hits it concerns, or None when it concerns
-    every one."""
+    """A law, of the kind keep, voice or pitch (section 3.10). One that keeps has keep, (p, q)
+    reduced, and within, the Expr or LevelName of the hits it concerns, or None when it concerns
+    every one. One that draws voices or steps has weights, {voice's name or step as written:
+    weight}, those above 0 alone, in the order they are counted: voices as the lane names them,
+    steps from the lowest up. What a kind does not have is None."""
 
-    __slots__ = ("index", "lane", "keep", "within")
-    kind = "keep"
+    __slots__ = ("index", "kind", "lane", "keep", "within", "weights")
 
-    def __init__(self, index, lane, keep, within):
+    def __init__(self, index, kind, lane, keep, within, weights):
         self.index = index
+        self.kind = kind
         self.lane = lane
         self.keep = keep
         self.within = within
+        self.weights = weights
 
 
 class Passage:
@@ -222,8 +225,9 @@ class Entry:
 
 
 class Lane:
-    """pulse is (p, q) reduced; stratum a string or None; voices the set of the names the
-    lane gives its voices, empty when it gives none; tuning its Tuning or None."""
+    """pulse is (p, q) reduced; stratum a string or None; voices the names the lane gives
+    its voices, a tuple in the order written, empty when it gives none; tuning its Tuning or
+    None."""
 
     __slots__ = ("pulse", "stratum", "voices", "tuning")
 
@@ -304,6 +308,17 @@ def read_chance(text):
     if int(bottom) > GREATEST_CHANCE_DENOMINATOR or int(top) > int(bottom):
         return None
     return (0, 1) if top == "0" else chance
+
+
+def read_step(text):
+    """The step written as a decimal integer in the one shortest way, or None if it is not one
+    (section 3.10)."""
+    digits = text[1:] if text.startswith("-") else text
+    if not digits or any(c not in _DIGITS for c in digits):
+        return None
+    if digits[0] == "0" and text != "0":
+        return None
+    return int(text) if fits_int64(text) else None
 
 
 def _every(pulses):
@@ -476,7 +491,7 @@ class _DocumentReader:
         if lane.member("pulse") is None:
             raise _Malformed(lane)
         pulse = stratum = tuning = None
-        voices = frozenset()
+        voices = ()
         for key, value in lane.value:
             if key == "pulse":
                 pulse = self._pulse(value)
@@ -496,13 +511,13 @@ class _DocumentReader:
 
     def _voices(self, value):
         """The names a lane gives its voices: at least one, each once."""
-        names = set()
+        names = {}
         for item in self._filled(value):
             name = self._name(item)
             if name in names:
                 raise _Malformed(item)
-            names.add(name)
-        return frozenset(names)
+            names[name] = True
+        return tuple(names)
 
     @staticmethod
     def _tuning(value):
@@ -612,7 +627,9 @@ class _DocumentReader:
         if statements.kind != "array":
             raise _Malformed(statements)
         plays, breaks, changes, shifts, choices, laws = [], [], [], [], [], []
-        played, chosen, ruled = set(), set(), set()
+        # chosen holds (kind, lane) of each choice and each law: a voice or a pitch is given to a
+        # lane by one of either.
+        played, chosen = set(), set()
         allowed = ("play", "process") + (("voice", "pitch") if self.version >= 4 else ())
         for index, statement in enumerate(statements.value):
             if statement.kind != "object":
@@ -634,9 +651,9 @@ class _DocumentReader:
             elif key == "law" and self.version >= 5 and at_root:
                 law = self._law(index, value, lanes, has_seed)
                 if law is not None:
-                    if law.lane in ruled:
+                    if (law.kind, law.lane) in chosen:
                         raise _Malformed(statement)
-                    ruled.add(law.lane)
+                    chosen.add((law.kind, law.lane))
                     laws.append(law)
             elif key != "process":
                 self._report(value, key)
@@ -815,17 +832,24 @@ class _DocumentReader:
         """A Law, or None for one the language reserves, which is reported."""
         if law.kind != "object":
             raise _Malformed(law)
-        if any(key in RESERVED_LAWS for key in law.keys()):
+        if law.member("loop") is not None:
             self._report(law, "law")
             return None
         for key, value in law.value:
-            if key not in ("lane", "keep", "in"):
+            if key not in ("lane", "in") + LAWS:
                 raise _Malformed(value)
-        if law.member("lane") is None or law.member("keep") is None or not has_seed:
+        kinds = [key for key in law.keys() if key in LAWS]
+        if law.member("lane") is None or len(kinds) != 1:
             raise _Malformed(law)
-        # The lane is read first, wherever it is written.
+        kind = kinds[0]
+        if (law.member("in") is not None and kind != "keep") or not has_seed:
+            raise _Malformed(law)
+        # The lane is read first, wherever it is written: the weights depend on what it has.
         lane = self._declared(law.member("lane"), lanes)
-        keep = within = None
+        voices, tuning = lanes[lane].voices, lanes[lane].tuning
+        if (kind == "voice" and not voices) or (kind == "pitch" and tuning is None):
+            raise _Malformed(law.member("lane"))
+        keep = within = weights = None
         for key, value in law.value:
             if key == "keep":
                 keep = read_chance(value.value) if value.kind == "string" else None
@@ -833,7 +857,30 @@ class _DocumentReader:
                     raise _Malformed(value)
             elif key == "in":
                 within = self._accent(value)
-        return Law(index, lane, keep, within)
+            elif key == "voice":
+                given = self._weights(value, set(voices).__contains__)
+                weights = {name: given[name] for name in voices if name in given}
+            elif key == "pitch":
+                given = self._weights(value, lambda text: self._is_step(text, tuning))
+                weights = {step: given[step] for step in sorted(given, key=int)}
+        return Law(index, kind, lane, keep, within, weights)
+
+    def _weights(self, value, is_item):
+        """The weights above 0 of a law, as written; is_item tells whether a key is a voice or a
+        step that the lane has."""
+        if value.kind != "object":
+            raise _Malformed(value)
+        for key, weight in value.value:
+            if not is_item(key) or not 0 <= self._integer(weight) <= GREATEST_WEIGHT:
+                raise _Malformed(weight)
+        if not 1 <= sum(weight.value for _, weight in value.value) <= GREATEST_WEIGHT:
+            raise _Malformed(value)
+        return {key: weight.value for key, weight in value.value if weight.value > 0}
+
+    @staticmethod
+    def _is_step(text, tuning):
+        step = read_step(text)
+        return step is not None and tuning.low <= step <= tuning.high
 
     def _step(self, value, tuning):
         """An integer in the range of a lane's tuning."""
@@ -1075,5 +1122,6 @@ __all__ = [
     "read_chance",
     "read_document",
     "read_pulse",
+    "read_step",
     "read_unit",
 ]

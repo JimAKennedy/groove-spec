@@ -1,0 +1,17 @@
+{
+  "case": "capability-law-voice-of-the-first-alone",
+  "description": "A law that gives every hit the first voice needs the lane's voices all the same.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "open"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"closed": 1}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["voice"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}]
+  }
+}

@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Voices and steps are drawn by weight, in both evaluators
+- [x] Task 1 — Voices and steps are drawn by weight, in both evaluators
 - [ ] Task 2 — The programs play drawn sounds, and the slice closed
 
 ## Definition of Done

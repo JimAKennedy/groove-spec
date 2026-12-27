@@ -36,3 +36,12 @@ These are choices made on the owner's behalf.
 - **Decision:** `groovespec needs` learns of laws in task 1 and not in task 2 — **Why:** it asks until nothing is missing, so without that it never ended.
 - **Decision:** two cases use seed 9 and not 7, because the secret scanner takes a law's key for a credential when its digits are varied enough, as about one in eight are — **Why:** a key is no secret, but loosening the scanner is the owner's
   to decide. If it happens again, an exception for `"key"` in `conformance/` would be the lasting answer.
+
+## 2026-12-26 — executing M009/S02
+
+- **Decision:** a lane whose voices or steps a law draws gives no `voice` and no `pitch` of its hits, only the weights, and for steps the `pitchUnit` — **Why:** the design's example of a result shows
+  no `voice`, and the draws do not repeat, so no list over a period could hold them.
+- **Decision:** the weights in a result stand in the order they are counted, and those of 0 are left out — **Why:** the draw depends on the order of a lane's voices, which the result gives nowhere else.
+  A tool that sorts the keys of an object loses it, and the language design says so.
+- **Decision:** a law for voices or steps is refused as the statement for them would be (`voices`; `pitch`, `pitch-unit`, `pitch-range`) and then as `law` — **Why:** the approved design asks for both and
+  gives no order; for `keep` the law already comes last.

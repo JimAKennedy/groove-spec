@@ -7,7 +7,7 @@ from bisect import bisect_left, bisect_right
 from fractions import Fraction
 
 from .capabilities import check, read_declaration
-from .laws import kept, law_key
+from .laws import drawn, kept, law_key
 from .meter import EvaluatedMeter, bar_length
 from .patterns import (
     EvaluationFault,
@@ -238,7 +238,7 @@ def _laws(onsets, laws, name, seed):
     Pattern of its in or None), and onsets are the lane's hits in order (section 4.3)."""
     told = []
     for law, within in laws:
-        one = {"keep": "%d/%d" % law.keep}
+        one = {law.kind: "%d/%d" % law.keep if law.kind == "keep" else law.weights}
         if within is not None:
             one["in"] = [onset for onset in onsets if onset % within.period in within.onsets]
         one["key"] = "%016x" % law_key(seed, name, law.kind)
@@ -278,8 +278,9 @@ def _lane(name, seed, declared, pattern, accents, choices, laws, breaks, changes
     )
     if "voice" in choices:
         lane["voice"] = _taken(lane["onsets"], *choices["voice"])
-    if "pitch" in choices:
+    if "pitch" in choices or any(law.kind == "pitch" for law, _ in laws):
         lane["pitchUnit"] = "%d/%d" % declared.tuning.unit
+    if "pitch" in choices:
         lane["pitch"] = _taken(lane["onsets"], *choices["pitch"])
     if laws:
         lane["laws"] = _laws(lane["onsets"], laws, name, seed)
@@ -351,9 +352,13 @@ def perform(text, capabilities=None):
     "pitch", the step of each, an int, likewise, and "pitchUnit", the unit they count, as a
     reduced "p/q" of an octave.
 
-    A lane that a law names has beside those "laws": [{"keep", "in", "key"}], keep a reduced
-    "p/q", in the hits the law concerns, there only when the law has an in, and key the law's
-    key as 16 hexadecimal digits: with the number of a pulse they give its draw.
+    A lane that a law names has beside those "laws", one for each in statement order: {"keep",
+    "in", "key"}, keep a reduced "p/q" and in the hits the law concerns, there only when the law
+    has an in; or {"voice", "key"} or {"pitch", "key"}, the weights above 0, an int for each
+    voice, in the order the lane names them, or for each step, a decimal string, from the lowest
+    up: hit_at counts them in the order of the dictionary. key is the
+    law's key as 16 hexadecimal digits: with the number of a pulse it gives its draw. A lane
+    whose steps a law draws has "pitchUnit" too, and no "pitch".
 
     A lane that breaks name has beside those "breaks": [{"every", "length"}], one for
     each in statement order, in whole notes as a reduced "p/q". One with constructions
@@ -411,8 +416,8 @@ def _place(ordered, item):
 def hit_at(lane, pulse):
     """What a pulse of a lane sounds as (sections 3.4, 3.8 to 3.10 and 4.3), or None when it does
     not sound: {"level"}, the accent level, 1 the strongest and 0 for a hit that is not
-    accented, with "voice", a name, where the lane gives voices, and "pitch", a step, where it
-    gives steps.
+    accented, with "voice", a name, where a statement or a law gives the lane's hits their voices,
+    and "pitch", a step, where one gives them steps.
 
     lane is a lane of a result of perform, at its root or in a passage; pulse is an
     int of 0 or more, counted from where the lane's pulses do."""
@@ -433,18 +438,19 @@ def hit_at(lane, pulse):
         came_or_went = time >= Fraction(change["at"][hit])
         if came_or_went != (change["type"] == "construction"):
             return None
+    taken = {field: lane[field][hit] for field in ("voice", "pitch") if field in lane}
     for law in lane.get("laws", []):
         # The draw is the pulse's own and not its repeat's, so it is of unshifted (section 3.10).
-        if "in" in law and _place(law["in"], onset) is None:
-            continue
-        if not kept(int(law["key"], 16), unshifted, *map(int, law["keep"].split("/"))):
-            return None
+        key = int(law["key"], 16)
+        if "voice" in law:
+            taken["voice"] = drawn(key, unshifted, list(law["voice"].items()))
+        elif "pitch" in law:
+            taken["pitch"] = int(drawn(key, unshifted, list(law["pitch"].items())))
+        elif "in" not in law or _place(law["in"], onset) is not None:
+            if not kept(key, unshifted, *map(int, law["keep"].split("/"))):
+                return None
     accent = _place(lane["accented"], onset)
-    sounding = {"level": 0 if accent is None else lane["levels"][accent]}
-    for field in ("voice", "pitch"):
-        if field in lane:
-            sounding[field] = lane[field][hit]
-    return sounding
+    return {"level": 0 if accent is None else lane["levels"][accent], **taken}
 
 
 def heard(lane, pulse):

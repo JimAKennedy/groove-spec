@@ -235,8 +235,17 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       for (std::size_t i = 0; given && i < given->items.size(); ++i) out += given->items[i].text + " ";
       return out;
     };
-    std::string voices = lane->voices.empty() ? "absent" : "";
-    for (std::size_t i = 0; !lane->voices.empty() && i < hits.onsets.pulses.size(); ++i) {
+    using Kind = groovespec::Law::Kind;
+    const auto draws = [&](Kind kind) {
+      return std::any_of(lane->laws.begin(), lane->laws.end(), [&](const auto& law) { return law.kind == kind; });
+    };
+    // Where a law draws them the hits have none.
+    if ((draws(Kind::Voice) && !hits.voices.empty()) || (draws(Kind::Pitch) && !hits.steps.empty())) {
+      return line(file, base + "laws", "no voices or steps where they are drawn", "some");
+    }
+    const bool named = !lane->voices.empty() && !draws(Kind::Voice);
+    std::string voices = named ? "" : "absent";
+    for (std::size_t i = 0; named && i < hits.onsets.pulses.size(); ++i) {
       voices += lane->voices.at(static_cast<std::size_t>(hits.voices.at(i))) + " ";
     }
     if (const std::string wanted = listed(member(*want, "voice")); wanted != voices) {
@@ -251,7 +260,7 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if ((wantUnit ? wantUnit->text : "absent") != unit) {
       return line(file, base + "pitchUnit", wantUnit ? wantUnit->text : "absent", unit);
     }
-    const std::string steps = lane->unit ? showInts(hits.steps) : "absent";
+    const std::string steps = lane->unit && !draws(Kind::Pitch) ? showInts(hits.steps) : "absent";
     if (const std::string wanted = stepsOf(member(*want, "pitch")); wanted != steps) {
       return line(file, base + "pitch", wanted, steps);
     }
@@ -259,12 +268,31 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if (const json::Value* given = member(*want, "laws")) {
       for (const auto& law : given->items) {
         const json::Value* in = member(law, "in");
-        wantLaws += required(law, "keep", json::Value::Type::String).text + " in " + stepsOf(in) + " by " +
+        std::string drawn;
+        for (const char* kind : {"voice", "pitch"}) {
+          const json::Value* weights = member(law, kind);
+          if (weights == nullptr) continue;
+          drawn = kind;
+          std::set<std::string> each;  // since their order is not part of a case
+          for (const auto& w : weights->members) each.insert(" " + w.key + "=" + std::to_string(w.value.integer));
+          for (const std::string& w : each) drawn += w;
+        }
+        if (drawn.empty()) drawn = required(law, "keep", json::Value::Type::String).text;
+        wantLaws += drawn + " in " + stepsOf(in) + " by " +
                     required(law, "key", json::Value::Type::String).text + "; ";
       }
     }
     for (const auto& law : lane->laws) {
-      laws += std::to_string(law.keep.num) + "/" + std::to_string(law.keep.den) + " in " +
+      std::string drawn = std::to_string(law.keep.num) + "/" + std::to_string(law.keep.den);
+      if (law.kind != Kind::Keep) {
+        drawn = law.kind == Kind::Voice ? "voice" : "pitch";
+        std::set<std::string> each;
+        for (const auto& w : law.weights)
+          each.insert(" " + (law.kind == Kind::Voice ? lane->voices.at(static_cast<std::size_t>(w.of)) : std::to_string(w.of)) +
+                      "=" + std::to_string(w.weight));
+        for (const std::string& w : each) drawn += w;
+      }
+      laws += drawn + " in " +
               (law.in ? showInts(*law.in) : "absent") + " by " + groovespec::keyText(law.key) + "; ";
     }
     if (wantLaws != laws) {

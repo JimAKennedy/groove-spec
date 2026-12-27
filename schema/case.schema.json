@@ -322,6 +322,30 @@
                 "type": "string",
                 "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
               },
+              "voice": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              },
+              "pitch": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "pattern": "^(?:0|-?[1-9][0-9]*)$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              },
               "in": {
                 "type": "array",
                 "items": {
@@ -335,10 +359,31 @@
               }
             },
             "required": [
-              "keep",
               "key"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "keep"
+                ]
+              },
+              {
+                "required": [
+                  "voice"
+                ]
+              },
+              {
+                "required": [
+                  "pitch"
+                ]
+              }
+            ],
+            "dependentRequired": {
+              "in": [
+                "keep"
+              ]
+            }
           }
         }
       },
@@ -352,9 +397,6 @@
       "dependentRequired": {
         "pitch": [
           "pitchUnit"
-        ],
-        "pitchUnit": [
-          "pitch"
         ]
       }
     },

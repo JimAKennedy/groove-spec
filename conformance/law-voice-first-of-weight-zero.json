@@ -1,0 +1,18 @@
+{
+  "case": "law-voice-first-of-weight-zero",
+  "description": "So it is with the first of the lane's voices.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"closed": 0, "pedal": 1, "open": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"voice": {"pedal": 1, "open": 1}, "key": "ec79f99336fe6211"}], "sounds": {"from": 0, "to": 64, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63], "voice": ["pedal", "pedal", "open", "open", "open", "pedal", "pedal", "open", "pedal", "open", "pedal", "pedal", "pedal", "pedal", "pedal", "pedal", "open", "pedal", "pedal", "open", "open", "open", "open", "pedal", "open", "pedal", "open", "pedal", "open", "open", "pedal", "pedal", "pedal", "open", "pedal", "open", "open", "pedal", "open", "pedal", "open", "pedal", "open", "pedal", "open", "pedal", "pedal", "open", "open", "open", "pedal", "open", "open", "pedal", "open", "open", "pedal", "open", "open", "open", "pedal", "pedal", "open", "pedal"]}}
+    }
+  }
+}

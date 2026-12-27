@@ -112,12 +112,23 @@ struct Chance {
   std::int64_t num = 1, den = 1;  // den at most 2147483647
 };
 
+// How often a law draws a voice or a step: `weight` times in the sum of its law's weights.
+struct Weight {
+  std::int64_t of = 0;  // as a Choice gives it: a voice's place in the lane's `voices`, or a step
+  std::int64_t weight = 0;
+};
+
 // One `law` statement (design §3.10): what is drawn for its lane.
 struct Law {
+  enum class Kind { Keep, Voice, Pitch };
+  Kind kind = Kind::Keep;
   std::size_t statement = 0;  // index in "statements"
   std::string lane = {};
+  // Of `Keep` alone.
   Chance keep = {};               // how likely each hit it concerns is to sound
   std::optional<Accent> in = {};  // the hits it concerns; every one when empty
+  // Of `Voice` and `Pitch`, each at most once, by `of`. Together from 1 to 2147483647.
+  std::vector<Weight> weights = {};
   Position at = {};
 };
 
@@ -171,7 +182,7 @@ struct Document {
   std::vector<Play> plays;                  // in the order written
   std::vector<Process> processes;           // in the order written
   std::vector<Choice> choices;              // in the order written
-  std::vector<Law> laws;                    // in the order written, at most one for each lane
+  std::vector<Law> laws;                    // in the order written, at most one of each kind for each lane
   std::vector<Passage> passages;   // in the order written
   std::vector<Entry> arrangement;  // empty for a document with statements
 };

@@ -59,8 +59,8 @@ struct EvaluatedDocument {
 constexpr std::array<const char*, 4> kProcessNames = {"break", "construction", "reduction",
                                                       "phase-shift-lock"};
 
-// The kinds of law (design §3.10).
-constexpr std::array<const char*, 1> kLawNames = {"keep"};
+// The kinds of law (design §3.10), as Law::Kind orders them.
+constexpr std::array<const char*, 3> kLawNames = {"keep", "voice", "pitch"};
 
 // "p/q octave", reduced; empty for any other text, and for parts beyond 64 bits.
 std::optional<Pulse> parseUnit(std::string_view text);

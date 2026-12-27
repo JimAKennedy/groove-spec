@@ -1,0 +1,17 @@
+{
+  "case": "reserved-law-and-a-voice",
+  "description": "Nor does it stand in the way of a `voice` statement.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"open": 1}, "loop": "4/1"}},
+      {"voice": {"lane": "hat", "cycle": ["open"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/law", "construct": "law"}]
+  }
+}

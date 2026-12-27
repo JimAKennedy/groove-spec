@@ -64,8 +64,8 @@ and `sounds` may be left out:
 - `breaks`: the lane's breaks (§4.3), in order, each an object with exactly `every` and
   `length`, in whole notes as `"p/q"`, reduced. Left out of a case, the lane has none;
 - `voice`: the voice of each hit (§3.8, §4.3), by name, a list as long as `onsets`. Left out of a case, the lane gives none;
-- `pitchUnit` and `pitch`: the unit of the lane's steps (§3.9, §4.3), as `"p/q"` of an octave, reduced, and the step of each hit, a list as long as `onsets`. Both are there or neither. Left out of a case, the lane gives none;
-- `laws`: the lane's laws (§3.10, §4.3), in order, each an object with `keep`, as `"p/q"`, reduced, and `key`, 16 hexadecimal digits, and with `in`, a list of hits, only where the law has one. Left out of a case, the lane has none;
+- `pitchUnit` and `pitch`: the unit of the lane's steps (§3.9, §4.3), as `"p/q"` of an octave, reduced, and the step of each hit, a list as long as `onsets`. Left out of a case, the lane gives none. Where a law draws the steps the unit is there alone;
+- `laws`: the lane's laws (§3.10, §4.3), in order, each an object with exactly one of `keep`, as `"p/q"`, reduced, and `voice` and `pitch`, the weights above 0 as in the document, and with `key`, 16 hexadecimal digits, and `in`, a list of hits, only where the law has one. Left out of a case, the lane has none;
 - `sounds`: an object with exactly `from`, `to` and `pulses`, and `levels`, `voice` and `pitch` if the case asks for them: the pulses that sound (§4.3)
   from pulse `from` up to and not including `to`, ascending, the accent level of each, 0 for a hit that is not accented, and the voice and the step of each. Pulses count from where the lane's do, on past
   its period. It is not a part of a result: a runner asks the implementation about each

@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-voice-sum-beyond-32-bits",
+  "description": "The sum is exact, and does not start again at 2^32.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"closed": 2147483647, "pedal": 2147483647, "open": 3}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/voice"}]
+  }
+}

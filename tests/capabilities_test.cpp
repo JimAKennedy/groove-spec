@@ -328,10 +328,10 @@ TEST(Capabilities, DeclarationRefusals) {
 }
 
 TEST(Capabilities, ReadsAndDescribesTheKindsOfLaw) {
-  auto r = groovespec::readCapabilities(R"({"capabilitiesVersion": 5, "operators": [], "laws": ["keep"]})");
+  auto r = groovespec::readCapabilities(R"({"capabilitiesVersion": 5, "operators": [], "laws": ["pitch", "keep", "voice"]})");
   const auto* caps = std::get_if<Capabilities>(&r);
   ASSERT_NE(caps, nullptr);
-  EXPECT_EQ(caps->laws, std::set<std::string>{"keep"});
+  EXPECT_EQ(caps->laws, (std::set<std::string>{"keep", "pitch", "voice"}));
   EXPECT_EQ(groovespec::describe(Missing{2, "hat", "law", "keep", 0, 0}),
             "lane 'hat' has a law of the kind 'keep', which this engine does not support");
 }

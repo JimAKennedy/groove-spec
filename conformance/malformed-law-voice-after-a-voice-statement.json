@@ -1,0 +1,17 @@
+{
+  "case": "malformed-law-voice-after-a-voice-statement",
+  "description": "A lane's voices are chosen by a statement or drawn by a law, not both.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"voice": {"lane": "hat", "cycle": ["open"]}},
+      {"law": {"lane": "hat", "voice": {"closed": 5, "open": 2, "pedal": 1}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2"}]
+  }
+}

@@ -246,31 +246,36 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
                     reported.append(op)
                     refuse("operator", name=op)
 
+    def refuse_sounds(kind, lane):
+        """What a statement or a law that gives a lane's hits their voices or steps lacks."""
+        if kind == "voice":
+            if len(lane.voices) > declaration.max_voices:
+                refuse("voices", needs=len(lane.voices), limit=declaration.max_voices)
+        elif declaration.tuning is None:
+            refuse("pitch")
+        else:
+            units, low, high = declaration.tuning
+            if lane.tuning.unit not in units:
+                refuse("pitch-unit", name="%d/%d octave" % lane.tuning.unit)
+            if lane.tuning.low < low:
+                refuse("pitch-range", needs=lane.tuning.low, limit=low)
+            if lane.tuning.high > high:
+                refuse("pitch-range", needs=lane.tuning.high, limit=high)
+
     processes = passage.breaks + passage.changes + passage.shifts
     statements = passage.plays + processes + passage.choices + passage.laws
     for statement in sorted(statements, key=lambda s: s.index):
         if isinstance(statement, Law):
             if statement.within is not None:
                 refuse_operators([statement.within])
+            if statement.kind != "keep":
+                refuse_sounds(statement.kind, lanes[statement.lane])
             if statement.kind not in declaration.laws:
                 refuse("law", name=statement.kind)
             continue
         if isinstance(statement, Choice):
             refuse_operators(chosen for _, chosen in statement.where or [])
-            lane = lanes[statement.lane]
-            if statement.kind == "voice":
-                if len(lane.voices) > declaration.max_voices:
-                    refuse("voices", needs=len(lane.voices), limit=declaration.max_voices)
-            elif declaration.tuning is None:
-                refuse("pitch")
-            else:
-                units, low, high = declaration.tuning
-                if lane.tuning.unit not in units:
-                    refuse("pitch-unit", name="%d/%d octave" % lane.tuning.unit)
-                if lane.tuning.low < low:
-                    refuse("pitch-range", needs=lane.tuning.low, limit=low)
-                if lane.tuning.high > high:
-                    refuse("pitch-range", needs=lane.tuning.high, limit=high)
+            refuse_sounds(statement.kind, lanes[statement.lane])
             continue
         if not isinstance(statement, Play):
             if statement.type not in declaration.processes:

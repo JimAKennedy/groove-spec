@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "json_writer.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
@@ -43,15 +44,26 @@ std::string lane(const PerformedLane& l) {
   if (l.stratum) out += ", \"stratum\": " + quoted(*l.stratum);
   out += ", \"period\": " + number(l.hits.onsets.period) + ", \"onsets\": " + numbers(onsets) +
          ", \"accented\": " + numbers(accented) + ", \"levels\": " + numbers(levels);
-  if (!l.voices.empty())
+  const auto draws = [&](Law::Kind kind) {
+    return std::any_of(l.laws.begin(), l.laws.end(), [&](const PerformedLaw& law) { return law.kind == kind; });
+  };
+  if (!l.voices.empty() && !draws(Law::Kind::Voice))
     out += ", \"voice\": " + list('[', l.hits.voices, ']', [&](std::int32_t voice) {
              return quoted(l.voices[static_cast<std::size_t>(voice)]);
            });
   if (l.unit)
-    out += ", \"pitchUnit\": " + fraction(l.unit->num, l.unit->den) + ", \"pitch\": " + numbers(l.hits.steps);
+    out += ", \"pitchUnit\": " + fraction(l.unit->num, l.unit->den) +
+           (draws(Law::Kind::Pitch) ? "" : ", \"pitch\": " + numbers(l.hits.steps));
   if (!l.laws.empty())
-    out += ", \"laws\": " + list('[', l.laws, ']', [](const PerformedLaw& law) {
-             return "{\"keep\": " + fraction(law.keep.num, law.keep.den) +
+    out += ", \"laws\": " + list('[', l.laws, ']', [&](const PerformedLaw& law) {
+             const auto weights = [&](const char* kind, const auto& nameOf) {
+               return std::string("{\"") + kind + "\": " + list('{', law.weights, '}', [&](const Weight& each) {
+                        return quoted(nameOf(each.of)) + ": " + number(each.weight);
+                      });
+             };
+             return (law.kind == Law::Kind::Voice   ? weights("voice", [&](std::int64_t of) { return l.voices[static_cast<std::size_t>(of)]; })
+                     : law.kind == Law::Kind::Pitch ? weights("pitch", number)
+                                                    : "{\"keep\": " + fraction(law.keep.num, law.keep.den)) +
                     (law.in ? ", \"in\": " + numbers(*law.in) : "") + ", \"key\": " + quoted(keyText(law.key)) + "}";
            });
   if (!l.changes.empty())

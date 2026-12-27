@@ -411,6 +411,69 @@ TEST(Laws, AVoiceAndAStepChangeNothingElse) {
     }
 }
 
+// Drawing voices and steps changes no hit and no level, takes only what has a weight, and leaves
+// another lane alone (design §3.10), whatever processes act and over the shortest period too.
+TEST(Laws, DrawingAVoiceChangesNoHit) {
+    Generator g;
+    std::size_t heardOf = 0;
+    for (int i = 0; i < kCases; ++i) {
+        const auto written = [&] {
+            const Onsets onsets = onsetsOf(g.leaf());
+            return R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" + std::to_string(onsets.period) + "}";
+        };
+        const std::string hits = written(), accents = written();
+        const bool processed = g.between(0, 1) == 0;
+        const std::int64_t offset = g.between(-20, 20);
+        const std::string seed = std::to_string(g.between(0, 9007199254740991));
+        const std::int64_t shut = g.between(0, 3), open = g.between(1, 3), low = g.between(1, 3), high = g.between(0, 3);
+        const auto lanesOf = [&](bool drawn) {
+            std::string statements;
+            for (const char* lane : {"a", "b"}) {
+                const std::string name = std::string("\"lane\": \"") + lane + "\"";
+                statements += "{\"play\": {" + name + ", \"pattern\": " + hits + ", \"accent\": " + accents + "}}, ";
+                statements += "{\"law\": {" + name + ", \"keep\": \"2/3\"}}, ";
+                if (processed)
+                    statements += R"({"process": {"type": "phase-shift-lock", "span": [0, 4], "offset": )" +
+                                  std::to_string(offset) + ", " + name +
+                                  R"(}}, {"process": {"type": "construction", "span": [1, 6], )" + name + "}}, ";
+            }
+            if (drawn)
+                statements += R"({"law": {"lane": "a", "voice": {"shut": )" + std::to_string(shut) + R"(, "open": )" + std::to_string(open) +
+                              R"(}}}, {"law": {"lane": "a", "pitch": {"2": )" + std::to_string(high) + R"(, "-1": )" + std::to_string(low) + "}}}, ";
+            const std::string lane = R"({"pulse": "1/16", "voices": ["shut", "open"], "pitch": {"unit": "1/12 octave", "range": [-2, 2]}})";
+            const auto r = perform(R"({"schemaVersion": 5, "seed": )" + seed + R"(, "meter": "3/4", "ensemble": {"lanes": {"a": )" + lane +
+                                   R"(, "b": )" + lane + R"(}}, "statements": [)" + statements +
+                                   R"({"law": {"lane": "b", "voice": {"shut": 1, "open": 1}}}]})");
+            if (!std::holds_alternative<Performance>(r)) {
+                ADD_FAILURE() << statements;
+                return std::vector<PerformedLane>(2);
+            }
+            return std::get<Performance>(r).lanes;
+        };
+        const auto without = lanesOf(false), with = lanesOf(true);
+        const PerformedLane least = reduce(with[0]);
+        ASSERT_EQ(least.hits.onsets.period, reduce(without[0]).hits.onsets.period);
+        for (std::int64_t p = 0; p < 250; ++p) {
+            const std::string at = hits + " by " + seed + ", pulse " + std::to_string(p);
+            ASSERT_EQ(heard(with[0], p), heard(without[0], p)) << at;
+            const auto other = hitAt(with[1], p), same = hitAt(without[1], p);
+            ASSERT_EQ(other.has_value(), same.has_value()) << at;
+            if (other) {
+                ASSERT_EQ(other->voice, same->voice) << at;
+            }
+            const auto hit = hitAt(with[0], p), shorter = hitAt(least, p);
+            ASSERT_EQ(hit.has_value(), shorter.has_value()) << at;
+            if (!hit) continue;
+            ++heardOf;
+            ASSERT_EQ(hit->voice, shorter->voice) << at;
+            ASSERT_EQ(hit->step, shorter->step) << at;
+            ASSERT_GT(hit->voice == 0 ? shut : open, 0) << at;
+            ASSERT_TRUE(hit->step == -1 || (hit->step == 2 && high > 0)) << at;
+        }
+    }
+    EXPECT_GT(heardOf, 1000u);
+}
+
 // What a drawn law says of every pattern (design §3.10): a greater chance only adds hits, none are
 // added to those of the pattern, one at 1/1 changes nothing, and it leaves another lane alone.
 // All hold whatever processes act, and over the shortest period too.

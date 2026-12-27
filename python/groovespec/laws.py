@@ -30,8 +30,23 @@ def law_key(seed, lane, kind):
     )
 
 
-def kept(key, pulse, p, q):
-    """Whether the hit at a pulse of the lane, before any shift of it, is kept by a law that
-    keeps p in q."""
+def _choice(key, pulse, w):
+    """The choice among w at a pulse of the lane, before any shift of it: from 0 to w - 1."""
     upper = split_mix(split_mix(key, 0), pulse) >> 32
-    return upper * q >> 32 < p
+    return upper * w >> 32
+
+
+def kept(key, pulse, p, q):
+    """Whether the hit at a pulse is kept by a law that keeps p in q."""
+    return _choice(key, pulse, q) < p
+
+
+def drawn(key, pulse, weights):
+    """The item the hit at a pulse takes by a law with weights, [(item, weight)] in the order
+    in which the items are counted."""
+    left = _choice(key, pulse, sum(weight for _, weight in weights))
+    for item, weight in weights:
+        if left < weight:
+            return item
+        left -= weight
+    raise ValueError("the weights of a law are all 0")

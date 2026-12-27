@@ -4,6 +4,7 @@
 // an invalid pattern nothing uses still reads. The order of checks is the one
 // documented in groovespec/document.h and in the language design §4.2.
 #include <algorithm>
+#include <charconv>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -12,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "chance.h"
 #include "check.h"
 #include "expression.h"
 #include "groovespec/document.h"
@@ -49,8 +51,8 @@ struct Reader {
   std::set<std::string> declared;    // lanes
   std::map<std::string, std::map<std::string, std::int64_t>> voices;  // of each lane that has any, by name, its place
   std::map<std::string, Tuning> tunings;  // of each lane that has one
-  std::set<std::pair<std::string, bool>> chosen;  // lanes some `voice` or, with true, `pitch` names, in the statements being read
-  std::set<std::string> drawn;       // lanes some `law` names, in the statements being read
+  std::set<std::pair<std::string, bool>> chosen;  // lanes whose voices or, with true, steps a statement or a law gives, in the statements being read
+  std::set<std::string> drawn;       // lanes some `keep` names, in the statements being read
   std::int64_t version = 1;          // the document's
   bool seeded = false;               // whether it has a seed
   std::set<std::string> played;      // lanes some play names, whatever its pattern yields
@@ -476,8 +478,44 @@ struct Reader {
       }
     }
     if (!chosen.emplace(c.lane, steps).second)
-      return fail(statement, at, "a lane has at most one " + kind + " statement: " + c.lane);
+      return fail(statement, at, "a lane has at most one " + kind + " statement, or a law in its place: " + c.lane);
     choices.push_back(std::move(c));
+    return true;
+  }
+
+  // The weights of a law's voices or steps.
+  bool weights(const Value& v, const std::string& pointer, Law& law) {
+    const bool steps = law.kind == Law::Kind::Pitch;
+    if (v.type != Value::Type::Object)
+      return fail(v, pointer, std::string("the weights of a law are an object, such as ") + (steps ? "{\"0\": 3, \"2\": 1}" : "{\"open\": 1}"));
+    std::int64_t sum = 0;
+    for (const Member& m : v.members) {
+      const std::string where = child(pointer, m.key);
+      Weight weight;
+      if (steps) {
+        const Tuning& range = tunings.at(law.lane);
+        const char* const end = m.key.data() + m.key.size();
+        const auto read = std::from_chars(m.key.data(), end, weight.of);
+        // Written back, it must be the same: one step has one key.
+        if (read.ec != std::errc() || std::to_string(weight.of) != m.key || weight.of < range.low || weight.of > range.high)
+          return fail(m.value, where, "a step of lane '" + law.lane + "' is an integer from " + std::to_string(range.low) + " to " +
+                                          std::to_string(range.high) + ", written without + or leading zeros");
+      } else {
+        const auto& known = voices.at(law.lane);
+        const auto found = known.find(m.key);
+        if (found == known.end()) return fail(m.value, where, "not a voice of lane '" + law.lane + "'");
+        weight.of = found->second;
+      }
+      if (m.value.type != Value::Type::Integer || m.value.integer < 0 || m.value.integer > chance::kGreatest)
+        return fail(m.value, where, "a weight is an integer from 0 to " + std::to_string(chance::kGreatest));
+      weight.weight = m.value.integer;
+      sum = std::min(sum + weight.weight, chance::kGreatest + 1);
+      law.weights.push_back(weight);
+    }
+    if (sum == 0) return fail(v, pointer, "a law needs a weight above 0");
+    if (sum > chance::kGreatest)
+      return fail(v, pointer, "the weights of a law add up to " + std::to_string(chance::kGreatest) + " at most");
+    std::sort(law.weights.begin(), law.weights.end(), [](const Weight& a, const Weight& b) { return a.of < b.of; });
     return true;
   }
 
@@ -486,17 +524,28 @@ struct Reader {
     const std::string pointer = at + "/law";
     const Value& v = statement.members[0].value;
     if (v.type != Value::Type::Object) return fail(v, pointer, "a law is an object");
-    if (find(v, "voice") || find(v, "pitch") || find(v, "loop")) {
+    if (find(v, "loop")) {
       unsupport(v, pointer, "law");
       return true;
     }
-    if (!keys(v, pointer, {"lane", "keep", "in"}, "a law")) return false;
+    if (!keys(v, pointer, {"lane", "keep", "voice", "pitch", "in"}, "a law")) return false;
     const Value* lane = find(v, "lane");
-    if (!lane || !find(v, "keep")) return fail(v, pointer, "a law needs a lane and keep");
+    std::size_t kinds = 0;
+    Law l;
+    for (std::size_t i = 0; i < detail::kLawNames.size(); ++i) {
+      if (!find(v, detail::kLawNames[i])) continue;
+      l.kind = static_cast<Law::Kind>(i);
+      ++kinds;
+    }
+    if (!lane || kinds != 1) return fail(v, pointer, "a law needs a lane, and one of keep, voice and pitch");
+    if (find(v, "in") && l.kind != Law::Kind::Keep) return fail(v, pointer, "in goes with keep alone");
     if (!seeded)
       return fail(v, pointer, "a law draws from the document's seed: add \"seed\", an integer, beside schemaVersion");
     if (!declaredLane(*lane, child(pointer, "lane"))) return false;
-    Law l;
+    if (l.kind == Law::Kind::Voice && !voices.count(lane->text))
+      return fail(*lane, child(pointer, "lane"), "this lane names no voices: " + lane->text);
+    if (l.kind == Law::Kind::Pitch && !tunings.count(lane->text))
+      return fail(*lane, child(pointer, "lane"), "this lane has no pitch: " + lane->text);
     l.statement = index;
     l.lane = lane->text;
     l.at = position(v);
@@ -509,9 +558,14 @@ struct Reader {
         l.keep = *chance;
       } else if (m.key == "in") {
         if (!accentItem(m.value, where, l.in.emplace())) return false;
+      } else if (m.key != "lane" && !weights(m.value, where, l)) {
+        return false;
       }
     }
-    if (!drawn.insert(l.lane).second) return fail(statement, at, "a lane has at most one law: " + l.lane);
+    const std::string kind = detail::kLawNames[static_cast<std::size_t>(l.kind)];
+    if (l.kind == Law::Kind::Keep ? !drawn.insert(l.lane).second : !chosen.emplace(l.lane, l.kind == Law::Kind::Pitch).second)
+      return fail(statement, at, "a lane has at most one law with " + kind +
+                                     (l.kind == Law::Kind::Keep ? "" : ", or a " + kind + " statement in its place") + ": " + l.lane);
     laws.push_back(std::move(l));
     return true;
   }

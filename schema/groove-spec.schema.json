@@ -1797,25 +1797,11 @@
       "additionalProperties": false
     },
     "law": {
-      "$comment": "Section 3.10. That the lane is declared, that the document has a seed, and that the chance is at most 1, a reader checks. With `voice`, `pitch` or `loop` it is reserved.",
+      "$comment": "Section 3.10. That the lane is declared and has the voices or the steps that are weighed, that the document has a seed, that the chance is at most 1 and that the weights are not all 0, a reader checks. With `loop` it is reserved.",
       "type": "object",
       "if": {
-        "anyOf": [
-          {
-            "required": [
-              "voice"
-            ]
-          },
-          {
-            "required": [
-              "pitch"
-            ]
-          },
-          {
-            "required": [
-              "loop"
-            ]
-          }
+        "required": [
+          "loop"
         ]
       },
       "else": {
@@ -1826,21 +1812,67 @@
           "keep": {
             "$ref": "#/$defs/chance"
           },
+          "voice": {
+            "type": "object",
+            "propertyNames": {
+              "$ref": "#/$defs/name"
+            },
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/weight"
+            }
+          },
+          "pitch": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^(?:0|-?[1-9][0-9]*)$"
+            },
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/weight"
+            }
+          },
           "in": {
             "$ref": "#/$defs/accentItem"
           }
         },
         "required": [
-          "lane",
-          "keep"
+          "lane"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "keep"
+            ]
+          },
+          {
+            "required": [
+              "voice"
+            ]
+          },
+          {
+            "required": [
+              "pitch"
+            ]
+          }
+        ],
+        "dependentRequired": {
+          "in": [
+            "keep"
+          ]
+        }
       }
     },
     "chance": {
       "$comment": "From 0/1 to 1/1.",
       "type": "string",
       "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+    },
+    "weight": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
     }
   }
 }

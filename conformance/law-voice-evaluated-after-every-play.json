@@ -1,0 +1,17 @@
+{
+  "case": "law-voice-evaluated-after-every-play",
+  "description": "A law for voices holds nothing to evaluate, and an earlier `in` elsewhere is found in its place.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"closed": 5, "open": 2, "pedal": 1}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"euclid": [5, 4]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/2/law/in"}]
+  }
+}

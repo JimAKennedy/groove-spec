@@ -7,7 +7,7 @@
     "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
     "statements": [
       {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
-      {"law": {"lane": "hat", "voice": {"a": 1}}},
+      {"law": {"lane": "hat", "loop": {"bars": 1}}},
       {"law": 3}
     ]
   },

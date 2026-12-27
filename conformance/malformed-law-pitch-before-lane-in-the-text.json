@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-pitch-before-lane-in-the-text",
+  "description": "The lane is read before the weights of steps too, wherever it is written.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"pitch": {"0": -1}, "lane": "tom"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/lane"}]
+  }
+}

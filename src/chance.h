@@ -17,7 +17,7 @@ std::uint64_t output(std::uint64_t k, std::uint64_t i);
 constexpr std::uint64_t kEmptyHash = 0xCBF29CE484222325u;
 std::uint64_t hash(std::string_view bytes, std::uint64_t from = kEmptyHash);
 
-// The key of a law of a lane. `passage` is empty at the root, and `kind` is `keep`.
+// The key of a law of a lane. `passage` is empty at the root, and `kind` is `keep`, `voice` or `pitch`.
 std::uint64_t key(std::uint64_t seed, std::string_view passage, std::string_view lane,
                   std::string_view kind);
 

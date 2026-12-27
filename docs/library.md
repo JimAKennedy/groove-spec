@@ -243,17 +243,20 @@ if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
 
 ## Add chance
 
-A spec can keep each hit of a lane by chance, with a `law`. The library makes the draw, exactly as every other engine does, so there is little to do:
+A spec can keep each hit of a lane by chance, with a `law`, or draw its voices or its steps by weight. The library makes the draw, exactly as
+every other engine does, so there is little to do:
 
-1. Add `"laws": ["keep"]` to your declaration, with `capabilitiesVersion` 5. Until then a spec with a law is refused, by the name of the kind.
+1. Add `"laws": ["keep", "voice", "pitch"]` to your declaration, or those of the three you want, with `capabilitiesVersion` 5. Until then a spec with a law is refused, by the name of the kind.
    <!-- [verified: Capabilities.ReadsAndDescribesTheKindsOfLaw] -->
 2. Ask `hitAt`, `heard` or `hitsOf` as before. A hit that is not kept is not there. The answer for one pulse needs nothing of those before it, and
    allocates nothing. <!-- [verified: Law.HitsOfAnEntryAreAsHitAt] -->
+3. A voice or a step that is drawn is in the `voice` and `step` of what `hitAt` and `hitsOf` give, as one a statement chose is. Do not read them from
+   `PerformedLane::hits`, which has none for such a lane. <!-- [verified: Law.HitsOfAnEntryHaveTheVoicesAndStepsOfHitAt] -->
 
 A spec has a `seed`, so it plays the same every time. To play it with another, give the number as the last argument of `perform`; the example
 engine has `--seed` for that. A spec that has a law and no seed is refused even so. <!-- [verified: CommandSeed.DoesNotStandInForTheDocuments] -->
 
-If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has the chance to `keep` a hit, the onsets it concerns in `in`,
+If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has its `kind`, the chance to `keep` a hit and the onsets it concerns in `in`, or a list of `weights`,
 and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.
 
 ## Check your engine
@@ -267,7 +270,7 @@ this library, they show that you use it rightly. If it does not, they are how yo
 |---|---|
 | `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, `Break`, `Change` and `Shift` for what processes do to a lane, and `PerformedLaw` for what is drawn, whose key `keyText` writes |
 | `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, whose `pitch` is a `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
-| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Law` with its `Chance`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
+| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Law` with its `Chance` or its `Weight`s, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
 | `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate` and `ref`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
 | `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
 | `onsets.h` | `Onsets`, a period and the pulses in it. `reduce` gives its shortest period, and `sameRhythm` compares two however they were written |

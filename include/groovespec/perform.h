@@ -62,11 +62,14 @@ struct Shift {
   std::int64_t atPulse = 0;  // the lane's first pulse at or after `at`
 };
 
-// A law of a lane (design §3.10). Each hit it concerns sounds or not by a draw that `key` and the
-// hit's pulse decide; `hitAt` makes it.
+// A law of a lane (design §3.10). A draw that `key` and a hit's pulse decide says whether the hit
+// sounds, or which voice or step it takes; `hitAt` makes it.
 struct PerformedLaw {
-  Chance keep;                                  // reduced
-  std::optional<std::vector<std::int64_t>> in;  // those of the lane's onsets it concerns; empty for every one
+  Law::Kind kind = Law::Kind::Keep;
+  Chance keep = {};                             // of `Keep`, reduced
+  std::vector<Weight> weights = {};             // of `Voice` and `Pitch`: those above 0, in the order they are counted
+  std::vector<std::int64_t> upTo = {};          // each of `weights` added to those before it
+  std::optional<std::vector<std::int64_t>> in = {};  // of `Keep`: those of the lane's onsets it concerns; empty for every one
   std::uint64_t key = 0;
 };
 
@@ -83,11 +86,11 @@ struct PerformedLane {
   std::vector<Break> breaks = {};    // in statement order; `hits` is as if there were none
   std::vector<Change> changes = {};  // by `start`; `hits` is as if there were none
   std::vector<Shift> shifts = {};    // by `at`; `hits` and `changes` are as if there were none
-  // The names of its voices, which `hits.voices` counts in. Empty when no `voice` statement
-  // names the lane, though the document names voices for it (design §3.8).
+  // The names of its voices, which `hits.voices` counts in. Empty when no `voice` statement and no law for
+  // voices names the lane, though the document names voices for it (design §3.8). Where a law draws them, `hits.voices` is empty.
   std::vector<std::string> voices = {};
   // How far apart the steps of `hits.steps` are, a fraction of an octave, reduced. Empty when no
-  // `pitch` statement names the lane (design §3.9).
+  // `pitch` statement and no law for steps names the lane (design §3.9). Where a law draws them, `hits.steps` is empty.
   std::optional<Pulse> unit = {};
   std::vector<PerformedLaw> laws = {};  // in statement order; `hits` is as if there were none
 };
@@ -106,7 +109,7 @@ std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse);
 // The accent level at which pulse `pulse`, 0 or later, of `lane` sounds, 0 for a hit that is
 // not accented, and empty when it does not sound (design §3.4, §3.10). Pulses count on past the
 // lane's period. It allocates nothing and takes no lock, and its time grows only with the
-// number of breaks and the logarithm of the numbers of hits, changes and shifts: a law's draw is found at once, however far on.
+// number of breaks and the logarithm of the numbers of hits, changes, shifts and weights: a law's draw is found at once, however far on.
 std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse);
 
 // Whether it sounds at all.

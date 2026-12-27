@@ -1,0 +1,18 @@
+{
+  "case": "law-voice-past-2-to-the-53",
+  "description": "A pulse that a floating-point number cannot hold has its own draw.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "open"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"closed": 1, "open": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"voice": {"closed": 1, "open": 1}, "key": "ec79f99336fe6211"}], "sounds": {"from": 9007199254740985, "to": 9007199254741025, "pulses": [9007199254740985, 9007199254740986, 9007199254740987, 9007199254740988, 9007199254740989, 9007199254740990, 9007199254740991, 9007199254740992, 9007199254740993, 9007199254740994, 9007199254740995, 9007199254740996, 9007199254740997, 9007199254740998, 9007199254740999, 9007199254741000, 9007199254741001, 9007199254741002, 9007199254741003, 9007199254741004, 9007199254741005, 9007199254741006, 9007199254741007, 9007199254741008, 9007199254741009, 9007199254741010, 9007199254741011, 9007199254741012, 9007199254741013, 9007199254741014, 9007199254741015, 9007199254741016, 9007199254741017, 9007199254741018, 9007199254741019, 9007199254741020, 9007199254741021, 9007199254741022, 9007199254741023, 9007199254741024], "voice": ["closed", "closed", "open", "closed", "open", "open", "closed", "open", "open", "closed", "open", "open", "closed", "closed", "open", "closed", "open", "open", "open", "closed", "open", "open", "closed", "closed", "closed", "closed", "closed", "open", "open", "closed", "closed", "closed", "closed", "open", "open", "closed", "closed", "open", "closed", "closed"]}}
+    }
+  }
+}
