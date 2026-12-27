@@ -303,7 +303,7 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Vision:** A person can make a scale or a density move while a passage plays, and lay out a whole piece as a grid of
 densities.
 **Branch:** milestone/M011-moving-fields
-**Status:** planned
+**Status:** in-progress
 **Demo:** A grid of lanes and sections, each cell with its own density, over a sieve whose moduli change on the way.
 
 Everything here is version 7.
@@ -316,7 +316,8 @@ changes the same files.
 **Depends:** M010/S03
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M011-S01.md
-**Status:** open
+**Plan:** M011-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -333,6 +334,7 @@ changes the same files.
 **Depends:** M011/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M011-S02.md
+**Plan:** M011-S02-plan.md
 **Status:** open
 
 **Definition of Done**

@@ -88,6 +88,14 @@ mappings:
     reason: "The README introduces the language a construct at a time, and the command that checks a spec."
 
 cannot_drift:
+  - doc: "docs/plans/voices-and-chance/M011-S02-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/voices-and-chance/M011-S01-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/voices-and-chance/M011-decisions.md"
+    reason: "Append-only record of what was asked, answered and chosen while M011 was planned and built."
+  - doc: "docs/plans/voices-and-chance/M011-design.md"
+    reason: "Design input to two slices; the language design carries the enduring rules."
   - doc: "docs/plans/voices-and-chance/M010-report.md"
     reason: "Record of the milestone at its review gate, generated from the ledger, git and the decisions file at one commit; later work does not change what it records."
   - doc: "docs/plans/voices-and-chance/evidence/M010-S03.md"
