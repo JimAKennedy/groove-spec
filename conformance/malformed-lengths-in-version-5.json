@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lengths-in-version-5",
+  "description": "`lengths` come with version 6.",
+  "document": {
+    "schemaVersion": 5,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/lengths"}]
+  }
+}

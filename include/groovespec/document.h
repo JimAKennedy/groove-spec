@@ -50,6 +50,12 @@ struct Tuning {
 // The name of a note that `Tuning::origin` can hold, as a result gives it: "C#3", never "Db3".
 std::string noteName(std::int32_t semitones);
 
+// The marks of loudness (design §3.11), the softest first.
+enum class Dynamic { ppp, pp, p, mp, mf, f, ff, fff };
+
+// The mark as it is written: "mf".
+std::string toString(Dynamic dynamic);
+
 struct Lane {
   std::string name;
   Pulse pulse;
@@ -57,6 +63,8 @@ struct Lane {
   std::optional<std::string> comment = {};  // for whoever reads it; it changes nothing
   std::vector<std::string> voices = {};     // all different; the first is its ordinary sound
   std::optional<Tuning> tuning = {};
+  std::vector<Pulse> lengths = {};    // how long its notes last (design §3.11), fractions of a whole note, reduced, all different; the first is its ordinary one
+  std::vector<Dynamic> dynamics = {};  // how loud they are, likewise
 };
 
 // One item of a play's `accent`: a pattern, or the name of a level of the meter.
@@ -92,10 +100,10 @@ struct Process {
   Position at = {};
 };
 
-// One `voice` or `pitch` statement (design §3.8, §3.9): what each hit of its lane takes. A voice
-// is its place in the lane's `voices`, from 0, and a step is itself.
+// One `voice`, `pitch`, `length` or `dynamic` statement (design §3.8, §3.9, §3.11): what each hit of its lane
+// takes. A step is itself, and any other is its place in the lane's list, from 0.
 struct Choice {
-  enum class Of { Voice, Step };
+  enum class Of { Voice, Step, Length, Dynamic };
   struct Place {  // one item of `where`
     std::int64_t use = 0;
     Accent in = {};
@@ -120,15 +128,15 @@ struct Chance {
   std::int64_t num = 1, den = 1;  // den at most 2147483647
 };
 
-// How often a law draws a voice or a step: `weight` times in the sum of its law's weights.
+// How often a law draws a voice, a step, a length or a dynamic: `weight` times in the sum of its law's weights.
 struct Weight {
-  std::int64_t of = 0;  // as a Choice gives it: a voice's place in the lane's `voices`, or a step
+  std::int64_t of = 0;  // as a Choice gives it: a step, or a place in the lane's list
   std::int64_t weight = 0;
 };
 
 // One `law` statement (design §3.10): what is drawn for its lane.
 struct Law {
-  enum class Kind { Keep, Voice, Pitch };
+  enum class Kind { Keep, Voice, Pitch, Length, Dynamic };
   enum class Again { Repeat, Redraw };
   Kind kind = Kind::Keep;
   std::size_t statement = 0;  // index in "statements"
@@ -136,7 +144,7 @@ struct Law {
   // Of `Keep` alone.
   Chance keep = {};               // how likely each hit it concerns is to sound
   std::optional<Accent> in = {};  // the hits it concerns; every one when empty
-  // Of `Voice` and `Pitch`, each at most once, by `of`, or in the order written where there is a
+  // Of every other kind, each at most once, by `of`, or in the order written where there is a
   // `from`. Together from 1 to 2147483647.
   std::vector<Weight> weights = {};
   std::optional<std::int64_t> loop = {};  // how many bars are drawn and played round, at least 1; empty for no loop

@@ -103,6 +103,10 @@ struct Hits {
     // steps[i] is how many steps onsets.pulses[i] is from the lane's own sound (design §3.9).
     // Empty when no statement chooses one, and every hit is then at 0.
     std::vector<std::int64_t> steps = {};
+    // lengths[i] and dynamics[i] are what onsets.pulses[i] takes of the lane's lists, from 0 (design §3.11).
+    // Empty for a lane that lists none, and where a law draws them.
+    std::vector<std::int32_t> lengths = {};
+    std::vector<std::int32_t> dynamics = {};
 };
 
 // The lane of `hits` with an optional `accent`. A hit is accented when its pulse is

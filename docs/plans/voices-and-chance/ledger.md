@@ -265,7 +265,7 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M010-S02.md
 **Plan:** M010-S02-plan.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -275,8 +275,8 @@ pitch. S03 depends on S02 because the example engine plays all three.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC29 | Notes have a length (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC30 | Dynamics are chosen from a declared range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC29 | Notes have a length (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC30 | Dynamics are chosen from a declared range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 
 ### Slice M010/S03 — The example engine plays pitches
 

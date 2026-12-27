@@ -34,3 +34,11 @@ Judgment calls, each made where the approved design left a detail open.
 - **Decision:** `contains` of the plan is `Evaluator::within`, which gives the members from a low step to a high one — **Why:** every use needs the members of a range.
 - **Decision:** the furthest step of a `pitch-range` refusal that 64 bits do not hold is given as the nearest that they do. — **Why:** the second evaluator showed that the exact number can need more, and every other number of a refusal fits 64 bits.
 - **Decision:** §4.3 now says that a lane with an `origin` gives the step of what sounds, chosen or not, and §3.9 that the limit on the range looked through holds for `"any"` alone too. — **Why:** the cases had it so already, and the text did not say it.
+
+## 2026-12-27 — executing M010/S02
+
+- **Decision:** lengths and dynamics have a section of their own, §3.11, after the laws. — **Why:** the plan put it after §3.9, which would have renumbered §3.10, and the code, the cases and the pages cite that.
+- **Decision:** a result gives the `length` and the `dynamic` of each hit, and no list of what the lane declares. — **Why:** the lists are in the document, and the hits say all that is played.
+- **Decision:** an accent and a dynamic are both given, and the language says only that of two hits with the same mark the accented one is louder, and that the stronger of two levels is no softer. — **Why:** more would put one engine's loudness into the language.
+- **Decision:** a length in a result is as the lane lists it, and is not cut where the next hit comes sooner. — **Why:** what sounds next can lie in another entry, and only an engine that plays in order knows it.
+- **Decision:** `needs` and `check` ask for `lengths` and `dynamics` at the `play`, whether or not anything chooses. — **Why:** every hit of such a lane has one.

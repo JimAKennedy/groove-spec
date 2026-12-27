@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Lengths and dynamics, in both evaluators
+- [x] Task 1 — Lengths and dynamics, in both evaluators
 - [ ] Task 2 — The programs and pages show both, and the slice closed
 
 ## Definition of Done

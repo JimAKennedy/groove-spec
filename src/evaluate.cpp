@@ -662,6 +662,8 @@ Result<Hits> Evaluator::over(const Hits& lane, const std::vector<std::int64_t>& 
     repeated(lane.levels, out.levels);
     repeated(lane.voices, out.voices);
     repeated(lane.steps, out.steps);
+    repeated(lane.lengths, out.lengths);
+    repeated(lane.dynamics, out.dynamics);
     return out;
 }
 
@@ -793,14 +795,14 @@ Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& acc
 Hits reduce(const Hits& hits) {
     const std::int64_t period = hits.onsets.period;
     const std::vector<std::int64_t>& pulses = hits.onsets.pulses;
-    // A number for each hit, alike for two that have the same level, voice and step.
+    // A number for each hit, alike for two that have the same level, voice, step, length and dynamic.
     std::vector<std::int32_t> alike = hits.levels;
-    if (!hits.voices.empty() || !hits.steps.empty()) {
-        std::map<std::tuple<std::int32_t, std::int32_t, std::int64_t>, std::int32_t> numbers;
+    if (!hits.voices.empty() || !hits.steps.empty() || !hits.lengths.empty() || !hits.dynamics.empty()) {
+        std::map<std::array<std::int64_t, 5>, std::int32_t> numbers;
         for (std::size_t i = 0; i < alike.size(); ++i) {
+            const auto of = [&](const auto& values) { return values.empty() ? std::int64_t{0} : std::int64_t{values[i]}; };
             alike[i] = numbers
-                           .emplace(std::tuple(hits.levels[i], hits.voices.empty() ? 0 : hits.voices[i],
-                                               hits.steps.empty() ? std::int64_t{0} : hits.steps[i]),
+                           .emplace(std::array{of(hits.levels), of(hits.voices), of(hits.steps), of(hits.lengths), of(hits.dynamics)},
                                     static_cast<std::int32_t>(numbers.size()))
                            .first->second;
         }
@@ -829,6 +831,12 @@ Hits reduce(const Hits& hits) {
         }
         if (!hits.steps.empty()) {
             out.steps.push_back(hits.steps[i]);
+        }
+        if (!hits.lengths.empty()) {
+            out.lengths.push_back(hits.lengths[i]);
+        }
+        if (!hits.dynamics.empty()) {
+            out.dynamics.push_back(hits.dynamics[i]);
         }
     }
     return out;

@@ -38,7 +38,7 @@ from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
 LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required
-OPTIONAL_LANE_FIELDS = {"levels", "voice", "pitchUnit", "origin", "pitch", "laws", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
+OPTIONAL_LANE_FIELDS = {"levels", "voice", "pitchUnit", "origin", "pitch", "length", "dynamic", "laws", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
 INT64_MAX = 2**63 - 1
 ENTRY_FIELDS = ("passage", "start", "length")
 
@@ -345,7 +345,7 @@ def _compare_part(base, expect, result):
         b = got[lane].get("levels", ABSENT)
         if a != b:
             return "%slanes/%s/levels" % (base, lane), a, b
-        for field in ("voice", "pitchUnit", "origin", "pitch", "laws", "changes", "shifts", "breaks"):  # left out where there are none
+        for field in ("voice", "pitchUnit", "origin", "pitch", "length", "dynamic", "laws", "changes", "shifts", "breaks"):  # left out where there are none
             # A lane with no hits may have a voice or a pitch, which is then empty and not absent.
             none = [] if field in ("laws", "changes", "shifts", "breaks") else ABSENT
             a, b = want[lane].get(field, none), got[lane].get(field, none)
@@ -361,7 +361,7 @@ def _compare_part(base, expect, result):
             levels = [hit["level"] for _, hit in asked if hit is not None]
             if window.get("levels", levels) != levels:
                 return "%slanes/%s/sounds" % (base, lane), window["levels"], levels
-            for field in ("voice", "pitch"):
+            for field in ("voice", "pitch", "length", "dynamic"):
                 taken = [hit.get(field, ABSENT) for _, hit in asked if hit is not None]
                 if window.get(field, taken) != taken:
                     return "%slanes/%s/sounds" % (base, lane), window[field], [str(v) for v in taken]
@@ -537,7 +537,7 @@ def _expressions(part):
         if isinstance(play, dict):
             accent = play.get("accent")
             found += [play.get("pattern")] + (accent if isinstance(accent, list) else [accent])
-        for key in ("voice", "pitch"):
+        for key in ("voice", "pitch", "length", "dynamic"):
             chosen = statement.get(key) if isinstance(statement, dict) else None
             where = chosen.get("where") if isinstance(chosen, dict) else None
             found += [chosen.get("from")] if isinstance(chosen, dict) else []

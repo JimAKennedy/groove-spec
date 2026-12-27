@@ -2,7 +2,7 @@
 //
 // The algebraic laws of docs/language-design.md §3.1, each held over patterns
 // generated from a fixed seed and compared with sameRhythm, and those of §3.4 over
-// what sounds in each bar, that of §3.8 over voices, and those of §3.10 over what is drawn.
+// what sounds in each bar, that of §3.8 over voices, those of §3.10 over what is drawn, and that of §3.11 over lengths and dynamics.
 #include <groovespec/evaluate.h>
 #include <groovespec/onsets.h>
 #include <groovespec/pattern.h>
@@ -409,6 +409,63 @@ TEST(Laws, AVoiceAndAStepChangeNothingElse) {
             ++counted;
         }
     }
+}
+
+// Lengths and dynamics change no hit, level, voice or step (design §3.11), listed alone, chosen or
+// drawn, whatever processes act and over the shortest period too.
+TEST(Laws, ALengthAndADynamicChangeNothingElse) {
+    Generator g;
+    std::size_t heardOf = 0;
+    for (int i = 0; i < kCases; ++i) {
+        const auto written = [&] {
+            const Onsets onsets = onsetsOf(g.leaf());
+            return R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" + std::to_string(onsets.period) + "}";
+        };
+        const std::string hits = written(), accents = written(), place = written();
+        const std::string seed = std::to_string(g.between(0, 9007199254740991));
+        const bool processed = g.between(0, 1) == 0, drawnVoice = g.between(0, 1) == 0;
+        std::string cycle;
+        for (auto n = g.between(1, 7); n > 0; --n)
+            cycle += std::string(cycle.empty() ? "" : ", ") + (g.between(0, 1) == 0 ? "\"pp\"" : "\"ff\"");
+        const auto laneOf = [&](const std::string& lists, const std::string& more) {
+            const auto r = perform(
+                R"({"schemaVersion": 6, "seed": )" + seed + R"(, "meter": "3/4", "ensemble": {"lanes": {"a": {"pulse": "1/16",
+                    "voices": ["shut", "open"], "pitch": {"unit": "1/12 octave", "range": [-2, 2]})" + lists +
+                R"(}}}, "statements": [{"play": {"lane": "a", "pattern": )" + hits + R"(, "accent": )" + accents + "}}, " + more +
+                R"({"pitch": {"lane": "a", "cycle": [0, 2, -1]}}, {"law": {"lane": "a", "keep": "2/3"}}, )" +
+                (drawnVoice ? R"({"law": {"lane": "a", "voice": {"shut": 1, "open": 1}}})" : R"({"voice": {"lane": "a", "cycle": ["open", "shut", "open"]}})") +
+                (processed ? R"(, {"process": {"type": "phase-shift-lock", "span": [0, 4], "offset": -7, "lane": "a"}}, {"process": {"type": "construction", "span": [1, 6], "lane": "a"}})" : "") + "]}");
+            if (!std::holds_alternative<Performance>(r)) {
+                ADD_FAILURE() << hits << more;
+                return PerformedLane{};
+            }
+            return std::get<Performance>(r).lanes.at(0);
+        };
+        const std::string lists = R"(, "lengths": ["1/16", "1/4"], "dynamics": ["mf", "pp", "ff"])";
+        const PerformedLane plain = laneOf("", "");
+        for (const std::string& more :
+             {std::string(), R"({"length": {"lane": "a", "where": [{"use": "1/4", "in": )" + place + R"(}], "else": "1/16"}}, {"dynamic": {"lane": "a", "cycle": [)" + cycle + "]}}, ",
+              std::string(R"({"law": {"lane": "a", "length": {"1/16": 1, "1/4": 1}}}, {"law": {"lane": "a", "dynamic": {"pp": 1, "ff": 1}}}, )")}) {
+            const PerformedLane lane = laneOf(lists, more), least = reduce(lane);
+            for (std::int64_t p = 0; p < 250; ++p) {
+                const std::string at = hits + more + " by " + seed + ", pulse " + std::to_string(p);
+                const auto was = hitAt(plain, p), is = hitAt(lane, p), shorter = hitAt(least, p);
+                ASSERT_EQ(was.has_value(), is.has_value()) << at;
+                ASSERT_EQ(is.has_value(), shorter.has_value()) << at;
+                if (!is) continue;
+                ++heardOf;
+                ASSERT_EQ(was->level, is->level) << at;
+                ASSERT_EQ(was->voice, is->voice) << at;
+                ASSERT_EQ(was->step, is->step) << at;
+                ASSERT_FALSE(was->length || was->dynamic) << at;
+                ASSERT_TRUE(is->length && is->dynamic) << at;
+                ASSERT_EQ(is->length, shorter->length) << at;
+                ASSERT_EQ(is->dynamic, shorter->dynamic) << at;
+                ASSERT_EQ(*is->dynamic == Dynamic::mf, more.empty()) << at;
+            }
+        }
+    }
+    EXPECT_GT(heardOf, 1000u);
 }
 
 // Drawing voices and steps changes no hit and no level, takes only what has a weight, and leaves

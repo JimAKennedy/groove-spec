@@ -1,0 +1,15 @@
+{
+  "case": "malformed-length-use-not-listed",
+  "description": "So is the `use` of a place.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}, "hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"length": {"lane": "cello", "where": [{"use": "1/4", "in": {"residue": [2, [0]]}}], "else": "1/8"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/length/where/0/use"}]
+  }
+}

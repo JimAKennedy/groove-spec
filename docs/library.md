@@ -242,7 +242,11 @@ if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
   frequency is then `middleC * std::exp2(*lane.origin / 12.0 + double(hit->step) * lane.unit->num / lane.unit->den)`, with the frequency you give middle C.
   To take such lanes, add your lowest and highest note to `"pitch"`, as `"notes": ["C0", "G9"]`, with `capabilitiesVersion` 6. You may then
   leave out `units` and `range` if you have no such limits. <!-- [verified: Capabilities.ReadsAndDescribesTheNotesAnEnginePlays] -->
-- A `TimedHit` from `hitsOf` has the same two members. <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
+- **`length`** and **`dynamic`** are there where the lane says how long its notes last and how loud they are. `length` is a `Pulse`, a fraction of a whole note. Stop the
+  note after it, or when the lane's next hit sounds, whichever is sooner, and at the end of the piece. `dynamic` is a `Dynamic`, one of the eight marks from `ppp`
+  to `fff`, and `toString` writes it. An accent is a stress upon it: of two hits with the same mark, the one with an accent is louder. To take such lanes, add
+  `"lengths": true` and `"dynamics": true` to your declaration, with `capabilitiesVersion` 6. <!-- [verified: Length.WhatAnEngineDeclares] -->
+- A `TimedHit` from `hitsOf` has the same members. <!-- [verified: Length.HitsOfAnEntryAreAsHitAt] --> <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
   <!-- [verified: Pitch.HitsOfAnEntryAreAsHitAt] -->
 
 ## Add chance

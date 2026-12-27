@@ -1,0 +1,19 @@
+{
+  "case": "length-any-fraction",
+  "description": "And any fraction, whatever the pulse.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["5/12", "1/7"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"length": {"lane": "cello", "cycle": ["1/7", "5/12"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 32, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "accented": [], "length": ["1/7", "5/12", "1/7", "5/12", "1/7", "5/12", "1/7", "5/12", "1/7", "5/12"]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

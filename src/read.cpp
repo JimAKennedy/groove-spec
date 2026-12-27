@@ -49,10 +49,11 @@ struct Reader {
   bool failed = false;
   std::vector<Problem> unsupported;  // collected across the whole document
   std::set<std::string> declared;    // lanes
-  std::map<std::string, std::map<std::string, std::int64_t>> voices;  // of each lane that has any, by name, its place
+  // What each lane that lists any has, by what a choice gives and the lane: each as written, reduced, and its place.
+  std::map<std::pair<Choice::Of, std::string>, std::map<std::string, std::int64_t>> lists;
   std::map<std::string, Tuning> tunings;  // of each lane that has one
   std::set<std::string> passageNames;  // every one the document declares, wherever it is written
-  std::set<std::pair<std::string, bool>> chosen;  // lanes whose voices or, with true, steps a statement or a law gives, in the statements being read
+  std::set<std::pair<std::string, Choice::Of>> chosen;  // what a statement or a law gives of each lane, in the statements being read
   std::set<std::string> drawn;       // lanes some `keep` names, in the statements being read
   std::int64_t version = 1;          // the document's
   bool seeded = false;               // whether it has a seed
@@ -100,7 +101,9 @@ struct Reader {
         {"a lane", "pitch", 4},         {"a statement", "voice", 4},     {"a statement", "pitch", 4},
         {"the document", "seed", 5},    {"a statement", "law", 5},
         {"a lane's pitch", "origin", 6}, {"a pitch", "from", 6},         {"a law", "from", 6},
-        {"a law", "like", 6}};
+        {"a law", "like", 6},           {"a lane", "lengths", 6},        {"a lane", "dynamics", 6},
+        {"a statement", "length", 6},   {"a statement", "dynamic", 6},   {"a law", "length", 6},
+        {"a law", "dynamic", 6}};
     for (const Came& c : kCame)
       if (c.object == object && c.key == key) return c.version;
     return 0;
@@ -180,7 +183,7 @@ struct Reader {
   bool namesOfVoices(const Value& v, const std::string& pointer, Lane& l) {
     if (v.type != Value::Type::Array || v.items.empty())
       return fail(v, pointer, "voices is a list of names, not empty");
-    auto& places = voices[l.name];
+    auto& places = lists[{Choice::Of::Voice, l.name}];
     for (std::size_t i = 0; i < v.items.size(); ++i) {
       const Value& item = v.items[i];
       const std::string at = pointer + "/" + std::to_string(i);
@@ -190,6 +193,46 @@ struct Reader {
       l.voices.push_back(item.text);
     }
     return true;
+  }
+
+  bool lengths(const Value& v, const std::string& pointer, Lane& l) {
+    if (v.type != Value::Type::Array || v.items.empty())
+      return fail(v, pointer, "lengths is a list of fractions of a whole note, not empty");
+    auto& places = lists[{Choice::Of::Length, l.name}];
+    for (std::size_t i = 0; i < v.items.size(); ++i) {
+      const Value& item = v.items[i];
+      const std::string at = pointer + "/" + std::to_string(i);
+      const auto length = item.type == Value::Type::String ? detail::parsePulse(item.text) : std::nullopt;
+      if (!length) return fail(item, at, "a length is a string \"p/q\" of positive integers, a fraction of a whole note");
+      if (!places.emplace(toString(*length), static_cast<std::int64_t>(i)).second)
+        return fail(item, at, "the lane has this length already: " + toString(*length));
+      l.lengths.push_back(*length);
+    }
+    return true;
+  }
+
+  bool dynamics(const Value& v, const std::string& pointer, Lane& l) {
+    if (v.type != Value::Type::Array || v.items.empty())
+      return fail(v, pointer, "dynamics is a list of marks, not empty");
+    auto& places = lists[{Choice::Of::Dynamic, l.name}];
+    for (std::size_t i = 0; i < v.items.size(); ++i) {
+      const Value& item = v.items[i];
+      const std::string at = pointer + "/" + std::to_string(i);
+      const auto mark = std::find(detail::kDynamicNames.begin(), detail::kDynamicNames.end(),
+                                  item.type == Value::Type::String ? item.text : "");
+      if (mark == detail::kDynamicNames.end()) return fail(item, at, "a mark is one of ppp, pp, p, mp, mf, f, ff and fff");
+      if (!places.emplace(item.text, static_cast<std::int64_t>(i)).second)
+        return fail(item, at, "the lane has this mark already: " + item.text);
+      l.dynamics.push_back(static_cast<Dynamic>(mark - detail::kDynamicNames.begin()));
+    }
+    return true;
+  }
+
+  // Whether lane `name` has what a choice of `of` gives, and if not, the fault at `lane`.
+  bool has(Choice::Of of, const Value& lane, const std::string& pointer) {
+    if (of == Choice::Of::Step ? tunings.count(lane.text) != 0 : lists.count({of, lane.text}) != 0) return true;
+    static constexpr std::array<const char*, 4> kLacks = {"names no voices", "has no pitch", "has no lengths", "has no dynamics"};
+    return fail(lane, pointer, std::string("this lane ") + kLacks[static_cast<std::size_t>(of)] + ": " + lane.text);
   }
 
   bool tuning(const Value& v, const std::string& pointer, Lane& l) {
@@ -230,7 +273,8 @@ struct Reader {
   bool lane(const Member& m, const std::string& pointer, Document& doc) {
     const Value& v = m.value;
     const std::initializer_list<Reserved> reserved = {{"articulation", "lanes.*.articulation"}};
-    if (!(doc.version >= 4 ? keys(v, pointer, {"pulse", "stratum", "comment", "voices", "pitch"}, "a lane", reserved)
+    if (!(doc.version >= 6   ? keys(v, pointer, {"pulse", "stratum", "comment", "voices", "pitch", "lengths", "dynamics"}, "a lane", reserved)
+          : doc.version >= 4 ? keys(v, pointer, {"pulse", "stratum", "comment", "voices", "pitch"}, "a lane", reserved)
                            : keys(v, pointer, {"pulse", "stratum"}, "a lane", reserved)))
       return false;
     if (!find(v, "pulse")) return fail(v, pointer, "a lane needs a pulse");
@@ -248,6 +292,10 @@ struct Reader {
         if (!namesOfVoices(f.value, at, l)) return false;
       } else if (f.key == "pitch") {
         if (!tuning(f.value, at, l)) return false;
+      } else if (f.key == "lengths") {
+        if (!lengths(f.value, at, l)) return false;
+      } else if (f.key == "dynamics") {
+        if (!dynamics(f.value, at, l)) return false;
       } else {
         const std::string* s = f.value.type == Value::Type::String ? &f.value.text : nullptr;
         if (!s || (*s != "low" && *s != "mid" && *s != "high"))
@@ -425,28 +473,27 @@ struct Reader {
     return true;
   }
 
-  // A `voice` or a `pitch` statement, which differ only in what they give.
+  // A `voice`, `pitch`, `length` or `dynamic` statement, which differ only in what they give.
   bool choice(const Value& statement, std::size_t index, const std::string& at,
               std::vector<Choice>& choices) {
     const std::string kind = statement.members[0].key, pointer = at + "/" + kind;
-    const bool steps = kind == "pitch";
+    const auto of = static_cast<Choice::Of>(std::find(detail::kChoiceNames.begin(), detail::kChoiceNames.end(), kind) - detail::kChoiceNames.begin());
+    const bool steps = of == Choice::Of::Step;
+    const std::string what = "a " + kind;
     const Value& v = statement.members[0].value;
     if (!(steps && version >= 6 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from"}, "a pitch")
-                                : keys(v, pointer, {"lane", "cycle", "where", "else"}, steps ? "a pitch" : "a voice")))
+                                : keys(v, pointer, {"lane", "cycle", "where", "else"}, what.c_str())))
       return false;
     const bool scaled = find(v, "from") != nullptr;
     const Value* lane = find(v, "lane");
     const bool inTurn = find(v, "cycle") && !find(v, "where") && !find(v, "else");
     const bool byPlace = !find(v, "cycle") && find(v, "where") && find(v, "else");
     if (!lane || (!inTurn && !byPlace))
-      return fail(v, pointer, "a " + kind + " needs a lane, and either a cycle or both where and else");
+      return fail(v, pointer, what + " needs a lane, and either a cycle or both where and else");
     if (!declaredLane(*lane, child(pointer, "lane"))) return false;
-    const auto known = voices.find(lane->text);
+    if (!has(of, *lane, child(pointer, "lane"))) return false;
+    const auto known = lists.find({of, lane->text});
     const auto tuned = tunings.find(lane->text);
-    if (steps && tuned == tunings.end())
-      return fail(*lane, child(pointer, "lane"), "this lane has no pitch: " + lane->text);
-    if (!steps && known == voices.end())
-      return fail(*lane, child(pointer, "lane"), "this lane names no voices: " + lane->text);
     const auto one = [&](const Value& given, const std::string& where, std::int64_t& out) {
       if (steps && scaled) {
         if (given.type != Value::Type::Integer) return fail(given, where, "a member of a scale is counted by an integer, 0 the lowest at step 0 or above");
@@ -461,13 +508,18 @@ struct Reader {
         out = given.integer;
         return true;
       }
-      const auto found = given.type == Value::Type::String ? known->second.find(given.text) : known->second.end();
-      if (found == known->second.end()) return fail(given, where, "not a voice of lane '" + lane->text + "'");
+      std::string text = given.type == Value::Type::String ? given.text : "";
+      if (of == Choice::Of::Length) {
+        const auto length = detail::parsePulse(text);
+        text = length ? toString(*length) : "";
+      }
+      const auto found = known->second.find(text);
+      if (found == known->second.end()) return fail(given, where, "not a " + kind + " of lane '" + lane->text + "'");
       out = found->second;
       return true;
     };
     Choice c;
-    c.of = steps ? Choice::Of::Step : Choice::Of::Voice;
+    c.of = of;
     c.statement = index;
     c.lane = lane->text;
     c.at = position(v);
@@ -500,7 +552,7 @@ struct Reader {
             return false;
       }
     }
-    if (!chosen.emplace(c.lane, steps).second)
+    if (!chosen.emplace(c.lane, of).second)
       return fail(statement, at, "a lane has at most one " + kind + " statement, or a law in its place: " + c.lane);
     choices.push_back(std::move(c));
     return true;
@@ -512,7 +564,7 @@ struct Reader {
     return expression(v, pointer, out);
   }
 
-  // The weights of a law's voices or steps. `scaled`: whether the law has a `from`, whose members
+  // The weights of a law that draws one of several. `scaled`: whether the law has a `from`, whose members
   // its keys then count.
   bool weights(const Value& v, const std::string& pointer, bool scaled, Law& law) {
     const bool steps = law.kind == Law::Kind::Pitch;
@@ -521,7 +573,8 @@ struct Reader {
       return true;
     }
     if (v.type != Value::Type::Object)
-      return fail(v, pointer, std::string("the weights of a law are an object, such as ") + (steps ? "{\"0\": 3, \"2\": 1}" : "{\"open\": 1}"));
+      return fail(v, pointer, std::string("the weights of a law are an object, such as ") + (steps ? "{\"0\": 3, \"2\": 1}" :
+                              law.kind == Law::Kind::Length ? "{\"1/8\": 3, \"1/4\": 1}" : law.kind == Law::Kind::Dynamic ? "{\"mf\": 3, \"pp\": 1}" : "{\"open\": 1}"));
     std::int64_t sum = 0;
     for (const Member& m : v.members) {
       const std::string where = child(pointer, m.key);
@@ -538,9 +591,11 @@ struct Reader {
           return fail(m.value, where, "a step of lane '" + law.lane + "' is an integer from " + std::to_string(range.low) + " to " +
                                           std::to_string(range.high) + ", written without + or leading zeros");
       } else {
-        const auto& known = voices.at(law.lane);
+        const auto& known = lists.at({detail::drawnBy(law.kind), law.lane});
         const auto found = known.find(m.key);
-        if (found == known.end()) return fail(m.value, where, "lane '" + law.lane + "' has no voice '" + m.key + "'");
+        if (found == known.end())
+          return fail(m.value, where, "lane '" + law.lane + "' has no " + detail::kLawNames[static_cast<std::size_t>(law.kind)] + " '" + m.key + "'" +
+                                          (law.kind == Law::Kind::Length ? "; a length is written reduced here" : ""));
         weight.of = found->second;
       }
       if (m.value.type != Value::Type::Integer || m.value.integer < 0 || m.value.integer > chance::kGreatest)
@@ -562,8 +617,8 @@ struct Reader {
     const Value& v = statement.members[0].value;
     if (v.type != Value::Type::Object) return fail(v, pointer, "a law is an object");
     if (!(version >= 6
-              ? inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "from", "loop", "again", "like"}, "a law")
-                          : keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "from", "loop"}, "a law")
+              ? inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "loop", "again", "like"}, "a law")
+                          : keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "loop"}, "a law")
           : inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "loop", "again"}, "a law")
                       : keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "loop"}, "a law"))) {
       if (!inPassage && version >= 6 && problem.pointer == child(pointer, "like"))
@@ -580,7 +635,7 @@ struct Reader {
       l.kind = static_cast<Law::Kind>(i);
       ++kinds;
     }
-    if (!lane || kinds != 1) return fail(v, pointer, "a law needs a lane, and one of keep, voice and pitch");
+    if (!lane || kinds != 1) return fail(v, pointer, version >= 6 ? "a law needs a lane, and one of keep, voice, pitch, length and dynamic" : "a law needs a lane, and one of keep, voice and pitch");
     if (find(v, "in") && l.kind != Law::Kind::Keep) return fail(v, pointer, "in goes with keep alone");
     if (find(v, "from") && l.kind != Law::Kind::Pitch) return fail(v, pointer, "from goes with pitch alone");
     if (inPassage && !find(v, "again"))
@@ -590,10 +645,7 @@ struct Reader {
     if (!seeded)
       return fail(v, pointer, "a law draws from the document's seed: add \"seed\", an integer, beside schemaVersion");
     if (!declaredLane(*lane, child(pointer, "lane"))) return false;
-    if (l.kind == Law::Kind::Voice && !voices.count(lane->text))
-      return fail(*lane, child(pointer, "lane"), "this lane names no voices: " + lane->text);
-    if (l.kind == Law::Kind::Pitch && !tunings.count(lane->text))
-      return fail(*lane, child(pointer, "lane"), "this lane has no pitch: " + lane->text);
+    if (l.kind != Law::Kind::Keep && !has(detail::drawnBy(l.kind), *lane, child(pointer, "lane"))) return false;
     l.statement = index;
     l.lane = lane->text;
     l.at = position(v);
@@ -626,7 +678,7 @@ struct Reader {
       }
     }
     const std::string kind = detail::kLawNames[static_cast<std::size_t>(l.kind)];
-    if (l.kind == Law::Kind::Keep ? !drawn.insert(l.lane).second : !chosen.emplace(l.lane, l.kind == Law::Kind::Pitch).second)
+    if (l.kind == Law::Kind::Keep ? !drawn.insert(l.lane).second : !chosen.emplace(l.lane, detail::drawnBy(l.kind)).second)
       return fail(statement, at, "a lane has at most one law with " + kind +
                                      (l.kind == Law::Kind::Keep ? "" : ", or a " + kind + " statement in its place") + ": " + l.lane);
     laws.push_back(std::move(l));
@@ -771,7 +823,8 @@ struct Reader {
         {"role", "role"},       {"relation", "relation"}, {"section", "section"},
         {"require", "require"}, {"prefer", "prefer"},     {"lock", "lock"},
         {"law", "law"},         {"process", "process"}};
-    if (!(version >= 5 ? keys(statement, at, {"play", "process", "voice", "pitch", "law"}, "a statement", reserved)
+    if (!(version >= 6   ? keys(statement, at, {"play", "process", "voice", "pitch", "law", "length", "dynamic"}, "a statement", reserved)
+          : version >= 5 ? keys(statement, at, {"play", "process", "voice", "pitch", "law"}, "a statement", reserved)
           : version >= 4 ? keys(statement, at, {"play", "process", "voice", "pitch"}, "a statement", reserved)
           : version >= 3 ? keys(statement, at, {"play", "process"}, "a statement", reserved)
                        : keys(statement, at, {"play"}, "a statement", reserved)))
@@ -779,7 +832,7 @@ struct Reader {
     if (statement.members.size() != 1) return fail(statement, at, "a statement has exactly one key");
     const Member& only = statement.members[0];
     if (only.key == "play") return play(statement, index, at, plays);
-    if (only.key == "voice" || only.key == "pitch") return choice(statement, index, at, choices);
+    if (std::find(detail::kChoiceNames.begin(), detail::kChoiceNames.end(), only.key) != detail::kChoiceNames.end()) return choice(statement, index, at, choices);
     if (only.key == "law" && version >= 5) return law(statement, index, at, metered, inPassage, laws);
     if (only.key == "process" && version >= 3)
       return process(statement, index, at, metered, processes);
@@ -992,6 +1045,8 @@ std::string noteName(std::int32_t semitones) {
   const std::int32_t within = (place % 12 + 12) % 12;
   return kNames[within] + std::to_string((place - within) / 12);
 }
+
+std::string toString(Dynamic dynamic) { return detail::kDynamicNames[static_cast<std::size_t>(dynamic)]; }
 
 std::string toString(const Pulse& pulse) {
   return std::to_string(pulse.num) + "/" + std::to_string(pulse.den);

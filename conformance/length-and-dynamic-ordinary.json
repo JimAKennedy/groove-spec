@@ -1,0 +1,18 @@
+{
+  "case": "length-and-dynamic-ordinary",
+  "description": "A lane may list both, and an accent stands beside the mark.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}, "accent": {"residue": [8, [0]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [0], "length": ["1/16", "1/16", "1/16", "1/16", "1/16"], "dynamic": ["mf", "mf", "mf", "mf", "mf"], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "levels": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0], "length": ["1/16", "1/16", "1/16", "1/16", "1/16", "1/16", "1/16", "1/16", "1/16", "1/16"], "dynamic": ["mf", "mf", "mf", "mf", "mf", "mf", "mf", "mf", "mf", "mf"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

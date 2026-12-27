@@ -164,10 +164,11 @@ LanesByName lanesOf(const Document& doc) {
 bool isWhole(const Choice& choice, const Lane& lane) {
   const bool steps = choice.of == Choice::Of::Step;
   if (steps ? !lane.tuning : choice.from.has_value()) return false;
+  const std::size_t listed = detail::listed(lane, choice.of);
   const auto known = [&](std::int64_t voice) {
     if (choice.from) return true;  // whether its scale has them is found when that is evaluated
     if (steps) return voice >= lane.tuning->low && voice <= lane.tuning->high;
-    return voice >= 0 && voice < static_cast<std::int64_t>(lane.voices.size()) &&
+    return voice >= 0 && voice < static_cast<std::int64_t>(listed) &&
            voice <= std::numeric_limits<std::int32_t>::max();
   };
   return choice.cycle.empty() != choice.where.empty() && known(choice.otherwise) &&
@@ -185,6 +186,7 @@ bool isWhole(const Law& law, const Lane& lane) {
            law.keep.den <= chance::kGreatest;
   const bool steps = law.kind == Law::Kind::Pitch;
   if (law.in || (steps && !lane.tuning)) return false;
+  const std::size_t listed = detail::listed(lane, detail::drawnBy(law.kind));
   if (law.any) return law.weights.empty();
   if (law.from) {  // in any order, each once
     std::vector<std::int64_t> members;
@@ -196,7 +198,7 @@ bool isWhole(const Law& law, const Lane& lane) {
   for (std::size_t i = 0; i < law.weights.size(); ++i) {
     const auto& [of, weight] = law.weights[i];
     if (!law.from && (steps ? of < lane.tuning->low || of > lane.tuning->high
-              : of < 0 || of >= static_cast<std::int64_t>(lane.voices.size()) || of > std::numeric_limits<std::int32_t>::max()))
+              : of < 0 || of >= static_cast<std::int64_t>(listed) || of > std::numeric_limits<std::int32_t>::max()))
       return false;
     if (weight < 0 || weight > chance::kGreatest - sum || (!law.from && i != 0 && of <= law.weights[i - 1].of)) return false;
     sum += weight;
@@ -290,19 +292,32 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
   out.chosen.resize(part.plays.size());
   out.tuned.resize(part.plays.size());
   out.laws.resize(part.plays.size());
-  // Each hit of a lane that has an origin is a note, at step 0 where nothing chooses.
-  const auto giveNotes = [&] {
-    for (std::size_t i = 0; i < part.plays.size(); ++i) {
-      const auto lane = lanes.find(part.plays[i].lane);
-      if (lane == lanes.end() || !lane->second->tuning || !lane->second->tuning->origin) continue;
-      if (!out.tuned[i]) out.lanes[i].steps.assign(out.lanes[i].onsets.pulses.size(), 0);
-      out.tuned[i] = lane->second;
-    }
+  struct Given {
+    bool length = false, dynamic = false;  // whether a statement or a law gives them
   };
-  if (part.choices.empty() && part.laws.empty()) {
-    giveNotes();
+  std::vector<Given> fixed(part.plays.size());
+  // Each hit of a lane that has an origin is a note, at step 0 where nothing chooses, and each of one that
+  // lists lengths or dynamics has one, the first where nothing does.
+  const auto giveNotes = [&]() -> std::optional<detail::LocatedError> {
+    for (std::size_t i = 0; i < part.plays.size(); ++i) {
+      const auto found = lanes.find(part.plays[i].lane);
+      if (found == lanes.end()) continue;
+      const Lane& lane = *found->second;
+      Hits& hits = out.lanes[i];
+      if (lane.tuning && lane.tuning->origin) {
+        if (!out.tuned[i]) hits.steps.assign(hits.onsets.pulses.size(), 0);
+        out.tuned[i] = &lane;
+      }
+      if (lane.lengths.empty() && lane.dynamics.empty()) continue;
+      // A performance holds the lists once for each passage that plays the lane.
+      if (auto e = evaluator.countWork(static_cast<std::int64_t>(lane.lengths.size() + lane.dynamics.size())))
+        return detail::LocatedError{*std::move(e), pointer + "/statements/" + std::to_string(part.plays[i].statement) + "/play", part.plays[i].at};
+      if (!lane.lengths.empty() && !fixed[i].length) hits.lengths.assign(hits.onsets.pulses.size(), 0);
+      if (!lane.dynamics.empty() && !fixed[i].dynamic) hits.dynamics.assign(hits.onsets.pulses.size(), 0);
+    }
     return std::nullopt;
-  }
+  };
+  if (part.choices.empty() && part.laws.empty()) return giveNotes();
   std::unordered_map<std::string, std::size_t> playOf;
   for (std::size_t i = 0; i < part.plays.size(); ++i) playOf.emplace(part.plays[i].lane, i);
   // A performance holds a lane's names once for each passage that chooses among them.
@@ -314,12 +329,12 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
   const auto choose = [&](const Choice& given) -> std::optional<detail::LocatedError> {
     Choice choice = given;  // whose numbers become steps where they count the members of a scale
     const std::string at = pointer + "/statements/" + std::to_string(choice.statement) +
-                           (choice.of == Choice::Of::Step ? "/pitch" : "/voice");
+                           "/" + detail::kChoiceNames[static_cast<std::size_t>(choice.of)];
     const auto refuse = [&](Error e) { return detail::LocatedError{std::move(e), at, choice.at}; };
     const auto lane = lanes.find(choice.lane);
     if (lane == lanes.end() || !isWhole(choice, *lane->second))
       return refuse(entryError(Error::Kind::InvalidArgument,
-                               "a voice or a pitch needs a lane that has what it gives"));
+                               "a choice needs a lane that has what it gives"));
     if (choice.from) {
       auto found = scaleOf(choice.from, *lane->second, evaluator);
       if (auto* e = std::get_if<Error>(&found)) return detail::LocatedError{std::move(*e), at + "/from", choice.fromAt};
@@ -386,9 +401,12 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       out.tuned[play->second] = lane->second;
       return std::nullopt;
     }
-    hits.voices.assign(taken.size(), 0);
-    std::transform(taken.begin(), taken.end(), hits.voices.begin(),
-                   [](std::int64_t voice) { return static_cast<std::int32_t>(voice); });
+    std::vector<std::int32_t>& into = choice.of == Choice::Of::Voice ? hits.voices : choice.of == Choice::Of::Length ? hits.lengths : hits.dynamics;
+    into.assign(taken.size(), 0);
+    std::transform(taken.begin(), taken.end(), into.begin(), [](std::int64_t place) { return static_cast<std::int32_t>(place); });
+    if (choice.of == Choice::Of::Length) fixed[play->second].length = true;
+    if (choice.of == Choice::Of::Dynamic) fixed[play->second].dynamic = true;
+    if (choice.of != Choice::Of::Voice) return std::nullopt;
     if (auto e = countNames(*lane->second)) return refuse(*std::move(e));
     out.chosen[play->second] = lane->second;
     return std::nullopt;
@@ -481,7 +499,10 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
         performed.weights.push_back(each);
         performed.upTo.push_back(sum += each.weight);
       }
-      (voices ? out.chosen : out.tuned)[play->second] = lane->second;
+      if (voices) out.chosen[play->second] = lane->second;
+      if (law.kind == Law::Kind::Pitch) out.tuned[play->second] = lane->second;
+      if (law.kind == Law::Kind::Length) fixed[play->second].length = true;
+      if (law.kind == Law::Kind::Dynamic) fixed[play->second].dynamic = true;
     }
     if (in) {
       auto longer = evaluator.over(out.lanes[play->second], {in->period});
@@ -513,8 +534,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     for (const std::int64_t pulse : hits.pulses)
       if (holds[static_cast<std::size_t>(pulse % each.in.period)]) concerned.push_back(pulse);
   }
-  giveNotes();
-  return std::nullopt;
+  return giveNotes();
 }
 
 // A break as a lane whose pulse is `lane` meets it. Empty when 64 bits do not hold it.
@@ -925,7 +945,7 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
       lacksOperators(choice.statement, choice.lane, used);
       const Lane& lane = *lanes.at(choice.lane);
       const bool steps = choice.of == Choice::Of::Step;
-      if (!steps || !hasOrigin(lane)) lacksSounds(choice.statement, lane, steps);
+      if (steps ? !hasOrigin(lane) : choice.of == Choice::Of::Voice) lacksSounds(choice.statement, lane, steps);
     };
     const auto ofLaw = [&](const Law& law) {
       Operators used;
@@ -985,6 +1005,8 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
       }
       const auto lane = lanes.find(p.lane);
       if (lane != lanes.end() && hasOrigin(*lane->second)) lacksSounds(p.statement, *lane->second, true);
+      if (lane != lanes.end() && !lane->second->lengths.empty() && !caps.lengths) missing.push_back(Missing{p.statement, p.lane, "lengths", "", 0, 0});
+      if (lane != lanes.end() && !lane->second->dynamics.empty() && !caps.dynamics) missing.push_back(Missing{p.statement, p.lane, "dynamics", "", 0, 0});
     }
     othersBefore(kNone);
     if (parts[part].passage)
@@ -1027,6 +1049,8 @@ std::string describe(const Missing& m) {
     return lane + " chooses among " + std::to_string(m.needs) + " voices" + limit;
   if (m.unsupported == "law")
     return lane + " has a law of the kind '" + m.name + "', which this engine does not support";
+  if (m.unsupported == "lengths") return lane + " says how long its notes last, which this engine does not support";
+  if (m.unsupported == "dynamics") return lane + " says how loud its notes are, which this engine does not support";
   if (m.unsupported == "pitch-origin") return lane + " plays notes, counted from an origin, which this engine does not support";
   if (m.unsupported == "pitch") return lane + " is tuned, which this engine does not support";
   if (m.unsupported == "pitch-unit")
@@ -1060,7 +1084,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   if (root.type != Value::Type::Object) return refuse("", "a declaration is an object");
 
   static const char* const kKeys[] = {"capabilitiesVersion", "operators", "accent", "accentLevels", "arrangement",
-                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch", "laws"};
+                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch", "laws", "lengths", "dynamics"};
   for (const auto& m : root.members) {
     if (std::find_if(std::begin(kKeys), std::end(kKeys),
                      [&](const char* k) { return m.key == k; }) == std::end(kKeys))
@@ -1089,6 +1113,10 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (version->integer < 4 && find(key))
       return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 4");
   if (version->integer < 5 && find("laws")) return refuse("/laws", "laws needs capabilitiesVersion 5");
+
+  for (const char* key : {"lengths", "dynamics"})
+    if (version->integer < 6 && find(key))
+      return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 6");
 
   Capabilities caps;
   const Value* ops = find("operators");
@@ -1172,6 +1200,11 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (a->type != Value::Type::Bool) return refuse("/arrangement", "arrangement must be a boolean");
     caps.arrangement = a->boolean;
   }
+  for (const auto& [key, has] : {std::pair("lengths", &caps.lengths), std::pair("dynamics", &caps.dynamics)})
+    if (const Value* a = find(key)) {
+      if (a->type != Value::Type::Bool) return refuse("/" + std::string(key), std::string(key) + " must be a boolean");
+      *has = a->boolean;
+    }
   // The list `key`, if it is there, of different names among `known`; what is wrong, if anything is.
   const auto namesAmong = [&](const char* key, const auto& known, const char* what,
                               std::set<std::string>& out) -> std::optional<Error> {
@@ -1191,6 +1224,9 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   };
   if (auto e = namesAmong("processes", detail::kProcessNames, "process type", caps.processes)) return *std::move(e);
   if (auto e = namesAmong("laws", detail::kLawNames, "kind of law", caps.laws)) return *std::move(e);
+  if (version->integer < 6)
+    for (const char* kind : {"length", "dynamic"})
+      if (caps.laws.count(kind)) return refuse("/laws", std::string("a law of the kind '") + kind + "' needs capabilitiesVersion 6");
   const std::pair<const char*, std::optional<std::int64_t>*> limits[] = {
       {"maxLanes", &caps.maxLanes},
       {"maxPeriod", &caps.maxPeriod},

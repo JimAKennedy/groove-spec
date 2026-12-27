@@ -18,7 +18,7 @@
 // once, in the order first met reading depth-first and left to right through
 // the pattern and then the accent (a `ref` counts as the operator `ref` and is
 // then read as its target); then `accent`, `accent-levels`, `pulse`, and
-// `period`; and then, for a lane that has an origin, `pitch-origin`, or `pitch-unit` and `pitch-range`. The period
+// `period`; and then, for a lane that has an origin, `pitch-origin`, or `pitch-unit` and `pitch-range`, and for one that lists them `lengths` and `dynamics`. The period
 // is the shortest after which the lane repeats, hits, accents, voices, steps and what a law concerns together, as
 // `reduce(const PerformedLane&)` finds it.
 #pragma once
@@ -59,6 +59,8 @@ struct Capabilities {
   std::optional<std::vector<Pulse>> pulses;  // absent: any
   std::int64_t maxVoices = 1;                // the most voices of one lane it holds
   std::optional<Tunable> pitch = {};         // absent: it tunes nothing
+  bool lengths = false;                      // whether it plays a note for the length it has
+  bool dynamics = false;                     // whether it plays a note at the mark it has
   std::set<std::string> laws = {};           // the kinds of law of §3.10 it performs
 };
 
@@ -69,7 +71,7 @@ struct Missing {
   std::string unsupported;               // "operator", "accent", "accent-levels",
                                          // "lanes", "arrangement", "passages", "entries",
                                          // "period", "pulse", "process", "voices",
-                                         // "pitch", "pitch-origin", "pitch-unit", "pitch-range", "law"
+                                         // "pitch", "pitch-origin", "pitch-unit", "pitch-range", "lengths", "dynamics", "law"
   std::string name;                      // the operator, process or kind of law, or the pulse as "p/q",
                                          // or the unit as "p/q octave"
   std::int64_t needs = 0, limit = 0;     // "lanes", "passages", "entries", "accent-levels",

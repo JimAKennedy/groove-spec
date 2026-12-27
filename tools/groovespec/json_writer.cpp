@@ -57,6 +57,12 @@ std::string lane(const PerformedLane& l) {
     out += ", \"pitchUnit\": " + fraction(l.unit->num, l.unit->den) +
            (l.origin ? ", \"origin\": " + quoted(noteName(*l.origin)) : "") +
            (draws(Law::Kind::Pitch) ? "" : ", \"pitch\": " + numbers(l.hits.steps));
+  const auto lengthOf = [&](std::int64_t place) { return toString(l.lengths[static_cast<std::size_t>(place)]); };
+  const auto dynamicOf = [&](std::int64_t place) { return toString(l.dynamics[static_cast<std::size_t>(place)]); };
+  if (!l.lengths.empty() && !draws(Law::Kind::Length))
+    out += ", \"length\": " + list('[', l.hits.lengths, ']', [&](std::int32_t place) { return quoted(lengthOf(place)); });
+  if (!l.dynamics.empty() && !draws(Law::Kind::Dynamic))
+    out += ", \"dynamic\": " + list('[', l.hits.dynamics, ']', [&](std::int32_t place) { return quoted(dynamicOf(place)); });
   if (!l.laws.empty())
     out += ", \"laws\": " + list('[', l.laws, ']', [&](const PerformedLaw& law) {
              const auto weights = [&](const char* kind, const auto& nameOf) {
@@ -65,8 +71,10 @@ std::string lane(const PerformedLane& l) {
                       });
              };
              return (law.kind == Law::Kind::Voice   ? weights("voice", [&](std::int64_t of) { return l.voices[static_cast<std::size_t>(of)]; })
-                     : law.kind == Law::Kind::Pitch ? weights("pitch", number)
-                                                    : "{\"keep\": " + fraction(law.keep.num, law.keep.den)) +
+                     : law.kind == Law::Kind::Pitch   ? weights("pitch", number)
+                     : law.kind == Law::Kind::Length  ? weights("length", lengthOf)
+                     : law.kind == Law::Kind::Dynamic ? weights("dynamic", dynamicOf)
+                                                      : "{\"keep\": " + fraction(law.keep.num, law.keep.den)) +
                     (law.in ? ", \"in\": " + numbers(*law.in) : "") + (law.loop ? ", \"loop\": " + number(*law.loop) : "") +
                     (law.again ? std::string(", \"again\": ") + (law.again == Law::Again::Redraw ? "\"redraw\"" : "\"repeat\"") : "") + ", \"key\": " + quoted(keyText(law.key)) + "}";
            });
@@ -162,7 +170,7 @@ std::string toJson(const std::vector<Refusal>& refusals) {
 
 std::string toJson(const Capabilities& c) {
   // A later version only where it is needed, so an engine that reads version 3 can read this.
-  const bool newest = c.pitch && (c.pitch->notes || c.pitch->anyUnit || (c.pitch->low == INT64_MIN && c.pitch->high == INT64_MAX));
+  const bool newest = c.lengths || c.dynamics || c.laws.count("length") || c.laws.count("dynamic") || (c.pitch && (c.pitch->notes || c.pitch->anyUnit || (c.pitch->low == INT64_MIN && c.pitch->high == INT64_MAX)));
   std::string out = std::string("{\"capabilitiesVersion\": ") +
                     (newest ? "6" : !c.laws.empty() ? "5" : c.maxVoices > 1 || c.pitch ? "4" : "3");
   const auto member = [&](const char* key, const std::string& value) {
@@ -188,6 +196,8 @@ std::string toJson(const Capabilities& c) {
       parts.push_back("\"notes\": [" + quoted(noteName(c.pitch->notes->first)) + ", " + quoted(noteName(c.pitch->notes->second)) + "]");
     member("pitch", list('{', parts, '}', [](const std::string& part) { return part; }));
   }
+  if (c.lengths) flag("lengths", true);
+  if (c.dynamics) flag("dynamics", true);
   limit("maxLanes", c.maxLanes);
   limit("maxPeriod", c.maxPeriod);
   if (c.pulses)

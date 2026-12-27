@@ -1,0 +1,14 @@
+{
+  "case": "malformed-dynamics-empty",
+  "description": "Nor is one of marks.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "dynamics": []}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/dynamics"}]
+  }
+}

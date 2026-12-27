@@ -1,0 +1,19 @@
+{
+  "case": "dynamic-cycle",
+  "description": "So they do a `dynamic`'s, in which one may come twice.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"dynamic": {"lane": "cello", "cycle": ["pp", "pp", "ff"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "dynamic": ["pp", "pp", "ff", "pp", "pp", "ff", "pp", "pp", "ff", "pp", "pp", "ff", "pp", "pp", "ff"], "sounds": {"from": 0, "to": 64, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60], "dynamic": ["pp", "pp", "ff", "pp", "pp", "ff", "pp", "pp", "ff", "pp", "pp", "ff", "pp", "pp", "ff", "pp", "pp", "ff", "pp", "pp"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

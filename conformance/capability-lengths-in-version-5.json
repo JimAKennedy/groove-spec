@@ -1,0 +1,16 @@
+{
+  "case": "capability-lengths-in-version-5",
+  "description": "A declaration of an earlier version has neither.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid", "residue"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "lengths", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "dynamics", "name": "", "needs": 0, "limit": 0}]
+  }
+}

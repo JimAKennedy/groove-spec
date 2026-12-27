@@ -18,7 +18,7 @@ from .patterns import (
     lcm,
     shift_moments,
 )
-from .reading import NOTES, Law, LevelName, read_document
+from .reading import CHOICES, NOTES, Law, LevelName, read_document
 
 
 def _evaluation_refusal(fault, pointer):
@@ -81,13 +81,13 @@ def _scale(choice, tuning, evaluator):
 def _evaluate_statements(passage, lanes, meter, evaluator):
     """Return ({statement index: what it evaluates to}, None) or (None, refusal): for a play
     (pattern, accents), accents a list of Patterns in the lane's pulse, empty when the play has
-    none; for a voice or a pitch (the list of its where's Patterns, likewise, and {number: step}
+    none; for a Choice (the list of its where's Patterns, likewise, and {number: step}
     where its numbers count members of a from, or None); and for a law (the Pattern of its in, its
     loop in the lane's pulses, its weights as a result gives them), each None when it has none.
 
     lanes maps each lane's name to its Lane; meter is the EvaluatedMeter whose levels the
     accents, the choices and the laws may name, or None. Each play is evaluated in statement
-    order, its pattern and then its accents in the order written, and then each voice, pitch
+    order, its pattern and then its accents in the order written, and then each choice
     and law together, in statement order: its from, its numbers, its in, and then its loop."""
 
     def pattern_of(expr, lane):
@@ -176,7 +176,7 @@ def _evaluate(document, evaluator):
     passage is named None.
 
     Order (section 4): the document's meter, each passage's own meter and then its
-    plays and then its voices, pitches and laws, each named pattern that none of them reaches, in
+    plays and then its choices and laws, each named pattern that none of them reaches, in
     the order written, and then the entries of the arrangement. A refusal is located where
     its evaluation started (section 4.3)."""
     document_meter = None
@@ -293,7 +293,7 @@ def _shifts(shifts, bar):
 
 
 def _taken(onsets, choice, chosen, steps):
-    """The voice or the step each of a lane's hits takes, onsets being all of them in order
+    """The item of a choice that each of a lane's hits takes, onsets being all of them in order
     from pulse 0; chosen holds the Patterns of the choice's where, and steps maps its numbers to
     steps where they count members, None otherwise (sections 3.8 and 3.9)."""
     if choice.cycle is not None:
@@ -330,9 +330,10 @@ def _lane(
     """passage is the passage's name, None at the root, name the lane's, seed the document's or
     None, and declared its Lane; choices maps the kind of each Choice that names it to (the
     Choice, the Patterns of its where, its {number: step} or None), and laws holds (the Law, the
-    Pattern of its in or None, its loop or None, its weights or None) for each Law that does; breaks, changes and shifts are the Breaks, the
-    Changes and the Shifts that name it; bar is the length of a bar as a Fraction of a whole
-    note, None where no meter is in force and there are none of them."""
+    Pattern of its in or None, its loop or None, its weights or None) for each Law that does;
+    breaks, changes and shifts are the Breaks, the Changes and the Shifts that name it; bar is the
+    length of a bar as a Fraction of a whole note, None where no meter is in force and
+    there are none of them."""
     period = pattern.period
     for accent in accents:
         period = lcm(period, accent.period)
@@ -368,6 +369,11 @@ def _lane(
         lane["pitch"] = _taken(lane["onsets"], *choices["pitch"])
     elif origin is not None and not drawn_steps:
         lane["pitch"] = [0] * len(onsets)
+    for kind in ("length", "dynamic"):
+        if kind in choices:
+            lane[kind] = _taken(lane["onsets"], *choices[kind])
+        elif declared.among(kind) and all(law.kind != kind for law, *_ in laws):
+            lane[kind] = [declared.among(kind)[0]] * len(onsets)
     if laws:
         lane["laws"] = _laws(lane["onsets"], laws, passage, name, seed)
     if changes:
@@ -438,14 +444,17 @@ def perform(text, capabilities=None):
     onsets, by name, an empty list when it has none. One that a pitch statement names has
     "pitch", the step of each, an int, likewise, and "pitchUnit", the unit they count, as a
     reduced "p/q" of an octave. One that has an origin has both whether or not anything names it,
-    but for "pitch" where a law draws the steps, and "origin", the note that step 0 is.
+    but for "pitch" where a law draws the steps, and "origin", the note that step 0 is. One that
+    lists lengths has "length", that of each hit in whole notes as a reduced "p/q", and one that
+    lists dynamics "dynamic", the mark of each, but where a law draws them.
 
     A lane that a law names has beside those "laws", one for each in statement order: {"keep",
     "in", "key"}, keep a reduced "p/q" and in the hits the law concerns, there only when the law
-    has an in; or {"voice", "key"} or {"pitch", "key"}, the weights above 0, an int for each
-    voice, in the order the lane names them, or for each step, a decimal string, from the lowest
-    up: hit_at counts them in the order of the dictionary. key is the
-    law's key as 16 hexadecimal digits: with the number of a pulse it gives its draw. A lane
+    has an in; or {"voice", "key"}, {"length", "key"}, {"dynamic", "key"} or {"pitch", "key"},
+    the weights above 0, an int for each item in the order the lane lists them, or for each
+    step, a decimal string, from the lowest up: hit_at counts them in the order of the
+    dictionary. key is the law's key as 16 hexadecimal digits: with the number of a pulse it
+    gives its draw. A lane
     whose steps a law draws has "pitchUnit" too, and no "pitch". A law with a loop has "loop", the
     number of the lane's pulses in it, and one in a passage "again", "repeat" or "redraw". An
     entry of the arrangement whose passage gives a law that redraws has "playing", how many
@@ -521,7 +530,8 @@ def hit_at(lane, pulse, playing=0):
     """What a pulse of a lane sounds as (sections 3.4, 3.8 to 3.10 and 4.3), or None when it does
     not sound: {"level"}, the accent level, 1 the strongest and 0 for a hit that is not
     accented, with "voice", a name, where a statement or a law gives the lane's hits their voices,
-    and "pitch", a step, where one gives them steps or the lane has an origin.
+    "pitch", a step, where one gives them steps or the lane has an origin, and "length", a
+    reduced "p/q" of a whole note, and "dynamic", a mark, where the lane lists any.
 
     lane is a lane of a result of perform, at its root or in a passage; pulse is an
     int of 0 or more, counted from where the lane's pulses do. playing is how many times the
@@ -543,16 +553,16 @@ def hit_at(lane, pulse, playing=0):
         came_or_went = time >= Fraction(change["at"][hit])
         if came_or_went != (change["type"] == "construction"):
             return None
-    taken = {field: lane[field][hit] for field in ("voice", "pitch") if field in lane}
+    taken = {field: lane[field][hit] for field in CHOICES if field in lane}
     for law in lane.get("laws", []):
         # The draw is the pulse's own and not its repeat's, so it is of unshifted (section 3.10).
         key = int(law["key"], 16)
         redraw = playing if law.get("again") == "redraw" else 0
         at = unshifted % law["loop"] if "loop" in law else unshifted
-        if "voice" in law:
-            taken["voice"] = drawn(key, redraw, at, list(law["voice"].items()))
-        elif "pitch" in law:
-            taken["pitch"] = int(drawn(key, redraw, at, list(law["pitch"].items())))
+        kind = next((kind for kind in CHOICES if kind in law), None)
+        if kind is not None:
+            item = drawn(key, redraw, at, list(law[kind].items()))
+            taken[kind] = int(item) if kind == "pitch" else item
         elif "in" not in law or _place(law["in"], onset) is not None:
             if not kept(key, redraw, at, *map(int, law["keep"].split("/"))):
                 return None

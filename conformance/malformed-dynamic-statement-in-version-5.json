@@ -1,0 +1,15 @@
+{
+  "case": "malformed-dynamic-statement-in-version-5",
+  "description": "And that for marks.",
+  "document": {
+    "schemaVersion": 5,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"dynamic": {"lane": "cello", "cycle": ["pp"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/dynamic"}]
+  }
+}

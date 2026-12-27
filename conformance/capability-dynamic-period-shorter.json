@@ -1,0 +1,20 @@
+{
+  "case": "capability-dynamic-period-shorter",
+  "description": "And no longer, where the marks come round sooner than the cycle as written.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [4, 16]}}},
+      {"dynamic": {"lane": "cello", "cycle": ["pp", "ff", "pp", "ff"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue"], "lengths": true, "dynamics": true, "maxPeriod": 8},
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [], "length": ["1/16", "1/16", "1/16", "1/16"], "dynamic": ["pp", "ff", "pp", "ff"]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

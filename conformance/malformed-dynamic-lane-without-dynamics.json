@@ -1,0 +1,16 @@
+{
+  "case": "malformed-dynamic-lane-without-dynamics",
+  "description": "And a `dynamic` one with `dynamics`.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}, "hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"dynamic": {"lane": "hat", "cycle": ["pp"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2/dynamic/lane"}]
+  }
+}

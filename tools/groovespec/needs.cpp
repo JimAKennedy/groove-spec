@@ -43,6 +43,8 @@ void grant(Capabilities& engine, const Missing& m, const std::vector<Lane>& lane
   if (m.unsupported == "process") engine.processes.insert(m.name);
   if (m.unsupported == "law") engine.laws.insert(m.name);
   if (m.unsupported == "accent") engine.accent = true;
+  if (m.unsupported == "lengths") engine.lengths = true;
+  if (m.unsupported == "dynamics") engine.dynamics = true;
   if (m.unsupported == "arrangement") engine.arrangement = true;
   if (m.unsupported == "accent-levels") engine.accentLevels = std::max(engine.accentLevels, m.needs);
   if (m.unsupported == "voices") engine.maxVoices = std::max(engine.maxVoices, m.needs);

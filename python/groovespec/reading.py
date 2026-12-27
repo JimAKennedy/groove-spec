@@ -34,8 +34,12 @@ RESERVED_PROCESSES = (
     "korvai-cadence",
     "transition",
 )
-# The kinds of a law (section 3.10).
-LAWS = ("keep", "voice", "pitch")
+# What a statement or a law may choose for each hit, the last two from version 6 (sections 3.8, 3.9
+# and 3.11), and the kinds of a law (section 3.10).
+CHOICES = ("voice", "pitch", "length", "dynamic")
+LAWS = ("keep",) + CHOICES
+# The marks a lane's dynamics are among, from the softest to the loudest (section 3.11).
+MARKS = ("ppp", "pp", "p", "mp", "mf", "f", "ff", "fff")
 # What a law in a passage does when the passage plays again.
 AGAIN = ("repeat", "redraw")
 MAX_EXPRESSION_LEVEL = 4
@@ -160,8 +164,9 @@ class Tuning:
 
 
 class Choice:
-    """A voice or a pitch statement, as kind says: which of its lane's voices each hit takes
-    (section 3.8), or which step (section 3.9). An item is a voice's name or a step. cycle
+    """A statement of one of CHOICES, as kind says: which of its lane's voices each hit takes
+    (section 3.8), which step (section 3.9), or which length or dynamic (section 3.11). An item is
+    a voice's name, a step, a length as a reduced "p/q" or a mark. cycle
     is the items taken in turn, or None; otherwise where is [(item, Expr or LevelName)],
     tried in order, and otherwise the item of a hit in none of them. source is the Expr of a
     pitch's from, whose members its items then count and not steps, or None."""
@@ -179,13 +184,14 @@ class Choice:
 
 
 class Law:
-    """A law, of the kind keep, voice or pitch (section 3.10). One that keeps has keep, (p, q)
+    """A law, of the kind that is one of LAWS (section 3.10). One that keeps has keep, (p, q)
     reduced, and within, the Expr or LevelName of the hits it concerns, or None when it concerns
-    every one. One that draws voices has weights, {voice's name: weight}, those above 0 alone, in
-    the order the lane names them. One that draws steps has weights, {step: weight} as written, 0
-    among them, or None when it is any, and may have source, the Expr of its from, whose members
-    are then counted and not steps. Any may have loop, a number of bars, again, one of AGAIN,
-    which every one in a passage has, and like, a passage's name. What a law does not have is
+    every one. One that draws voices, lengths or dynamics has weights, {item: weight}, those above
+    0 alone, in the order the lane lists them. One that draws steps has weights, {step: weight}
+    as written, 0 among them, or None when it is any, and may have source, the Expr of its from,
+    whose members are then counted and not steps. Any may have loop, a number of bars, again,
+    one of AGAIN, which every one in a passage has, and like, a passage's name. What a law does
+    not have is
     None."""
 
     __slots__ = (
@@ -254,15 +260,27 @@ class Entry:
 class Lane:
     """pulse is (p, q) reduced; stratum a string or None; voices the names the lane gives
     its voices, a tuple in the order written, empty when it gives none; tuning its Tuning or
-    None."""
+    None; and lengths, each a reduced "p/q", and dynamics, tuples as voices is (section 3.11)."""
 
-    __slots__ = ("pulse", "stratum", "voices", "tuning")
+    __slots__ = ("pulse", "stratum", "voices", "tuning", "lengths", "dynamics")
 
-    def __init__(self, pulse, stratum, voices, tuning):
+    def __init__(self, pulse, stratum, voices, tuning, lengths, dynamics):
         self.pulse = pulse
         self.stratum = stratum
         self.voices = voices
         self.tuning = tuning
+        self.lengths = lengths
+        self.dynamics = dynamics
+
+    def among(self, kind):
+        """What a statement or a law of one of CHOICES chooses among: the items the lane lists, or
+        its Tuning; false when it has none."""
+        return {
+            "voice": self.voices,
+            "pitch": self.tuning,
+            "length": self.lengths,
+            "dynamic": self.dynamics,
+        }[kind]
 
 
 class Document:
@@ -525,12 +543,14 @@ class _DocumentReader:
         for key, value in lane.value:
             if key in ("comment", "voices", "pitch") and self.version >= 4:
                 continue
+            if key in ("lengths", "dynamics") and self.version >= 6:
+                continue
             if key not in ("pulse", "stratum", "articulation"):
                 raise _Malformed(value)
         if lane.member("pulse") is None:
             raise _Malformed(lane)
         pulse = stratum = tuning = None
-        voices = ()
+        voices = lengths = dynamics = ()
         for key, value in lane.value:
             if key == "pulse":
                 pulse = self._pulse(value)
@@ -541,22 +561,33 @@ class _DocumentReader:
             elif key == "comment":
                 self._text(value)
             elif key == "voices":
-                voices = self._voices(value)
+                voices = self._different(value, self._name)
+            elif key == "lengths":
+                lengths = self._different(value, self._length)
+            elif key == "dynamics":
+                dynamics = self._different(value, lambda item: self._declared(item, MARKS))
             elif key == "pitch":
                 tuning = self._tuning(value)
             else:
                 self._report(value, "lanes.*.articulation")
-        return Lane(pulse, stratum, voices, tuning)
+        return Lane(pulse, stratum, voices, tuning, lengths, dynamics)
 
-    def _voices(self, value):
-        """The names a lane gives its voices: at least one, each once."""
-        names = {}
-        for item in self._filled(value):
-            name = self._name(item)
-            if name in names:
-                raise _Malformed(item)
-            names[name] = True
-        return tuple(names)
+    def _different(self, value, read):
+        """The items a lane lists, each as read gives it: at least one, each once."""
+        items = {}
+        for value_of_item in self._filled(value):
+            item = read(value_of_item)
+            if item in items:
+                raise _Malformed(value_of_item)
+            items[item] = True
+        return tuple(items)
+
+    def _length(self, value, among=None):
+        """A length as a reduced "p/q", and one of among when that is given."""
+        length = "%d/%d" % self._pulse(value)
+        if among is not None and length not in among:
+            raise _Malformed(value)
+        return length
 
     def _tuning(self, value):
         """A lane's pitch: its unit and its range, both there, and its origin."""
@@ -670,10 +701,11 @@ class _DocumentReader:
         if statements.kind != "array":
             raise _Malformed(statements)
         plays, breaks, changes, shifts, choices, laws = [], [], [], [], [], []
-        # chosen holds (kind, lane) of each choice and each law: a voice or a pitch is given to a
-        # lane by one of either.
+        # chosen holds (kind, lane) of each choice and each law: what one of CHOICES names is given
+        # to a lane by one of either.
         played, chosen = set(), set()
-        allowed = ("play", "process") + (("voice", "pitch") if self.version >= 4 else ())
+        choosing = CHOICES if self.version >= 6 else CHOICES[:2] if self.version >= 4 else ()
+        allowed = ("play", "process") + choosing
         for index, statement in enumerate(statements.value):
             if statement.kind != "object":
                 raise _Malformed(statement)
@@ -685,7 +717,7 @@ class _DocumentReader:
             key, value = statement.value[0]
             if key == "play":
                 plays.append(self._play(index, statement, value, lanes, played))
-            elif key in ("voice", "pitch"):
+            elif key in choosing:
                 choice = self._choice(index, key, value, lanes)
                 if (key, choice.lane) in chosen:
                     raise _Malformed(statement)
@@ -843,8 +875,8 @@ class _DocumentReader:
         return Play(index, lane, pattern, accents, accent_is_list)
 
     def _choice(self, index, kind, choice, lanes):
-        """A voice or a pitch statement: they differ in what the lane must have and in what
-        an item is, and a pitch may have a from."""
+        """A statement of one of CHOICES: they differ in what the lane must have and in what an item
+        is, and a pitch may have a from."""
         if choice.kind != "object":
             raise _Malformed(choice)
         scaled = kind == "pitch" and self.version >= 6
@@ -855,10 +887,8 @@ class _DocumentReader:
             raise _Malformed(choice)
         # The lane is read first, wherever it is written: the rest depends on what it has.
         lane = self._declared(choice.member("lane"), lanes)
-        if kind == "voice":
-            read, among = self._declared, lanes[lane].voices
-        else:
-            read, among = self._step, lanes[lane].tuning
+        read = {"pitch": self._step, "length": self._length}.get(kind, self._declared)
+        among = lanes[lane].among(kind)
         if not among:
             raise _Malformed(choice.member("lane"))
         if choice.member("from") is not None:
@@ -882,7 +912,7 @@ class _DocumentReader:
         """passages holds the names of the document's passages, or is None at its root."""
         if law.kind != "object":
             raise _Malformed(law)
-        allowed = ("lane", "in", "loop") + LAWS + (("from",) if self.version >= 6 else ())
+        allowed = ("lane", "in", "loop") + (LAWS + ("from",) if self.version >= 6 else LAWS[:3])
         if passages is not None:
             allowed += ("again", "like") if self.version >= 6 else ("again",)
         for key, value in law.value:
@@ -900,8 +930,8 @@ class _DocumentReader:
             raise _Malformed(law)
         # The lane is read first, wherever it is written: the weights depend on what it has.
         lane = self._declared(law.member("lane"), lanes)
-        voices, tuning = lanes[lane].voices, lanes[lane].tuning
-        if (kind == "voice" and not voices) or (kind == "pitch" and tuning is None):
+        among = None if kind == "keep" else lanes[lane].among(kind)
+        if kind != "keep" and not among:
             raise _Malformed(law.member("lane"))
         keep = within = weights = source = loop = again = like = None
         for key, value in law.value:
@@ -923,22 +953,23 @@ class _DocumentReader:
                 like = self._declared(value, passages)
             elif key == "from":
                 source = self._expression(value, 1)
-            elif key == "voice":
-                given = self._weights(value, set(voices).__contains__)
-                weights = {name: given[name] for name in voices if given.get(name)}
+            elif key in ("voice", "length", "dynamic"):
+                # A length is listed reduced, so a key that is not reduced is none of them.
+                given = self._weights(value, set(among).__contains__)
+                weights = {item: given[item] for item in among if given.get(item)}
             elif key == "pitch":
                 if self.version >= 6 and value.kind == "string" and value.value == "any":
                     continue
                 scaled = law.member("from") is not None
                 given = self._weights(
-                    value, lambda text: self._is_step(text, None if scaled else tuning)
+                    value, lambda text: self._is_step(text, None if scaled else among)
                 )
                 weights = {int(step): weight for step, weight in given.items()}
         return Law(index, kind, lane, keep, within, weights, source, loop, again, like)
 
     def _weights(self, value, is_item):
-        """The weights of a law, as written; is_item tells whether a key is a voice or a step that
-        the lane has, or a number that counts members."""
+        """The weights of a law, as written; is_item tells whether a key is something that the lane
+        has, or a number that counts members."""
         if value.kind != "object":
             raise _Malformed(value)
         for key, weight in value.value:
@@ -961,7 +992,7 @@ class _DocumentReader:
         return value.value
 
     def _where(self, item, read, among):
-        """A place in a where: (the voice or the step it uses, an Expr or a LevelName)."""
+        """A place in a where: (the item it uses, an Expr or a LevelName)."""
         if item.kind != "object":
             raise _Malformed(item)
         for key, value in item.value:
@@ -978,7 +1009,7 @@ class _DocumentReader:
         return use, chosen
 
     def _accent(self, value):
-        """An accent alone, an item of a list, or the in of a voice, a pitch or a law: a
+        """An accent alone, an item of a list, or the in of a choice or a law: a
         LevelName or an Expr."""
         if self.version < 2 or value.kind != "object" or value.member("meter") is None:
             return self._expression(value, 1)

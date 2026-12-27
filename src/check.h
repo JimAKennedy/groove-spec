@@ -60,7 +60,23 @@ constexpr std::array<const char*, 4> kProcessNames = {"break", "construction", "
                                                       "phase-shift-lock"};
 
 // The kinds of law (design §3.10), as Law::Kind orders them.
-constexpr std::array<const char*, 3> kLawNames = {"keep", "voice", "pitch"};
+constexpr std::array<const char*, 5> kLawNames = {"keep", "voice", "pitch", "length", "dynamic"};
+
+// What a statement can choose, as Choice::Of orders them: the keys of the statements.
+constexpr std::array<const char*, 4> kChoiceNames = {"voice", "pitch", "length", "dynamic"};
+
+// The marks (design §3.11), as Dynamic orders them.
+constexpr std::array<const char*, 8> kDynamicNames = {"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"};
+
+// Of what a law of `kind`, which is not `Keep`, draws.
+constexpr Choice::Of drawnBy(Law::Kind kind) { return static_cast<Choice::Of>(static_cast<int>(kind) - 1); }
+static_assert(drawnBy(Law::Kind::Voice) == Choice::Of::Voice && drawnBy(Law::Kind::Pitch) == Choice::Of::Step &&
+              drawnBy(Law::Kind::Length) == Choice::Of::Length && drawnBy(Law::Kind::Dynamic) == Choice::Of::Dynamic);
+
+// How many `lane` lists of what a choice gives by its place in a list.
+inline std::size_t listed(const Lane& lane, Choice::Of of) {
+  return of == Choice::Of::Voice ? lane.voices.size() : of == Choice::Of::Length ? lane.lengths.size() : of == Choice::Of::Dynamic ? lane.dynamics.size() : 0;
+}
 
 // What a law may do when its passage plays again, as Law::Again orders them.
 constexpr std::array<const char*, 2> kAgainNames = {"repeat", "redraw"};

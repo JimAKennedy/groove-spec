@@ -1,0 +1,17 @@
+{
+  "case": "capability-length-operators",
+  "description": "A `length` tells the operators in its places, and no more.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"length": {"lane": "cello", "where": [{"use": "1/2", "in": {"rotate": [{"residue": [16, [12]]}, 0]}}], "else": "1/16"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid"], "dynamics": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "lengths", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "rotate", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

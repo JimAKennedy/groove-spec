@@ -1,0 +1,28 @@
+{
+  "case": "length-not-played",
+  "description": "A `length` for a lane that has no `play` in the passage does nothing.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"]}, "hat": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [3, 8]}}}, {"length": {"lane": "cello", "cycle": ["1/8"]}}]},
+      "B": {"statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/8", "period": 8, "onsets": [0, 3, 6], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+      "B": {"lanes": {
+        "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "length": ["1/16", "1/16", "1/16", "1/16", "1/16"]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}, {"passage": "B", "start": "1/1", "length": "1/1"}]
+  }
+}

@@ -63,11 +63,11 @@ struct Shift {
 };
 
 // A law of a lane (design §3.10). A draw that `key` and a hit's pulse decide says whether the hit
-// sounds, or which voice or step it takes; `hitAt` makes it.
+// sounds, or which voice, step, length or dynamic it takes; `hitAt` makes it.
 struct PerformedLaw {
   Law::Kind kind = Law::Kind::Keep;
   Chance keep = {};                             // of `Keep`, reduced
-  std::vector<Weight> weights = {};             // of `Voice` and `Pitch`: those above 0, in the order they are counted
+  std::vector<Weight> weights = {};             // of every other kind: those above 0, in the order they are counted
   std::vector<std::int64_t> upTo = {};          // each of `weights` added to those before it
   std::optional<std::vector<std::int64_t>> in = {};  // of `Keep`: those of the lane's onsets it concerns; empty for every one
   std::optional<std::int64_t> loop = {};  // after how many of the lane's pulses its draws come round, if they do
@@ -98,6 +98,10 @@ struct PerformedLane {
   // The note at step 0, in semitones from middle C (design §3.9); `noteName` names it. A lane with one has its `unit`, and
   // unless a law draws them its `hits.steps`, whether or not anything chooses among them.
   std::optional<std::int32_t> origin = {};
+  // The lengths and the dynamics the lane lists (design §3.11), which `hits.lengths` and `hits.dynamics` count in, one
+  // for each hit whether or not anything chooses. Where a law draws them those are empty.
+  std::vector<Pulse> lengths = {};
+  std::vector<Dynamic> dynamics = {};
 };
 
 // What is heard at one pulse of a lane.
@@ -105,10 +109,14 @@ struct Sounding {
   std::int32_t level = 0;  // as in Hits: 1 for the strongest accent, 0 for none
   std::int32_t voice = 0;  // as in Hits; 0, the first, when nothing chooses
   std::int64_t step = 0;   // as in Hits; 0, the lane's own sound, when nothing chooses
+  // How long it lasts, in whole notes, unless the next hit of its lane that sounds, or the end of the piece, comes sooner.
+  // Empty for a lane that lists no lengths.
+  std::optional<Pulse> length = {};
+  std::optional<Dynamic> dynamic = {};  // empty for a lane that lists none
 };
 
 // What sounds at pulse `pulse`, 0 or later, of `lane`, and empty when nothing does (design
-// §3.4, §3.8 to §3.10). `playing` is that of the entry being played: only a law that redraws asks it. As `heard`, which gives its level alone, it allocates nothing and takes no lock.
+// §3.4, §3.8 to §3.11). `playing` is that of the entry being played: only a law that redraws asks it. As `heard`, which gives its level alone, it allocates nothing and takes no lock.
 std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0);
 
 // The accent level at which pulse `pulse`, 0 or later, of `lane` sounds, 0 for a hit that is
@@ -120,8 +128,8 @@ std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse,
 // Whether it sounds at all.
 bool sounds(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0);
 
-// The same lane over the shortest period after which its hits, their levels, voices, steps
-// and times of change, and which of them its laws concern, all repeat (design §4.1). What a law draws
+// The same lane over the shortest period after which its hits, their levels, voices, steps,
+// lengths, dynamics and times of change, and which of them its laws concern, all repeat (design §4.1). What a law draws
 // does not repeat, and is the same for the lane this gives. An engine that fills a fixed number of steps
 // fills them from this. Allocates, in proportion to the period; not for an audio thread.
 PerformedLane reduce(const PerformedLane& lane);
@@ -183,6 +191,8 @@ struct TimedHit {
   std::int32_t level;  // as in Hits: 1 for the strongest accent, 0 for none
   std::int32_t voice = 0;  // as in Hits; 0, the first, when nothing chooses
   std::int64_t step = 0;   // as in Hits; 0, the lane's own sound, when nothing chooses
+  std::optional<Pulse> length = {};     // as in Sounding: it is not cut where the next hit comes sooner
+  std::optional<Dynamic> dynamic = {};  // as in Sounding
 };
 
 // Every hit of `lane` that sounds while `entry` plays, in order. `lane` is one of the lanes of the

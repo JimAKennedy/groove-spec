@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lengths-before-pulse",
+  "description": "What is written first is judged first, within a lane too.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"lengths": ["x"], "pulse": "y"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/lengths/0"}]
+  }
+}

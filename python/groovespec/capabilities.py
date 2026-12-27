@@ -45,6 +45,8 @@ class Declaration:
         max_voices,
         pulses,
         tuning,
+        lengths,
+        dynamics,
         laws,
     ):
         self.operators = operators
@@ -59,6 +61,8 @@ class Declaration:
         self.max_voices = max_voices
         self.pulses = pulses
         self.tuning = tuning  # None when it tunes nothing
+        self.lengths = lengths
+        self.dynamics = dynamics
         self.laws = laws
 
 
@@ -80,7 +84,8 @@ _KEYS_2 = _KEYS_1 + ("accentLevels", "arrangement")
 _KEYS_3 = _KEYS_2 + ("processes", "maxPassages", "maxEntries")
 _KEYS_4 = _KEYS_3 + ("maxVoices", "pitch")
 _KEYS_5 = _KEYS_4 + ("laws",)
-_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_3, 4: _KEYS_4, 5: _KEYS_5, 6: _KEYS_5}
+_KEYS_6 = _KEYS_5 + ("lengths", "dynamics")
+_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_3, 4: _KEYS_4, 5: _KEYS_5, 6: _KEYS_6}
 
 
 def read_declaration(text):
@@ -111,9 +116,10 @@ def read_declaration(text):
             raise ValueError("capabilities: %r is not an operator" % item.pointer)
         operators.add(item.value)
     processes = _listed(root.member("processes"), PROCESSES, "process type")
-    laws = _listed(root.member("laws"), LAWS, "kind of law")
+    kinds = LAWS if version.value >= 6 else LAWS[:3]
+    laws = _listed(root.member("laws"), kinds, "kind of law")
     # Each is the default when the key is absent.
-    booleans = {"accent": True, "arrangement": False}
+    booleans = {"accent": True, "arrangement": False, "lengths": False, "dynamics": False}
     for key in booleans:
         value = root.member(key)
         if value is not None:
@@ -154,6 +160,8 @@ def read_declaration(text):
         max_voices,
         pulses,
         tuning,
+        booleans["lengths"],
+        booleans["dynamics"],
         laws,
     )
 
@@ -255,7 +263,7 @@ def check(document, evaluator, performed, declaration):
 
     performed maps a passage's name, None for the document's own statements, to
     {statement index: what it evaluates to}: for a play (pattern, accents), the hits' Pattern and
-    the list of its accents' Patterns, empty when the play has none, for a voice or a pitch the
+    the list of its accents' Patterns, empty when the play has none, for a Choice the
     list of its where's first, and for a law its in's Pattern first, or None. A meter's
     level is among them like any other accent, but uses no operator (section 4.1)."""
     refusals = []
@@ -300,7 +308,10 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
                     refuse("operator", name=op)
 
     def refuse_sounds(kind, lane):
-        """What a statement or a law that gives a lane's hits their voices or steps lacks."""
+        """What a statement or a law that gives a lane's hits their voices or steps lacks. One for
+        lengths or dynamics lacks nothing here, since the lane's play has that already."""
+        if kind in ("keep", "length", "dynamic"):
+            return
         if kind == "voice":
             if len(lane.voices) > declaration.max_voices:
                 refuse("voices", needs=len(lane.voices), limit=declaration.max_voices)
@@ -336,8 +347,7 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
         if isinstance(statement, Law):
             # It has at most one of the two: an in goes with keep, and a from with pitch.
             refuse_operators(e for e in (statement.within, statement.source) if e is not None)
-            if statement.kind != "keep":
-                refuse_sounds(statement.kind, lanes[statement.lane])
+            refuse_sounds(statement.kind, lanes[statement.lane])
             if statement.kind not in declaration.laws:
                 refuse("law", name=statement.kind)
             continue
@@ -379,13 +389,18 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
         tuning = lanes[play.lane].tuning
         if tuning is not None and tuning.origin is not None:
             refuse_notes(tuning)
+        if lanes[play.lane].lengths and not declaration.lengths:
+            refuse("lengths")
+        if lanes[play.lane].dynamics and not declaration.dynamics:
+            refuse("dynamics")
     return refusals
 
 
 def _repeats_after(pattern, choice, chosen):
     """The shortest period after which the hits of pattern repeat, each with the same
-    voice or step; chosen holds the Patterns of the choice's where. Different members of a from
-    are different steps, so the numbers that count them tell the hits apart as well."""
+    voice, step, length or dynamic; chosen holds the Patterns of the choice's where. Different
+    members of a from are different steps, so the numbers that count them tell the hits
+    apart as well."""
     if choice.cycle is not None:
         return cycle_repeats_after(pattern, choice.cycle)
     return where_repeats_after(pattern, [use for use, _ in choice.where], chosen, choice.otherwise)

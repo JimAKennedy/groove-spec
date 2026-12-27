@@ -1,0 +1,21 @@
+{
+  "case": "capability-law-length-period",
+  "description": "What is drawn has no part in it.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "length": {"1/2": 1, "1/8": 2, "1/16": 5}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue"], "lengths": true, "dynamics": true, "laws": ["length"], "maxPeriod": 16},
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "dynamic": ["mf", "mf", "mf", "mf", "mf"], "laws": [{"length": {"1/16": 5, "1/8": 2, "1/2": 1}, "key": "6552d7467ff83f21"}]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}
