@@ -265,13 +265,13 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M010-S02.md
 **Plan:** M010-S02-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A lane can give its notes lengths, and one that does not is unchanged
-- [ ] A lane can declare a range of loudness and choose from it, and the design says how that stands beside accents
-- [ ] An engine declares both, and refuses what it lacks
+- [x] A lane can give its notes lengths, and one that does not is unchanged
+- [x] A lane can declare a range of loudness and choose from it, and the design says how that stands beside accents
+- [x] An engine declares both, and refuses what it lacks
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|

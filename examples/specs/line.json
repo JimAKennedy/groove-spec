@@ -1,0 +1,11 @@
+{"schemaVersion": 6,
+ "ensemble": {"lanes": {"cello": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [0, 12]},
+                                  "lengths": ["1/8", "1/16", "1/2"],
+                                  "dynamics": ["mf", "pp", "ff"]}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "cello", "pattern": {"euclid": [3, 8]}, "accent": {"meter": "bar"}}},
+   {"pitch": {"lane": "cello", "cycle": [0, 7, 3, 12]}},
+   {"length": {"lane": "cello", "where": [{"use": "1/2", "in": {"residue": [8, [6]]}}], "else": "1/8"}},
+   {"dynamic": {"lane": "cello", "cycle": ["pp", "mf", "ff"]}}]}

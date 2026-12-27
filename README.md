@@ -858,6 +858,76 @@ cello: steps of 1/24 octave from C3
 
 [Section 3.9 of the language design](docs/language-design.md) has every rule.
 
+### Length and loudness
+
+A drum sounds for as long as it sounds. A lane that plays notes can say how long each lasts, and any lane can say how loud it is. From version 6 it lists the `lengths` and the
+`dynamics` it uses, and a `length` or a `dynamic` statement says which each hit takes, just as `voice` does:
+
+<!-- case: readme-21 document -->
+```json
+{"schemaVersion": 6,
+ "ensemble": {"lanes": {"cello": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [0, 12]},
+                                  "lengths": ["1/8", "1/16", "1/2"],
+                                  "dynamics": ["mf", "pp", "ff"]}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "cello", "pattern": {"euclid": [3, 8]}, "accent": {"meter": "bar"}}},
+   {"pitch": {"lane": "cello", "cycle": [0, 7, 3, 12]}},
+   {"length": {"lane": "cello", "where": [{"use": "1/2", "in": {"residue": [8, [6]]}}], "else": "1/8"}},
+   {"dynamic": {"lane": "cello", "cycle": ["pp", "mf", "ff"]}}]}
+```
+
+A length is a fraction of a whole note. The dynamics are the eight marks from `ppp` to `fff`. Saved as `line.json`:
+
+<!-- runs: groovespec show line.json --bars 1-3 -->
+```console
+$ groovespec show line.json --bars 1-3
+bar 1
+  cello  X..x..x.
+         0  +7 +3
+         (1/8, 1/8, 1/2)
+         pp mf ff
+bar 2
+  cello  X..x..x.
+         (+12, 0, +7)
+         (1/8, 1/8, 1/2)
+         pp mf ff
+bar 3
+  cello  X..x..x.
+         (+3, +12, 0)
+         (1/8, 1/8, 1/2)
+         pp mf ff
+
+X strongest accent, x hit, . silent
+cello: steps of 1/12 octave from C3
+cello: lengths in whole notes
+```
+
+The rows below the lane are its steps, its lengths and its dynamics.
+
+- The first in each list is what a hit has where no statement chooses.
+- A lane is one line. A note stops when the lane's next one sounds, however long it was to last. Two notes at once are two lanes.
+- An accent is a stress upon a dynamic: a `pp` hit with an accent is louder than one without. How loud each mark is, and whether an accented `pp` is louder than a plain `mf`, the engine decides.
+- A law can draw either: `{"law": {"lane": "cello", "length": {"1/8": 3, "1/2": 1}}}`.
+- A lane that lists neither plays as it always did. An engine that cannot play lengths or dynamics refuses a lane that has them, and says which it lacks.
+
+The result gives a length and a dynamic for every hit:
+
+<!-- case: readme-21 expect -->
+```json
+{"lanes": {"cello": {"pulse": "1/8", "period": 32,
+    "onsets": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30],
+    "accented": [0, 8, 16, 24],
+    "pitchUnit": "1/12", "origin": "C3",
+    "pitch": [0, 7, 3, 12, 0, 7, 3, 12, 0, 7, 3, 12],
+    "length": ["1/8", "1/8", "1/2", "1/8", "1/8", "1/2", "1/8", "1/8", "1/2", "1/8", "1/8", "1/2"],
+    "dynamic": ["pp", "mf", "ff", "pp", "mf", "ff", "pp", "mf", "ff", "pp", "mf", "ff"]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+[Section 3.11 of the language design](docs/language-design.md) has every rule.
+
 ### Checking a spec
 
 The `groovespec` command checks a spec of your own. It needs CMake and a C++17 compiler to

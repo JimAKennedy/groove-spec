@@ -10,13 +10,13 @@ class: gated
 ## Task status
 
 - [x] Task 1 — Lengths and dynamics, in both evaluators
-- [ ] Task 2 — The programs and pages show both, and the slice closed
+- [x] Task 2 — The programs and pages show both, and the slice closed
 
 ## Definition of Done
 
-- [ ] A lane can give its notes lengths, and one that does not is unchanged
-- [ ] A lane can declare a range of loudness and choose from it, and the design says how that stands beside accents
-- [ ] An engine declares both, and refuses what it lacks
+- [x] A lane can give its notes lengths, and one that does not is unchanged
+- [x] A lane can declare a range of loudness and choose from it, and the design says how that stands beside accents
+- [x] An engine declares both, and refuses what it lacks
 
 ## Validation
 

@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <map>
 #include <regex>
+#include <set>
 #include <sstream>
 #include <string>
 #include <variant>
@@ -38,8 +39,8 @@ Ran show(const std::string& spec, std::vector<std::string> options = {}) {
 // What a printed grid says of one entry: each lane's pulses in order, from its first.
 struct Read {
   std::map<std::string, std::string> lanes;
-  // The rows below a lane, first and second: of its hits' voices, their steps, or both.
-  std::map<std::string, std::array<std::string, 2>> below;
+  // The rows below a lane, in order: of its hits' voices, steps, lengths and dynamics, those it has.
+  std::map<std::string, std::array<std::string, 4>> below;
   std::int64_t units = 0;
 };
 
@@ -71,8 +72,8 @@ std::map<std::size_t, Read> readBack(const std::string& grid) {
       const std::size_t end = line.find(' ', 2);
       const std::string rest = line.substr(end == std::string::npos ? line.size() : end);
       if (end == 2) {  // it has no name: it belongs to the lane above
-        if (rows == 2) {
-          ADD_FAILURE() << "a third row below " << lane;
+        if (rows == 4) {
+          ADD_FAILURE() << "a fifth row below " << lane;
           return entries;
         }
         for (std::int64_t i = 0; i < times; ++i) entry->below[lane][rows] += rest + " ";
@@ -109,6 +110,7 @@ void expectHeard(const std::string& where, const PerformedLane& lane, const std:
 struct Keys {
   std::map<std::string, std::map<char, std::string>> voices;
   std::map<std::string, std::string> units;
+  std::set<std::string> lengths;  // the lanes said to have some
 };
 Keys keysOf(const std::string& grid) {
   Keys all;
@@ -118,6 +120,10 @@ Keys keysOf(const std::string& grid) {
   std::string line;
   for (std::getline(lines, line); std::getline(lines, line);) {
     const std::size_t colon = line.find(": ");
+    if (line.substr(colon) == ": lengths in whole notes") {
+      EXPECT_TRUE(all.lengths.insert(line.substr(0, colon)).second) << line;
+      continue;
+    }
     if (line.compare(colon, 11, ": steps of ") == 0) {
       EXPECT_TRUE(units.emplace(line.substr(0, colon), line.substr(colon + 11)).second) << line;
       continue;
@@ -136,27 +142,35 @@ Keys keysOf(const std::string& grid) {
 void expectChosen(const std::string& where, const PerformedLane& lane, std::size_t pulses,
                   const Read& entry, const std::string& grid, std::int64_t playing) {
   const auto found = entry.below.find(lane.name);
-  std::array<std::string, 2> rows;
+  std::array<std::string, 4> rows;
   if (found != entry.below.end()) rows = found->second;
   Keys keys = keysOf(grid);
-  std::string voices, steps, wantVoices, wantSteps;
+  std::string voices, steps, wantVoices, wantSteps, lengths, dynamics, wantLengths, wantDynamics;
   std::size_t next = 0;
   if (!lane.voices.empty())
     for (const char c : rows[next++])
       if (c != ' ') voices += keys.voices[lane.name][c] + " ";
-  if (lane.unit) {
+  const auto take = [&](std::string& into) {
     for (char& c : rows[next])
       if (c == '(' || c == ',' || c == ')') c = ' ';
     std::istringstream each(rows[next++]);
-    for (std::string step; each >> step;) steps += step + " ";
-  }
-  for (; next < 2; ++next) EXPECT_EQ(rows[next], "") << where << ", " << lane.name;
+    for (std::string one; each >> one;) into += one + " ";
+  };
+  if (lane.unit) take(steps);
+  if (!lane.lengths.empty()) take(lengths);
+  if (!lane.dynamics.empty()) take(dynamics);
+  for (; next < rows.size(); ++next) EXPECT_EQ(rows[next], "") << where << ", " << lane.name;
   for (std::size_t p = 0; p < pulses; ++p) {
     const auto hit = groovespec::hitAt(lane, static_cast<std::int64_t>(p), playing);
     if (!hit) continue;
     if (!lane.voices.empty()) wantVoices += lane.voices.at(static_cast<std::size_t>(hit->voice)) + " ";
     if (lane.unit) wantSteps += (hit->step > 0 ? "+" : "") + std::to_string(hit->step) + " ";
+    if (hit->length) wantLengths += toString(*hit->length) + " ";
+    if (hit->dynamic) wantDynamics += toString(*hit->dynamic) + " ";
   }
+  EXPECT_EQ(lengths, wantLengths) << where << ", " << lane.name << "\n" << grid;
+  EXPECT_EQ(dynamics, wantDynamics) << where << ", " << lane.name << "\n" << grid;
+  EXPECT_EQ(keys.lengths.count(lane.name), wantLengths.empty() ? 0u : 1u) << where;
   EXPECT_EQ(voices, wantVoices) << where << ", " << lane.name << "\n" << grid;
   EXPECT_EQ(steps, wantSteps) << where << ", " << lane.name << "\n" << grid;
   if (!wantSteps.empty()) {
@@ -166,7 +180,7 @@ void expectChosen(const std::string& where, const PerformedLane& lane, std::size
 }
 
 TEST(CommandShow, AgreesWithHeardOverEveryCase) {
-  std::size_t shown = 0, tooLong = 0, chosen = 0, tuned = 0;
+  std::size_t shown = 0, tooLong = 0, chosen = 0, tuned = 0, timed = 0;
   for (const auto& c : groovespec::testing::performingCases()) {
     const Performance p = std::get<Performance>(groovespec::perform(c.text));
     Ran ran = show(c.text);
@@ -190,6 +204,7 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         expectChosen(c.name, lane, cells->second.size(), entries.at(0), ran.out, 0);
         chosen += lane.voices.empty() ? 0 : 1;
         tuned += lane.unit ? 1 : 0;
+        timed += lane.lengths.empty() ? 0 : 1;
       }
       continue;
     }
@@ -216,6 +231,7 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
   EXPECT_LT(tooLong, 20u);
   EXPECT_GT(chosen, 20u);
   EXPECT_GT(tuned, 10u);
+  EXPECT_GT(timed, 10u);
 }
 
 TEST(CommandShow, VoicesHaveARowBelowTheirLane) {
@@ -315,6 +331,39 @@ TEST(CommandShow, NotesSayWhatTheyAreCountedFrom) {
 x hit, . silent
 cello: steps of 1/24 octave from C#3
 bell: steps of 1/12 octave from C5
+)");
+}
+
+TEST(CommandShow, LengthsAndDynamicsHaveRowsOfTheirOwn) {
+  EXPECT_EQ(show(R"({"schemaVersion": 6, "meter": "4/4",
+    "ensemble": {"lanes": {
+      "cello": {"pulse": "1/8", "voices": ["bow", "pluck"], "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [0, 12]},
+                "lengths": ["1/8", "1/2"], "dynamics": ["mf", "pp"]},
+      "bell": {"pulse": "1/8", "dynamics": ["fff"]},
+      "hat": {"pulse": "1/8"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [2, 8]}}},
+      {"voice": {"lane": "cello", "cycle": ["bow"]}},
+      {"pitch": {"lane": "cello", "cycle": [0, 7]}},
+      {"length": {"lane": "cello", "cycle": ["1/2", "1/8"]}},
+      {"dynamic": {"lane": "cello", "cycle": ["pp", "mf"]}},
+      {"play": {"lane": "bell", "pattern": {"euclid": [8, 8]}}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [1, 8]}}}]})",
+                 {"--bars", "1-1"}).out,
+            R"(bar 1
+  cello  x...x...
+         b   b
+         0   +7
+         1/2 1/8
+         pp  mf
+  bell   xxxxxxxx
+         (fff, fff, fff, fff, fff, fff, fff, fff)
+  hat    x.......
+
+x hit, . silent
+cello: b bow
+cello: steps of 1/12 octave from C3
+cello: lengths in whole notes
 )");
 }
 

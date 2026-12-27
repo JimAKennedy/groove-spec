@@ -279,7 +279,23 @@ $ groovespec needs scale.json
  "arrangement": false}
 ```
 
-For voices or a tuned drum it asks for an engine that has them:
+A lane that says how long its notes last, or how loud they are, has a row for each: <!-- [verified: CommandShow.LengthsAndDynamicsHaveRowsOfTheirOwn] -->
+
+<!-- runs: groovespec show line.json --bars 1-1 -->
+```console
+$ groovespec show line.json --bars 1-1
+bar 1
+  cello  X..x..x.
+         0  +7 +3
+         (1/8, 1/8, 1/2)
+         pp mf ff
+
+X strongest accent, x hit, . silent
+cello: steps of 1/12 octave from C3
+cello: lengths in whole notes
+```
+
+For voices or a tuned drum `needs` asks for an engine that has them:
 
 <!-- runs: groovespec needs voices.json -->
 ```console
