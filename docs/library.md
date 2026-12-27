@@ -283,6 +283,10 @@ engine has `--seed` for that. A spec that has a law and no seed is refused even 
 
 If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has its `kind`, the chance to `keep` a hit and the onsets it concerns in `in`, or a list of `weights`,
 after how many pulses its draws come round in `loop`, what it does `again`, and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.
+Where the chance moves, the law has a `Moving`: the chance it moves `to`, the times `from` and `until` which it moves, and the same in whole numbers for finding it at a pulse without rounding.
+
+A `grid` gives chances by lane and by section. `PlacedPassage::laws` holds a `GivenLaw` for each lane it concerns in that entry. `hitsOf` takes them from the entry itself. To ask about single pulses, find the
+lane's law with `lawOf` once, when the entry starts, and give the pointer to `hitAt`, `heard` or `sounds` after the `playing`; it is null where the grid says nothing of the lane.
 
 ## Check your engine
 
@@ -293,9 +297,9 @@ this library, they show that you use it rightly. If it does not, they are how yo
 
 | Header | What it has |
 |---|---|
-| `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, `Break`, `Change` and `Shift` for what processes do to a lane, `ChangedLane` for what a lane becomes at a bar of its `then`, and `PerformedLaw` for what is drawn, whose key `keyText` writes |
+| `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, `Break`, `Change` and `Shift` for what processes do to a lane, `ChangedLane` for what a lane becomes at a bar of its `then`, and `PerformedLaw` for what is drawn, whose key `keyText` writes, with a `Moving` where its chance moves. `lawOf` finds the `GivenLaw` that a grid gives a lane in an entry |
 | `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, whose `pitch` is a `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
-| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Then`, `Accent`, `Process`, `Tuning`, `Choice`, `Law` with its `Chance` or its `Weight`s, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
+| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Then`, `Accent`, `Process`, `Tuning`, `Choice`, `Law` with its `Chance`, and the `Span` it moves over, or its `Weight`s, `Grid`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
 | `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate`, `ref` and `moduli`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
 | `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `within`, the numbers of a range that a pattern contains, for a scale, `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
 | `onsets.h` | `Onsets`, a period and the pulses in it. `reduce` gives its shortest period, and `sameRhythm` compares two however they were written |
@@ -305,5 +309,5 @@ this library, they show that you use it rightly. If it does not, they are how yo
 
 `python/groovespec/` is a second evaluator, written without sight of the first so that the two can check each other. It needs
 Python 3.10 and nothing installed. `perform` takes the bytes of a spec, and of a declaration if you have one, and returns a
-dictionary. `heard`, `hit_at` and `sounds` take a lane of it, a pulse and the `playing` of the entry. It is made to be checked against and not to be fast, and its
+dictionary. `heard`, `hit_at` and `sounds` take a lane of it, a pulse, the `playing` of the entry, and the law that the entry's `laws` has for the lane. It is made to be checked against and not to be fast, and its
 refusals have no sentence. The command `groovespec json` gives the same result, with a sentence for each refusal.

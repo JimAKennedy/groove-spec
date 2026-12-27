@@ -192,7 +192,8 @@ class Choice:
 class Law:
     """A law, of the kind that is one of LAWS (section 3.10). One that keeps has keep, (p, q)
     reduced, and within, the Expr or LevelName of the hits it concerns, or None when it concerns
-    every one. One that draws voices, lengths or dynamics has weights, {item: weight}, those above
+    every one; and where its chance moves to, (p, q) likewise, and span, (from, to) in bars. One
+    that draws voices, lengths or dynamics has weights, {item: weight}, those above
     0 alone, in the order the lane lists them. One that draws steps has weights, {step: weight}
     as written, 0 among them, or None when it is any, and may have source, the Expr of its from,
     whose members are then counted and not steps. Any may have loop, a number of bars, again,
@@ -204,6 +205,8 @@ class Law:
         "kind",
         "lane",
         "keep",
+        "to",
+        "span",
         "within",
         "weights",
         "source",
@@ -213,11 +216,15 @@ class Law:
         "then",
     )
 
-    def __init__(self, index, kind, lane, keep, within, weights, source, loop, again, like, then):
+    def __init__(
+        self, index, kind, lane, keep, to, span, within, weights, source, loop, again, like, then
+    ):
         self.index = index
         self.kind = kind
         self.lane = lane
         self.keep = keep
+        self.to = to
+        self.span = span
         self.within = within
         self.weights = weights
         self.source = source
@@ -290,19 +297,32 @@ class Lane:
         }[kind]
 
 
+class Grid:
+    """The chances of lanes in the entries of the arrangement (section 3.10): again, one of AGAIN,
+    and rows, {lane: [cell]}, a cell for each entry: None, or (keep, to), each (p, q) reduced, to
+    None where the chance does not move."""
+
+    __slots__ = ("again", "rows")
+
+    def __init__(self, again, rows):
+        self.again = again
+        self.rows = rows
+
+
 class Document:
     """seed: an int, or None when none is written; lanes: {name: Lane} in the order written;
     patterns: {name: Expr} as written; meter: Meter or None; passages: [Passage] in
     the order written, and arrangement: [Entry]. A document with statements has the
-    one Passage named None, and its arrangement is None."""
+    one Passage named None, and its arrangement is None. grid: Grid or None."""
 
-    def __init__(self, seed, lanes, patterns, meter, passages, arrangement):
+    def __init__(self, seed, lanes, patterns, meter, passages, arrangement, grid):
         self.seed = seed
         self.lanes = lanes
         self.patterns = patterns
         self.meter = meter
         self.passages = passages
         self.arrangement = arrangement
+        self.grid = grid
 
 
 class _Malformed(Exception):
@@ -459,6 +479,8 @@ class _DocumentReader:
                 continue
             if key == "seed" and self.version >= 5:
                 continue
+            if key == "grid" and self.version >= 7:
+                continue
             if key not in ("schemaVersion", "ensemble", "patterns", "statements"):
                 raise _Malformed(value)
         ensemble = root.member("ensemble")
@@ -501,6 +523,9 @@ class _DocumentReader:
             for name, value in ensemble.member("lanes").value:
                 if name not in played:
                     self._report(value, "unconstrained lane")
+        grid = None
+        if root.member("grid") is not None:
+            grid = self._grid(root.member("grid"), lanes, passages, arrangement, seed is not None)
         return Document(
             seed,
             lanes,
@@ -508,6 +533,7 @@ class _DocumentReader:
             meter,
             list(passages.values()),
             arrangement,
+            grid,
         )
 
     @staticmethod
@@ -960,7 +986,7 @@ class _DocumentReader:
         if law.kind != "object":
             raise _Malformed(law)
         allowed = ("lane", "in", "loop") + (LAWS + ("from",) if self.version >= 6 else LAWS[:3])
-        allowed += self._then_key()
+        allowed += ("then", "to", "span") if self.version >= 7 else ()
         if passages is not None:
             allowed += ("again", "like") if self.version >= 6 else ("again",)
         for key, value in law.value:
@@ -970,7 +996,9 @@ class _DocumentReader:
         if law.member("lane") is None or len(kinds) != 1:
             raise _Malformed(law)
         kind = kinds[0]
-        if law.member("in") is not None and kind != "keep":
+        if kind != "keep" and any(key in ("in", "to", "span") for key in law.keys()):
+            raise _Malformed(law)
+        if (law.member("to") is None) != (law.member("span") is None):
             raise _Malformed(law)
         if (law.member("from") or law.member("then")) is not None and kind != "pitch":
             raise _Malformed(law)
@@ -981,12 +1009,16 @@ class _DocumentReader:
         among = None if kind == "keep" else lanes[lane].among(kind)
         if kind != "keep" and not among:
             raise _Malformed(law.member("lane"))
-        keep = within = weights = source = loop = again = like = None
+        keep = to = span = within = weights = source = loop = again = like = None
         then = []
         for key, value in law.value:
             if key == "keep":
-                keep = read_chance(value.value) if value.kind == "string" else None
-                if keep is None:
+                keep = self._chance(value)
+            elif key == "to":
+                to = self._chance(value)
+            elif key == "span":
+                span = self._span(value)
+                if not has_meter:
                     raise _Malformed(value)
             elif key == "in":
                 within = self._accent(value)
@@ -995,9 +1027,7 @@ class _DocumentReader:
                 if not has_meter:
                     raise _Malformed(value.member("bars"))
             elif key == "again":
-                if value.kind != "string" or value.value not in AGAIN:
-                    raise _Malformed(value)
-                again = value.value
+                again = self._declared(value, AGAIN)
             elif key == "like":
                 like = self._declared(value, passages)
             elif key == "from":
@@ -1016,7 +1046,16 @@ class _DocumentReader:
                     value, lambda text: self._is_step(text, None if scaled else among)
                 )
                 weights = {int(step): weight for step, weight in given.items()}
-        return Law(index, kind, lane, keep, within, weights, source, loop, again, like, then)
+        return Law(
+            index, kind, lane, keep, to, span, within, weights, source, loop, again, like, then
+        )
+
+    @staticmethod
+    def _chance(value):
+        chance = read_chance(value.value) if value.kind == "string" else None
+        if chance is None:
+            raise _Malformed(value)
+        return chance
 
     def _weights(self, value, is_item):
         """The weights of a law, as written; is_item tells whether a key is something that the lane
@@ -1135,6 +1174,45 @@ class _DocumentReader:
         if of is None and meter is None and passages[passage].meter is None:
             raise _Malformed(entry.member("bars"))
         return Entry(passage, count, of)
+
+    def _grid(self, grid, lanes, passages, arrangement, has_seed):
+        """arrangement is None in a document with statements, which can have no grid."""
+        if arrangement is None or grid.kind != "object":
+            raise _Malformed(grid)
+        for key, value in grid.value:
+            if key not in ("again", "keep"):
+                raise _Malformed(value)
+        if len(grid.value) != 2 or not has_seed:
+            raise _Malformed(grid)
+        again = None
+        rows = {}
+        for key, value in grid.value:
+            if key == "again":
+                again = self._declared(value, AGAIN)
+                continue
+            if value.kind != "object":
+                raise _Malformed(value)
+            for lane, row in value.value:
+                if lane not in lanes:
+                    raise _Malformed(row)
+                cells = self._array(row, len(arrangement))
+                rows[lane] = [
+                    self._cell(cell, lane, passages[entry.passage])
+                    for cell, entry in zip(cells, arrangement)
+                ]
+        return Grid(again, rows)
+
+    def _cell(self, cell, lane, passage):
+        """What a grid gives a lane in an entry that names the passage: see Grid."""
+        if cell.kind == "null":
+            return None
+        if cell.kind == "array":
+            keep, to = map(self._chance, self._array(cell, 2))
+        else:
+            keep, to = self._chance(cell), None
+        if any(law.kind == "keep" and law.lane == lane for law in passage.laws):
+            raise _Malformed(cell)
+        return keep, to
 
     # -- expressions --
 

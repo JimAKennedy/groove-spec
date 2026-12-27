@@ -1,0 +1,24 @@
+{
+  "case": "moving-keep-of-a-lane-its-passage-does-not-play",
+  "description": "A law for a lane that is not played has no effect.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [4, 16]}}}, {"law": {"lane": "kick", "keep": "0/1", "to": "1/1", "span": [0, 4], "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [], "sounds": {"from": 0, "to": 16, "pulses": [0, 4, 8, 12]}}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1"}]
+  }
+}

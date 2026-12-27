@@ -1,0 +1,16 @@
+{
+  "case": "malformed-moving-keep-bad-span-without-a-meter",
+  "description": "The form of a `span` is judged before whether bars can be counted.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "keep": "1/2", "to": "1/1", "span": [0, "4"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/span/1"}]
+  }
+}

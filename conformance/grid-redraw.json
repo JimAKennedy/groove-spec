@@ -1,0 +1,28 @@
+{
+  "case": "grid-redraw",
+  "description": "and with `redraw` each has draws of its own.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ],
+    "grid": {"again": "redraw", "keep": {"rim": ["1/2", "1/2", "1/2"]}}
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": []},
+        "kick": {"pulse": "1/8", "period": 8, "onsets": [0, 1, 2, 3, 4, 5, 6, 7], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1", "laws": {"rim": {"keep": "1/2", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 0, "sounds": {"rim": {"from": 0, "to": 32, "pulses": [2, 3, 4, 5, 7, 8, 12, 19, 20, 21, 22, 24]}, "kick": {"from": 0, "to": 32, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}}, {"passage": "A", "start": "2/1", "length": "2/1", "laws": {"rim": {"keep": "1/2", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 1, "sounds": {"rim": {"from": 0, "to": 32, "pulses": [2, 3, 4, 7, 8, 10, 12, 15, 17, 18, 21, 22, 23, 27, 28, 30]}, "kick": {"from": 0, "to": 32, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}}, {"passage": "A", "start": "4/1", "length": "2/1", "laws": {"rim": {"keep": "1/2", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 2, "sounds": {"rim": {"from": 0, "to": 32, "pulses": [0, 1, 6, 10, 14, 17, 20, 22, 23, 26, 28, 29]}, "kick": {"from": 0, "to": 32, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}}]
+  }
+}

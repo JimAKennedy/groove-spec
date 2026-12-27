@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT / "python"))
 # as an edited source would run the old code.
 sys.dont_write_bytecode = True
 
-from groovespec import hit_at, perform  # noqa: E402
+from groovespec import heard, hit_at, perform, sounds  # noqa: E402
 import guide_specs  # noqa: E402
 from readme_cases import extract_readme_cases  # noqa: E402
 
@@ -246,7 +246,7 @@ def _check_shape(case):
         if not isinstance(entries, list):
             raise BadCase("expect/arrangement is not an array")
         for index, entry in enumerate(entries):
-            if not isinstance(entry, dict) or set(entry) - {"playing"} != set(ENTRY_FIELDS):
+            if not isinstance(entry, dict) or set(entry) - {"playing", "laws", "sounds"} != set(ENTRY_FIELDS):
                 raise BadCase("expect/arrangement/%d is not an entry" % index)
     elif "refused" in expect:
         refused = expect["refused"]
@@ -379,20 +379,28 @@ def _compare_lane(base, want, got):
             return difference
     if len(stretches) != len(given):
         return base + "then", len(stretches), len(given)
-    windows = want.get("sounds", [])
+    return _compare_sounds(base + "sounds", want.get("sounds", []), got)
+
+
+def _compare_sounds(path, windows, lane, own=0, law=None):
+    """What a case asks of a lane, in playing `own` where it does not say, and under the law an entry gives it."""
     for window in windows if isinstance(windows, list) else [windows]:
-        playing = window.get("playing", 0)
-        asked = [(p, hit_at(got, p, playing)) for p in range(window["from"], window["to"])]
+        playing = window.get("playing", own)
+        asked = [(p, hit_at(lane, p, playing, law)) for p in range(window["from"], window["to"])]
+        for p, hit in asked:  # the two shorter questions have the same answer
+            told = heard(lane, p, playing, law), sounds(lane, p, playing, law)
+            if told != ((None, False) if hit is None else (hit["level"], True)):
+                return path, "heard and sounds as hit_at", "pulse %d: %s" % (p, told)
         pulses = [p for p, hit in asked if hit is not None]
         if window["pulses"] != pulses:
-            return base + "sounds", window["pulses"], pulses
+            return path, window["pulses"], pulses
         levels = [hit["level"] for _, hit in asked if hit is not None]
         if window.get("levels", levels) != levels:
-            return base + "sounds", window["levels"], levels
+            return path, window["levels"], levels
         for field in ("voice", "pitch", "length", "dynamic"):
             taken = [hit.get(field, ABSENT) for _, hit in asked if hit is not None]
             if window.get(field, taken) != taken:
-                return base + "sounds", window[field], [str(v) for v in taken]
+                return path, window[field], [str(v) for v in taken]
     return None
 
 
@@ -408,10 +416,18 @@ def _compare_passages(expect, result):
             return difference
     want, got = expect["arrangement"], result.get("arrangement", [])
     for index in range(min(len(want), len(got))):
-        for field in (*ENTRY_FIELDS, "playing"):
+        for field in (*ENTRY_FIELDS, "playing", "laws"):
             expected, value = want[index].get(field, ABSENT), got[index].get(field, ABSENT)
             if expected != value:
                 return "/expect/arrangement/%d/%s" % (index, field), expected, value
+        asked, entry = want[index].get("sounds", {}), got[index]
+        for name in sorted(asked):
+            path = "/expect/arrangement/%d/sounds/%s" % (index, name)
+            lane = result["passages"][entry["passage"]]["lanes"][name]
+            law = entry.get("laws", {}).get(name)
+            difference = _compare_sounds(path, asked[name], lane, entry.get("playing", 0), law)
+            if difference:
+                return difference
     if len(want) != len(got):
         return "/expect/arrangement", len(want), len(got)
     return None

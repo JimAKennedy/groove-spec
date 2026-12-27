@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <string_view>
 
+#include "groovespec/document.h"
+
 namespace groovespec::chance {
 
 // Output `i`, from 0, of the published generator SplitMix64 started from `k`.
@@ -29,5 +31,9 @@ constexpr std::int64_t kGreatest = 2147483647;
 
 // The choice a draw makes among `n`, from 0 up to and not including it. `n` is from 1 to kGreatest.
 std::int64_t choose(std::uint64_t drawn, std::int64_t n);
+
+// Whether a draw keeps a hit whose chance is `passed` of `length` of the way from `from` to `to`, exactly.
+// `passed` is from 0 to `length`, which is above 0, and each chance as a law's `keep` is.
+bool keeps(std::uint64_t drawn, Chance from, Chance to, std::int64_t passed, std::int64_t length);
 
 }  // namespace groovespec::chance

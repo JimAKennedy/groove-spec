@@ -173,6 +173,94 @@ std::string timeText(const groovespec::Time& t) {
   return std::to_string(t.num) + "/" + std::to_string(t.den);
 }
 
+// The strings of a list, or the integers.
+std::string listed(const json::Value* given) {
+  std::string out = given ? "" : "absent";
+  for (std::size_t i = 0; given && i < given->items.size(); ++i) out += given->items[i].text + " ";
+  return out;
+}
+std::string stepsOf(const json::Value* given) { return given ? showInts(intsOf(*given)) : "absent"; }
+
+// The chance of a law with `keep`, and where it moves, what it moves to and when.
+std::string keepOf(const json::Value& law) {
+  std::string out = required(law, "keep", json::Value::Type::String).text;
+  if (const json::Value* to = member(law, "to")) out += " to " + to->text;
+  if (const json::Value* span = member(law, "span"))
+    for (const json::Value& time : span->items) out += " at " + time.text;
+  return out;
+}
+std::string keepOf(const groovespec::PerformedLaw& law) {
+  const auto text = [](const groovespec::Chance& c) { return std::to_string(c.num) + "/" + std::to_string(c.den); };
+  std::string out = text(law.keep);
+  if (law.moving) out += " to " + text(law.moving->to) + " at " + timeText(law.moving->from) + " at " + timeText(law.moving->until);
+  return out;
+}
+
+// The first of the windows `asked`, one or a list, in which `lane` does not sound as it says, asked in
+// playing `own` unless a window says another, and under `law` where there is one.
+std::string compareSounds(const std::string& file, const std::string& at, const json::Value& asked, const PerformedLane& lane,
+                          std::int64_t own, const groovespec::PerformedLaw* law) {
+  std::vector<const json::Value*> windows;
+  if (asked.type == json::Value::Type::Array)
+    for (const json::Value& each : asked.items) windows.push_back(&each);
+  else
+    windows.push_back(&asked);
+  for (const json::Value* window : windows) {
+    const json::Value* another = member(*window, "playing");
+    const std::int64_t playing = another ? another->integer : own;
+    std::vector<std::int64_t> heard, heardAt, heardSteps;
+    std::string heardAs, heardLengths, heardDynamics;
+    const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
+    for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
+      const auto level = groovespec::heard(lane, p, playing, law);
+      if (level.has_value() != groovespec::sounds(lane, p, playing, law)) {
+        return line(file, at, "sounds as heard", std::to_string(p));
+      }
+      if (level) {
+        heard.push_back(p);
+        heardAt.push_back(*level);
+        const auto hit = groovespec::hitAt(lane, p, playing, law);
+        if (!hit || hit->level != *level) {
+          return line(file, at, "hitAt as heard", std::to_string(p));
+        }
+        heardSteps.push_back(hit->step);
+        if (hit->length.has_value() == lane.lengths.empty() || hit->dynamic.has_value() == lane.dynamics.empty()) {
+          return line(file, at, "a length and a dynamic where the lane lists them, and only there", std::to_string(p));
+        }
+        if (hit->length) heardLengths += toString(*hit->length) + " ";
+        if (hit->dynamic) heardDynamics += toString(*hit->dynamic) + " ";
+        if (!lane.voices.empty()) {
+          heardAs += lane.voices.at(static_cast<std::size_t>(hit->voice)) + " ";
+        }
+      }
+    }
+    const std::vector<std::int64_t> pulses =
+        intsOf(required(*window, "pulses", json::Value::Type::Array));
+    if (pulses != heard) {
+      return line(file, at, showInts(pulses), showInts(heard));
+    }
+    const json::Value* wantHeardAt = member(*window, "levels");
+    if (wantHeardAt && intsOf(*wantHeardAt) != heardAt) {
+      return line(file, at, showInts(intsOf(*wantHeardAt)), showInts(heardAt));
+    }
+    const json::Value* wantHeardAs = member(*window, "voice");
+    if (wantHeardAs && listed(wantHeardAs) != heardAs) {
+      return line(file, at, listed(wantHeardAs), heardAs);
+    }
+    for (const auto& [field, heardThese] : {std::pair("length", heardLengths), std::pair("dynamic", heardDynamics)}) {
+      const json::Value* wanted = member(*window, field);
+      if (wanted && listed(wanted) != heardThese) {
+        return line(file, at, listed(wanted), heardThese);
+      }
+    }
+    const json::Value* wantSteps = member(*window, "pitch");
+    if (wantSteps && intsOf(*wantSteps) != heardSteps) {
+      return line(file, at, stepsOf(wantSteps), showInts(heardSteps));
+    }
+  }
+  return "";
+}
+
 // The first difference in one lane, or in a lane as it is from one of its changes on.
 std::string compareLane(const std::string& file, const std::string& base, const json::Value* want, const PerformedLane* lane) {
   const auto& hits = lane->hits;
@@ -210,11 +298,6 @@ std::string compareLane(const std::string& file, const std::string& base, const 
     return line(file, base + "levels", showInts(wantLevels), showInts(levels));
   }
   // The voices of each hit, by name, or "absent" where the lane gives none.
-  const auto listed = [](const json::Value* given) {
-    std::string out = given ? "" : "absent";
-    for (std::size_t i = 0; given && i < given->items.size(); ++i) out += given->items[i].text + " ";
-    return out;
-  };
   using Kind = groovespec::Law::Kind;
   const auto draws = [&](Kind kind) {
     return std::any_of(lane->laws.begin(), lane->laws.end(), [&](const auto& law) { return law.kind == kind; });
@@ -245,9 +328,6 @@ std::string compareLane(const std::string& file, const std::string& base, const 
     return line(file, base + "voice", wanted, voices);
   }
   // The steps of each hit and their unit, or "absent" likewise.
-  const auto stepsOf = [&](const json::Value* given) {
-    return given ? showInts(intsOf(*given)) : std::string("absent");
-  };
   const json::Value* wantUnit = member(*want, "pitchUnit");
   const std::string unit = lane->unit ? toString(*lane->unit) : "absent";
   if ((wantUnit ? wantUnit->text : "absent") != unit) {
@@ -275,7 +355,7 @@ std::string compareLane(const std::string& file, const std::string& base, const 
         for (const auto& w : weights->members) each.insert(" " + w.key + "=" + std::to_string(w.value.integer));
         for (const std::string& w : each) drawn += w;
       }
-      if (drawn.empty()) drawn = required(law, "keep", json::Value::Type::String).text;
+      if (drawn.empty()) drawn = keepOf(law);
       if (const json::Value* loop = member(law, "loop")) drawn += " loop " + std::to_string(loop->integer);
       if (const json::Value* again = member(law, "again")) drawn += " " + again->text;
       wantLaws += drawn + " in " + stepsOf(in) + " by " +
@@ -283,7 +363,7 @@ std::string compareLane(const std::string& file, const std::string& base, const 
     }
   }
   for (const auto& law : lane->laws) {
-    std::string drawn = std::to_string(law.keep.num) + "/" + std::to_string(law.keep.den);
+    std::string drawn = keepOf(law);
     if (law.kind != Kind::Keep) {
       const std::vector<std::string> names = law.kind == Kind::Voice ? lane->voices : law.kind == Kind::Length ? textsOf(lane->lengths) : textsOf(lane->dynamics);
       drawn = law.kind == Kind::Voice ? "voice" : law.kind == Kind::Pitch ? "pitch" : law.kind == Kind::Length ? "length" : "dynamic";
@@ -374,66 +454,7 @@ std::string compareLane(const std::string& file, const std::string& base, const 
   if (stretches != lane->then.size()) {
     return line(file, base + "then", std::to_string(stretches), std::to_string(lane->then.size()));
   }
-  std::vector<const json::Value*> windows;
-  if (const json::Value* asked = member(*want, "sounds")) {
-    if (asked->type == json::Value::Type::Array)
-      for (const json::Value& each : asked->items) windows.push_back(&each);
-    else
-      windows.push_back(asked);
-  }
-  for (const json::Value* window : windows) {
-    const json::Value* asked = member(*window, "playing");
-    const std::int64_t playing = asked ? asked->integer : 0;
-    std::vector<std::int64_t> heard, heardAt, heardSteps;
-    std::string heardAs, heardLengths, heardDynamics;
-    const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
-    for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
-      const auto level = groovespec::heard(*lane, p, playing);
-      if (level.has_value() != groovespec::sounds(*lane, p, playing)) {
-        return line(file, base + "sounds", "sounds as heard", std::to_string(p));
-      }
-      if (level) {
-        heard.push_back(p);
-        heardAt.push_back(*level);
-        const auto hit = groovespec::hitAt(*lane, p, playing);
-        if (!hit || hit->level != *level) {
-          return line(file, base + "sounds", "hitAt as heard", std::to_string(p));
-        }
-        heardSteps.push_back(hit->step);
-        if (hit->length.has_value() == lane->lengths.empty() || hit->dynamic.has_value() == lane->dynamics.empty()) {
-          return line(file, base + "sounds", "a length and a dynamic where the lane lists them, and only there", std::to_string(p));
-        }
-        if (hit->length) heardLengths += toString(*hit->length) + " ";
-        if (hit->dynamic) heardDynamics += toString(*hit->dynamic) + " ";
-        if (!lane->voices.empty()) {
-          heardAs += lane->voices.at(static_cast<std::size_t>(hit->voice)) + " ";
-        }
-      }
-    }
-    const std::vector<std::int64_t> pulses =
-        intsOf(required(*window, "pulses", json::Value::Type::Array));
-    if (pulses != heard) {
-      return line(file, base + "sounds", showInts(pulses), showInts(heard));
-    }
-    const json::Value* wantHeardAt = member(*window, "levels");
-    if (wantHeardAt && intsOf(*wantHeardAt) != heardAt) {
-      return line(file, base + "sounds", showInts(intsOf(*wantHeardAt)), showInts(heardAt));
-    }
-    const json::Value* wantHeardAs = member(*window, "voice");
-    if (wantHeardAs && listed(wantHeardAs) != heardAs) {
-      return line(file, base + "sounds", listed(wantHeardAs), heardAs);
-    }
-    for (const auto& [field, heardThese] : {std::pair("length", heardLengths), std::pair("dynamic", heardDynamics)}) {
-      const json::Value* wanted = member(*window, field);
-      if (wanted && listed(wanted) != heardThese) {
-        return line(file, base + "sounds", listed(wanted), heardThese);
-      }
-    }
-    const json::Value* wantSteps = member(*window, "pitch");
-    if (wantSteps && intsOf(*wantSteps) != heardSteps) {
-      return line(file, base + "sounds", stepsOf(wantSteps), showInts(heardSteps));
-    }
-  }
+  if (const json::Value* asked = member(*want, "sounds")) return compareSounds(file, base + "sounds", *asked, *lane, 0, nullptr);
   return "";
 }
 
@@ -544,15 +565,41 @@ std::string comparePassages(const std::string& file, const json::Value& expect, 
                     quoted(value));
       }
     }
-    // It is part of a result only where the passage has a law that redraws.
+    // It is part of a result only where the passage or the entry has a law that redraws.
     bool redraws = false;
     for (const auto& lane : got.at(entry.passage)->lanes)
       for (const auto& law : lane.laws) redraws = redraws || law.again == groovespec::Law::Again::Redraw;
+    std::string wantGiven, given;
+    if (const json::Value* laws = member(entries[i], "laws"))
+      for (const auto& law : laws->members) {
+        const json::Value* again = member(law.value, "again");
+        wantGiven += law.key + " " + keepOf(law.value) + " " + (again ? again->text : "absent") + " by " +
+                     required(law.value, "key", json::Value::Type::String).text + "; ";
+      }
+    for (const auto& each : entry.laws) {
+      const bool redraw = each.law.again == groovespec::Law::Again::Redraw;
+      redraws = redraws || redraw;
+      given += each.lane + " " + keepOf(each.law) + " " + (redraw ? "redraw" : each.law.again ? "repeat" : "absent") + " by " +
+               groovespec::keyText(each.law.key) + "; ";
+    }
     const json::Value* playing = member(entries[i], "playing");
     const std::string wanted = playing ? std::to_string(playing->integer) : "absent";
     if (const std::string is = redraws ? std::to_string(entry.playing) : "absent"; wanted != is) {
       return line(file, "/expect/arrangement/" + std::to_string(i) + "/playing", wanted, is);
     }
+    if (wantGiven != given) {
+      return line(file, "/expect/arrangement/" + std::to_string(i) + "/laws", wantGiven.empty() ? "none" : wantGiven,
+                  given.empty() ? "none" : given);
+    }
+    if (const json::Value* sounds = member(entries[i], "sounds"))
+      for (const auto& asked : sounds->members) {
+        const auto& lanes = got.at(entry.passage)->lanes;
+        const auto lane = std::find_if(lanes.begin(), lanes.end(), [&](const PerformedLane& each) { return each.name == asked.key; });
+        const std::string at = "/expect/arrangement/" + std::to_string(i) + "/sounds/" + asked.key;
+        if (lane == lanes.end()) return line(file, at, "a lane", "none");
+        const std::string d = compareSounds(file, at, asked.value, *lane, entry.playing, groovespec::lawOf(entry, asked.key));
+        if (!d.empty()) return d;
+      }
   }
   if (entries.size() != p.arrangement.size()) {
     return line(file, "/expect/arrangement", std::to_string(entries.size()),

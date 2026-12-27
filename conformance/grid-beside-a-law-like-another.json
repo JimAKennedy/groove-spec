@@ -1,0 +1,30 @@
+{
+  "case": "grid-beside-a-law-like-another",
+  "description": "A cell has the key of its own passage, though another law of the lane is `like` another's.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "rim", "voice": {"closed": 1, "open": 1}, "again": "repeat", "like": "B"}}]},
+      "B": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["1/2", "1/2"]}}
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"voice": {"closed": 1, "open": 1}, "again": "repeat", "key": "604c688a615e908c"}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+      "B": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1", "laws": {"rim": {"keep": "1/2", "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [2, 3, 4, 5, 7, 8, 12], "voice": ["closed", "open", "closed", "open", "open", "open", "closed"]}}}, {"passage": "B", "start": "1/1", "length": "1/1", "laws": {"rim": {"keep": "1/2", "again": "repeat", "key": "9c19ca89070febef"}}, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [0, 1, 2, 3, 4, 6, 11, 12, 13, 15]}}}]
+  }
+}

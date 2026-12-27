@@ -106,7 +106,8 @@ std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes
 // own meter, then each play's pattern, its accents and its lane's period, then its
 // choices and laws together, then its processes, and then each lane that changes, as it is from each
 // change on; each named
-// pattern in the order written; then each entry's length.
+// pattern in the order written; then each entry's length, and then
+// the laws a grid gives the entries.
 std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
                                                                Evaluator& evaluator);
 

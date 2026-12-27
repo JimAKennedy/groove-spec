@@ -1,0 +1,22 @@
+{
+  "case": "malformed-grid-bad-cell-beside-a-law",
+  "description": "A cell's own form is judged first.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}, {"law": {"lane": "rim", "keep": "1/2", "again": "repeat"}}]},
+      "B": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": [["1/2", 2], "1/2"]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid/keep/rim/0/1"}]
+  }
+}

@@ -145,6 +145,11 @@ struct Weight {
 };
 
 // One `law` statement (design §3.10): what is drawn for its lane.
+// Bars `from` to `to` after the start, with `from` at least 0 and below `to`.
+struct Span {
+  std::int64_t from = 0, to = 1;
+};
+
 struct Law {
   enum class Kind { Keep, Voice, Pitch, Length, Dynamic };
   enum class Again { Repeat, Redraw };
@@ -166,6 +171,24 @@ struct Law {
   bool any = false;  // every member of `from`, or every step without one, alike; `weights` is then empty
   std::string like = {};  // the passage whose name goes into the draws; empty for its own
   std::vector<Then> then = {};  // of `Pitch` alone, as a Choice's
+  // Of `Keep` alone, both or neither: what the chance moves to, and the bars it moves over.
+  std::optional<Chance> to = {};
+  std::optional<Span> span = {};
+};
+
+// Chances by lane and by entry of the arrangement (design §3.10), each a law with `Keep`.
+struct Grid {
+  struct Cell {
+    Chance keep = {};
+    std::optional<Chance> to = {};  // what it moves to over the whole entry, if it moves
+  };
+  struct Row {
+    std::string lane;
+    std::vector<std::optional<Cell>> cells;  // of each entry; empty where the lane is as its passage has it
+  };
+  std::vector<Row> rows;  // in the order written, one at most for each lane
+  Law::Again again = Law::Again::Repeat;
+  Position at = {};
 };
 
 struct MeterLevel {
@@ -222,6 +245,7 @@ struct Document {
   std::vector<Law> laws;                    // in the order written, at most one of each kind for each lane
   std::vector<Passage> passages;   // in the order written
   std::vector<Entry> arrangement;  // empty for a document with statements
+  std::optional<Grid> grid;        // only beside an arrangement
 };
 
 struct Problem {

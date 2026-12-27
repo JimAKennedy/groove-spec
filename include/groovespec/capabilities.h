@@ -63,6 +63,8 @@ struct Capabilities {
   bool dynamics = false;                     // whether it plays a note at the mark it has
   std::set<std::string> laws = {};           // the kinds of law of §3.10 it performs
   std::int64_t maxChanges = 0;               // how many times one lane may change as it plays (§3.5)
+  bool movingKeep = false;                   // whether it performs a chance that moves (§3.10)
+  bool grid = false;                         // whether it performs a grid of chances (§3.10)
 };
 
 struct Missing {

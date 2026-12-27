@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -188,13 +189,27 @@ std::uint64_t drawOf(const PerformedLaw& law, std::int64_t pulse, std::int64_t o
   return chance::draw(law.key, law.again == Law::Again::Redraw ? static_cast<std::uint64_t>(playing) : 0, n);
 }
 
-// Whether the laws keep the hit at `onset` of the period, which `pulse` plays while the lane is
-// at `offset`.
-bool kept(const std::vector<PerformedLaw>& laws, std::int64_t onset, std::int64_t pulse, std::int64_t offset, std::int64_t playing) {
+// Whether `law` keeps the hit that `pulse` plays while the lane is at `offset`.
+bool keeps(const PerformedLaw& law, std::int64_t pulse, std::int64_t offset, std::int64_t playing) {
+  const std::uint64_t drawn = drawOf(law, pulse, offset, playing);
+  if (!law.moving) return chance::choose(drawn, law.keep.den) < law.keep.num;
+  // The chance is that of the pulse the hit was moved from. One past 64 bits is past every span.
+  constexpr std::int64_t kLast = std::numeric_limits<std::int64_t>::max();
+  const std::int64_t from = offset < 0 && pulse > kLast + offset ? kLast : pulse - offset;
+  const Moving& m = *law.moving;
+  const std::int64_t passed = from <= m.start / m.step                       ? 0
+                              : from > (m.start + (m.length - 1)) / m.step ? m.length
+                                                                             : from * m.step - m.start;
+  return chance::keeps(drawn, law.keep, m.to, passed, m.length);
+}
+
+// Whether the laws, and `given` where there is one, keep the hit at `onset` of the period, which `pulse` plays while
+// the lane is at `offset`.
+bool kept(const std::vector<PerformedLaw>& laws, const PerformedLaw* given, std::int64_t onset, std::int64_t pulse, std::int64_t offset,
+          std::int64_t playing) {
   for (const PerformedLaw& law : laws)
-    if (law.kind == Law::Kind::Keep && concerns(law, onset) && chance::choose(drawOf(law, pulse, offset, playing), law.keep.den) >= law.keep.num)
-      return false;
-  return true;
+    if (law.kind == Law::Kind::Keep && concerns(law, onset) && !keeps(law, pulse, offset, playing)) return false;
+  return !given || keeps(*given, pulse, offset, playing);
 }
 
 // Hit `i` of the period, as `pulse` plays it while `lane` is at `offset`: what was chosen for it, and what the laws draw.
@@ -297,7 +312,7 @@ PerformedLane reduce(const PerformedLane& lane) {
   return out;
 }
 
-std::optional<Sounding> hitAt(const PerformedLane& starts, std::int64_t pulse, std::int64_t playing) {
+std::optional<Sounding> hitAt(const PerformedLane& starts, std::int64_t pulse, std::int64_t playing, const PerformedLaw* law) {
   const std::size_t now = inForce(starts, pulse);
   const PerformedLane& lane = now == 0 ? starts : starts.then[now - 1].lane;
   const std::vector<std::int64_t>& hits = lane.hits.onsets.pulses;
@@ -309,7 +324,7 @@ std::optional<Sounding> hitAt(const PerformedLane& starts, std::int64_t pulse, s
   const auto hit = std::lower_bound(hits.begin(), hits.end(), p);
   if (hit == hits.end() || *hit != p) return std::nullopt;
   const auto i = static_cast<std::size_t>(hit - hits.begin());
-  if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse) || !kept(lane.laws, p, pulse, offset, playing))
+  if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse) || !kept(lane.laws, law, p, pulse, offset, playing))
     return std::nullopt;
   return soundingOf(lane, i, pulse, offset, playing);
 }
@@ -320,13 +335,19 @@ std::string keyText(std::uint64_t key) {
   return out;
 }
 
-std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing) {
-  const auto hit = hitAt(lane, pulse, playing);
+std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing, const PerformedLaw* law) {
+  const auto hit = hitAt(lane, pulse, playing, law);
   return hit ? std::optional(hit->level) : std::nullopt;
 }
 
-bool sounds(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing) {
-  return heard(lane, pulse, playing).has_value();
+bool sounds(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing, const PerformedLaw* law) {
+  return heard(lane, pulse, playing, law).has_value();
+}
+
+const PerformedLaw* lawOf(const PlacedPassage& entry, std::string_view lane) {
+  for (const GivenLaw& each : entry.laws)
+    if (each.lane == lane) return &each.law;
+  return nullptr;
 }
 
 Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const PerformedLane& starts,
@@ -337,6 +358,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
     e.message = "the entry's length is not a whole number of the lane's pulses";
     return e;
   }
+  const PerformedLaw* given = lawOf(entry, starts.name);
   std::vector<TimedHit> out;
   const auto silent = [](const PerformedLane& lane) { return lane.hits.onsets.pulses.empty(); };
   if (silent(starts) && std::all_of(starts.then.begin(), starts.then.end(), [&](const ChangedLane& each) { return silent(each.lane); }))
@@ -372,7 +394,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
     e.limit = limits.maxWork;
     return e;
   }
-  if (starts.breaks.empty() && starts.changes.empty() && starts.laws.empty()) out.reserve(static_cast<std::size_t>(*total));
+  if (starts.breaks.empty() && starts.changes.empty() && starts.laws.empty() && !given) out.reserve(static_cast<std::size_t>(*total));
   for (const Stretch& stretch : stretches) {
     const PerformedLane& lane = *stretch.lane;
     const std::vector<std::int64_t>& pulses = lane.hits.onsets.pulses;
@@ -392,7 +414,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
       if (start >= length - pulses[k]) break;
       const std::int64_t pulse = stretch.from + (start + pulses[k]);
       if (!present(lane.changes, k, pulse) || silenced(lane.breaks, pulse) ||
-          !kept(lane.laws, pulses[k], pulse, stretch.offset, entry.playing))
+          !kept(lane.laws, given, pulses[k], pulse, stretch.offset, entry.playing))
         continue;
       const auto offset = detail::repeated(Time{lane.pulse.num, lane.pulse.den}, pulse);
       const auto at = offset ? detail::added(entry.start, *offset) : std::nullopt;

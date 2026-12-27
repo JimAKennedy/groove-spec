@@ -1,0 +1,21 @@
+{
+  "case": "malformed-grid-row-too-long-before-a-bad-cell",
+  "description": "The length of a row is judged before its cells.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["5/4", "5/4", "5/4"]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid/keep/rim"}]
+  }
+}

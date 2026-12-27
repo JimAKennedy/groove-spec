@@ -1,0 +1,20 @@
+{
+  "case": "malformed-grid-cell-beside-a-law-of-a-lane-not-played",
+  "description": "Though the passage does not play the lane.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}, {"law": {"lane": "rim", "keep": "1/2", "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["1/2"]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid/keep/rim/0"}]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "case": "malformed-grid-beside-statements",
+  "description": "A `grid` goes with an arrangement.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["1/2"]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid"}]
+  }
+}

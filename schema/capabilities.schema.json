@@ -143,6 +143,12 @@
     "maxChanges": {
       "type": "integer",
       "minimum": 0
+    },
+    "movingKeep": {
+      "type": "boolean"
+    },
+    "grid": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -294,7 +300,9 @@
                 "ref"
               ]
             }
-          }
+          },
+          "movingKeep": false,
+          "grid": false
         }
       }
     }
@@ -337,7 +345,9 @@
             "lengths",
             "dynamics",
             "law",
-            "changes"
+            "changes",
+            "moving-keep",
+            "grid"
           ]
         },
         "name": {

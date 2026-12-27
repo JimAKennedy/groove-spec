@@ -1,0 +1,17 @@
+{
+  "case": "malformed-moving-keep-span-first-in-version-6",
+  "description": "So is `span`.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "keep": "0/1", "span": [0, 4], "to": "1/1"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/span"}]
+  }
+}

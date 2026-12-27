@@ -1,0 +1,17 @@
+{
+  "case": "malformed-grid-after-the-statements",
+  "description": "A fault in the statements is told before it.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim"}}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["1/2"]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play"}]
+  }
+}

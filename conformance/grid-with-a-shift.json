@@ -1,0 +1,25 @@
+{
+  "case": "grid-with-a-shift",
+  "description": "A hit that a shift has moved has the chance of the pulse it came from.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"process": {"type": "phase-shift-lock", "lane": "rim", "span": [0, 1], "offset": 5}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 3}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": [["0/1", "1/1"]]}}
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "shifts": [{"at": "1/1", "offset": 5}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "3/1", "laws": {"rim": {"keep": "0/1", "to": "1/1", "span": ["0/1", "3/1"], "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 48, "pulses": [24, 25, 26, 27, 29, 33, 34, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47]}}}]
+  }
+}

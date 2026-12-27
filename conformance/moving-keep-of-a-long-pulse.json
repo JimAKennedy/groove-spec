@@ -1,0 +1,20 @@
+{
+  "case": "moving-keep-of-a-long-pulse",
+  "description": "A lane may have few pulses in the span, or one.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "3/1"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [1, [0]]}}},
+      {"law": {"lane": "rim", "keep": "0/1", "to": "1/1", "span": [0, 4]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "3/1", "period": 1, "onsets": [0], "accented": [], "laws": [{"keep": "0/1", "to": "1/1", "span": ["0/1", "4/1"], "key": "bf86cd341b68c407"}], "sounds": {"from": 0, "to": 8, "pulses": [2, 3, 4, 5, 6, 7]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

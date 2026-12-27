@@ -49,6 +49,8 @@ class Declaration:
         dynamics,
         laws,
         max_changes,
+        moving_keep,
+        grid,
     ):
         self.operators = operators
         self.accent = accent
@@ -66,6 +68,8 @@ class Declaration:
         self.dynamics = dynamics
         self.laws = laws
         self.max_changes = max_changes
+        self.moving_keep = moving_keep
+        self.grid = grid
 
 
 class EngineTuning:
@@ -87,7 +91,7 @@ _KEYS_3 = _KEYS_2 + ("processes", "maxPassages", "maxEntries")
 _KEYS_4 = _KEYS_3 + ("maxVoices", "pitch")
 _KEYS_5 = _KEYS_4 + ("laws",)
 _KEYS_6 = _KEYS_5 + ("lengths", "dynamics")
-_KEYS_7 = _KEYS_6 + ("maxChanges",)
+_KEYS_7 = _KEYS_6 + ("maxChanges", "movingKeep", "grid")
 _KEYS = dict(enumerate((_KEYS_1, _KEYS_2, _KEYS_3, _KEYS_4, _KEYS_5, _KEYS_6, _KEYS_7), 1))
 
 
@@ -123,6 +127,7 @@ def read_declaration(text):
     laws = _listed(root.member("laws"), kinds, "kind of law")
     # Each is the default when the key is absent.
     booleans = {"accent": True, "arrangement": False, "lengths": False, "dynamics": False}
+    booleans.update({"movingKeep": False, "grid": False})
     for key in booleans:
         value = root.member(key)
         if value is not None:
@@ -172,6 +177,8 @@ def read_declaration(text):
         booleans["dynamics"],
         laws,
         max_changes,
+        booleans["movingKeep"],
+        booleans["grid"],
     )
 
 
@@ -290,12 +297,27 @@ def check(document, evaluator, performed, declaration):
             for unsupported, needs, limit in held:
                 if limit is not None and needs > limit:
                     refusals.append(_missing(unsupported, needs=needs, limit=limit))
+            if document.grid is not None:
+                refusals += _check_grid(document.grid, declaration)
         else:
             refusals.append(_missing("arrangement"))
     for passage in document.passages:
         refusals += _check_statements(
             passage, evaluator, performed[passage.name], document.lanes, declaration
         )
+    return refusals
+
+
+def _check_grid(grid, declaration):
+    """What a grid lacks, which belongs to no statement (section 4.1)."""
+    if not declaration.grid:
+        return [_missing("grid")]
+    refusals = []
+    cells = [cell for row in grid.rows.values() for cell in row if cell is not None]
+    if cells and "keep" not in declaration.laws:
+        refusals.append(_missing("law", name="keep"))
+    if any(to is not None for _, to in cells) and not declaration.moving_keep:
+        refusals.append(_missing("moving-keep"))
     return refusals
 
 
@@ -361,6 +383,8 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
             refuse_sounds(statement.kind, lanes[statement.lane])
             if statement.kind not in declaration.laws:
                 refuse("law", name=statement.kind)
+            if statement.to is not None and not declaration.moving_keep:
+                refuse("moving-keep")
             continue
         if isinstance(statement, Choice):
             source = [] if statement.source is None else [statement.source]

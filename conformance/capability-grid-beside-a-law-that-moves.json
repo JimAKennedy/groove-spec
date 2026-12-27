@@ -1,0 +1,21 @@
+{
+  "case": "capability-grid-beside-a-law-that-moves",
+  "description": "A law of a passage has a refusal of its own.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}, {"law": {"lane": "kick", "keep": "0/1", "to": "1/1", "span": [0, 1], "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": [["0/1", "1/1"]]}}
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"], "grid": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "unsupported": "moving-keep", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "passage": "A", "statement": 2, "lane": "kick", "unsupported": "moving-keep", "name": "", "needs": 0, "limit": 0}]
+  }
+}

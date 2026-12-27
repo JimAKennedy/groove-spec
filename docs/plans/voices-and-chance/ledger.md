@@ -345,8 +345,8 @@ changes the same files.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC33 | Density over a span (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC34 | A grid of densities by lane and section (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC33 | Density over a span (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC34 | A grid of densities by lane and section (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 | VC35 | Random walks and Markov movement between passages. **Accepted:** both need memory of what came before | — | Reserved name `transition` | `accepted` |
 | VC36 | Glissandi, and several hits of a lane on one pulse. **Accepted:** out of scope | — | Vision, Out of scope | `accepted` |
 | VC37 | Sounds themselves. **Accepted:** an engine maps voices and pitches | — | Vision, Out of scope | `accepted` |

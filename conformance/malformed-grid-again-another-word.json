@@ -1,0 +1,21 @@
+{
+  "case": "malformed-grid-again-another-word",
+  "description": "`again` is as a law's.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "never", "keep": {}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid/again"}]
+  }
+}

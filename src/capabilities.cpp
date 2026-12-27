@@ -11,6 +11,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <variant>
@@ -199,13 +200,18 @@ bool isWhole(const Choice& choice, const Lane& lane) {
                      [&](const Choice::Place& place) { return known(place.use); });
 }
 
+bool isChance(const Chance& chance) {
+  return chance.num >= 0 && chance.den >= 1 && chance.num <= chance.den && chance.den <= chance::kGreatest;
+}
+
 // Whether `law` could have been read, as `isWhole` for a choice.
 bool isWhole(const Law& law, const Lane& lane) {
   if (law.loop && *law.loop < 1) return false;
   if (law.kind != Law::Kind::Pitch && (law.from || law.any || !law.then.empty())) return false;
   if (law.kind == Law::Kind::Keep)
-    return law.keep.num >= 0 && law.keep.den >= 1 && law.keep.num <= law.keep.den &&
-           law.keep.den <= chance::kGreatest;
+    return isChance(law.keep) && law.to.has_value() == law.span.has_value() &&
+           (!law.to || (isChance(*law.to) && law.span->from >= 0 && law.span->from < law.span->to));
+  if (law.to || law.span) return false;
   const bool steps = law.kind == Law::Kind::Pitch;
   if (law.in || (steps && !lane.tuning)) return false;
   const std::size_t listed = detail::listed(lane, detail::drawnBy(law.kind));
@@ -259,6 +265,29 @@ std::optional<Time> inWholeNotes(const EvaluatedMeter& meter, std::int64_t bars)
   const auto bar = detail::repeated(Time{meter.pulse.num, meter.pulse.den}, meter.bar);
   return bar ? detail::repeated(*bar, bars) : std::nullopt;
 }
+
+// Where bars fall in a lane, in whole notes and in its pulses, up to bar `last`.
+struct BarLines {
+  Time bar;
+  std::int64_t a = 1, y = 1;  // one bar is a/y pulses
+
+  // Empty when 64 bits do not hold every one of them.
+  static std::optional<BarLines> upTo(std::int64_t last, const EvaluatedMeter& meter, Pulse lane) {
+    const auto bar = inWholeNotes(meter, 1);
+    if (!bar) return std::nullopt;
+    const detail::Steps steps(Pulse{bar->num, bar->den}, lane);
+    const auto a = detail::product(steps.xa, steps.xb);
+    if (!a || !steps.y || !detail::product(*a, last) || !detail::repeated(*bar, last))
+      return std::nullopt;
+    return BarLines{*bar, *a, *steps.y};
+  }
+  Time time(std::int64_t bars) const { return *detail::repeated(bar, bars); }
+  // The first pulse at or after it.
+  std::int64_t pulse(std::int64_t bars) const {
+    const std::int64_t scaled = a * bars;
+    return scaled / y + (scaled % y != 0 ? 1 : 0);
+  }
+};
 
 // Which pulses of one period of `onsets` it holds.
 std::vector<bool> pulsesOf(const Onsets& onsets) {
@@ -467,10 +496,10 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
   };
   const auto draw = [&](const Law& law) -> std::optional<detail::LocatedError> {
     const auto lane = lanes.find(law.lane);
-    if (lane == lanes.end() || !isWhole(law, *lane->second) || !seed || (law.loop && !meter.written) ||
+    if (lane == lanes.end() || !isWhole(law, *lane->second) || !seed || ((law.loop || law.span) && !meter.written) ||
         !isInOrder(law.then, meter.written != nullptr))
       return refuseLaw(law, entryError(Error::Kind::InvalidArgument,
-                                       "a law needs a seed, a lane that has what it draws, and a meter for its loop"));
+                                       "a law needs a seed, a lane that has what it draws, and a meter for its loop and its span"));
     if (law.again.has_value() != (part.passage != nullptr))
       return refuseLaw(law, entryError(Error::Kind::InvalidArgument, "a law says what it does again in a passage, and only there"));
     if (!part.passage && !law.like.empty())
@@ -533,10 +562,20 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
           return toSteps(later, scale);
         }))
       return e;
+    std::optional<Moving> moving;
+    if (law.span) {
+      const auto lines = BarLines::upTo(law.span->to, meter.evaluated, lane->second->pulse);
+      if (!lines)
+        return refuseLaw(law, entryError(Error::Kind::PeriodTooLong, "working out when the law's span is takes more than 64 bits"));
+      // One bar is a/y pulses, so pulse p falls p * y / a bars after the start.
+      moving = Moving{*law.to, lines->time(law.span->from), lines->time(law.span->to),
+                      lines->y, lines->a * law.span->from, lines->a * (law.span->to - law.span->from)};
+    }
     const auto play = playOf.find(law.lane);
     if (play == playOf.end()) return std::nullopt;
     PerformedLaw performed;
     performed.loop = loop;
+    performed.moving = moving;
     performed.again = law.again;
     performed.kind = law.kind;
     performed.keep = law.keep;
@@ -603,29 +642,6 @@ std::optional<Break> breakOf(const Process& process, const EvaluatedMeter& meter
   if (!steps.y || !cycle) return std::nullopt;
   return Break{*every, *length, *steps.y, *cycle, *a * (process.every - process.length)};
 }
-
-// Where bars fall in a lane, in whole notes and in its pulses, up to bar `last`.
-struct BarLines {
-  Time bar;
-  std::int64_t a = 1, y = 1;  // one bar is a/y pulses
-
-  // Empty when 64 bits do not hold every one of them.
-  static std::optional<BarLines> upTo(std::int64_t last, const EvaluatedMeter& meter, Pulse lane) {
-    const auto bar = inWholeNotes(meter, 1);
-    if (!bar) return std::nullopt;
-    const detail::Steps steps(Pulse{bar->num, bar->den}, lane);
-    const auto a = detail::product(steps.xa, steps.xb);
-    if (!a || !steps.y || !detail::product(*a, last) || !detail::repeated(*bar, last))
-      return std::nullopt;
-    return BarLines{*bar, *a, *steps.y};
-  }
-  Time time(std::int64_t bars) const { return *detail::repeated(bar, bars); }
-  // The first pulse at or after it.
-  std::int64_t pulse(std::int64_t bars) const {
-    const std::int64_t scaled = a * bars;
-    return scaled / y + (scaled % y != 0 ? 1 : 0);
-  }
-};
 
 // A construction or a reduction of a lane of `onsets` hits, `written` of them in one period of
 // the pattern as written. Empty when 64 bits do not hold it.
@@ -877,6 +893,57 @@ std::optional<detail::LocatedError> evaluateChanges(const detail::Part& part,
   return std::nullopt;
 }
 
+// The laws that the cells of the document's grid are, each given to its entry, which is placed already.
+std::optional<detail::LocatedError> giveLaws(const Document& doc, const LanePulses& pulses, Evaluator& evaluator,
+                                             detail::EvaluatedDocument& out) {
+  if (!doc.grid) return std::nullopt;
+  const Grid& grid = *doc.grid;
+  const auto refuse = [&](const char* reason) {
+    return detail::LocatedError{entryError(Error::Kind::InvalidArgument, reason), "/grid", grid.at};
+  };
+  // `read` refuses all of these; a Document built in code may hold them.
+  if (doc.arrangement.empty() || !doc.seed) return refuse("a grid needs an arrangement and a seed");
+  std::unordered_map<std::string, const Grid::Row*> rows;
+  for (const Grid::Row& row : grid.rows)
+    if (!pulses.count(row.lane) || row.cells.size() != doc.arrangement.size() || !rows.emplace(row.lane, &row).second)
+      return refuse("a grid has one row at most for each lane, with a cell for each entry");
+  std::unordered_map<std::string, std::set<std::string_view>> played, kept;  // the lanes, by passage
+  for (const Passage& passage : doc.passages) {
+    for (const Play& play : passage.plays) played[passage.name].insert(play.lane);
+    for (const Law& law : passage.laws)
+      if (law.kind == Law::Kind::Keep) kept[passage.name].insert(law.lane);
+  }
+  for (const Lane& lane : doc.lanes) {
+    const auto row = rows.find(lane.name);
+    if (row == rows.end()) continue;
+    for (std::size_t i = 0; i < doc.arrangement.size(); ++i) {
+      const std::optional<Grid::Cell>& cell = row->second->cells[i];
+      if (!cell) continue;
+      const Entry& entry = doc.arrangement[i];
+      if (!isChance(cell->keep) || (cell->to && !isChance(*cell->to)) || kept[entry.passage].count(lane.name))
+        return refuse("a cell of a grid is a chance or two, for a lane whose hits its passage does not keep by a law");
+      if (!played[entry.passage].count(lane.name)) continue;
+      PlacedPassage& placed = out.arrangement[i];
+      // Each holds the lane's name, and its key is made from both.
+      auto e = evaluator.countWork(static_cast<std::int64_t>(lane.name.size() + entry.passage.size()) + 32);
+      PerformedLaw law;
+      law.keep = cell->keep;
+      law.again = grid.again;
+      law.key = chance::key(static_cast<std::uint64_t>(*doc.seed), entry.passage, lane.name,
+                            detail::kLawNames[static_cast<std::size_t>(Law::Kind::Keep)]);
+      if (cell->to && !e) {
+        const detail::Steps steps(Pulse{placed.length.num, placed.length.den}, lane.pulse);
+        const auto count = detail::product(steps.xa, steps.xb);
+        if (count) law.moving = Moving{*cell->to, Time{}, placed.length, 1, 0, *count};
+        else e = entryError(Error::Kind::PeriodTooLong, "counting the pulses over which a chance moves takes more than 64 bits");
+      }
+      if (e) return detail::LocatedError{*std::move(e), "/arrangement/" + std::to_string(i), entry.at};
+      placed.laws.push_back(GivenLaw{lane.name, std::move(law)});
+    }
+  }
+  return std::nullopt;
+}
+
 // Each entry's start and length, the length judged against every lane its passage plays.
 std::optional<detail::LocatedError> placeEntries(const Document& doc, const LanePulses& pulses,
                                                  Evaluator& evaluator,
@@ -922,7 +989,7 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
       e.lane = play.lane;
       return refuse(std::move(e));
     }
-    out.arrangement.push_back(PlacedPassage{entry.passage, start, *length, playings[found->second]++});
+    out.arrangement.push_back(PlacedPassage{entry.passage, start, *length, playings[found->second]++, {}});
     start = *end;
   }
   return std::nullopt;
@@ -1017,6 +1084,7 @@ std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& d
     }
   }
   if (auto e = placeEntries(doc, pulses, evaluator, out)) return *std::move(e);
+  if (auto e = giveLaws(doc, pulses, evaluator, out)) return *std::move(e);
   return out;
 }
 
@@ -1036,6 +1104,18 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
     };
     atMost("passages", doc.passages.size(), caps.maxPassages);
     atMost("entries", doc.arrangement.size(), caps.maxEntries);
+    if (doc.grid && !caps.grid) missing.push_back(Missing{std::nullopt, "", "grid", "", 0, 0});
+    if (doc.grid && caps.grid) {
+      bool keeps = false, moves = false;  // whether any cell does
+      for (const Grid::Row& row : doc.grid->rows)
+        for (const std::optional<Grid::Cell>& cell : row.cells) {
+          keeps = keeps || cell;
+          moves = moves || (cell && cell->to);
+        }
+      const std::string kind = detail::kLawNames[static_cast<std::size_t>(Law::Kind::Keep)];
+      if (keeps && !caps.laws.count(kind)) missing.push_back(Missing{std::nullopt, "", "law", kind, 0, 0});
+      if (moves && !caps.movingKeep) missing.push_back(Missing{std::nullopt, "", "moving-keep", "", 0, 0});
+    }
   }
 
   // Each name comes after the names it refers to, so their lists are ready.
@@ -1115,6 +1195,7 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
       if (steps ? !hasOrigin(lane) : law.kind == Law::Kind::Voice) lacksSounds(law.statement, lane, steps);
       const std::string kind = detail::kLawNames[static_cast<std::size_t>(law.kind)];
       if (!caps.laws.count(kind)) missing.push_back(Missing{law.statement, law.lane, "law", kind, 0, 0});
+      if (law.to && !caps.movingKeep) missing.push_back(Missing{law.statement, law.lane, "moving-keep", "", 0, 0});
     };
     // Plays, processes, choices and laws are each in statement order; the refusals of all are too.
     auto process = parts[part].processes.begin();
@@ -1204,6 +1285,12 @@ std::string describe(const Missing& m) {
     return "the document's arrangement has " + std::to_string(m.needs) + " entries" + limit;
   if (m.unsupported == "arrangement")
     return "the document has an arrangement, which this engine does not support";
+  if (m.unsupported == "grid") return "the document has a grid of chances, which this engine does not support";
+  if (m.unsupported == "law" && !m.statement)
+    return "the document's grid is of laws of the kind '" + m.name + "', which this engine does not support";
+  if (m.unsupported == "moving-keep")
+    return (m.statement ? lane + " has a law whose" : std::string("the document's grid has a cell whose")) +
+           " chance moves, which this engine does not support";
   if (m.unsupported == "period")
     return lane + " needs a period of " + std::to_string(m.needs) + " pulses" + limit;
   if (m.unsupported == "changes")
@@ -1249,7 +1336,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   if (root.type != Value::Type::Object) return refuse("", "a declaration is an object");
 
   static const char* const kKeys[] = {"capabilitiesVersion", "operators", "accent", "accentLevels", "arrangement",
-                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch", "laws", "lengths", "dynamics", "maxChanges"};
+                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch", "laws", "lengths", "dynamics", "maxChanges", "movingKeep", "grid"};
   for (const auto& m : root.members) {
     if (std::find_if(std::begin(kKeys), std::end(kKeys),
                      [&](const char* k) { return m.key == k; }) == std::end(kKeys))
@@ -1283,7 +1370,9 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (version->integer < 6 && find(key))
       return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 6");
 
-  if (version->integer < 7 && find("maxChanges")) return refuse("/maxChanges", "maxChanges needs capabilitiesVersion 7");
+  for (const char* key : {"maxChanges", "movingKeep", "grid"})
+    if (version->integer < 7 && find(key))
+      return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 7");
 
   Capabilities caps;
   const Value* ops = find("operators");
@@ -1373,7 +1462,8 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (a->type != Value::Type::Bool) return refuse("/arrangement", "arrangement must be a boolean");
     caps.arrangement = a->boolean;
   }
-  for (const auto& [key, has] : {std::pair("lengths", &caps.lengths), std::pair("dynamics", &caps.dynamics)})
+  for (const auto& [key, has] : {std::pair("lengths", &caps.lengths), std::pair("dynamics", &caps.dynamics),
+                                std::pair("movingKeep", &caps.movingKeep), std::pair("grid", &caps.grid)})
     if (const Value* a = find(key)) {
       if (a->type != Value::Type::Bool) return refuse("/" + std::string(key), std::string(key) + " must be a boolean");
       *has = a->boolean;

@@ -27,3 +27,13 @@ and every choice made on the owner's behalf.
 - **Decision:** changes that name no modulus, and a new modulus below 1, are refused when the pattern is evaluated, not when it is read — **Why:** that is where every other operator's arguments are judged.
 - **Decision:** a `residue` that loses every remainder still has its modulus, which counts in the period and can be changed again — **Why:** the formula is kept, so what is silent in it is still there.
 - **Decision:** two cases of version 6 were renamed, from `…-in-version-6` to `…-without-from` — **Why:** a case whose name ends so is run once and not raised to later versions, and these hold in every version.
+
+## 2026-12-27 — executing M011/S02, task 1
+
+- **Decision:** a hit that a shift has moved has the chance of the pulse it came from, as it has that pulse's draw — **Why:** a shift moves what the lane plays, and a chance taken from the new pulse would change which hits there are.
+- **Decision:** a `loop` repeats the draws and not the chance, which goes on moving — **Why:** otherwise a span longer than the loop would never be crossed.
+- **Decision:** a cell of two that are the same chance still moves, and needs `movingKeep` of an engine — **Why:** what an engine needs is plain from how the spec is written, with no arithmetic.
+- **Decision:** a cell for a lane that its section does not play is read and has no effect, and a cell beside a `keep` law of the passage is refused even so — **Why:** one row then covers a whole piece, and two laws for the same hits are always a mistake.
+- **Decision:** the result gives a grid's laws with each entry, and the lanes of a passage without them — **Why:** a passage is given once, however many sections play it with different cells.
+- **Decision:** an engine that has no arrangements is told only of those, and one with no grid only of the grid — **Why:** what lies inside a thing it cannot play is no use to it.
+- **Decision:** `hitAt`, `heard` and `sounds` take the grid's law as a last argument that may be left out — **Why:** no program written for version 6 has to change, and none of them allocates.

@@ -290,127 +290,7 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "object",
-            "properties": {
-              "keep": {
-                "type": "string",
-                "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
-              },
-              "voice": {
-                "type": "object",
-                "minProperties": 1,
-                "propertyNames": {
-                  "minLength": 1
-                },
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                }
-              },
-              "pitch": {
-                "type": "object",
-                "minProperties": 1,
-                "propertyNames": {
-                  "pattern": "^(?:0|-?[1-9][0-9]*)$"
-                },
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                }
-              },
-              "in": {
-                "type": "array",
-                "items": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              },
-              "loop": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "again": {
-                "enum": [
-                  "repeat",
-                  "redraw"
-                ]
-              },
-              "key": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{16}$"
-              },
-              "length": {
-                "type": "object",
-                "minProperties": 1,
-                "propertyNames": {
-                  "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
-                },
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                }
-              },
-              "dynamic": {
-                "type": "object",
-                "minProperties": 1,
-                "propertyNames": {
-                  "enum": [
-                    "ppp",
-                    "pp",
-                    "p",
-                    "mp",
-                    "mf",
-                    "f",
-                    "ff",
-                    "fff"
-                  ]
-                },
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                }
-              }
-            },
-            "required": [
-              "key"
-            ],
-            "additionalProperties": false,
-            "oneOf": [
-              {
-                "required": [
-                  "keep"
-                ]
-              },
-              {
-                "required": [
-                  "voice"
-                ]
-              },
-              {
-                "required": [
-                  "pitch"
-                ]
-              },
-              {
-                "required": [
-                  "length"
-                ]
-              },
-              {
-                "required": [
-                  "dynamic"
-                ]
-              }
-            ],
-            "dependentRequired": {
-              "in": [
-                "keep"
-              ]
-            }
+            "$ref": "#/$defs/law"
           }
         },
         "length": {
@@ -667,7 +547,9 @@
                 "lengths",
                 "dynamics",
                 "law",
-                "changes"
+                "changes",
+                "moving-keep",
+                "grid"
               ]
             },
             "name": {
@@ -695,7 +577,8 @@
                   "lanes",
                   "arrangement",
                   "passages",
-                  "entries"
+                  "entries",
+                  "grid"
                 ]
               }
             },
@@ -728,7 +611,10 @@
             "if": {
               "properties": {
                 "unsupported": {
-                  "const": "process"
+                  "enum": [
+                    "law",
+                    "moving-keep"
+                  ]
                 }
               },
               "required": [
@@ -736,15 +622,59 @@
               ]
             },
             "then": {
-              "required": [
-                "statement"
+              "$comment": "Those that a grid needs belong to no statement.",
+              "anyOf": [
+                {
+                  "required": [
+                    "statement",
+                    "lane"
+                  ]
+                },
+                {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "passage"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "statement"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "lane"
+                        ]
+                      }
+                    ]
+                  }
+                }
               ]
             },
             "else": {
-              "required": [
-                "statement",
-                "lane"
-              ]
+              "if": {
+                "properties": {
+                  "unsupported": {
+                    "const": "process"
+                  }
+                },
+                "required": [
+                  "unsupported"
+                ]
+              },
+              "then": {
+                "required": [
+                  "statement"
+                ]
+              },
+              "else": {
+                "required": [
+                  "statement",
+                  "lane"
+                ]
+              }
             }
           },
           "allOf": [
@@ -834,6 +764,57 @@
         "playing": {
           "type": "integer",
           "minimum": 0
+        },
+        "laws": {
+          "$comment": "Those that a grid sets, by lane.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/law"
+              },
+              {
+                "required": [
+                  "keep",
+                  "again"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "in"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "loop"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "sounds": {
+          "$comment": "What is asked of a lane in this entry, with the laws it has here.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/window"
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/window"
+                }
+              }
+            ]
+          }
         }
       },
       "required": [
@@ -1046,127 +1027,7 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "object",
-            "properties": {
-              "keep": {
-                "type": "string",
-                "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
-              },
-              "voice": {
-                "type": "object",
-                "minProperties": 1,
-                "propertyNames": {
-                  "minLength": 1
-                },
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                }
-              },
-              "pitch": {
-                "type": "object",
-                "minProperties": 1,
-                "propertyNames": {
-                  "pattern": "^(?:0|-?[1-9][0-9]*)$"
-                },
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                }
-              },
-              "in": {
-                "type": "array",
-                "items": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              },
-              "loop": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "again": {
-                "enum": [
-                  "repeat",
-                  "redraw"
-                ]
-              },
-              "key": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{16}$"
-              },
-              "length": {
-                "type": "object",
-                "minProperties": 1,
-                "propertyNames": {
-                  "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
-                },
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                }
-              },
-              "dynamic": {
-                "type": "object",
-                "minProperties": 1,
-                "propertyNames": {
-                  "enum": [
-                    "ppp",
-                    "pp",
-                    "p",
-                    "mp",
-                    "mf",
-                    "f",
-                    "ff",
-                    "fff"
-                  ]
-                },
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 2147483647
-                }
-              }
-            },
-            "required": [
-              "key"
-            ],
-            "additionalProperties": false,
-            "oneOf": [
-              {
-                "required": [
-                  "keep"
-                ]
-              },
-              {
-                "required": [
-                  "voice"
-                ]
-              },
-              {
-                "required": [
-                  "pitch"
-                ]
-              },
-              {
-                "required": [
-                  "length"
-                ]
-              },
-              {
-                "required": [
-                  "dynamic"
-                ]
-              }
-            ],
-            "dependentRequired": {
-              "in": [
-                "keep"
-              ]
-            }
+            "$ref": "#/$defs/law"
           }
         },
         "length": {
@@ -1205,6 +1066,149 @@
         ],
         "origin": [
           "pitchUnit"
+        ]
+      }
+    },
+    "law": {
+      "type": "object",
+      "properties": {
+        "keep": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+        },
+        "voice": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "pitch": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "in": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "loop": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "again": {
+          "enum": [
+            "repeat",
+            "redraw"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "length": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "dynamic": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "enum": [
+              "ppp",
+              "pp",
+              "p",
+              "mp",
+              "mf",
+              "f",
+              "ff",
+              "fff"
+            ]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+        },
+        "span": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+          }
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "keep"
+          ]
+        },
+        {
+          "required": [
+            "voice"
+          ]
+        },
+        {
+          "required": [
+            "pitch"
+          ]
+        },
+        {
+          "required": [
+            "length"
+          ]
+        },
+        {
+          "required": [
+            "dynamic"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "in": [
+          "keep"
+        ],
+        "to": [
+          "keep",
+          "span"
+        ],
+        "span": [
+          "to"
         ]
       }
     }

@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <limits>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -423,4 +424,188 @@ TEST(Law, TheRefusalsOfAgainAndLoopForAPerson) {
 TEST(Law, AKeyIsWrittenWithItsZeros) {
   EXPECT_EQ(keyText(0), "0000000000000000");
   EXPECT_EQ(keyText(0x0123456789abcdefu), "0123456789abcdef");
+}
+
+namespace {
+
+std::string moving(const std::string& law) {
+  return R"({"schemaVersion": 7, "seed": 7, "meter": "4/4", "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", )" + law + "}}]}";
+}
+
+// Two passages, `A` twice and `B` with a law of its own, under `grid`.
+std::string gridded(const std::string& grid, const std::string& seed = R"("seed": 7, )") {
+  return R"({"schemaVersion": 7, )" + seed + R"("meter": "4/4", "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "rim": {"pulse": "1/8"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}]},
+                 "B": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "1/2", "again": "repeat"}}]}},
+    "arrangement": [{"passage": "A", "bars": 2}, {"passage": "B", "bars": 1}, {"passage": "A", "bars": 2}], "grid": )" + grid + "}";
+}
+
+bool invalid(const Document& doc) {
+  const auto r = check(doc, Capabilities{});
+  const auto* e = std::get_if<Error>(&r);
+  return e && e->kind == Error::Kind::InvalidArgument;
+}
+
+}  // namespace
+
+TEST(Law, AMovingChanceIsKeptAsWritten) {
+  const Document doc = std::get<Document>(read(moving(R"("keep": "2/8", "to": "3/4", "span": [1, 5])")));
+  const ::groovespec::Law& law = doc.laws.at(0);
+  EXPECT_EQ(law.keep.den, 4);
+  ASSERT_TRUE(law.to && law.span);
+  EXPECT_EQ(law.to->num, 3);
+  EXPECT_EQ(law.span->from, 1);
+  EXPECT_EQ(law.span->to, 5);
+  const auto r = perform(moving(R"("keep": "2/8", "to": "3/4", "span": [1, 5])"));
+  const PerformedLaw& performed = std::get<Performance>(r).lanes.at(0).laws.at(0);
+  ASSERT_TRUE(performed.moving);
+  EXPECT_EQ(performed.moving->from, (Time{1, 1}));
+  EXPECT_EQ(performed.moving->until, (Time{5, 1}));
+}
+
+// The hits at each pulse over many seeds, as often as the line between the two chances says.
+TEST(Law, AMovingChanceFollowsItsLine) {
+  constexpr std::int64_t kSeeds = 1000;
+  std::vector<std::int64_t> at(80);
+  for (std::int64_t seed = 0; seed < kSeeds; ++seed) {
+    const auto r = perform(moving(R"("keep": "1/8", "to": "7/8", "span": [1, 4])"), {}, {}, seed);
+    const PerformedLane& lane = std::get<Performance>(r).lanes.at(0);
+    for (std::size_t p = 0; p < at.size(); ++p) at[p] += sounds(lane, static_cast<std::int64_t>(p)) ? 1 : 0;
+  }
+  for (std::size_t p = 0; p < at.size(); ++p) {
+    const double way = p < 16 ? 0 : p >= 64 ? 1 : (static_cast<double>(p) - 16) / 48;
+    expectFollows(at[p], kSeeds, 0.125 + 0.75 * way, "pulse " + std::to_string(p));
+  }
+}
+
+TEST(Law, ASpanTooLongIsAtTheLaw) {
+  // 2^59 bars of sixteen pulses are 2^63 pulses, one more than 64 bits hold, and one bar less fits.
+  const Refusal r = refused(moving(R"("keep": "0/1", "to": "1/1", "span": [0, 576460752303423488])"));
+  EXPECT_EQ(r.kind, "period-too-long");
+  EXPECT_EQ(r.pointer, std::optional<std::string>("/statements/1/law"));
+  EXPECT_EQ(r.needs, 0);
+  const auto fits = perform(moving(R"("keep": "0/1", "to": "1/1", "span": [0, 576460752303423487])"));
+  ASSERT_TRUE(std::holds_alternative<Performance>(fits));
+  const PerformedLane& lane = std::get<Performance>(fits).lanes.at(0);
+  EXPECT_FALSE(sounds(lane, 0));
+  // Past the span every hit is there, as far as pulses go.
+  for (std::int64_t back = 0; back < 16; ++back) EXPECT_TRUE(sounds(lane, std::numeric_limits<std::int64_t>::max() - back));
+}
+
+TEST(Law, MovingChancesBuiltInCode) {
+  const Document good = std::get<Document>(read(moving(R"("keep": "1/2", "to": "1/1", "span": [0, 4])")));
+  EXPECT_FALSE(invalid(good));
+  Document doc = good;
+  doc.laws[0].to.reset();
+  EXPECT_TRUE(invalid(doc));
+  doc = good;
+  doc.laws[0].span.reset();
+  EXPECT_TRUE(invalid(doc));
+  doc = good;
+  doc.laws[0].to = Chance{3, 2};
+  EXPECT_TRUE(invalid(doc));
+  for (const Span span : {Span{-1, 4}, Span{4, 4}, Span{5, 4}}) {
+    doc = good;
+    doc.laws[0].span = span;
+    EXPECT_TRUE(invalid(doc)) << span.from;
+  }
+  doc = good;
+  doc.meter.reset();
+  EXPECT_TRUE(invalid(doc));
+}
+
+TEST(Law, TheRefusalsOfAMovingChanceForAPerson) {
+  EXPECT_EQ(refused(moving(R"("keep": "1/2", "to": "1/1")")).reason, "a chance moves to another over a span: add \"span\", such as [0, 8], in bars");
+  EXPECT_EQ(refused(moving(R"("keep": "1/2", "span": [0, 8])")).reason, "a chance moves over a span to another: add \"to\", a chance");
+  std::string before = moving(R"("keep": "1/2", "to": "1/1", "span": [0, 8])");
+  before.replace(before.find(": 7"), 3, ": 6");
+  EXPECT_EQ(refused(before).reason, "to needs schemaVersion 7");
+}
+
+TEST(Grid, IsKeptAsWritten) {
+  const Document doc = std::get<Document>(read(gridded(R"({"again": "redraw", "keep": {"rim": [null, null, "1/4"], "hat": ["2/4", null, ["0/1", "1/1"]]}})")));
+  ASSERT_TRUE(doc.grid);
+  EXPECT_EQ(doc.grid->again, ::groovespec::Law::Again::Redraw);
+  ASSERT_EQ(doc.grid->rows.size(), 2u);
+  EXPECT_EQ(doc.grid->rows[0].lane, "rim");
+  const auto& cells = doc.grid->rows[1].cells;
+  ASSERT_EQ(cells.size(), 3u);
+  ASSERT_TRUE(cells[0] && !cells[1] && cells[2]);
+  EXPECT_EQ(cells[0]->keep.den, 2);
+  EXPECT_FALSE(cells[0]->to);
+  EXPECT_EQ(cells[2]->to->num, 1);
+}
+
+TEST(Grid, GivesAnEntryItsLaws) {
+  const auto r = perform(gridded(R"({"again": "redraw", "keep": {"rim": ["1/4", null, "1/4"], "hat": ["1/2", null, ["0/1", "1/1"]]}})"));
+  const auto& entries = std::get<Performance>(r).arrangement;
+  // `A` does not play the rim.
+  ASSERT_EQ(entries.at(0).laws.size(), 1u);
+  EXPECT_EQ(lawOf(entries[0], "hat"), &entries[0].laws[0].law);
+  EXPECT_EQ(lawOf(entries[0], "rim"), nullptr);
+  EXPECT_TRUE(entries.at(1).laws.empty());
+  const PerformedLaw* last = lawOf(entries.at(2), "hat");
+  ASSERT_TRUE(last && last->moving);
+  EXPECT_EQ(last->moving->until, (Time{2, 1}));
+}
+
+TEST(Grid, BuiltInCode) {
+  const Document good = std::get<Document>(read(gridded(R"({"again": "repeat", "keep": {"hat": ["1/2", null, ["0/1", "1/1"]]}})")));
+  EXPECT_FALSE(invalid(good));
+  const auto spoilt = [&](const auto& spoil) {
+    Document doc = good;
+    spoil(doc);
+    return invalid(doc);
+  };
+  EXPECT_TRUE(spoilt([](Document& d) { d.seed.reset(); }));
+  EXPECT_TRUE(spoilt([](Document& d) { d.grid->rows[0].lane = "cowbell"; }));
+  EXPECT_TRUE(spoilt([](Document& d) { d.grid->rows[0].cells.pop_back(); }));
+  EXPECT_TRUE(spoilt([](Document& d) { d.grid->rows.push_back(d.grid->rows[0]); }));
+  EXPECT_TRUE(spoilt([](Document& d) { d.grid->rows[0].cells[0]->keep = Chance{2, 1}; }));
+  EXPECT_TRUE(spoilt([](Document& d) { d.grid->rows[0].cells[2]->to = Chance{1, 0}; }));
+  // `B` has a law of its own that keeps the hat's hits.
+  EXPECT_TRUE(spoilt([](Document& d) { d.grid->rows[0].cells[1] = Grid::Cell{}; }));
+  Document statements = std::get<Document>(read(moving(R"("keep": "1/2")")));
+  statements.grid.emplace();
+  EXPECT_TRUE(invalid(statements));
+}
+
+TEST(Grid, WorkIsCounted) {
+  // Each entry holds a law, and the text of one is a few bytes.
+  std::string entries, cells;
+  for (int i = 0; i < 1000; ++i) {
+    entries += std::string(i ? ", " : "") + R"({"passage": "A", "bars": 1})";
+    cells += std::string(i ? ", " : "") + "\"1/2\"";
+  }
+  const std::string text = R"({"schemaVersion": 7, "seed": 7, "meter": "4/4", "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}]}}, "arrangement": [)" + entries +
+                           R"(], "grid": {"again": "repeat", "keep": {"hat": [)" + cells + "]}}}";
+  EXPECT_TRUE(std::holds_alternative<Performance>(perform(text)));
+  Limits few;
+  few.maxWork = 10000;
+  EXPECT_EQ(refused(text, few).kind, "too-much-work");
+}
+
+TEST(Grid, TheRefusalsForAPerson) {
+  const std::string good = R"({"again": "repeat", "keep": {"hat": ["1/2", null, "1/2"]}})";
+  std::string seedless = gridded(good, "");
+  const std::string law = R"(, {"law": {"lane": "hat", "keep": "1/2", "again": "repeat"}})";
+  seedless.replace(seedless.find(law), law.size(), "");  // which would be told of first
+  EXPECT_EQ(refused(seedless).reason, "a grid draws from the document's seed: add \"seed\", an integer, beside schemaVersion");
+  EXPECT_EQ(refused(gridded(R"({"keep": {}})")).reason,
+            "a grid needs keep, its rows, and again, which says what happens when a passage plays again: \"repeat\" or \"redraw\"");
+  EXPECT_EQ(refused(gridded(R"({"again": "repeat", "keep": {"hat": ["1/2"]}})")).reason,
+            "a row is an array with a cell for each entry of the arrangement, which has 3");
+  EXPECT_EQ(refused(gridded(R"({"again": "repeat", "keep": {"hat": [["1/2"], null, null]}})")).reason,
+            "a cell is a chance such as \"1/3\", two to move between, or null");
+  EXPECT_EQ(refused(gridded(R"({"again": "repeat", "keep": {"hat": [null, "1/2", null]}})")).reason,
+            "passage 'B' has a law with keep for lane 'hat' already: use null here, or take the law away");
+  std::string before = gridded(good);
+  before.replace(before.find(": 7"), 3, ": 6");
+  EXPECT_EQ(refused(before).reason, "grid needs schemaVersion 7");
+  EXPECT_EQ(describe(Missing{std::nullopt, "", "grid", "", 0, 0}), "the document has a grid of chances, which this engine does not support");
+  EXPECT_EQ(describe(Missing{std::nullopt, "", "law", "keep", 0, 0}), "the document's grid is of laws of the kind 'keep', which this engine does not support");
+  EXPECT_EQ(describe(Missing{std::nullopt, "", "moving-keep", "", 0, 0}), "the document's grid has a cell whose chance moves, which this engine does not support");
+  EXPECT_EQ(describe(Missing{2, "hat", "moving-keep", "", 0, 0}), "lane 'hat' has a law whose chance moves, which this engine does not support");
 }

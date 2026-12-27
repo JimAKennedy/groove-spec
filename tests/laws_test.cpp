@@ -806,3 +806,82 @@ TEST(Laws, AGreaterChanceOnlyAddsHits) {
     EXPECT_GT(kept, 1000u);
     EXPECT_GT(dropped, 1000u);
 }
+
+// What a chance that moves says of every pattern (design §3.10): between two chances there is every hit of
+// the lesser one and none but those of the greater, whichever it starts from.
+TEST(Laws, ARisingChanceLosesNoHit) {
+    Generator g;
+    std::size_t between = 0;
+    for (int i = 0; i < kCases; ++i) {
+        const Onsets onsets = onsetsOf(g.leaf());
+        const std::string hits = R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" + std::to_string(onsets.period) + "}";
+        const std::int64_t q = g.between(1, 30), less = g.between(0, q), more = g.between(less, q);
+        const std::int64_t from = g.between(0, 4), to = from + g.between(1, 6), offset = g.between(-20, 20);
+        const std::string seed = std::to_string(g.between(0, 9007199254740991)), over = "/" + std::to_string(q) + "\"";
+        const std::string low = "\"" + std::to_string(less) + over, high = "\"" + std::to_string(more) + over;
+        const std::string span = R"(, "span": [)" + std::to_string(from) + ", " + std::to_string(to) + "]";
+        const auto laneWith = [&](const std::string& keep) {
+            const auto r = perform(R"({"schemaVersion": 7, "seed": )" + seed +
+                                   R"(, "meter": "3/4", "ensemble": {"lanes": {"a": {"pulse": "1/16"}}}, "statements": [{"play": {"lane": "a", "pattern": )" + hits +
+                                   R"(}}, {"process": {"type": "phase-shift-lock", "lane": "a", "span": [0, 4], "offset": )" + std::to_string(offset) +
+                                   R"(}}, {"law": {"lane": "a", "keep": )" + keep + "}}]}");
+            return std::get<Performance>(r).lanes.at(0);
+        };
+        const PerformedLane sparse = laneWith(low), dense = laneWith(high);
+        const PerformedLane rising = laneWith(low + ", \"to\": " + high + span), falling = laneWith(high + ", \"to\": " + low + span);
+        for (std::int64_t p = 0; p < 200; ++p) {
+            const bool s = sounds(sparse, p), d = sounds(dense, p), r = sounds(rising, p), f = sounds(falling, p);
+            ASSERT_TRUE((!s || (r && f)) && ((!r && !f) || d)) << hits << " by " << seed << ", pulse " << p;
+            between += r != f ? 1 : 0;
+        }
+    }
+    EXPECT_GT(between, 1000u);
+}
+
+// Each cell of a grid gives an entry the hits it would have with the law written in its passage.
+TEST(Laws, ACellIsTheLawItStandsFor) {
+    Generator g;
+    std::size_t compared = 0;
+    for (int i = 0; i < kCases; ++i) {
+        const Onsets onsets = onsetsOf(g.leaf());
+        const std::string hits = R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" + std::to_string(onsets.period) + "}";
+        const std::string seed = std::to_string(g.between(0, 9007199254740991)), again = g.between(0, 1) ? "redraw" : "repeat";
+        const auto chance = [&] {
+            const std::int64_t q = g.between(1, 30);
+            return "\"" + std::to_string(g.between(0, q)) + "/" + std::to_string(q) + "\"";
+        };
+        std::string entries, cells;
+        std::vector<std::string> laws;
+        for (int k = 0; k < 4; ++k) {
+            const std::string bars = std::to_string(g.between(1, 5)), first = chance(), second = chance();
+            const std::string comma = k ? ", " : "";
+            entries += comma + R"({"passage": ")" + (g.between(0, 2) ? "A" : "B") + R"(", "bars": )" + bars + "}";
+            const std::int64_t kind = g.between(0, 3);
+            cells += comma + (kind == 0 ? "null" : kind == 1 ? first : "[" + first + ", " + second + "]");
+            const std::string rest = R"(, "again": ")" + again + "\"";
+            laws.push_back(kind == 0 ? "" : R"("keep": )" + first + (kind == 1 ? "" : R"(, "to": )" + second + R"(, "span": [0, )" + bars + "]") + rest);
+        }
+        const auto performance = [&](const std::string& law, const std::string& grid) {
+            const std::string statements = R"({"statements": [{"play": {"lane": "a", "pattern": )" + hits + "}}" +
+                                           (law.empty() ? "" : R"(, {"law": {"lane": "a", )" + law + "}}") + "]}";
+            auto r = perform(R"({"schemaVersion": 7, "seed": )" + seed + R"(, "meter": "3/4", "ensemble": {"lanes": {"a": {"pulse": "1/16"}}}, "passages": {"A": )" +
+                             statements + R"(, "B": )" + statements + R"(}, "arrangement": [)" + entries + "]" + grid + "}");
+            return std::get<Performance>(std::move(r));
+        };
+        const Performance under = performance("", R"(, "grid": {"again": ")" + again + R"(", "keep": {"a": [)" + cells + "]}}");
+        for (std::size_t k = 0; k < laws.size(); ++k) {
+            const Performance written = performance(laws[k], "");
+            const PlacedPassage &one = under.arrangement.at(k), &other = written.arrangement.at(k);
+            const auto of = [](const Performance& p, const PlacedPassage& entry) {
+                std::vector<Time> at;
+                const auto timed = hitsOf(entry, p.passages.at(entry.passage == "A" ? 0 : 1).lanes.at(0));
+                for (const TimedHit& hit : std::get<std::vector<TimedHit>>(timed)) at.push_back(hit.at);
+                return at;
+            };
+            const std::vector<Time> got = of(under, one);
+            ASSERT_EQ(got, of(written, other)) << cells << " by " << seed << ", entry " << k;
+            compared += got.size();
+        }
+    }
+    EXPECT_GT(compared, 1000u);
+}

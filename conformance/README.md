@@ -67,7 +67,7 @@ not part of the case. Text that breaks a JSON text rule cannot be written as a
 - `pitchUnit` and `pitch`: the unit of the lane's steps (§3.9, §4.3), as `"p/q"` of an octave, reduced, and the step of each hit, a list as long as `onsets`. Left out of a case, the lane gives none. Where a law draws the steps the unit is there and no `pitch`;
 - `origin`: the note that step 0 is, as §4.3 gives it: `C#3` and never `Db3`. It is there exactly when the lane has one, and the unit with it. Left out of a case, the lane gives none;
 - `length` and `dynamic`: how long each hit lasts, in whole notes as `"p/q"`, reduced, and the mark of each (§3.11, §4.3), each a list as long as `onsets`. Left out of a case, the lane gives none, as where a law draws them;
-- `laws`: the lane's laws (§3.10, §4.3), in order, each an object with exactly one of `keep`, as `"p/q"`, reduced, and `voice`, `pitch`, `length` and `dynamic`, the weights above 0 as in the document, and with `key`, 16 hexadecimal digits, and `in`, a list of hits, `loop`, a number of the lane's pulses, and `again`, `repeat` or `redraw`, each only where the law has one. Left out of a case, the lane has none;
+- `laws`: the lane's laws (§3.10, §4.3), in order, each an object with exactly one of `keep`, as `"p/q"`, reduced, with `to`, written likewise, and `span`, two times in whole notes as `"p/q"`, reduced, where the chance moves, and `voice`, `pitch`, `length` and `dynamic`, the weights above 0 as in the document, and with `key`, 16 hexadecimal digits, and `in`, a list of hits, `loop`, a number of the lane's pulses, and `again`, `repeat` or `redraw`, each only where the law has one. Left out of a case, the lane has none;
 - `then`: what the lane changes to (§3.5, §4.3), in order, each an object with exactly `at`, when, in whole notes as `"p/q"`, reduced, and `lane`, the whole lane as it is from then on, with the members of this list but for `then` and `sounds`. Left out of a case, the lane does not change;
 - `sounds`: an object with exactly `from`, `to` and `pulses`, and `playing`, `levels`, `voice`, `pitch`, `length` and `dynamic` if the case asks for them, or a list, not empty, of such objects, each asked in turn: the pulses that sound (§4.3)
   from pulse `from` up to and not including `to`, ascending, the accent level of each, 0 for a hit that is not accented, and the voice, the step, the length and the dynamic of each. Pulses count from where the lane's do, on past
@@ -92,7 +92,9 @@ exactly:
 - `passage`: the name of the entry's passage;
 - `start` and `length`: in whole notes as `"p/q"`, reduced, so the first start is
   `"0/1"`;
-- `playing`: how many entries before it name the same passage (§4.3), only where a lane that `passages` gives for it has a law with `redraw`.
+- `playing`: how many entries before it name the same passage (§4.3), only where a lane that `passages` gives for it, or one of its own `laws`, has `redraw`;
+- `laws`: the law that a grid gives each lane in this entry (§3.10, §4.3), by lane, each as in the `laws` of a lane. Left out of a case, there are none;
+- `sounds`: for some of the lanes that the passage plays, by name, what is asked, as in the `sounds` of a lane, with the entry's own `playing` where a window has none, and with the law that `laws` gives the lane. It is not a part of a result. It takes no account of where the entry ends.
 
 The order of the lanes, of the passages, and the lanes' strata, which a performance also gives (§4.3), are
 not part of a case: neither changes the rhythm.
@@ -109,7 +111,7 @@ where it is located.
 | `unknown-name` | `pointer`, `name` |
 | `circular-name` | `pointer`, `name` |
 | `passage-length` | `pointer`, `name`, `lane` |
-| `missing-capability` | `passage`, `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes`, `arrangement`, `passages` and `entries`, no `passage`, `statement` or `lane`; for `process` of type `break`, no `lane`; `passage` only with an arrangement |
+| `missing-capability` | `passage`, `statement`, `lane`, `unsupported`, `name`, `needs`, `limit`; for `lanes`, `arrangement`, `passages`, `entries` and `grid`, and for the `law` and the `moving-keep` that a grid needs, no `passage`, `statement` or `lane`; for `process` of type `break`, no `lane`; `passage` only with an arrangement |
 
 `period-too-long` and `too-much-work` are not kinds of the language, so no case
 expects them.
@@ -151,7 +153,7 @@ with `<value>` written as compact JSON.
    `/expect/meter`; then the passage names, sorted, at path `/expect/passages`; then each
    passage in name order, its `lanes` and `meter` as in step 2, at paths that start
    `/expect/passages/<name>/` in place of `/expect/`; then for each index `i` below both
-   lengths of `arrangement`, its `passage`, `start`, `length` and `playing`, the last written `absent` where there is none, at path
+   lengths of `arrangement`, its `passage`, `start`, `length`, `playing` and `laws`, either of the last two written `absent` where there is none, and then its `sounds`, lane by lane in name order, compared as a lane's are, at path
    `/expect/arrangement/<i>/<field>`; then the count, at path `/expect/arrangement`, with
    the two counts as the values.
 4. For `refused`: for each index `i` below both lengths, `kind`, then the case's

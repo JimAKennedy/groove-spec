@@ -3605,6 +3605,12 @@
         },
         "then": {
           "$ref": "#/$defs/thenFrom"
+        },
+        "to": {
+          "$ref": "#/$defs/chance"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
         }
       },
       "required": [
@@ -3647,6 +3653,14 @@
         ],
         "then": [
           "pitch"
+        ],
+        "to": [
+          "keep",
+          "span"
+        ],
+        "span": [
+          "keep",
+          "to"
         ]
       }
     },
@@ -3727,6 +3741,12 @@
         },
         "then": {
           "$ref": "#/$defs/thenFrom"
+        },
+        "to": {
+          "$ref": "#/$defs/chance"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
         }
       },
       "required": [
@@ -3770,6 +3790,14 @@
         ],
         "then": [
           "pitch"
+        ],
+        "to": [
+          "keep",
+          "span"
+        ],
+        "span": [
+          "keep",
+          "to"
         ]
       }
     },
@@ -3963,6 +3991,9 @@
           "items": {
             "$ref": "#/$defs/entry"
           }
+        },
+        "grid": {
+          "$ref": "#/$defs/grid7"
         }
       },
       "required": [
@@ -4000,7 +4031,13 @@
             ]
           }
         }
-      ]
+      ],
+      "dependentRequired": {
+        "grid": [
+          "arrangement",
+          "seed"
+        ]
+      }
     },
     "length7": {
       "$comment": "Section 3.11. That the lane lists each length given, a reader checks.",
@@ -4207,6 +4244,51 @@
         ],
         "additionalProperties": false
       }
+    },
+    "grid7": {
+      "$comment": "Section 3.10. That each lane is declared, that a row has a cell for each entry of the arrangement, that a chance is at most 1 and that no cell is beside a law with keep, a reader checks.",
+      "type": "object",
+      "properties": {
+        "again": {
+          "enum": [
+            "repeat",
+            "redraw"
+          ]
+        },
+        "keep": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/chance"
+                },
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "$ref": "#/$defs/chance"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "again",
+        "keep"
+      ],
+      "additionalProperties": false
     }
   }
 }

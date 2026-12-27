@@ -1,0 +1,20 @@
+{
+  "case": "moving-keep-long-span",
+  "description": "A span may be long, and the chance is found exactly however slowly it moves.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "keep": "1/3", "to": "2/3", "span": [0, 3000000]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/3", "to": "2/3", "span": ["0/1", "3000000/1"], "key": "bf86cd341b68c407"}], "sounds": [{"from": 0, "to": 20, "pulses": [0, 3, 4, 6, 7, 12, 18]}, {"from": 23999990, "to": 24000010, "pulses": [23999991, 23999994, 23999995, 23999998, 24000002, 24000004, 24000006]}, {"from": 47999990, "to": 48000010, "pulses": [47999990, 47999991, 47999992, 47999994, 47999995, 47999996, 47999997, 47999998, 47999999, 48000000, 48000001, 48000003, 48000004, 48000005, 48000007, 48000008, 48000009]}]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

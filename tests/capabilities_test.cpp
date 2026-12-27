@@ -258,6 +258,11 @@ TEST(Capabilities, ReadsDeclaration) {
   EXPECT_FALSE(bare.maxPeriod.has_value());
   EXPECT_FALSE(bare.pulses.has_value());
 
+  EXPECT_FALSE(bare.movingKeep);
+  EXPECT_FALSE(bare.grid);
+  EXPECT_TRUE(readCaps(R"({"capabilitiesVersion": 7, "operators": [], "movingKeep": true})").movingKeep);
+  EXPECT_TRUE(readCaps(R"({"capabilitiesVersion": 7, "operators": [], "grid": true})").grid);
+
   Capabilities reduced = readCaps(caps("[]", R"("pulses": ["2/32"])"));
   EXPECT_EQ(*reduced.pulses, (std::vector<Pulse>{Pulse{1, 16}}));
 }
@@ -271,6 +276,10 @@ TEST(Capabilities, DeclarationRefusals) {
       R"({"capabilitiesVersion": 6, "operators": ["moduli"]})",
       R"({"capabilitiesVersion": 6, "operators": [], "maxChanges": 1})",
       R"({"capabilitiesVersion": 7, "operators": [], "maxChanges": -1})",
+      R"({"capabilitiesVersion": 6, "operators": [], "movingKeep": true})",
+      R"({"capabilitiesVersion": 6, "operators": [], "grid": false})",
+      R"({"capabilitiesVersion": 7, "operators": [], "movingKeep": 1})",
+      R"({"capabilitiesVersion": 7, "operators": [], "grid": "true"})",
       R"({"capabilitiesVersion": 7, "operators": [], "maxChanges": "1"})",
       R"({"capabilitiesVersion": 5, "operators": [], "pitch": {"units": [], "range": [0, 0], "notes": ["C0", "G9"]}})",
       R"({"capabilitiesVersion": 5, "operators": [], "pitch": {"units": []}})",
