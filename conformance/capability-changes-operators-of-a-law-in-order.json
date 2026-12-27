@@ -1,0 +1,18 @@
+{
+  "case": "capability-changes-operators-of-a-law-in-order",
+  "description": "The operators of a law's `from` come before those of its `then`.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}}},
+      {"law": {"lane": "cello", "pitch": "any", "from": {"cells": [2]}, "then": [{"at": 1, "from": {"fixed": [0], "steps": 2}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["residue"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"units": ["1/12 octave"], "range": [-24, 24]}, "laws": ["keep", "pitch"], "maxChanges": 9},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "fixed", "needs": 0, "limit": 0}]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-then-at-zero-without-a-meter",
+  "description": "That is told after a number that is wrong anywhere.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 0, "pattern": {"euclid": [5, 8]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/0/at"}]
+  }
+}

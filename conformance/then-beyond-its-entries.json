@@ -1,0 +1,23 @@
+{
+  "case": "then-beyond-its-entries",
+  "description": "A change that no entry is long enough to reach is given all the same.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 8, "pattern": {"euclid": [5, 8]}}]}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 4}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "then": [{"at": "8/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []}}], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30]}}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "4/1"}]
+  }
+}

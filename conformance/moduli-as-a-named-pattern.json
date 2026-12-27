@@ -1,0 +1,17 @@
+{
+  "case": "moduli-as-a-named-pattern",
+  "description": "A named pattern may be another with its moduli changed.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"turned": {"moduli": [{"ref": "sieve"}, {"8": 7}]}, "sieve": {"union": [{"residue": [8, [0, 3]]}, {"residue": [5, [1]]}]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"ref": "turned"}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 35, "onsets": [0, 1, 3, 6, 7, 10, 11, 14, 16, 17, 21, 24, 26, 28, 31], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 1, 3, 6, 7, 10, 11, 14, 16, 17, 21, 24, 26, 28, 31, 35, 36, 38, 41, 42, 45, 46]}}
+    }
+  }
+}

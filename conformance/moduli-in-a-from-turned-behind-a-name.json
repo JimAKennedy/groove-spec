@@ -1,0 +1,18 @@
+{
+  "case": "moduli-in-a-from-turned-behind-a-name",
+  "description": "So it is where the residue stands behind a name.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "patterns": {"a": {"residue": [8, [0, 3]]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}}},
+      {"pitch": {"lane": "cello", "from": {"moduli": [{"rotate": [{"ref": "a"}, 1]}, {"8": 5}]}, "cycle": [2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 4, "onsets": [0], "accented": [], "pitchUnit": "1/12", "pitch": [6], "sounds": {"from": 0, "to": 16, "pulses": [0, 4, 8, 12], "pitch": [6, 6, 6, 6]}}
+    }
+  }
+}

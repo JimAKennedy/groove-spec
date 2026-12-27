@@ -46,8 +46,9 @@ class Window {
 public:
     Window(std::int64_t low, std::size_t width, const Asking& asking) : low_(low), width_(width), asking_(asking) {}
 
-    // Counts what `make` will do for `p` turned by `by`, and notes the names it will need.
-    std::optional<Error> visit(const Pattern& p, Turn by) {
+    // Counts what `make` will do for `p` turned by `by` and `under` changes of moduli, and notes the
+    // names it will need.
+    std::optional<Error> visit(const Pattern& p, Turn by, Moduli::Id under) {
         if (auto e = asking_.spend(static_cast<std::int64_t>(width_ + p.list().size()))) {
             return e;
         }
@@ -64,13 +65,16 @@ public:
             return asking_.spend(n);
         }
         if (p.op() == Pattern::Op::Ref) {
-            const std::size_t place = asking_.place(p.name());
-            names_[place] = &p.name();
+            const std::size_t place = asking_.place(p.name(), under);
+            names_[place] = Name{&p.name(), under};
             needed_[place].insert(by);
             return std::nullopt;
         }
+        if (p.op() == Pattern::Op::Moduli) {
+            under = asking_.moduli.under(p, under);
+        }
         for (const Pattern& part : p.operands()) {
-            if (auto e = visit(part, p.op() == Pattern::Op::Rotate ? by.plus(p.ints()[0]) : by)) {
+            if (auto e = visit(part, p.op() == Pattern::Op::Rotate ? by.plus(p.ints()[0]) : by, under)) {
                 return e;
             }
         }
@@ -83,20 +87,21 @@ public:
         for (auto next = needed_.rbegin(); next != needed_.rend(); ++next) {
             // Visiting adds names that come later in this order alone.
             for (const Turn& by : next->second) {
-                if (auto e = visit(asking_.table.at(*names_.at(next->first)), by)) {
+                const Name name = names_.at(next->first);
+                if (auto e = visit(asking_.table.at(*name.name), by, name.under)) {
                     return e;
                 }
             }
         }
         for (const auto& [place, turns] : needed_) {
             for (const Turn& by : turns) {
-                made_.emplace(std::pair(place, by), make(asking_.table.at(*names_.at(place)), by));
+                made_.emplace(std::pair(place, by), make(asking_.table.at(*names_.at(place).name), by, names_.at(place).under));
             }
         }
         return std::nullopt;
     }
 
-    Bits make(const Pattern& p, Turn by) const {
+    Bits make(const Pattern& p, Turn by, Moduli::Id under) const {
         switch (p.op()) {
         case Pattern::Op::Euclid: {
             const auto listed = evaluate(p, {}, asking_.limits);
@@ -106,6 +111,7 @@ public:
             break;  // unreachable: its arguments are right and its period within the limit
         }
         case Pattern::Op::Residue:
+            return every(asking_.moduli.modulus(p.ints()[0], under), asking_.moduli.remainders(p.ints()[0], p.list(), under), by);
         case Pattern::Op::Fixed:
             return every(p.ints()[0], p.list(), by);
         case Pattern::Op::Cells: {
@@ -119,9 +125,9 @@ public:
         }
         case Pattern::Op::Union:
         case Pattern::Op::Intersect: {
-            Bits out = make(p.operands()[0], by);
+            Bits out = make(p.operands()[0], by, under);
             for (std::size_t k = 1; k < p.operands().size(); ++k) {
-                const Bits part = make(p.operands()[k], by);
+                const Bits part = make(p.operands()[k], by, under);
                 for (std::size_t i = 0; i < width_; ++i) {
                     out[i] = p.op() == Pattern::Op::Union ? out[i] || part[i] : out[i] && part[i];
                 }
@@ -129,14 +135,16 @@ public:
             return out;
         }
         case Pattern::Op::Complement: {
-            Bits out = make(p.operands()[0], by);
+            Bits out = make(p.operands()[0], by, under);
             out.flip();
             return out;
         }
         case Pattern::Op::Rotate:
-            return make(p.operands()[0], by.plus(p.ints()[0]));
+            return make(p.operands()[0], by.plus(p.ints()[0]), under);
+        case Pattern::Op::Moduli:
+            return make(p.operands()[0], by, asking_.moduli.under(p, under));
         case Pattern::Op::Ref:
-            return made_.at(std::pair(asking_.place(p.name()), by));
+            return made_.at(std::pair(asking_.place(p.name(), under), by));
         }
         return Bits(width_);
     }
@@ -163,7 +171,11 @@ private:
     const std::int64_t low_;
     const std::size_t width_;  // below 2^31
     const Asking& asking_;
-    std::map<std::size_t, const std::string*> names_;  // by place
+    struct Name {
+        const std::string* name = nullptr;
+        Moduli::Id under = 0;
+    };
+    std::map<std::size_t, Name> names_;             // by place
     std::map<std::size_t, std::set<Turn>> needed_;     // by place, how each is turned
     std::map<std::pair<std::size_t, Turn>, Bits> made_;
 };
@@ -186,13 +198,13 @@ Result<std::vector<std::int64_t>> numbersWithin(const Pattern& pattern, std::int
         return e;
     }
     Window window(low, static_cast<std::size_t>(further + 1), asking);
-    if (auto e = window.visit(pattern, {})) {
+    if (auto e = window.visit(pattern, {}, 0)) {
         return *std::move(e);
     }
     if (auto e = window.names()) {
         return *std::move(e);
     }
-    const Bits bits = window.make(pattern, {});
+    const Bits bits = window.make(pattern, {}, 0);
     for (std::size_t i = 0; i < bits.size(); ++i) {
         if (bits[i]) {
             out.push_back(low + static_cast<std::int64_t>(i));

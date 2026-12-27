@@ -1,0 +1,17 @@
+{
+  "case": "moduli-through-two-names",
+  "description": "And behind the names that one refers to.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"both": {"union": [{"ref": "a"}, {"rotate": [{"ref": "b"}, 2]}]}, "a": {"residue": [8, [0, 3]]}, "b": {"residue": [5, [1]]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"ref": "both"}, {"8": 7, "5": 6}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 42, "onsets": [0, 3, 7, 9, 10, 14, 15, 17, 21, 24, 27, 28, 31, 33, 35, 38, 39], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 3, 7, 9, 10, 14, 15, 17, 21, 24, 27, 28, 31, 33, 35, 38, 39, 42, 45]}}
+    }
+  }
+}

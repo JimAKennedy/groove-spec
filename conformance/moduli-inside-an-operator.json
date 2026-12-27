@@ -1,0 +1,16 @@
+{
+  "case": "moduli-inside-an-operator",
+  "description": "A changed pattern may stand inside any operator.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"complement": {"rotate": [{"moduli": [{"residue": [8, [2, 7]]}, {"8": 5}]}, -3]}}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 5, "onsets": [0, 1, 2, 3], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27, 28, 30, 31, 32, 33, 35, 36, 37, 38, 40, 41, 42, 43, 45, 46, 47]}}
+    }
+  }
+}

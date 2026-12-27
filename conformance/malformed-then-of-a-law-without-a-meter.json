@@ -1,0 +1,16 @@
+{
+  "case": "malformed-then-of-a-law-without-a-meter",
+  "description": "A law too needs a meter to change.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}}},
+      {"law": {"lane": "cello", "pitch": "any", "then": [{"at": 1, "from": {"residue": [2, [0]]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/then/0/at"}]
+  }
+}

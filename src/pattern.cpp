@@ -61,6 +61,18 @@ Pattern Pattern::ref(std::string name) {
     return Pattern(std::make_shared<const Node>(Node{Op::Ref, {}, {}, {}, std::move(name)}));
 }
 
+Pattern Pattern::moduli(Pattern operand, const std::vector<std::pair<std::int64_t, std::int64_t>>& changes, Room room) {
+    std::vector<Pattern> operands;
+    operands.push_back(std::move(operand));
+    std::vector<std::int64_t> list;
+    for (const auto& [from, to] : changes) {
+        list.push_back(from);
+        list.push_back(to);
+    }
+    return Pattern(std::make_shared<const Node>(
+        Node{Op::Moduli, {room == Room::Drop ? 1 : 0}, std::move(list), std::move(operands), {}}));
+}
+
 Pattern::Op Pattern::op() const { return node_->op; }
 const std::vector<std::int64_t>& Pattern::ints() const { return node_->ints; }
 const std::vector<std::int64_t>& Pattern::list() const { return node_->list; }

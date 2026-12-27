@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-after-a-reserved-pattern",
+  "description": "A fault in the changes is told in its place.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"archetype": "x"}, {"8": "7"}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/1/8"}]
+  }
+}

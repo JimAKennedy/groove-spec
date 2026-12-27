@@ -1,0 +1,20 @@
+{
+  "case": "then-with-a-keep",
+  "description": "A pulse has the draw it always had, whichever pattern has a hit there.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}, "then": [{"at": 2, "pattern": {"residue": [3, [0, 1]]}}]}},
+      {"law": {"lane": "rim", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "key": "bf86cd341b68c407"}], "then": [{"at": "2/1", "lane": {"pulse": "1/16", "period": 3, "onsets": [0, 1], "accented": [], "laws": [{"keep": "1/2", "key": "bf86cd341b68c407"}]}}], "sounds": {"from": 0, "to": 96, "pulses": [0, 3, 4, 5, 6, 7, 8, 9, 12, 15, 18, 20, 23, 24, 26, 28, 30, 31, 33, 34, 36, 43, 45, 46, 49, 51, 54, 55, 58, 60, 61, 63, 64, 70, 82, 84, 85, 90, 91, 93, 94]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

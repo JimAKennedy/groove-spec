@@ -1,0 +1,15 @@
+{
+  "case": "reserved-within-a-then",
+  "description": "A reserved pattern in a change is told by its name.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"archetype": "x"}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/0/play/then/0/pattern/archetype", "construct": "archetype"}]
+  }
+}

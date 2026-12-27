@@ -1,0 +1,14 @@
+{
+  "case": "invalid-moduli-in-an-accent",
+  "description": "So is an accent.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "accent": [{"residue": [8, [0]]}, {"moduli": [{"residue": [8, [0]]}, {"7": 5}]}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/accent/1"}]
+  }
+}

@@ -327,7 +327,7 @@ changes the same files.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC32 | An operator for changing moduli (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC32 | An operator for changing moduli (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 
 ### Slice M011/S02 — Density moves, and is laid out as a grid
 

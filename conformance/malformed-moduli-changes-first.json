@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-changes-first",
+  "description": "The pattern comes first.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"8": 7}, {"residue": [8, [1]]}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/0/8"}]
+  }
+}

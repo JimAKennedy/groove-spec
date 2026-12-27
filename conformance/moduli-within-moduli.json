@@ -1,0 +1,16 @@
+{
+  "case": "moduli-within-moduli",
+  "description": "The change within is made first, and the one outside changes the formula it gives.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"moduli": [{"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, {"8": 7}]}, {"7": 9, "5": 4}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 36, "onsets": [1, 3, 4, 5, 9, 12, 13, 17, 21, 22, 25, 29, 30, 31, 33], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [1, 3, 4, 5, 9, 12, 13, 17, 21, 22, 25, 29, 30, 31, 33, 37, 39, 40, 41, 45]}}
+    }
+  }
+}

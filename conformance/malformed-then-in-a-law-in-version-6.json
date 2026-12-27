@@ -1,0 +1,17 @@
+{
+  "case": "malformed-then-in-a-law-in-version-6",
+  "description": "And a law.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": "any", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "then": [{"at": 1, "from": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/then"}]
+  }
+}

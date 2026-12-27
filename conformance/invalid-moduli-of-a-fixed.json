@@ -1,0 +1,14 @@
+{
+  "case": "invalid-moduli-of-a-fixed",
+  "description": "Nor are the `steps` of a `fixed`.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"union": [{"fixed": [1], "steps": 8}, {"cells": [5, 3]}, {"residue": [3, [0]]}]}, {"8": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

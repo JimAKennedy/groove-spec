@@ -1,0 +1,16 @@
+{
+  "case": "moduli-drop-one-side",
+  "description": "One silent `residue` in a union leaves the rest, and its modulus still counts in the period.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"union": [{"residue": [8, [7]]}, {"residue": [3, [1]]}]}, {"8": 5}, "drop"]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 15, "onsets": [1, 4, 7, 10, 13], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46]}}
+    }
+  }
+}

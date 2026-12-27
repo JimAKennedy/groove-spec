@@ -42,7 +42,7 @@ using groovespec::testing::member;
 using groovespec::testing::toText;
 using groovespec::testing::writeString;
 
-std::size_t casesRaised = 0;  // how many were performed again at version 6
+std::size_t casesRaised = 0;  // how many were performed again at version 7
 
 std::filesystem::path conformanceDir() {
   return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
@@ -173,6 +173,270 @@ std::string timeText(const groovespec::Time& t) {
   return std::to_string(t.num) + "/" + std::to_string(t.den);
 }
 
+// The first difference in one lane, or in a lane as it is from one of its changes on.
+std::string compareLane(const std::string& file, const std::string& base, const json::Value* want, const PerformedLane* lane) {
+  const auto& hits = lane->hits;
+  const std::string pulse = groovespec::toString(lane->pulse);
+  const json::Value* wantPulse = &required(*want, "pulse", json::Value::Type::String);
+  if (wantPulse->text != pulse) {
+    return line(file, base + "pulse", quoted(wantPulse->text), quoted(pulse));
+  }
+  std::vector<std::int64_t> accented, levels;
+  for (std::size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
+    if (hits.levels[i] != 0) {
+      accented.push_back(hits.onsets.pulses[i]);
+      levels.push_back(hits.levels[i]);
+    }
+  }
+  const json::Value* period = &required(*want, "period", json::Value::Type::Integer);
+  if (period->integer != hits.onsets.period) {
+    return line(file, base + "period", std::to_string(period->integer),
+                std::to_string(hits.onsets.period));
+  }
+  const json::Value* onsets = &required(*want, "onsets", json::Value::Type::Array);
+  if (intsOf(*onsets) != hits.onsets.pulses) {
+    return line(file, base + "onsets", showInts(intsOf(*onsets)), showInts(hits.onsets.pulses));
+  }
+  const json::Value* acc = &required(*want, "accented", json::Value::Type::Array);
+  if (intsOf(*acc) != accented) {
+    return line(file, base + "accented", showInts(intsOf(*acc)), showInts(accented));
+  }
+  // A case that leaves `levels` out expects level 1 for every accented hit.
+  const json::Value* wantedLevels = member(*want, "levels");
+  const std::vector<std::int64_t> wantLevels =
+      wantedLevels == nullptr ? std::vector<std::int64_t>(accented.size(), 1)
+                              : intsOf(*wantedLevels);
+  if (wantLevels != levels) {
+    return line(file, base + "levels", showInts(wantLevels), showInts(levels));
+  }
+  // The voices of each hit, by name, or "absent" where the lane gives none.
+  const auto listed = [](const json::Value* given) {
+    std::string out = given ? "" : "absent";
+    for (std::size_t i = 0; given && i < given->items.size(); ++i) out += given->items[i].text + " ";
+    return out;
+  };
+  using Kind = groovespec::Law::Kind;
+  const auto draws = [&](Kind kind) {
+    return std::any_of(lane->laws.begin(), lane->laws.end(), [&](const auto& law) { return law.kind == kind; });
+  };
+  // Where a law draws them the hits have none.
+  if ((draws(Kind::Voice) && !hits.voices.empty()) || (draws(Kind::Pitch) && !hits.steps.empty())) {
+    return line(file, base + "laws", "no voices or steps where they are drawn", "some");
+  }
+  if ((draws(Kind::Length) && !hits.lengths.empty()) || (draws(Kind::Dynamic) && !hits.dynamics.empty())) {
+    return line(file, base + "laws", "no lengths or dynamics where they are drawn", "some");
+  }
+  for (const auto& [field, kind, given, places] :
+       {std::tuple("length", Kind::Length, textsOf(lane->lengths), hits.lengths), std::tuple("dynamic", Kind::Dynamic, textsOf(lane->dynamics), hits.dynamics)}) {
+    std::string taken = given.empty() || draws(kind) ? "absent" : "";
+    for (std::size_t i = 0; taken != "absent" && i < hits.onsets.pulses.size(); ++i) {
+      taken += given.at(static_cast<std::size_t>(places.at(i))) + " ";
+    }
+    if (const std::string wanted = listed(member(*want, field)); wanted != taken) {
+      return line(file, base + field, wanted, taken);
+    }
+  }
+  const bool named = !lane->voices.empty() && !draws(Kind::Voice);
+  std::string voices = named ? "" : "absent";
+  for (std::size_t i = 0; named && i < hits.onsets.pulses.size(); ++i) {
+    voices += lane->voices.at(static_cast<std::size_t>(hits.voices.at(i))) + " ";
+  }
+  if (const std::string wanted = listed(member(*want, "voice")); wanted != voices) {
+    return line(file, base + "voice", wanted, voices);
+  }
+  // The steps of each hit and their unit, or "absent" likewise.
+  const auto stepsOf = [&](const json::Value* given) {
+    return given ? showInts(intsOf(*given)) : std::string("absent");
+  };
+  const json::Value* wantUnit = member(*want, "pitchUnit");
+  const std::string unit = lane->unit ? toString(*lane->unit) : "absent";
+  if ((wantUnit ? wantUnit->text : "absent") != unit) {
+    return line(file, base + "pitchUnit", wantUnit ? wantUnit->text : "absent", unit);
+  }
+  const json::Value* wantOrigin = member(*want, "origin");
+  const std::string origin = lane->origin ? groovespec::noteName(*lane->origin) : "absent";
+  if ((wantOrigin ? wantOrigin->text : "absent") != origin) {
+    return line(file, base + "origin", wantOrigin ? wantOrigin->text : "absent", origin);
+  }
+  const std::string steps = lane->unit && !draws(Kind::Pitch) ? showInts(hits.steps) : "absent";
+  if (const std::string wanted = stepsOf(member(*want, "pitch")); wanted != steps) {
+    return line(file, base + "pitch", wanted, steps);
+  }
+  std::string wantLaws, laws;
+  if (const json::Value* given = member(*want, "laws")) {
+    for (const auto& law : given->items) {
+      const json::Value* in = member(law, "in");
+      std::string drawn;
+      for (const char* kind : {"voice", "pitch", "length", "dynamic"}) {
+        const json::Value* weights = member(law, kind);
+        if (weights == nullptr) continue;
+        drawn = kind;
+        std::set<std::string> each;  // since their order is not part of a case
+        for (const auto& w : weights->members) each.insert(" " + w.key + "=" + std::to_string(w.value.integer));
+        for (const std::string& w : each) drawn += w;
+      }
+      if (drawn.empty()) drawn = required(law, "keep", json::Value::Type::String).text;
+      if (const json::Value* loop = member(law, "loop")) drawn += " loop " + std::to_string(loop->integer);
+      if (const json::Value* again = member(law, "again")) drawn += " " + again->text;
+      wantLaws += drawn + " in " + stepsOf(in) + " by " +
+                  required(law, "key", json::Value::Type::String).text + "; ";
+    }
+  }
+  for (const auto& law : lane->laws) {
+    std::string drawn = std::to_string(law.keep.num) + "/" + std::to_string(law.keep.den);
+    if (law.kind != Kind::Keep) {
+      const std::vector<std::string> names = law.kind == Kind::Voice ? lane->voices : law.kind == Kind::Length ? textsOf(lane->lengths) : textsOf(lane->dynamics);
+      drawn = law.kind == Kind::Voice ? "voice" : law.kind == Kind::Pitch ? "pitch" : law.kind == Kind::Length ? "length" : "dynamic";
+      std::set<std::string> each;
+      for (const auto& w : law.weights)
+        each.insert(" " + (law.kind == Kind::Pitch ? std::to_string(w.of) : names.at(static_cast<std::size_t>(w.of))) +
+                    "=" + std::to_string(w.weight));
+      for (const std::string& w : each) drawn += w;
+    }
+    if (law.loop) drawn += " loop " + std::to_string(*law.loop);
+    if (law.again) drawn += *law.again == groovespec::Law::Again::Redraw ? " redraw" : " repeat";
+    laws += drawn + " in " +
+            (law.in ? showInts(*law.in) : "absent") + " by " + groovespec::keyText(law.key) + "; ";
+  }
+  if (wantLaws != laws) {
+    return line(file, base + "laws", wantLaws.empty() ? "none" : wantLaws, laws.empty() ? "none" : laws);
+  }
+  std::string wantChanges, changes;
+  if (const json::Value* given = member(*want, "changes")) {
+    for (const auto& c : given->items) {
+      wantChanges += required(c, "type", json::Value::Type::String).text + " from " +
+                     required(c, "start", json::Value::Type::String).text + " at";
+      for (const auto& time : required(c, "at", json::Value::Type::Array).items) {
+        wantChanges += " " + time.text;
+      }
+      wantChanges += "; ";
+    }
+  }
+  for (const auto& c : lane->changes) {
+    changes += (c.type == groovespec::Change::Type::Construction ? "construction" : "reduction") +
+               (" from " + timeText(c.start)) + " at";
+    for (const auto& time : c.at) {
+      changes += " " + timeText(time);
+    }
+    changes += "; ";
+  }
+  if (wantChanges != changes) {
+    return line(file, base + "changes", wantChanges, changes);
+  }
+  std::string wantShifts, shifts;
+  if (const json::Value* given = member(*want, "shifts")) {
+    for (const auto& s : given->items) {
+      wantShifts += required(s, "at", json::Value::Type::String).text + " to " +
+                    std::to_string(required(s, "offset", json::Value::Type::Integer).integer) + "; ";
+    }
+  }
+  for (const auto& s : lane->shifts) {
+    shifts += timeText(s.at) + " to " + std::to_string(s.offset) + "; ";
+  }
+  if (wantShifts != shifts) {
+    return line(file, base + "shifts", wantShifts, shifts);
+  }
+  const auto showBreaks = [](const std::vector<std::pair<std::string, std::string>>& v) {
+    std::string out = "[";
+    for (std::size_t i = 0; i < v.size(); ++i) {
+      out += (i > 0 ? ", " : "") + v[i].second + " in " + v[i].first;
+    }
+    return out + "]";
+  };
+  std::vector<std::pair<std::string, std::string>> wantBreaks, breaks;
+  if (const json::Value* given = member(*want, "breaks")) {
+    for (const auto& b : given->items) {
+      wantBreaks.emplace_back(required(b, "every", json::Value::Type::String).text,
+                              required(b, "length", json::Value::Type::String).text);
+    }
+  }
+  for (const auto& b : lane->breaks) {
+    breaks.emplace_back(timeText(b.every), timeText(b.length));
+  }
+  if (wantBreaks != breaks) {
+    return line(file, base + "breaks", showBreaks(wantBreaks), showBreaks(breaks));
+  }
+  const json::Value* wantThen = member(*want, "then");
+  const std::size_t stretches = wantThen ? wantThen->items.size() : 0;
+  for (std::size_t i = 0; i < std::min(stretches, lane->then.size()); ++i) {
+    const json::Value& item = wantThen->items[i];
+    const std::string at = base + "then/" + std::to_string(i) + "/";
+    const std::string& wantAt = required(item, "at", json::Value::Type::String).text;
+    if (const std::string is = timeText(lane->then[i].at); wantAt != is) {
+      return line(file, at + "at", quoted(wantAt), quoted(is));
+    }
+    const std::string d = compareLane(file, at + "lane/", &required(item, "lane", json::Value::Type::Object), &lane->then[i].lane);
+    if (!d.empty()) return d;
+    if (!lane->then[i].lane.then.empty() || lane->then[i].lane.name != lane->name || lane->then[i].lane.stratum != lane->stratum) {
+      return line(file, at + "lane", "the same lane, which does not change again", "another");
+    }
+  }
+  if (stretches != lane->then.size()) {
+    return line(file, base + "then", std::to_string(stretches), std::to_string(lane->then.size()));
+  }
+  std::vector<const json::Value*> windows;
+  if (const json::Value* asked = member(*want, "sounds")) {
+    if (asked->type == json::Value::Type::Array)
+      for (const json::Value& each : asked->items) windows.push_back(&each);
+    else
+      windows.push_back(asked);
+  }
+  for (const json::Value* window : windows) {
+    const json::Value* asked = member(*window, "playing");
+    const std::int64_t playing = asked ? asked->integer : 0;
+    std::vector<std::int64_t> heard, heardAt, heardSteps;
+    std::string heardAs, heardLengths, heardDynamics;
+    const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
+    for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
+      const auto level = groovespec::heard(*lane, p, playing);
+      if (level.has_value() != groovespec::sounds(*lane, p, playing)) {
+        return line(file, base + "sounds", "sounds as heard", std::to_string(p));
+      }
+      if (level) {
+        heard.push_back(p);
+        heardAt.push_back(*level);
+        const auto hit = groovespec::hitAt(*lane, p, playing);
+        if (!hit || hit->level != *level) {
+          return line(file, base + "sounds", "hitAt as heard", std::to_string(p));
+        }
+        heardSteps.push_back(hit->step);
+        if (hit->length.has_value() == lane->lengths.empty() || hit->dynamic.has_value() == lane->dynamics.empty()) {
+          return line(file, base + "sounds", "a length and a dynamic where the lane lists them, and only there", std::to_string(p));
+        }
+        if (hit->length) heardLengths += toString(*hit->length) + " ";
+        if (hit->dynamic) heardDynamics += toString(*hit->dynamic) + " ";
+        if (!lane->voices.empty()) {
+          heardAs += lane->voices.at(static_cast<std::size_t>(hit->voice)) + " ";
+        }
+      }
+    }
+    const std::vector<std::int64_t> pulses =
+        intsOf(required(*window, "pulses", json::Value::Type::Array));
+    if (pulses != heard) {
+      return line(file, base + "sounds", showInts(pulses), showInts(heard));
+    }
+    const json::Value* wantHeardAt = member(*window, "levels");
+    if (wantHeardAt && intsOf(*wantHeardAt) != heardAt) {
+      return line(file, base + "sounds", showInts(intsOf(*wantHeardAt)), showInts(heardAt));
+    }
+    const json::Value* wantHeardAs = member(*window, "voice");
+    if (wantHeardAs && listed(wantHeardAs) != heardAs) {
+      return line(file, base + "sounds", listed(wantHeardAs), heardAs);
+    }
+    for (const auto& [field, heardThese] : {std::pair("length", heardLengths), std::pair("dynamic", heardDynamics)}) {
+      const json::Value* wanted = member(*window, field);
+      if (wanted && listed(wanted) != heardThese) {
+        return line(file, base + "sounds", listed(wanted), heardThese);
+      }
+    }
+    const json::Value* wantSteps = member(*window, "pitch");
+    if (wantSteps && intsOf(*wantSteps) != heardSteps) {
+      return line(file, base + "sounds", stepsOf(wantSteps), showInts(heardSteps));
+    }
+  }
+  return "";
+}
+
 // The first difference between a case's expectation and what perform returned.
 std::string compareLanes(const std::string& file, const std::string& at, const json::Value& lanes,
                          const std::vector<PerformedLane>& performed) {
@@ -203,248 +467,8 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if (want == nullptr || want->type != json::Value::Type::Object) {
       throw CaseFileError("lane `" + name + "` is not an object");
     }
-    const std::string base = at + "lanes/" + name + "/";
-    const auto& hits = lane->hits;
-    const std::string pulse = groovespec::toString(lane->pulse);
-    const json::Value* wantPulse = &required(*want, "pulse", json::Value::Type::String);
-    if (wantPulse->text != pulse) {
-      return line(file, base + "pulse", quoted(wantPulse->text), quoted(pulse));
-    }
-    std::vector<std::int64_t> accented, levels;
-    for (std::size_t i = 0; i < hits.onsets.pulses.size(); ++i) {
-      if (hits.levels[i] != 0) {
-        accented.push_back(hits.onsets.pulses[i]);
-        levels.push_back(hits.levels[i]);
-      }
-    }
-    const json::Value* period = &required(*want, "period", json::Value::Type::Integer);
-    if (period->integer != hits.onsets.period) {
-      return line(file, base + "period", std::to_string(period->integer),
-                  std::to_string(hits.onsets.period));
-    }
-    const json::Value* onsets = &required(*want, "onsets", json::Value::Type::Array);
-    if (intsOf(*onsets) != hits.onsets.pulses) {
-      return line(file, base + "onsets", showInts(intsOf(*onsets)), showInts(hits.onsets.pulses));
-    }
-    const json::Value* acc = &required(*want, "accented", json::Value::Type::Array);
-    if (intsOf(*acc) != accented) {
-      return line(file, base + "accented", showInts(intsOf(*acc)), showInts(accented));
-    }
-    // A case that leaves `levels` out expects level 1 for every accented hit.
-    const json::Value* wantedLevels = member(*want, "levels");
-    const std::vector<std::int64_t> wantLevels =
-        wantedLevels == nullptr ? std::vector<std::int64_t>(accented.size(), 1)
-                                : intsOf(*wantedLevels);
-    if (wantLevels != levels) {
-      return line(file, base + "levels", showInts(wantLevels), showInts(levels));
-    }
-    // The voices of each hit, by name, or "absent" where the lane gives none.
-    const auto listed = [](const json::Value* given) {
-      std::string out = given ? "" : "absent";
-      for (std::size_t i = 0; given && i < given->items.size(); ++i) out += given->items[i].text + " ";
-      return out;
-    };
-    using Kind = groovespec::Law::Kind;
-    const auto draws = [&](Kind kind) {
-      return std::any_of(lane->laws.begin(), lane->laws.end(), [&](const auto& law) { return law.kind == kind; });
-    };
-    // Where a law draws them the hits have none.
-    if ((draws(Kind::Voice) && !hits.voices.empty()) || (draws(Kind::Pitch) && !hits.steps.empty())) {
-      return line(file, base + "laws", "no voices or steps where they are drawn", "some");
-    }
-    if ((draws(Kind::Length) && !hits.lengths.empty()) || (draws(Kind::Dynamic) && !hits.dynamics.empty())) {
-      return line(file, base + "laws", "no lengths or dynamics where they are drawn", "some");
-    }
-    for (const auto& [field, kind, given, places] :
-         {std::tuple("length", Kind::Length, textsOf(lane->lengths), hits.lengths), std::tuple("dynamic", Kind::Dynamic, textsOf(lane->dynamics), hits.dynamics)}) {
-      std::string taken = given.empty() || draws(kind) ? "absent" : "";
-      for (std::size_t i = 0; taken != "absent" && i < hits.onsets.pulses.size(); ++i) {
-        taken += given.at(static_cast<std::size_t>(places.at(i))) + " ";
-      }
-      if (const std::string wanted = listed(member(*want, field)); wanted != taken) {
-        return line(file, base + field, wanted, taken);
-      }
-    }
-    const bool named = !lane->voices.empty() && !draws(Kind::Voice);
-    std::string voices = named ? "" : "absent";
-    for (std::size_t i = 0; named && i < hits.onsets.pulses.size(); ++i) {
-      voices += lane->voices.at(static_cast<std::size_t>(hits.voices.at(i))) + " ";
-    }
-    if (const std::string wanted = listed(member(*want, "voice")); wanted != voices) {
-      return line(file, base + "voice", wanted, voices);
-    }
-    // The steps of each hit and their unit, or "absent" likewise.
-    const auto stepsOf = [&](const json::Value* given) {
-      return given ? showInts(intsOf(*given)) : std::string("absent");
-    };
-    const json::Value* wantUnit = member(*want, "pitchUnit");
-    const std::string unit = lane->unit ? toString(*lane->unit) : "absent";
-    if ((wantUnit ? wantUnit->text : "absent") != unit) {
-      return line(file, base + "pitchUnit", wantUnit ? wantUnit->text : "absent", unit);
-    }
-    const json::Value* wantOrigin = member(*want, "origin");
-    const std::string origin = lane->origin ? groovespec::noteName(*lane->origin) : "absent";
-    if ((wantOrigin ? wantOrigin->text : "absent") != origin) {
-      return line(file, base + "origin", wantOrigin ? wantOrigin->text : "absent", origin);
-    }
-    const std::string steps = lane->unit && !draws(Kind::Pitch) ? showInts(hits.steps) : "absent";
-    if (const std::string wanted = stepsOf(member(*want, "pitch")); wanted != steps) {
-      return line(file, base + "pitch", wanted, steps);
-    }
-    std::string wantLaws, laws;
-    if (const json::Value* given = member(*want, "laws")) {
-      for (const auto& law : given->items) {
-        const json::Value* in = member(law, "in");
-        std::string drawn;
-        for (const char* kind : {"voice", "pitch", "length", "dynamic"}) {
-          const json::Value* weights = member(law, kind);
-          if (weights == nullptr) continue;
-          drawn = kind;
-          std::set<std::string> each;  // since their order is not part of a case
-          for (const auto& w : weights->members) each.insert(" " + w.key + "=" + std::to_string(w.value.integer));
-          for (const std::string& w : each) drawn += w;
-        }
-        if (drawn.empty()) drawn = required(law, "keep", json::Value::Type::String).text;
-        if (const json::Value* loop = member(law, "loop")) drawn += " loop " + std::to_string(loop->integer);
-        if (const json::Value* again = member(law, "again")) drawn += " " + again->text;
-        wantLaws += drawn + " in " + stepsOf(in) + " by " +
-                    required(law, "key", json::Value::Type::String).text + "; ";
-      }
-    }
-    for (const auto& law : lane->laws) {
-      std::string drawn = std::to_string(law.keep.num) + "/" + std::to_string(law.keep.den);
-      if (law.kind != Kind::Keep) {
-        const std::vector<std::string> names = law.kind == Kind::Voice ? lane->voices : law.kind == Kind::Length ? textsOf(lane->lengths) : textsOf(lane->dynamics);
-        drawn = law.kind == Kind::Voice ? "voice" : law.kind == Kind::Pitch ? "pitch" : law.kind == Kind::Length ? "length" : "dynamic";
-        std::set<std::string> each;
-        for (const auto& w : law.weights)
-          each.insert(" " + (law.kind == Kind::Pitch ? std::to_string(w.of) : names.at(static_cast<std::size_t>(w.of))) +
-                      "=" + std::to_string(w.weight));
-        for (const std::string& w : each) drawn += w;
-      }
-      if (law.loop) drawn += " loop " + std::to_string(*law.loop);
-      if (law.again) drawn += *law.again == groovespec::Law::Again::Redraw ? " redraw" : " repeat";
-      laws += drawn + " in " +
-              (law.in ? showInts(*law.in) : "absent") + " by " + groovespec::keyText(law.key) + "; ";
-    }
-    if (wantLaws != laws) {
-      return line(file, base + "laws", wantLaws.empty() ? "none" : wantLaws, laws.empty() ? "none" : laws);
-    }
-    std::string wantChanges, changes;
-    if (const json::Value* given = member(*want, "changes")) {
-      for (const auto& c : given->items) {
-        wantChanges += required(c, "type", json::Value::Type::String).text + " from " +
-                       required(c, "start", json::Value::Type::String).text + " at";
-        for (const auto& time : required(c, "at", json::Value::Type::Array).items) {
-          wantChanges += " " + time.text;
-        }
-        wantChanges += "; ";
-      }
-    }
-    for (const auto& c : lane->changes) {
-      changes += (c.type == groovespec::Change::Type::Construction ? "construction" : "reduction") +
-                 (" from " + timeText(c.start)) + " at";
-      for (const auto& time : c.at) {
-        changes += " " + timeText(time);
-      }
-      changes += "; ";
-    }
-    if (wantChanges != changes) {
-      return line(file, base + "changes", wantChanges, changes);
-    }
-    std::string wantShifts, shifts;
-    if (const json::Value* given = member(*want, "shifts")) {
-      for (const auto& s : given->items) {
-        wantShifts += required(s, "at", json::Value::Type::String).text + " to " +
-                      std::to_string(required(s, "offset", json::Value::Type::Integer).integer) + "; ";
-      }
-    }
-    for (const auto& s : lane->shifts) {
-      shifts += timeText(s.at) + " to " + std::to_string(s.offset) + "; ";
-    }
-    if (wantShifts != shifts) {
-      return line(file, base + "shifts", wantShifts, shifts);
-    }
-    const auto showBreaks = [](const std::vector<std::pair<std::string, std::string>>& v) {
-      std::string out = "[";
-      for (std::size_t i = 0; i < v.size(); ++i) {
-        out += (i > 0 ? ", " : "") + v[i].second + " in " + v[i].first;
-      }
-      return out + "]";
-    };
-    std::vector<std::pair<std::string, std::string>> wantBreaks, breaks;
-    if (const json::Value* given = member(*want, "breaks")) {
-      for (const auto& b : given->items) {
-        wantBreaks.emplace_back(required(b, "every", json::Value::Type::String).text,
-                                required(b, "length", json::Value::Type::String).text);
-      }
-    }
-    for (const auto& b : lane->breaks) {
-      breaks.emplace_back(timeText(b.every), timeText(b.length));
-    }
-    if (wantBreaks != breaks) {
-      return line(file, base + "breaks", showBreaks(wantBreaks), showBreaks(breaks));
-    }
-    std::vector<const json::Value*> windows;
-    if (const json::Value* asked = member(*want, "sounds")) {
-      if (asked->type == json::Value::Type::Array)
-        for (const json::Value& each : asked->items) windows.push_back(&each);
-      else
-        windows.push_back(asked);
-    }
-    for (const json::Value* window : windows) {
-      const json::Value* asked = member(*window, "playing");
-      const std::int64_t playing = asked ? asked->integer : 0;
-      std::vector<std::int64_t> heard, heardAt, heardSteps;
-      std::string heardAs, heardLengths, heardDynamics;
-      const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
-      for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
-        const auto level = groovespec::heard(*lane, p, playing);
-        if (level.has_value() != groovespec::sounds(*lane, p, playing)) {
-          return line(file, base + "sounds", "sounds as heard", std::to_string(p));
-        }
-        if (level) {
-          heard.push_back(p);
-          heardAt.push_back(*level);
-          const auto hit = groovespec::hitAt(*lane, p, playing);
-          if (!hit || hit->level != *level) {
-            return line(file, base + "sounds", "hitAt as heard", std::to_string(p));
-          }
-          heardSteps.push_back(hit->step);
-          if (hit->length.has_value() == lane->lengths.empty() || hit->dynamic.has_value() == lane->dynamics.empty()) {
-            return line(file, base + "sounds", "a length and a dynamic where the lane lists them, and only there", std::to_string(p));
-          }
-          if (hit->length) heardLengths += toString(*hit->length) + " ";
-          if (hit->dynamic) heardDynamics += toString(*hit->dynamic) + " ";
-          if (!lane->voices.empty()) {
-            heardAs += lane->voices.at(static_cast<std::size_t>(hit->voice)) + " ";
-          }
-        }
-      }
-      const std::vector<std::int64_t> pulses =
-          intsOf(required(*window, "pulses", json::Value::Type::Array));
-      if (pulses != heard) {
-        return line(file, base + "sounds", showInts(pulses), showInts(heard));
-      }
-      const json::Value* wantHeardAt = member(*window, "levels");
-      if (wantHeardAt && intsOf(*wantHeardAt) != heardAt) {
-        return line(file, base + "sounds", showInts(intsOf(*wantHeardAt)), showInts(heardAt));
-      }
-      const json::Value* wantHeardAs = member(*window, "voice");
-      if (wantHeardAs && listed(wantHeardAs) != heardAs) {
-        return line(file, base + "sounds", listed(wantHeardAs), heardAs);
-      }
-      for (const auto& [field, heardThese] : {std::pair("length", heardLengths), std::pair("dynamic", heardDynamics)}) {
-        const json::Value* wanted = member(*window, field);
-        if (wanted && listed(wanted) != heardThese) {
-          return line(file, base + "sounds", listed(wanted), heardThese);
-        }
-      }
-      const json::Value* wantSteps = member(*window, "pitch");
-      if (wantSteps && intsOf(*wantSteps) != heardSteps) {
-        return line(file, base + "sounds", stepsOf(wantSteps), showInts(heardSteps));
-      }
-    }
+    const std::string d = compareLane(file, at + "lanes/" + name + "/", want, &*lane);
+    if (!d.empty()) return d;
   }
   return "";
 }
@@ -725,17 +749,17 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
   }
 
   const std::string difference = compareResult(file, expect, groovespec::perform(text, caps));
-  // What is refused at version 3 to 5 is refused at 6, but for the cases named as what 6 allows.
+  // What is refused at version 3 to 6 is refused at 7, but for the cases named as what 7 allows.
   const auto endsIn = [&](const std::string& end) {
     return file.size() > end.size() && file.compare(file.size() - end.size(), end.size(), end) == 0;
   };
-  const bool allowedAt6 = endsIn("-in-version-3.json") || endsIn("-in-version-4.json") || endsIn("-in-version-5.json");
+  const bool allowedAt7 = endsIn("-in-version-3.json") || endsIn("-in-version-4.json") || endsIn("-in-version-5.json") || endsIn("-in-version-6.json");
   const std::string raised = groovespec::testing::raised(text, expectRefused != nullptr ? '3' : '1');
-  if (!difference.empty() || allowedAt6 || raised.empty()) {
+  if (!difference.empty() || allowedAt7 || raised.empty()) {
     return difference;
   }
   ++casesRaised;
-  return compareResult(file + ", raised to version 6", expect, groovespec::perform(raised, caps));
+  return compareResult(file + ", raised to version 7", expect, groovespec::perform(raised, caps));
 }
 
 // A marker line: exactly `<!-- case: <name> document -->` or `... expect -->`, where

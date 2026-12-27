@@ -1,0 +1,17 @@
+{
+  "case": "moduli-in-a-from-turned-far",
+  "description": "A turn is as far as it is written, and not modulo any modulus.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}}},
+      {"pitch": {"lane": "cello", "from": {"moduli": [{"rotate": [{"residue": [8, [0, 3]]}, 9]}, {"8": 5}]}, "cycle": [0, 1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": [], "pitchUnit": "1/12", "pitch": [2, 4], "sounds": {"from": 0, "to": 16, "pulses": [0, 4, 8, 12], "pitch": [2, 4, 2, 4]}}
+    }
+  }
+}

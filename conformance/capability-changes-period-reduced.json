@@ -1,0 +1,19 @@
+{
+  "case": "capability-changes-period-reduced",
+  "description": "Each is reduced.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [4, 16]}, "then": [{"at": 1, "pattern": {"euclid": [6, 24]}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"], "maxChanges": 1, "maxPeriod": 4},
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 24, "onsets": [0, 4, 8, 12, 16, 20], "accented": []}}], "sounds": {"from": 0, "to": 32, "pulses": [0, 4, 8, 12, 16, 20, 24, 28]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

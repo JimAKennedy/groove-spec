@@ -1,0 +1,16 @@
+{
+  "case": "moduli-wrap-onto-another",
+  "description": "A remainder that wraps onto one already there counts once.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [0, 3, 7]]}, {"8": 7}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 7, "onsets": [0, 3], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 3, 7, 10, 14, 17, 21, 24, 28, 31, 35, 38, 42, 45]}}
+    }
+  }
+}

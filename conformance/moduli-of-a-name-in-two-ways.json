@@ -1,0 +1,17 @@
+{
+  "case": "moduli-of-a-name-in-two-ways",
+  "description": "A name may be changed in two ways in one pattern.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"sieve": {"residue": [8, [0, 6]]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"union": [{"moduli": [{"ref": "sieve"}, {"8": 6}]}, {"moduli": [{"ref": "sieve"}, {"8": 7}]}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 42, "onsets": [0, 6, 7, 12, 13, 14, 18, 20, 21, 24, 27, 28, 30, 34, 35, 36, 41], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 6, 7, 12, 13, 14, 18, 20, 21, 24, 27, 28, 30, 34, 35, 36, 41, 42]}}
+    }
+  }
+}

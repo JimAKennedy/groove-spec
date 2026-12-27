@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-keys-in-order",
+  "description": "The first fault among the changes is told.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [1]]}, {"8": "x", "08": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/1/8"}]
+  }
+}

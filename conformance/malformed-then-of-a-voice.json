@@ -1,0 +1,17 @@
+{
+  "case": "malformed-then-of-a-voice",
+  "description": "A voice has no scale to change.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}, "voices": ["a"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "cello", "cycle": ["a"], "then": [{"at": 1, "from": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/then"}]
+  }
+}

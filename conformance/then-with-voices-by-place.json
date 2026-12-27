@@ -1,0 +1,19 @@
+{
+  "case": "then-with-voices-by-place",
+  "description": "Voices given by place are where they were.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [7, 8]}}]}},
+      {"voice": {"lane": "rim", "where": [{"use": "open", "in": {"residue": [8, [6]]}}], "else": "closed"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "voice": ["closed", "closed", "open"], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 1, 2, 3, 4, 5, 6], "accented": [], "voice": ["closed", "closed", "closed", "closed", "closed", "closed", "open"]}}], "sounds": {"from": 0, "to": 48, "pulses": [0, 3, 6, 8, 11, 14, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46], "voice": ["closed", "closed", "open", "closed", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "open"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "case": "malformed-then-of-a-pitch-with-a-pattern",
+  "description": "A `pitch` statement changes its scale, and not the lane's pattern.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "cycle": [0], "then": [{"at": 1, "pattern": {"euclid": [5, 8]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/pitch/then/0/pattern"}]
+  }
+}

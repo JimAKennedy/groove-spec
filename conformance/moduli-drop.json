@@ -1,0 +1,16 @@
+{
+  "case": "moduli-drop",
+  "description": "With `drop` a remainder with no room is left out.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [2, 7]]}, {"8": 7}, "drop"]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 7, "onsets": [2], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [2, 9, 16, 23, 30, 37, 44]}}
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "moduli-within-moduli-not-at-once",
+  "description": "A remainder that wraps twice is taken modulo each in turn, and not modulo the last alone.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"moduli": [{"residue": [8, [7]]}, {"8": 6}]}, {"6": 4}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 4, "onsets": [1], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45]}}
+    }
+  }
+}

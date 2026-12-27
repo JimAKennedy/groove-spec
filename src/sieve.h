@@ -14,13 +14,16 @@
 #include <string>
 #include <vector>
 
+#include "moduli.h"
+
 namespace groovespec::detail {
 
 struct Asking {
     const PatternTable& table;
     const Limits& limits;
-    // A number for each name that is greater than those of all the names it refers to.
-    std::function<std::size_t(const std::string&)> place;
+    Moduli& moduli;
+    // A number for each name under changes of moduli, greater than those of all the names it refers to.
+    std::function<std::size_t(const std::string&, Moduli::Id)> place;
     // Counts work, or returns the Error of having none left.
     std::function<std::optional<Error>(std::int64_t)> spend;
 };

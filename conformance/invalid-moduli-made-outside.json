@@ -1,0 +1,14 @@
+{
+  "case": "invalid-moduli-made-outside",
+  "description": "Nor by what a change outside will make.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"union": [{"residue": [5, [1]]}, {"moduli": [{"residue": [3, [1]]}, {"7": 6}]}]}, {"5": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

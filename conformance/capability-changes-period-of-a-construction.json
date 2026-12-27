@@ -1,0 +1,17 @@
+{
+  "case": "capability-changes-period-of-a-construction",
+  "description": "And when each hit comes.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [2, [0]]}, "then": [{"at": 1, "pattern": {"residue": [4, [0, 2]]}}]}},
+      {"process": {"type": "construction", "lane": "cello", "span": [0, 4]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["residue"], "accentLevels": 2, "processes": ["construction"], "arrangement": true, "pitch": {"units": ["1/12 octave"], "range": [-24, 24]}, "laws": ["keep", "pitch"], "maxChanges": 9, "maxPeriod": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "period", "name": "", "needs": 4, "limit": 2}]
+  }
+}

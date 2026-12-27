@@ -1,0 +1,18 @@
+{
+  "case": "then-put-there-with-a-rotation",
+  "description": "One that should begin at the change is put there with `rotate`.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}, "then": [{"at": 2, "pattern": {"rotate": [{"fixed": [0, 1], "steps": 7}, 32]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "then": [{"at": "2/1", "lane": {"pulse": "1/16", "period": 7, "onsets": [4, 5], "accented": []}}], "sounds": {"from": 24, "to": 72, "pulses": [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 39, 40, 46, 47, 53, 54, 60, 61, 67, 68]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

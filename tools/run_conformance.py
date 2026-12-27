@@ -38,7 +38,7 @@ from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
 LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required
-OPTIONAL_LANE_FIELDS = {"levels", "voice", "pitchUnit", "origin", "pitch", "length", "dynamic", "laws", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
+OPTIONAL_LANE_FIELDS = {"levels", "voice", "pitchUnit", "origin", "pitch", "length", "dynamic", "laws", "changes", "shifts", "breaks", "then", "sounds"}  # may stand beside them
 INT64_MAX = 2**63 - 1
 ENTRY_FIELDS = ("passage", "start", "length")
 
@@ -63,6 +63,7 @@ OPERATORS = (
     "complement",
     "rotate",
     "ref",
+    "moduli",
 )
 RESERVED = (
     "role",
@@ -264,6 +265,10 @@ def _check_lanes(lanes, where):
     for name, lane in lanes.items():
         if not isinstance(lane, dict) or sorted(set(lane) - OPTIONAL_LANE_FIELDS) != LANE_FIELDS:
             raise BadCase("%s/%s is not a lane" % (where, name))
+        for index, item in enumerate(lane.get("then", [])):
+            if not isinstance(item, dict) or sorted(item) != ["at", "lane"]:
+                raise BadCase("%s/%s/then/%d is not a change" % (where, name, index))
+            _check_lanes({"lane": item["lane"]}, "%s/%s/then/%d" % (where, name, index))
 
 
 def _as_text(value):
@@ -336,41 +341,58 @@ def _compare_part(base, expect, result):
     if sorted(want) != sorted(got):
         return base + "lanes", sorted(want), sorted(got)
     for lane in sorted(want):
-        for field in ("pulse", "period", "onsets", "accented"):
-            a, b = want[lane][field], got[lane].get(field, ABSENT)
-            if b is ABSENT or a != b:
-                return "%slanes/%s/%s" % (base, lane, field), a, b
-        # Left out by a case, `levels` is 1 for every accented hit. A result has it.
-        a = want[lane].get("levels", [1] * len(want[lane]["accented"]))
-        b = got[lane].get("levels", ABSENT)
-        if a != b:
-            return "%slanes/%s/levels" % (base, lane), a, b
-        for field in ("voice", "pitchUnit", "origin", "pitch", "length", "dynamic", "laws", "changes", "shifts", "breaks"):  # left out where there are none
-            # A lane with no hits may have a voice or a pitch, which is then empty and not absent.
-            none = [] if field in ("laws", "changes", "shifts", "breaks") else ABSENT
-            a, b = want[lane].get(field, none), got[lane].get(field, none)
-            if a != b:
-                return "%slanes/%s/%s" % (base, lane, field), a, b
-        windows = want[lane].get("sounds", [])
-        for window in windows if isinstance(windows, list) else [windows]:
-            playing = window.get("playing", 0)
-            asked = [(p, hit_at(got[lane], p, playing)) for p in range(window["from"], window["to"])]
-            pulses = [p for p, hit in asked if hit is not None]
-            if window["pulses"] != pulses:
-                return "%slanes/%s/sounds" % (base, lane), window["pulses"], pulses
-            levels = [hit["level"] for _, hit in asked if hit is not None]
-            if window.get("levels", levels) != levels:
-                return "%slanes/%s/sounds" % (base, lane), window["levels"], levels
-            for field in ("voice", "pitch", "length", "dynamic"):
-                taken = [hit.get(field, ABSENT) for _, hit in asked if hit is not None]
-                if window.get(field, taken) != taken:
-                    return "%slanes/%s/sounds" % (base, lane), window[field], [str(v) for v in taken]
+        difference = _compare_lane("%slanes/%s/" % (base, lane), want[lane], got[lane])
+        if difference:
+            return difference
     want, got = expect.get("meter", ABSENT), result.get("meter", ABSENT)
     if want is ABSENT or got is ABSENT:
         return None if want is got else (base + "meter", want, got)
     for field in ("pulse", "bar", "weights"):
         if want[field] != got.get(field, ABSENT):
             return base + "meter/" + field, want[field], got.get(field, ABSENT)
+    return None
+
+
+def _compare_lane(base, want, got):
+    """One lane, or a lane as it is from one of its changes on."""
+    for field in ("pulse", "period", "onsets", "accented"):
+        a, b = want[field], got.get(field, ABSENT)
+        if b is ABSENT or a != b:
+            return base + field, a, b
+    # Left out by a case, `levels` is 1 for every accented hit. A result has it.
+    a = want.get("levels", [1] * len(want["accented"]))
+    b = got.get("levels", ABSENT)
+    if a != b:
+        return base + "levels", a, b
+    for field in ("voice", "pitchUnit", "origin", "pitch", "length", "dynamic", "laws", "changes", "shifts", "breaks"):  # left out where there are none
+        # A lane with no hits may have a voice or a pitch, which is then empty and not absent.
+        none = [] if field in ("laws", "changes", "shifts", "breaks") else ABSENT
+        a, b = want.get(field, none), got.get(field, none)
+        if a != b:
+            return base + field, a, b
+    stretches, given = want.get("then", []), got.get("then", [])  # left out where the lane does not change
+    for index, (a, b) in enumerate(zip(stretches, given)):
+        if a["at"] != b.get("at", ABSENT):
+            return "%sthen/%d/at" % (base, index), a["at"], b.get("at", ABSENT)
+        difference = _compare_lane("%sthen/%d/lane/" % (base, index), a["lane"], b["lane"])
+        if difference:
+            return difference
+    if len(stretches) != len(given):
+        return base + "then", len(stretches), len(given)
+    windows = want.get("sounds", [])
+    for window in windows if isinstance(windows, list) else [windows]:
+        playing = window.get("playing", 0)
+        asked = [(p, hit_at(got, p, playing)) for p in range(window["from"], window["to"])]
+        pulses = [p for p, hit in asked if hit is not None]
+        if window["pulses"] != pulses:
+            return base + "sounds", window["pulses"], pulses
+        levels = [hit["level"] for _, hit in asked if hit is not None]
+        if window.get("levels", levels) != levels:
+            return base + "sounds", window["levels"], levels
+        for field in ("voice", "pitch", "length", "dynamic"):
+            taken = [hit.get(field, ABSENT) for _, hit in asked if hit is not None]
+            if window.get(field, taken) != taken:
+                return base + "sounds", window[field], [str(v) for v in taken]
     return None
 
 
@@ -462,9 +484,9 @@ def example_cases():
 
 
 def raised(text, oldest=1):
-    """The bytes of a document of version `oldest` to 5 with its version raised to 6, which must
+    """The bytes of a document of version `oldest` to 6 with its version raised to 7, which must
     change nothing that it plays (section 4); None for one of any other version."""
-    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-5](?![0-9])' % oldest, rb"\g<1>6", text, count=1)
+    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-6](?![0-9])' % oldest, rb"\g<1>7", text, count=1)
     return changed if count else None
 
 
@@ -491,14 +513,14 @@ def run_case(label, case, failures):
             "FAIL %s: %s: expected %s, got %s" % (label, path, _show(want), _show(got))
         )
         return False
-    # What is refused at version 3 to 5 is refused at 6, but for the cases named as what 6 allows.
+    # What is refused at version 3 to 6 is refused at 7, but for the cases named as what 7 allows.
     again = raised(text, 3 if "refused" in case["expect"] else 1)
-    if again is None or case["case"].endswith(("-in-version-3", "-in-version-4", "-in-version-5")):
+    if again is None or case["case"].endswith(("-in-version-3", "-in-version-4", "-in-version-5", "-in-version-6")):
         return True
-    at_6 = dict(case, documentHex=again.hex())
-    at_6.pop("document", None)
-    at_6.pop("documentText", None)
-    return run_case(label + ", raised to version 6", at_6, failures)
+    at_7 = dict(case, documentHex=again.hex())
+    at_7.pop("document", None)
+    at_7.pop("documentText", None)
+    return run_case(label + ", raised to version 7", at_7, failures)
 
 
 def coverage(cases):
@@ -545,6 +567,10 @@ def _expressions(part):
                 found += [place.get("in")] if isinstance(place, dict) else []
         law = statement.get("law") if isinstance(statement, dict) else None
         found += [law.get("in"), law.get("from")] if isinstance(law, dict) else []
+        for changing in (play, statement.get("pitch") if isinstance(statement, dict) else None, law):
+            then = changing.get("then") if isinstance(changing, dict) else None
+            for item in then if isinstance(then, list) else []:
+                found += [item.get("pattern"), item.get("from")] if isinstance(item, dict) else []
     return found
 
 
@@ -571,8 +597,9 @@ def _collect_operators(document, keys):
                 pending += expr[op]
         if "complement" in expr:
             pending.append(expr["complement"])
-        if isinstance(expr.get("rotate"), list) and expr["rotate"]:
-            pending.append(expr["rotate"][0])
+        for op in ("rotate", "moduli"):
+            if isinstance(expr.get(op), list) and expr[op]:
+                pending.append(expr[op][0])
 
 
 def main():

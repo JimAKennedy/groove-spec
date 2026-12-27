@@ -1,0 +1,19 @@
+{
+  "case": "capability-changes-period-enough",
+  "description": "The stretches are not added up, nor multiplied.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [4, [0]]}, "then": [{"at": 1, "pattern": {"residue": [7, [0, 1]]}}, {"at": 2, "pattern": {"residue": [9, [0]]}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"], "maxChanges": 2, "maxPeriod": 9},
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 4, "onsets": [0], "accented": [], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 7, "onsets": [0, 1], "accented": []}}, {"at": "2/1", "lane": {"pulse": "1/16", "period": 9, "onsets": [0], "accented": []}}], "sounds": {"from": 0, "to": 48, "pulses": [0, 4, 8, 12, 21, 22, 28, 29, 36, 45]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

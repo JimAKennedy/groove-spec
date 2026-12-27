@@ -7,8 +7,8 @@
 // refused nothing. First it reads the text (§4.2): the problems of a refused
 // read, in the order `read` returns them. Then it evaluates, and the first
 // error met ends it with that one refusal: the meter; each `play` in statement order,
-// its pattern, then its accent, then the lane's own period; then each `voice`, `pitch` and `law`; passage by passage where
-// there is an arrangement; each named pattern in the order the names are written; and
+// its pattern, then its accent, then what it changes to, then the lane's own period; then each `voice`, `pitch` and `law`; passage by passage where
+// there is an arrangement, and each lane that changes as it is from each change on; each named pattern in the order the names are written; and
 // each entry's length. Then, only when `capabilities` is
 // given, it checks the document (§4.1) and returns every missing capability.
 // Otherwise it returns the performance. Each named pattern is evaluated once in the whole
@@ -78,6 +78,8 @@ struct PerformedLaw {
 // A law's key as 16 hexadecimal digits, as a result gives it (design §4.3).
 std::string keyText(std::uint64_t key);
 
+struct ChangedLane;
+
 struct PerformedLane {
   std::string name;
   Pulse pulse;                         // the length of one pulse, reduced
@@ -102,6 +104,16 @@ struct PerformedLane {
   // for each hit whether or not anything chooses. Where a law draws them those are empty.
   std::vector<Pulse> lengths = {};
   std::vector<Dynamic> dynamics = {};
+  // What the lane changes to, by time (design §3.5). All of the above is the lane as it starts.
+  std::vector<ChangedLane> then = {};
+};
+
+// A lane from one of its changes to the next, or to its end: the whole of it, as if it had been so
+// from pulse 0. Its own `then` is empty.
+struct ChangedLane {
+  Time at;                  // in whole notes from where the lane's pulses count
+  std::int64_t atPulse = 0;  // the lane's first pulse at or after `at`
+  PerformedLane lane;
 };
 
 // What is heard at one pulse of a lane.

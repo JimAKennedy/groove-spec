@@ -17,6 +17,7 @@ OPERATORS = (
     "complement",
     "rotate",
     "ref",
+    "moduli",  # the last, from version 7
 )
 RESERVED_STATEMENTS = (
     "role",
@@ -43,7 +44,7 @@ MARKS = ("ppp", "pp", "p", "mp", "mf", "f", "ff", "fff")
 # What a law in a passage does when the passage plays again.
 AGAIN = ("repeat", "redraw")
 MAX_EXPRESSION_LEVEL = 4
-NEWEST_VERSION = 6
+NEWEST_VERSION = 7
 GREATEST_SEED = 9007199254740991
 GREATEST_CHANCE_DENOMINATOR = 2147483647
 GREATEST_WEIGHT = 2147483647  # of one weight, and of a law's together
@@ -61,7 +62,8 @@ class Expr:
     """A pattern expression as written. args depend on op:
 
     euclid (k, n); residue (m, [r...]); cells [c...]; fixed ([o...], steps);
-    union and intersect [Expr...]; complement Expr; rotate (Expr, r); ref name.
+    union and intersect [Expr...]; complement Expr; rotate (Expr, r); ref name; moduli
+    (Expr, {old modulus: new}, whether a remainder without room is dropped).
     """
 
     __slots__ = ("op", "args")
@@ -94,16 +96,18 @@ class Play:
     """accents holds the accents, strongest first, each an Expr or a LevelName, and
     is empty when the play has none. One pattern written alone means the same as a list of it
     (section 3.5); accent_is_list says which was written, since a refusal is
-    located differently in each (section 4.3)."""
+    located differently in each (section 4.3). then is [(bar, Expr)], the patterns the lane
+    changes to, in order, empty when it does not change."""
 
-    __slots__ = ("index", "lane", "pattern", "accents", "accent_is_list")
+    __slots__ = ("index", "lane", "pattern", "accents", "accent_is_list", "then")
 
-    def __init__(self, index, lane, pattern, accents, accent_is_list):
+    def __init__(self, index, lane, pattern, accents, accent_is_list, then):
         self.index = index
         self.lane = lane
         self.pattern = pattern
         self.accents = accents
         self.accent_is_list = accent_is_list
+        self.then = then
 
 
 class Break:
@@ -169,11 +173,12 @@ class Choice:
     a voice's name, a step, a length as a reduced "p/q" or a mark. cycle
     is the items taken in turn, or None; otherwise where is [(item, Expr or LevelName)],
     tried in order, and otherwise the item of a hit in none of them. source is the Expr of a
-    pitch's from, whose members its items then count and not steps, or None."""
+    pitch's from, whose members its items then count and not steps, or None, and then is
+    [(bar, Expr)], the scales a pitch changes to, in order, whose members they then count."""
 
-    __slots__ = ("index", "kind", "lane", "cycle", "where", "otherwise", "source")
+    __slots__ = ("index", "kind", "lane", "cycle", "where", "otherwise", "source", "then")
 
-    def __init__(self, index, kind, lane, cycle, where, otherwise, source):
+    def __init__(self, index, kind, lane, cycle, where, otherwise, source, then):
         self.index = index
         self.kind = kind
         self.lane = lane
@@ -181,6 +186,7 @@ class Choice:
         self.where = where
         self.otherwise = otherwise
         self.source = source
+        self.then = then
 
 
 class Law:
@@ -191,8 +197,7 @@ class Law:
     as written, 0 among them, or None when it is any, and may have source, the Expr of its from,
     whose members are then counted and not steps. Any may have loop, a number of bars, again,
     one of AGAIN, which every one in a passage has, and like, a passage's name. What a law does
-    not have is
-    None."""
+    not have is None. then is that of a Choice, empty for one that does not draw steps."""
 
     __slots__ = (
         "index",
@@ -205,9 +210,10 @@ class Law:
         "loop",
         "again",
         "like",
+        "then",
     )
 
-    def __init__(self, index, kind, lane, keep, within, weights, source, loop, again, like):
+    def __init__(self, index, kind, lane, keep, within, weights, source, loop, again, like, then):
         self.index = index
         self.kind = kind
         self.lane = lane
@@ -218,6 +224,7 @@ class Law:
         self.loop = loop
         self.again = again
         self.like = like
+        self.then = then
 
 
 class Passage:
@@ -302,6 +309,11 @@ class _Malformed(Exception):
     def __init__(self, value):
         super().__init__(value.pointer)
         self.value = value
+
+
+def operators_of(version):
+    """The operators of a version of the language, or of a declaration."""
+    return OPERATORS if version >= 7 else OPERATORS[:-1]
 
 
 def is_name(text):
@@ -716,9 +728,9 @@ class _DocumentReader:
                 raise _Malformed(statement)
             key, value = statement.value[0]
             if key == "play":
-                plays.append(self._play(index, statement, value, lanes, played))
+                plays.append(self._play(index, statement, value, lanes, played, has_meter))
             elif key in choosing:
-                choice = self._choice(index, key, value, lanes)
+                choice = self._choice(index, key, value, lanes, has_meter)
                 if (key, choice.lane) in chosen:
                     raise _Malformed(statement)
                 chosen.add((key, choice.lane))
@@ -847,16 +859,39 @@ class _DocumentReader:
             raise _Malformed(bars)
         return bars.value
 
-    def _play(self, index, statement, play, lanes, played):
+    def _then(self, value, changed, has_meter):
+        """[(bar, Expr)]: what a lane or its scale changes to, changed being the key of each Expr,
+        in items of growing bars (section 3.5)."""
+        then = []
+        for item in self._filled(value):
+            if item.kind != "object":
+                raise _Malformed(item)
+            for key, part in item.value:
+                if key not in ("at", changed):
+                    raise _Malformed(part)
+            if len(item.value) != 2:
+                raise _Malformed(item)
+            at = expr = None
+            for key, part in item.value:
+                if key == changed:
+                    expr = self._expression(part, 1)
+                    continue
+                at = self._integer(part)
+                if at < 1 or (then and at <= then[-1][0]) or not has_meter:
+                    raise _Malformed(part)
+            then.append((at, expr))
+        return then
+
+    def _play(self, index, statement, play, lanes, played, has_meter):
         if play.kind != "object":
             raise _Malformed(play)
         for key, value in play.value:
-            if key not in ("lane", "pattern", "accent"):
+            if key not in ("lane", "pattern", "accent") + self._then_key():
                 raise _Malformed(value)
         if play.member("lane") is None or play.member("pattern") is None:
             raise _Malformed(play)
         lane = pattern = None
-        accents, accent_is_list = [], False
+        accents, accent_is_list, then = [], False, []
         for key, value in play.value:
             if key == "lane":
                 lane = self._declared(value, lanes)
@@ -865,6 +900,8 @@ class _DocumentReader:
                 played.add(lane)
             elif key == "pattern":
                 pattern = self._expression(value, 1)
+            elif key == "then":
+                then = self._then(value, "pattern", has_meter)
             elif self.version >= 2 and value.kind == "array":
                 if not value.value:
                     raise _Malformed(value)
@@ -872,18 +909,25 @@ class _DocumentReader:
                 accent_is_list = True
             else:
                 accents = [self._accent(value)]
-        return Play(index, lane, pattern, accents, accent_is_list)
+        return Play(index, lane, pattern, accents, accent_is_list, then)
 
-    def _choice(self, index, kind, choice, lanes):
+    def _then_key(self):
+        """The key of the changes of a statement that may have them, from version 7."""
+        return ("then",) if self.version >= 7 else ()
+
+    def _choice(self, index, kind, choice, lanes, has_meter):
         """A statement of one of CHOICES: they differ in what the lane must have and in what an item
-        is, and a pitch may have a from."""
+        is, and a pitch may have a from and a then."""
         if choice.kind != "object":
             raise _Malformed(choice)
-        scaled = kind == "pitch" and self.version >= 6
+        allowed = ("lane", "cycle", "where", "else")
+        if kind == "pitch" and self.version >= 6:
+            allowed += ("from",) + self._then_key()
         for key, value in choice.value:
-            if key not in ("lane", "cycle", "where", "else") + (("from",) if scaled else ()):
+            if key not in allowed:
                 raise _Malformed(value)
-        if set(choice.keys()) - {"from"} not in ({"lane", "cycle"}, {"lane", "where", "else"}):
+        needed = set(choice.keys()) - {"from", "then"}
+        if needed not in ({"lane", "cycle"}, {"lane", "where", "else"}):
             raise _Malformed(choice)
         # The lane is read first, wherever it is written: the rest depends on what it has.
         lane = self._declared(choice.member("lane"), lanes)
@@ -897,6 +941,7 @@ class _DocumentReader:
                 return self._integer(value)
 
         cycle = where = otherwise = source = None
+        then = []
         for key, value in choice.value:
             if key == "cycle":
                 cycle = [read(item, among) for item in self._filled(value)]
@@ -906,13 +951,16 @@ class _DocumentReader:
                 otherwise = read(value, among)
             elif key == "from":
                 source = self._expression(value, 1)
-        return Choice(index, kind, lane, cycle, where, otherwise, source)
+            elif key == "then":
+                then = self._then(value, "from", has_meter)
+        return Choice(index, kind, lane, cycle, where, otherwise, source, then)
 
     def _law(self, index, law, lanes, has_meter, passages, has_seed):
         """passages holds the names of the document's passages, or is None at its root."""
         if law.kind != "object":
             raise _Malformed(law)
         allowed = ("lane", "in", "loop") + (LAWS + ("from",) if self.version >= 6 else LAWS[:3])
+        allowed += self._then_key()
         if passages is not None:
             allowed += ("again", "like") if self.version >= 6 else ("again",)
         for key, value in law.value:
@@ -924,7 +972,7 @@ class _DocumentReader:
         kind = kinds[0]
         if law.member("in") is not None and kind != "keep":
             raise _Malformed(law)
-        if law.member("from") is not None and kind != "pitch":
+        if (law.member("from") or law.member("then")) is not None and kind != "pitch":
             raise _Malformed(law)
         if (passages is not None and law.member("again") is None) or not has_seed:
             raise _Malformed(law)
@@ -934,6 +982,7 @@ class _DocumentReader:
         if kind != "keep" and not among:
             raise _Malformed(law.member("lane"))
         keep = within = weights = source = loop = again = like = None
+        then = []
         for key, value in law.value:
             if key == "keep":
                 keep = read_chance(value.value) if value.kind == "string" else None
@@ -953,6 +1002,8 @@ class _DocumentReader:
                 like = self._declared(value, passages)
             elif key == "from":
                 source = self._expression(value, 1)
+            elif key == "then":
+                then = self._then(value, "from", has_meter)
             elif key in ("voice", "length", "dynamic"):
                 # A length is listed reduced, so a key that is not reduced is none of them.
                 given = self._weights(value, set(among).__contains__)
@@ -965,7 +1016,7 @@ class _DocumentReader:
                     value, lambda text: self._is_step(text, None if scaled else among)
                 )
                 weights = {int(step): weight for step, weight in given.items()}
-        return Law(index, kind, lane, keep, within, weights, source, loop, again, like)
+        return Law(index, kind, lane, keep, within, weights, source, loop, again, like, then)
 
     def _weights(self, value, is_item):
         """The weights of a law, as written; is_item tells whether a key is something that the lane
@@ -1094,7 +1145,7 @@ class _DocumentReader:
             raise _Malformed(value)
         keys = value.keys()
         for key, item in value.value:
-            if key in OPERATORS or key == "archetype":
+            if key in operators_of(self.version) or key == "archetype":
                 continue
             if key == "steps" and "fixed" in keys:
                 continue
@@ -1137,6 +1188,22 @@ class _DocumentReader:
         if op == "rotate":
             inner, by = self._array(argument, 2)
             return self._expression(inner, level + 1), self._integer(by)
+        if op == "moduli":
+            if argument.kind != "array" or len(argument.value) not in (2, 3):
+                raise _Malformed(argument)
+            inner, changes, *room = argument.value
+            expr = self._expression(inner, level + 1)
+            if changes.kind != "object":
+                raise _Malformed(changes)
+            to = {}
+            for key, new in changes.value:
+                old = read_step(key)  # formed as a step that is a key of a law is
+                if old is None:
+                    raise _Malformed(new)
+                to[old] = self._integer(new)
+            for word in room:
+                self._declared(word, ("wrap", "drop"))
+            return expr, to, bool(room) and room[0].value == "drop"
         # ref
         return self._name(argument)
 
@@ -1148,8 +1215,8 @@ class _DocumentReader:
 
     @staticmethod
     def _declared(value, names):
-        """A string that is one of names: the lanes or the passages declared, or a
-        lane's voices."""
+        """A string that is one of names: the lanes or the passages declared, a lane's voices, or
+        words of the language."""
         if value.kind != "string" or value.value not in names:
             raise _Malformed(value)
         return value.value
@@ -1224,6 +1291,7 @@ __all__ = [
     "Shift",
     "Tuning",
     "is_name",
+    "operators_of",
     "range_fault",
     "read_chance",
     "read_document",

@@ -16,11 +16,11 @@
 // `voices` when its lane names more than `maxVoices`; for a `pitch`, its operators likewise, and then
 // `pitch`, or `pitch-unit` and `pitch-range`, unless its lane has an origin; for a `play`, each operator the statement uses that `operators` lacks,
 // once, in the order first met reading depth-first and left to right through
-// the pattern and then the accent (a `ref` counts as the operator `ref` and is
+// the pattern, then the accent, and then what it changes to (a `ref` counts as the operator `ref` and is
 // then read as its target); then `accent`, `accent-levels`, `pulse`, and
-// `period`; and then, for a lane that has an origin, `pitch-origin`, or `pitch-unit` and `pitch-range`, and for one that lists them `lengths` and `dynamics`. The period
+// `period` and `changes`; and then, for a lane that has an origin, `pitch-origin`, or `pitch-unit` and `pitch-range`, and for one that lists them `lengths` and `dynamics`. The period
 // is the shortest after which the lane repeats, hits, accents, voices, steps and what a law concerns together, as
-// `reduce(const PerformedLane&)` finds it.
+// `reduce(const PerformedLane&)` finds it, and of a lane that changes the longest of its stretches'.
 #pragma once
 
 #include <cstddef>
@@ -62,6 +62,7 @@ struct Capabilities {
   bool lengths = false;                      // whether it plays a note for the length it has
   bool dynamics = false;                     // whether it plays a note at the mark it has
   std::set<std::string> laws = {};           // the kinds of law of §3.10 it performs
+  std::int64_t maxChanges = 0;               // how many times one lane may change as it plays (§3.5)
 };
 
 struct Missing {
@@ -70,12 +71,12 @@ struct Missing {
   std::string lane;                      // empty for the same, and for a break
   std::string unsupported;               // "operator", "accent", "accent-levels",
                                          // "lanes", "arrangement", "passages", "entries",
-                                         // "period", "pulse", "process", "voices",
+                                         // "period", "changes", "pulse", "process", "voices",
                                          // "pitch", "pitch-origin", "pitch-unit", "pitch-range", "lengths", "dynamics", "law"
   std::string name;                      // the operator, process or kind of law, or the pulse as "p/q",
                                          // or the unit as "p/q octave"
   std::int64_t needs = 0, limit = 0;     // "lanes", "passages", "entries", "accent-levels",
-                                         // "voices", "period" and "pitch-range"; 0 otherwise
+                                         // "voices", "period", "changes" and "pitch-range"; 0 otherwise
   std::string passage = {};  // the statement's, under an arrangement; else empty
 };
 

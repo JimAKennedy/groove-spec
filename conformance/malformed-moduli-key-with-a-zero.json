@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-key-with-a-zero",
+  "description": "It is written with no leading zero.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [1]]}, {"08": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/1/08"}]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "case": "malformed-then-meter-of-another-passage",
+  "description": "A meter in another passage is no help.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [5, 8]}}]}}]},
+      "B": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}}}], "meter": "4/4"}
+    },
+    "arrangement": [
+      {"passage": "B", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/statements/0/play/then/0/at"}]
+  }
+}

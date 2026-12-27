@@ -1,0 +1,23 @@
+{
+  "case": "then-in-the-meter-of-its-passage",
+  "description": "The bars are those of the passage's own meter.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"meter": "3/4", "statements": [{"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 2, "pattern": {"euclid": [5, 8]}}]}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 4}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "then": [{"at": "3/2", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []}}], "sounds": {"from": 0, "to": 48, "pulses": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 26, 27, 29, 30, 32, 34, 35, 37, 38, 40, 42, 43, 45, 46]}}
+      }, "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "3/1"}]
+  }
+}

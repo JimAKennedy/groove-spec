@@ -57,12 +57,12 @@ def _numbers(choice):
     return uses + [(choice.otherwise, "else")]
 
 
-def _scale(choice, tuning, evaluator):
-    """The members of the from of a pitch or a law, ascending, and {number: step} for the
-    numbers that count them (section 3.9). A fault has beside it, as at, where it is met."""
-    at = "from"
+def _scale(choice, source, at, tuning, evaluator):
+    """The members of source, a from of a pitch or a law or of its then, ascending, and
+    {number: step} for the numbers that count them (section 3.9). at is where source stands in
+    the statement. A fault has beside it, as at, where it is met."""
     try:
-        members = evaluator.members(choice.source, tuning.low, tuning.high)
+        members = evaluator.members(source, tuning.low, tuning.high)
         if not members:
             raise EvaluationFault("invalid-argument")
         steps = {}
@@ -80,15 +80,18 @@ def _scale(choice, tuning, evaluator):
 
 def _evaluate_statements(passage, lanes, meter, evaluator):
     """Return ({statement index: what it evaluates to}, None) or (None, refusal): for a play
-    (pattern, accents), accents a list of Patterns in the lane's pulse, empty when the play has
-    none; for a Choice (the list of its where's Patterns, likewise, and {number: step}
-    where its numbers count members of a from, or None); and for a law (the Pattern of its in, its
-    loop in the lane's pulses, its weights as a result gives them), each None when it has none.
+    (pattern, accents, then), accents a list of Patterns in the lane's pulse, empty when the play
+    has none; for a Choice (the list of its where's Patterns, likewise, {number: step}
+    where its numbers count members of a from, or None, and then); and for a law (the Pattern of
+    its in, its loop in the lane's pulses, its weights as a result gives them, and then), each None
+    when it has none. then is [(bar, what is changed to)], a Pattern, a {number: step} or weights,
+    empty when nothing changes.
 
     lanes maps each lane's name to its Lane; meter is the EvaluatedMeter whose levels the
     accents, the choices and the laws may name, or None. Each play is evaluated in statement
-    order, its pattern and then its accents in the order written, and then each choice
-    and law together, in statement order: its from, its numbers, its in, and then its loop."""
+    order, its pattern, its accents in the order written and then its then, and then each choice
+    and law together, in statement order: its from, its numbers, its in, its loop, and then its
+    then."""
 
     def pattern_of(expr, lane):
         if not isinstance(expr, LevelName):
@@ -111,21 +114,27 @@ def _evaluate_statements(passage, lanes, meter, evaluator):
             except EvaluationFault as fault:
                 item = "/%d" % position if play.accent_is_list else ""
                 return None, _evaluation_refusal(fault, base + "accent" + item)
-        performed[play.index] = (pattern, accents)
+        then = []
+        for position, (bar, changed) in enumerate(play.then):
+            try:
+                then.append((bar, evaluator.evaluate(changed)))
+            except EvaluationFault as fault:
+                return None, _evaluation_refusal(fault, base + "then/%d/pattern" % position)
+        performed[play.index] = (pattern, accents, then)
     for choice in sorted(passage.choices + passage.laws, key=lambda s: s.index):
         kind = "law" if isinstance(choice, Law) else choice.kind
         base = "%s/statements/%d/%s/" % (passage.pointer, choice.index, kind)
         members = steps = None
+        tuning = lanes[choice.lane].tuning
         if choice.source is not None:
             try:
-                members, steps = _scale(choice, lanes[choice.lane].tuning, evaluator)
+                members, steps = _scale(choice, choice.source, "from", tuning, evaluator)
             except EvaluationFault as fault:
                 return None, _evaluation_refusal(fault, base + fault.at)
         if isinstance(choice, Law):
             within = loop = None
             weights = choice.weights
             if choice.kind == "pitch":
-                tuning = lanes[choice.lane].tuning
                 try:
                     weights = _step_weights(choice, tuning, members, steps, evaluator)
                 except EvaluationFault as fault:
@@ -142,14 +151,25 @@ def _evaluate_statements(passage, lanes, meter, evaluator):
                     return None, {"kind": "invalid-argument", "pointer": base + "loop"}
                 loop = loop.numerator
             performed[choice.index] = (within, loop, weights)
-            continue
-        patterns = []
-        for position, (_, chosen) in enumerate(choice.where or []):
+        else:
+            patterns = []
+            for position, (_, chosen) in enumerate(choice.where or []):
+                try:
+                    patterns.append(pattern_of(chosen, choice.lane))
+                except EvaluationFault as fault:
+                    return None, _evaluation_refusal(fault, base + "where/%d/in" % position)
+            performed[choice.index] = (patterns, steps)
+        then = []
+        for position, (bar, changed) in enumerate(choice.then):
+            at = "then/%d/from" % position
             try:
-                patterns.append(pattern_of(chosen, choice.lane))
+                members, steps = _scale(choice, changed, at, tuning, evaluator)
             except EvaluationFault as fault:
-                return None, _evaluation_refusal(fault, base + "where/%d/in" % position)
-        performed[choice.index] = (patterns, steps)
+                return None, _evaluation_refusal(fault, base + fault.at)
+            if isinstance(choice, Law):
+                steps = _step_weights(choice, tuning, members, steps, evaluator)
+            then.append((bar, steps))
+        performed[choice.index] += (then,)
     return performed, None
 
 
@@ -206,12 +226,13 @@ def _evaluate(document, evaluator):
     for passage in document.passages:
         exprs = []
         for play in passage.plays:
-            exprs += [play.pattern] + play.accents
+            exprs += [play.pattern] + play.accents + [changed for _, changed in play.then]
         for choice in passage.choices:
             exprs += [chosen for _, chosen in choice.where or []]
         exprs += [law.within for law in passage.laws if law.within is not None]
         for statement in passage.choices + passage.laws:
             exprs += [] if statement.source is None else [statement.source]
+            exprs += [changed for _, changed in statement.then]
         for expr in exprs:
             if not isinstance(expr, LevelName):
                 evaluator.names_reached(expr, reached)
@@ -324,6 +345,48 @@ def _laws(onsets, laws, passage, name, seed):
     return told
 
 
+def _in_force(first, then, bar):
+    """What is in force at a bar: first, or the last of then, [(bar, what is changed to)], that has
+    begun."""
+    return [first, *(changed for at, changed in then if at <= bar)][-1]
+
+
+def _stretches(passage, name, seed, declared, played, choices, laws, breaks, changes, shifts, bar):
+    """A lane as a result gives it: as it starts, with then, what it is from each bar on at which
+    a statement changes it (sections 3.5 and 4.3). The arguments are those of _lane, but that
+    played is (pattern, accents, then) and that each choice and each law has its then last, as
+    _evaluate_statements gives them."""
+    pattern, accents, then = played
+
+    def lane_at(at):
+        return _lane(
+            passage,
+            name,
+            seed,
+            declared,
+            _in_force(pattern, then, at),
+            accents,
+            {
+                choice.kind: (choice, chosen, _in_force(steps, scales, at))
+                for choice, chosen, steps, scales in choices
+            },
+            [
+                (law, within, loop, _in_force(weights, scales, at))
+                for law, within, loop, weights, scales in laws
+            ],
+            breaks,
+            changes,
+            shifts,
+            bar,
+        )
+
+    lane = lane_at(0)
+    bars = {at for changing in [played, *choices, *laws] for at, _ in changing[-1]}
+    if bars:
+        lane["then"] = [{"at": _time(at * bar), "lane": lane_at(at)} for at in sorted(bars)]
+    return lane
+
+
 def _lane(
     passage, name, seed, declared, pattern, accents, choices, laws, breaks, changes, shifts, bar
 ):
@@ -395,13 +458,13 @@ def _passage(document, passage, meter, performed):
     bar = None if meter is None else meter.bar * Fraction(*meter.pulse)
     result = {
         "lanes": {
-            name: _lane(
+            name: _stretches(
                 passage.name,
                 name,
                 document.seed,
                 lane,
-                *played[name],
-                {c.kind: (c, *performed[c.index]) for c in passage.choices if c.lane == name},
+                played[name],
+                [(c, *performed[c.index]) for c in passage.choices if c.lane == name],
                 [(law, *performed[law.index]) for law in passage.laws if law.lane == name],
                 [b for b in passage.breaks if name in b.lanes],
                 [c for c in passage.changes if c.lane == name],
@@ -454,9 +517,9 @@ def perform(text, capabilities=None):
     the weights above 0, an int for each item in the order the lane lists them, or for each
     step, a decimal string, from the lowest up: hit_at counts them in the order of the
     dictionary. key is the law's key as 16 hexadecimal digits: with the number of a pulse it
-    gives its draw. A lane
-    whose steps a law draws has "pitchUnit" too, and no "pitch". A law with a loop has "loop", the
-    number of the lane's pulses in it, and one in a passage "again", "repeat" or "redraw". An
+    gives its draw. A lane whose steps a law draws has "pitchUnit" too, and no "pitch". A law
+    with a loop has "loop", the number of the lane's pulses in it, and one in a passage "again",
+    "repeat" or "redraw". An
     entry of the arrangement whose passage gives a law that redraws has "playing", how many
     entries before it name the same passage, to be given to hit_at.
 
@@ -467,6 +530,11 @@ def perform(text, capabilities=None):
     phase-shift-locks move has "shifts": [{"at", "offset"}], each moment at which it
     moves and where it is from then on. Its hits are given as if there were none of
     these; hit_at, heard and sounds take them into account.
+
+    A lane that changes is given as it starts, and has beside all that "then": [{"at", "lane"}],
+    in order, at the time of the change in whole notes as a reduced "p/q" and lane the whole lane
+    as it is from then on, as if it had been so from the start, with no "then" of its own.
+    hit_at, heard and sounds are given the lane itself and find the stretch.
 
     A refused document gives {"refused": [refusal, ...]}, each refusal holding its
     kind and the fields its kind carries in section 4.3. capabilities, when given, is
@@ -537,6 +605,8 @@ def hit_at(lane, pulse, playing=0):
     int of 0 or more, counted from where the lane's pulses do. playing is how many times the
     lane's passage has played before, which only a law that redraws takes into account."""
     time = pulse * Fraction(lane["pulse"])
+    # The lane is what it is in the stretch of the time at which the pulse is heard (section 3.5).
+    lane = _in_force(lane, [(Fraction(c["at"]), c["lane"]) for c in lane.get("then", [])], time)
     for silence in lane.get("breaks", []):
         every, length = Fraction(silence["every"]), Fraction(silence["length"])
         if time % every >= every - length:

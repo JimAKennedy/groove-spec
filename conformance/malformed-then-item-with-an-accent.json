@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-item-with-an-accent",
+  "description": "Its accents stay.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [5, 8]}, "accent": {"residue": [8, [0]]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/0/accent"}]
+  }
+}

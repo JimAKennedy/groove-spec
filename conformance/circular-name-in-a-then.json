@@ -1,0 +1,16 @@
+{
+  "case": "circular-name-in-a-then",
+  "description": "Or to one that goes round.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"a": {"complement": {"ref": "a"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"ref": "a"}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/0/play/then/0/pattern", "name": "a"}]
+  }
+}

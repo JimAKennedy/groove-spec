@@ -1,0 +1,16 @@
+{
+  "case": "moduli-exchanged",
+  "description": "All changes are made at once, so two moduli can change places.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"union": [{"residue": [11, [3, 5]]}, {"residue": [13, [4, 9]]}]}, {"11": 13, "13": 11}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 143, "onsets": [3, 4, 5, 9, 15, 16, 18, 20, 26, 29, 31, 37, 42, 44, 48, 53, 55, 57, 59, 64, 68, 70, 75, 81, 83, 86, 92, 94, 96, 97, 103, 107, 108, 109, 114, 119, 120, 122, 125, 130, 133, 135, 136, 141], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [3, 4, 5, 9, 15, 16, 18, 20, 26, 29, 31, 37, 42, 44]}}
+    }
+  }
+}

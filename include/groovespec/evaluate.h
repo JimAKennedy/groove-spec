@@ -51,7 +51,7 @@ struct Limits {
     // minutes of it. Work is counted in pulses: each expression counts its period,
     // each part of a union or an intersection counts the period so far once more, and
     // each lane counts its period. A meter's level counts its own once more for each accent
-    // that names it, and a passage's name counts its length for each play. `within` counts its range once for each part. The default allows 4,096 expressions of 4,096 pulses.
+    // that names it, and a passage's name counts its length for each play. `within` counts its range once for each part. An expression under changes of moduli counts 64 more, and what it reads once for each of them. The default allows 4,096 expressions of 4,096 pulses.
     // Counted before memory is allocated for onsets, so it bounds memory too.
     // INT64_MAX means no limit.
     std::int64_t maxWork = std::int64_t{1} << 24;

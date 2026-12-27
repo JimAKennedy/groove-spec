@@ -1,0 +1,18 @@
+{
+  "case": "capability-changes-period-of-a-law",
+  "description": "The period of a later stretch counts what a law concerns.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [5, [0]]}, "then": [{"at": 1, "pattern": {"residue": [4, [0]]}}]}},
+      {"law": {"lane": "cello", "keep": "1/2", "in": {"residue": [5, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["residue"], "accentLevels": 2, "processes": ["construction"], "arrangement": true, "pitch": {"units": ["1/12 octave"], "range": [-24, 24]}, "laws": ["keep", "pitch"], "maxChanges": 9, "maxPeriod": 10},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "period", "name": "", "needs": 20, "limit": 10}]
+  }
+}

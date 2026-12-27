@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-pattern-first",
+  "description": "The arguments are judged in their order.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8]}, {"8": "7"}, "x"]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/0/residue"}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "moduli-drop-the-modulus-itself",
+  "description": "A remainder equal to the new modulus has no room.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [5, 6]]}, {"8": 6}, "drop"]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 6, "onsets": [5], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [5, 11, 17, 23, 29, 35, 41, 47]}}
+    }
+  }
+}

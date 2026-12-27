@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-pattern-too-deep",
+  "description": "It nests as deep as any.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"complement": {"complement": {"complement": {"complement": {"residue": [8, [1]]}}}}}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/0/pattern/complement/complement/complement/complement"}]
+  }
+}

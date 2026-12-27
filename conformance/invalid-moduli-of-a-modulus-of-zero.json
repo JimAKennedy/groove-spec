@@ -1,0 +1,14 @@
+{
+  "case": "invalid-moduli-of-a-modulus-of-zero",
+  "description": "So is a modulus of 0, though it is changed.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [0, [0]]}, {"0": 4}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

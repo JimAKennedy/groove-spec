@@ -1,0 +1,16 @@
+{
+  "case": "capability-changes-in-order",
+  "description": "`changes` comes after `period`, and before what a lane with an origin takes.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}, "then": [{"at": 1, "pattern": {"residue": [37, [0, 1]]}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "laws": ["keep", "pitch"], "maxPeriod": 16},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "period", "name": "", "needs": 37, "limit": 16}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "changes", "name": "", "needs": 1, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-origin", "name": "", "needs": 0, "limit": 0}]
+  }
+}

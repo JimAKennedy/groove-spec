@@ -1,0 +1,17 @@
+{
+  "case": "moduli-in-a-from-turned",
+  "description": "A turn within the changed pattern stays, and the residue in it is changed.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}}},
+      {"pitch": {"lane": "cello", "from": {"moduli": [{"rotate": [{"residue": [8, [0, 3]]}, 1]}, {"8": 5}]}, "cycle": [2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 4, "onsets": [0], "accented": [], "pitchUnit": "1/12", "pitch": [6], "sounds": {"from": 0, "to": 16, "pulses": [0, 4, 8, 12], "pitch": [6, 6, 6, 6]}}
+    }
+  }
+}

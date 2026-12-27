@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-no-pattern",
+  "description": "The first is a pattern.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": ["sieve", {"8": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/0"}]
+  }
+}

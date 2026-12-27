@@ -1,0 +1,14 @@
+{
+  "case": "invalid-moduli-to-zero",
+  "description": "A new modulus is at least 1.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, {"8": 0}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

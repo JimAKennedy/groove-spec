@@ -67,6 +67,7 @@ void grant(Capabilities& engine, const Missing& m, const std::vector<Lane>& lane
   }
   if (m.unsupported == "lanes") engine.maxLanes = std::max(*engine.maxLanes, m.needs);
   if (m.unsupported == "period") engine.maxPeriod = std::max(*engine.maxPeriod, m.needs);
+  if (m.unsupported == "changes") engine.maxChanges = std::max(engine.maxChanges, m.needs);
   if (m.unsupported == "passages") engine.maxPassages = std::max(*engine.maxPassages, m.needs);
   if (m.unsupported == "entries") engine.maxEntries = std::max(*engine.maxEntries, m.needs);
   if (m.unsupported == "pulse")

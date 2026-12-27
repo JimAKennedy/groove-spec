@@ -1,0 +1,15 @@
+{
+  "case": "invalid-then-pattern-after-the-accents",
+  "description": "It comes after the accents.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "accent": [{"residue": [8, [0]]}, {"euclid": [9, 8]}], "then": [{"at": 1, "pattern": {"euclid": [9, 8]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/accent/1"}]
+  }
+}

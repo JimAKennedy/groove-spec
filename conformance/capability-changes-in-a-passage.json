@@ -1,0 +1,19 @@
+{
+  "case": "capability-changes-in-a-passage",
+  "description": "In a passage the refusal names it, though no entry reaches the change.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 8, "pattern": {"euclid": [5, 8]}}]}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "rim", "unsupported": "changes", "name": "", "needs": 1, "limit": 0}]
+  }
+}

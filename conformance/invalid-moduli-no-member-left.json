@@ -1,0 +1,15 @@
+{
+  "case": "invalid-moduli-no-member-left",
+  "description": "A scale that loses every remainder has no member.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "cello", "from": {"moduli": [{"residue": [8, [7]]}, {"8": 7}, "drop"]}, "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/pitch/from"}]
+  }
+}

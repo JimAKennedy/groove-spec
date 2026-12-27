@@ -1,0 +1,18 @@
+{
+  "case": "then-on-a-pulse",
+  "description": "A pulse at the very time of a change is in the new stretch.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "3/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [3, [0]]}, "then": [{"at": 3, "pattern": {"residue": [3, [1]]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "3/16", "period": 3, "onsets": [0], "accented": [], "then": [{"at": "3/1", "lane": {"pulse": "3/16", "period": 3, "onsets": [1], "accented": []}}], "sounds": {"from": 0, "to": 40, "pulses": [0, 3, 6, 9, 12, 15, 16, 19, 22, 25, 28, 31, 34, 37]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

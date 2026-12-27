@@ -1,0 +1,17 @@
+{
+  "case": "capability-changes-operators-of-a-from",
+  "description": "So do those of a scale, after its places.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"residue": [5, [0]]}, "where": [{"use": 0, "in": {"complement": {"euclid": [3, 8]}}}], "else": 0, "then": [{"at": 1, "from": {"rotate": [{"residue": [5, [0]]}, 1]}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"], "maxChanges": 1},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "complement", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "rotate", "needs": 0, "limit": 0}]
+  }
+}

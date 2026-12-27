@@ -1,0 +1,18 @@
+{
+  "case": "then-after-one-bar",
+  "description": "The first change may come after one bar, and each bar may have its own.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [5, 8]}}, {"at": 2, "pattern": {"euclid": [7, 8]}}, {"at": 3, "pattern": {"euclid": [2, 8]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []}}, {"at": "2/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 1, 2, 3, 4, 5, 6], "accented": []}}, {"at": "3/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": []}}], "sounds": {"from": 0, "to": 80, "pulses": [0, 3, 6, 8, 11, 14, 16, 18, 19, 21, 22, 24, 26, 27, 29, 30, 32, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 48, 52, 56, 60, 64, 68, 72, 76]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

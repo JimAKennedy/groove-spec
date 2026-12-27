@@ -33,7 +33,7 @@ struct Reserved {
   const char* construct;
 };
 
-constexpr std::int64_t kNewestVersion = 6;
+constexpr std::int64_t kNewestVersion = 7;
 // The greatest integer that every JSON tool holds exactly (§3.10).
 constexpr std::int64_t kGreatestSeed = 9007199254740991;
 
@@ -104,7 +104,8 @@ struct Reader {
         {"a lane's pitch", "origin", 6}, {"a pitch", "from", 6},         {"a law", "from", 6},
         {"a law", "like", 6},           {"a lane", "lengths", 6},        {"a lane", "dynamics", 6},
         {"a statement", "length", 6},   {"a statement", "dynamic", 6},   {"a law", "length", 6},
-        {"a law", "dynamic", 6}};
+        {"a law", "dynamic", 6},        {"play", "then", 7},             {"a pitch", "then", 7},
+        {"a law", "then", 7}};
     for (const Came& c : kCame)
       if (c.object == object && c.key == key) return c.version;
     return 0;
@@ -325,6 +326,7 @@ struct Reader {
     if (!names(v, "/patterns", "patterns")) return false;
     for (const Member& m : v.members) {
       detail::Reading reading;
+      reading.version = version;
       auto p = detail::readExpression(m.value, child("/patterns", m.key), 1, reading);
       if (!p) {
         if (!absorb(reading, m.value, child("/patterns", m.key))) return false;
@@ -339,6 +341,7 @@ struct Reader {
 
   bool expression(const Value& v, const std::string& pointer, std::optional<Pattern>& out) {
     detail::Reading reading;
+    reading.version = version;
     out = detail::readExpression(v, pointer, 1, reading);
     if (!out) return absorb(reading, v, pointer);
     return true;
@@ -475,14 +478,15 @@ struct Reader {
   }
 
   // A `voice`, `pitch`, `length` or `dynamic` statement, which differ only in what they give.
-  bool choice(const Value& statement, std::size_t index, const std::string& at,
+  bool choice(const Value& statement, std::size_t index, const std::string& at, bool metered,
               std::vector<Choice>& choices) {
     const std::string kind = statement.members[0].key, pointer = at + "/" + kind;
     const auto of = static_cast<Choice::Of>(std::find(detail::kChoiceNames.begin(), detail::kChoiceNames.end(), kind) - detail::kChoiceNames.begin());
     const bool steps = of == Choice::Of::Step;
     const std::string what = "a " + kind;
     const Value& v = statement.members[0].value;
-    if (!(steps && version >= 6 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from"}, "a pitch")
+    if (!(steps && version >= 7 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from", "then"}, "a pitch")
+          : steps && version >= 6 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from"}, "a pitch")
                                 : keys(v, pointer, {"lane", "cycle", "where", "else"}, what.c_str())))
       return false;
     const bool scaled = find(v, "from") != nullptr;
@@ -531,6 +535,10 @@ struct Reader {
         if (!scale(m.value, where, c.from, c.fromAt)) return false;
         continue;
       }
+      if (m.key == "then") {
+        if (!then(m.value, where, "from", metered, c.then)) return false;
+        continue;
+      }
       if (m.key == "else") {
         if (!one(m.value, where, c.otherwise)) return false;
         continue;
@@ -563,6 +571,37 @@ struct Reader {
   bool scale(const Value& v, const std::string& pointer, std::optional<Pattern>& out, Position& at) {
     at = position(v);
     return expression(v, pointer, out);
+  }
+
+  // A `then`: what a statement changes to, each a `key` from the start of a bar on. One that holds a
+  // reserved construct is left out, and the document is refused.
+  bool then(const Value& v, const std::string& pointer, const char* key, bool metered, std::vector<Then>& out) {
+    if (v.type != Value::Type::Array || v.items.empty())
+      return fail(v, pointer, std::string("then is a list, not empty, of objects such as {\"at\": 4, \"") + key + "\": {\"euclid\": [3, 8]}}");
+    std::int64_t before = 0;
+    for (std::size_t i = 0; i < v.items.size(); ++i) {
+      const Value& item = v.items[i];
+      const std::string at = pointer + "/" + std::to_string(i);
+      if (!keys(item, at, {"at", key}, "a change")) return false;
+      if (!find(item, "at") || !find(item, key)) return fail(item, at, std::string("a change needs at, a number of bars, and ") + key);
+      std::int64_t bar = 0;
+      std::optional<Pattern> pattern;
+      Position patternAt;
+      for (const Member& m : item.members) {
+        const std::string where = child(at, m.key);
+        if (m.key != "at") {
+          if (!scale(m.value, where, pattern, patternAt)) return false;
+          continue;
+        }
+        if (m.value.type != Value::Type::Integer || m.value.integer <= before)
+          return fail(m.value, where, "a change comes at the start of a bar, an integer above " + std::to_string(before) +
+                                          (before == 0 ? "" : ", where the one before it comes"));
+        if (!metered) return fail(m.value, where, "there is no meter to say how long a bar is");
+        bar = before = m.value.integer;
+      }
+      if (pattern) out.push_back(Then{bar, *std::move(pattern), patternAt});
+    }
+    return true;
   }
 
   // The weights of a law that draws one of several. `scaled`: whether the law has a `from`, whose members
@@ -617,7 +656,10 @@ struct Reader {
     const std::string pointer = at + "/law";
     const Value& v = statement.members[0].value;
     if (v.type != Value::Type::Object) return fail(v, pointer, "a law is an object");
-    if (!(version >= 6
+    if (!(version >= 7
+              ? inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "then", "loop", "again", "like"}, "a law")
+                          : keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "then", "loop"}, "a law")
+          : version >= 6
               ? inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "loop", "again", "like"}, "a law")
                           : keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "loop"}, "a law")
           : inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "loop", "again"}, "a law")
@@ -639,6 +681,7 @@ struct Reader {
     if (!lane || kinds != 1) return fail(v, pointer, version >= 6 ? "a law needs a lane, and one of keep, voice, pitch, length and dynamic" : "a law needs a lane, and one of keep, voice and pitch");
     if (find(v, "in") && l.kind != Law::Kind::Keep) return fail(v, pointer, "in goes with keep alone");
     if (find(v, "from") && l.kind != Law::Kind::Pitch) return fail(v, pointer, "from goes with pitch alone");
+    if (find(v, "then") && l.kind != Law::Kind::Pitch) return fail(v, pointer, "then goes with pitch alone");
     if (inPassage && !find(v, "again"))
       return fail(v, pointer,
                   "a law in a passage says what happens when the passage plays again: \"again\": \"repeat\" plays the same each time, and "
@@ -670,6 +713,8 @@ struct Reader {
         l.again = static_cast<Law::Again>(known - detail::kAgainNames.begin());
       } else if (m.key == "from") {
         if (!scale(m.value, where, l.from, l.fromAt)) return false;
+      } else if (m.key == "then") {
+        if (!then(m.value, where, "from", metered, l.then)) return false;
       } else if (m.key == "like") {
         if (m.value.type != Value::Type::String || !passageNames.count(m.value.text))
           return fail(m.value, where, "like names a passage of the document, whose draws the law then has");
@@ -832,19 +877,21 @@ struct Reader {
       return false;
     if (statement.members.size() != 1) return fail(statement, at, "a statement has exactly one key");
     const Member& only = statement.members[0];
-    if (only.key == "play") return play(statement, index, at, plays);
-    if (std::find(detail::kChoiceNames.begin(), detail::kChoiceNames.end(), only.key) != detail::kChoiceNames.end()) return choice(statement, index, at, choices);
+    if (only.key == "play") return play(statement, index, at, metered, plays);
+    if (std::find(detail::kChoiceNames.begin(), detail::kChoiceNames.end(), only.key) != detail::kChoiceNames.end()) return choice(statement, index, at, metered, choices);
     if (only.key == "law" && version >= 5) return law(statement, index, at, metered, inPassage, laws);
     if (only.key == "process" && version >= 3)
       return process(statement, index, at, metered, processes);
     return true;  // reserved: reported by keys()
   }
 
-  bool play(const Value& statement, std::size_t index, const std::string& at,
+  bool play(const Value& statement, std::size_t index, const std::string& at, bool metered,
             std::vector<Play>& plays) {
     const std::string pointer = at + "/play";
     const Value& v = statement.members[0].value;
-    if (!keys(v, pointer, {"lane", "pattern", "accent"}, "play")) return false;
+    if (!(version >= 7 ? keys(v, pointer, {"lane", "pattern", "accent", "then"}, "play")
+                       : keys(v, pointer, {"lane", "pattern", "accent"}, "play")))
+      return false;
     if (!find(v, "lane") || !find(v, "pattern"))
       return fail(v, pointer, "a play needs a lane and a pattern");
     Play p{index, "", Pattern::ref("x"), {}};
@@ -863,6 +910,8 @@ struct Reader {
       } else if (m.key == "pattern") {
         p.patternAt = position(m.value);
         if (!expression(m.value, where, pattern)) return false;
+      } else if (m.key == "then") {
+        if (!then(m.value, where, "pattern", metered, p.then)) return false;
       } else {
         if (!accent(m.value, where, p)) return false;
       }

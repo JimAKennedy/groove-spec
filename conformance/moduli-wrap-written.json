@@ -1,0 +1,16 @@
+{
+  "case": "moduli-wrap-written",
+  "description": "`wrap` may be written, and says what holds without it.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [2, 7]]}, {"8": 7}, "wrap"]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 7, "onsets": [0, 2], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 2, 7, 9, 14, 16, 21, 23, 28, 30, 35, 37, 42, 44]}}
+    }
+  }
+}

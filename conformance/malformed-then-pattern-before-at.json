@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-pattern-before-at",
+  "description": "The values of an item are judged in the order written.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"pattern": {"euclid": [3]}, "at": 0}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/0/pattern/euclid"}]
+  }
+}

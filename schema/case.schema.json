@@ -434,6 +434,28 @@
               "fff"
             ]
           }
+        },
+        "then": {
+          "$comment": "Each lane as it is from there. It has no then of its own, and no sounds, which are asked of the lane that changes.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+              },
+              "lane": {
+                "$ref": "#/$defs/stretch"
+              }
+            },
+            "required": [
+              "at",
+              "lane"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -644,7 +666,8 @@
                 "pitch-range",
                 "lengths",
                 "dynamics",
-                "law"
+                "law",
+                "changes"
               ]
             },
             "name": {
@@ -890,6 +913,300 @@
         "pulses"
       ],
       "additionalProperties": false
+    },
+    "stretch": {
+      "type": "object",
+      "properties": {
+        "pulse": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+        },
+        "period": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "onsets": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "accented": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "breaks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "every": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+              },
+              "length": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+              }
+            },
+            "required": [
+              "every",
+              "length"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "changes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "construction",
+                  "reduction"
+                ]
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+              },
+              "at": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "start",
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "shifts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+              },
+              "offset": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "at",
+              "offset"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "voice": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pitchUnit": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+        },
+        "origin": {
+          "$comment": "As a result gives it: with a sharp and never a flat.",
+          "type": "string",
+          "pattern": "^(?:[CDFGA]#?|[EB])[0-9]$"
+        },
+        "pitch": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "laws": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "keep": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+              },
+              "voice": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              },
+              "pitch": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "pattern": "^(?:0|-?[1-9][0-9]*)$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              },
+              "in": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "loop": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "again": {
+                "enum": [
+                  "repeat",
+                  "redraw"
+                ]
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "length": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              },
+              "dynamic": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "enum": [
+                    "ppp",
+                    "pp",
+                    "p",
+                    "mp",
+                    "mf",
+                    "f",
+                    "ff",
+                    "fff"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "keep"
+                ]
+              },
+              {
+                "required": [
+                  "voice"
+                ]
+              },
+              {
+                "required": [
+                  "pitch"
+                ]
+              },
+              {
+                "required": [
+                  "length"
+                ]
+              },
+              {
+                "required": [
+                  "dynamic"
+                ]
+              }
+            ],
+            "dependentRequired": {
+              "in": [
+                "keep"
+              ]
+            }
+          }
+        },
+        "length": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+          }
+        },
+        "dynamic": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ppp",
+              "pp",
+              "p",
+              "mp",
+              "mf",
+              "f",
+              "ff",
+              "fff"
+            ]
+          }
+        }
+      },
+      "required": [
+        "pulse",
+        "period",
+        "onsets",
+        "accented"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "pitch": [
+          "pitchUnit"
+        ],
+        "origin": [
+          "pitchUnit"
+        ]
+      }
     }
   }
 }

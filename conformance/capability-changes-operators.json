@@ -1,0 +1,16 @@
+{
+  "case": "capability-changes-operators",
+  "description": "The operators of each change count after those of the pattern and the accents.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "accent": {"residue": [8, [0]]}, "then": [{"at": 1, "pattern": {"cells": [3, 3, 2]}}, {"at": 2, "pattern": {"complement": {"euclid": [3, 8]}}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"], "maxChanges": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "complement", "needs": 0, "limit": 0}]
+  }
+}

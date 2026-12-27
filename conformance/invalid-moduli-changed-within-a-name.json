@@ -1,0 +1,15 @@
+{
+  "case": "invalid-moduli-changed-within-a-name",
+  "description": "So it is behind a name.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"once": {"moduli": [{"ref": "sieve"}, {"8": 7}]}, "sieve": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"ref": "once"}, {"8": 6}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

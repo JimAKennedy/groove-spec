@@ -34,7 +34,8 @@ std::string numbers(const std::vector<std::int64_t>& values) {
   return list('[', values, ']', number);
 }
 
-std::string lane(const PerformedLane& l) {
+// All of `l` but its name.
+std::string facts(const PerformedLane& l) {
   const std::vector<std::int64_t>& onsets = l.hits.onsets.pulses;
   std::vector<std::int64_t> accented, levels;
   for (std::size_t i = 0; i < onsets.size(); ++i) {
@@ -42,7 +43,7 @@ std::string lane(const PerformedLane& l) {
     accented.push_back(onsets[i]);
     levels.push_back(l.hits.levels[i]);
   }
-  std::string out = quoted(l.name) + ": {\"pulse\": " + fraction(l.pulse.num, l.pulse.den);
+  std::string out = "{\"pulse\": " + fraction(l.pulse.num, l.pulse.den);
   if (l.stratum) out += ", \"stratum\": " + quoted(*l.stratum);
   out += ", \"period\": " + number(l.hits.onsets.period) + ", \"onsets\": " + numbers(onsets) +
          ", \"accented\": " + numbers(accented) + ", \"levels\": " + numbers(levels);
@@ -94,8 +95,14 @@ std::string lane(const PerformedLane& l) {
     out += ", \"breaks\": " + list('[', l.breaks, ']', [](const Break& b) {
              return "{\"every\": " + fraction(b.every) + ", \"length\": " + fraction(b.length) + "}";
            });
+  if (!l.then.empty())
+    out += ", \"then\": " + list('[', l.then, ']', [](const ChangedLane& each) {
+             return "{\"at\": " + fraction(each.at) + ", \"lane\": " + facts(each.lane) + "}";
+           });
   return out + "}";
 }
+
+std::string lane(const PerformedLane& l) { return quoted(l.name) + ": " + facts(l); }
 
 // The members "lanes" and "meter", without braces.
 std::string part(const std::vector<PerformedLane>& lanes, const std::optional<EvaluatedMeter>& meter) {
@@ -170,9 +177,10 @@ std::string toJson(const std::vector<Refusal>& refusals) {
 
 std::string toJson(const Capabilities& c) {
   // A later version only where it is needed, so an engine that reads version 3 can read this.
-  const bool newest = c.lengths || c.dynamics || c.laws.count("length") || c.laws.count("dynamic") || (c.pitch && (c.pitch->notes || c.pitch->anyUnit || (c.pitch->low == INT64_MIN && c.pitch->high == INT64_MAX)));
+  const bool changes = c.maxChanges > 0 || c.operators.count("moduli");
+  const bool notes = c.lengths || c.dynamics || c.laws.count("length") || c.laws.count("dynamic") || (c.pitch && (c.pitch->notes || c.pitch->anyUnit || (c.pitch->low == INT64_MIN && c.pitch->high == INT64_MAX)));
   std::string out = std::string("{\"capabilitiesVersion\": ") +
-                    (newest ? "6" : !c.laws.empty() ? "5" : c.maxVoices > 1 || c.pitch ? "4" : "3");
+                    (changes ? "7" : notes ? "6" : !c.laws.empty() ? "5" : c.maxVoices > 1 || c.pitch ? "4" : "3");
   const auto member = [&](const char* key, const std::string& value) {
     out += std::string(",\n \"") + key + "\": " + value;
   };
@@ -198,6 +206,7 @@ std::string toJson(const Capabilities& c) {
   }
   if (c.lengths) flag("lengths", true);
   if (c.dynamics) flag("dynamics", true);
+  if (c.maxChanges > 0) member("maxChanges", number(c.maxChanges));
   limit("maxLanes", c.maxLanes);
   limit("maxPeriod", c.maxPeriod);
   if (c.pulses)

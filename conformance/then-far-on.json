@@ -1,0 +1,18 @@
+{
+  "case": "then-far-on",
+  "description": "A change may be far on.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [3, [0]]}, "then": [{"at": 100000, "pattern": {"residue": [5, [0]]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 3, "onsets": [0], "accented": [], "then": [{"at": "100000/1", "lane": {"pulse": "1/16", "period": 5, "onsets": [0], "accented": []}}], "sounds": [{"from": 0, "to": 20, "pulses": [0, 3, 6, 9, 12, 15, 18]}, {"from": 1599990, "to": 1600010, "pulses": [1599990, 1599993, 1599996, 1599999, 1600000, 1600005]}]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

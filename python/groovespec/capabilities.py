@@ -8,13 +8,13 @@ from fractions import Fraction
 from .jsontext import INT64_MAX, INT64_MIN, TextFault, parse
 from .reading import (
     LAWS,
-    OPERATORS,
     PROCESSES,
     Break,
     Choice,
     Law,
     LevelName,
     Play,
+    operators_of,
     range_fault,
     read_origin,
     read_pulse,
@@ -48,6 +48,7 @@ class Declaration:
         lengths,
         dynamics,
         laws,
+        max_changes,
     ):
         self.operators = operators
         self.accent = accent
@@ -64,6 +65,7 @@ class Declaration:
         self.lengths = lengths
         self.dynamics = dynamics
         self.laws = laws
+        self.max_changes = max_changes
 
 
 class EngineTuning:
@@ -85,7 +87,8 @@ _KEYS_3 = _KEYS_2 + ("processes", "maxPassages", "maxEntries")
 _KEYS_4 = _KEYS_3 + ("maxVoices", "pitch")
 _KEYS_5 = _KEYS_4 + ("laws",)
 _KEYS_6 = _KEYS_5 + ("lengths", "dynamics")
-_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_3, 4: _KEYS_4, 5: _KEYS_5, 6: _KEYS_6}
+_KEYS_7 = _KEYS_6 + ("maxChanges",)
+_KEYS = dict(enumerate((_KEYS_1, _KEYS_2, _KEYS_3, _KEYS_4, _KEYS_5, _KEYS_6, _KEYS_7), 1))
 
 
 def read_declaration(text):
@@ -101,7 +104,7 @@ def read_declaration(text):
         raise ValueError("capabilities: not an object")
     version = root.member("capabilitiesVersion")
     if version is None or version.kind != "integer" or version.value not in _KEYS:
-        raise ValueError("capabilities: capabilitiesVersion is not 1, 2, 3, 4, 5 or 6")
+        raise ValueError("capabilities: capabilitiesVersion is not from 1 to 7")
     for key in root.keys():
         if key not in _KEYS[version.value]:
             raise ValueError(
@@ -112,7 +115,7 @@ def read_declaration(text):
         raise ValueError("capabilities: operators is not an array")
     operators = set()
     for item in operators_value.value:
-        if item.kind != "string" or item.value not in OPERATORS:
+        if item.kind != "string" or item.value not in operators_of(version.value):
             raise ValueError("capabilities: %r is not an operator" % item.pointer)
         operators.add(item.value)
     processes = _listed(root.member("processes"), PROCESSES, "process type")
@@ -139,6 +142,11 @@ def read_declaration(text):
         if value is not None and (value.kind != "integer" or value.value < 1):
             raise ValueError("capabilities: %s is not a positive integer" % key)
         limits[key] = None if value is None else value.value
+    max_changes = 0
+    if root.member("maxChanges") is not None:
+        max_changes = root.member("maxChanges").value
+        if root.member("maxChanges").kind != "integer" or max_changes < 0:
+            raise ValueError("capabilities: maxChanges is not an integer of at least 0")
     pulses = None
     if root.member("pulses") is not None:
         pulses = _fractions(root.member("pulses"), read_pulse, "pulse")
@@ -163,6 +171,7 @@ def read_declaration(text):
         booleans["lengths"],
         booleans["dynamics"],
         laws,
+        max_changes,
     )
 
 
@@ -262,8 +271,9 @@ def check(document, evaluator, performed, declaration):
     """Every missing capability, in section 4.1's order.
 
     performed maps a passage's name, None for the document's own statements, to
-    {statement index: what it evaluates to}: for a play (pattern, accents), the hits' Pattern and
-    the list of its accents' Patterns, empty when the play has none, for a Choice the
+    {statement index: what it evaluates to}: for a play (pattern, accents, then), the hits'
+    Pattern, the list of its accents' Patterns, empty when the play has none, and [(bar, the
+    Pattern it changes to)], for a Choice the
     list of its where's first, and for a law its in's Pattern first, or None. A meter's
     level is among them like any other accent, but uses no operator (section 4.1)."""
     refusals = []
@@ -346,14 +356,16 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
     for statement in sorted(statements, key=lambda s: s.index):
         if isinstance(statement, Law):
             # It has at most one of the two: an in goes with keep, and a from with pitch.
-            refuse_operators(e for e in (statement.within, statement.source) if e is not None)
+            exprs = [e for e in (statement.within, statement.source) if e is not None]
+            refuse_operators(exprs + [changed for _, changed in statement.then])
             refuse_sounds(statement.kind, lanes[statement.lane])
             if statement.kind not in declaration.laws:
                 refuse("law", name=statement.kind)
             continue
         if isinstance(statement, Choice):
             source = [] if statement.source is None else [statement.source]
-            refuse_operators(source + [chosen for _, chosen in statement.where or []])
+            places = [chosen for _, chosen in statement.where or []]
+            refuse_operators(source + places + [changed for _, changed in statement.then])
             refuse_sounds(statement.kind, lanes[statement.lane])
             continue
         if not isinstance(statement, Play):
@@ -361,7 +373,7 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
                 refuse("process", name=statement.type)
             continue
         play = statement
-        refuse_operators([play.pattern] + play.accents)
+        refuse_operators([play.pattern] + play.accents + [changed for _, changed in play.then])
         levels = len(play.accents)
         if levels and not declaration.accent:
             refuse("accent")
@@ -371,21 +383,15 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
         if declaration.pulses is not None and pulse not in declaration.pulses:
             refuse("pulse", name="%d/%d" % pulse)
         if declaration.max_period is not None:
-            pattern, accents = performed[play.index]
-            changes = [(c.type, c.end - c.begin) for c in passage.changes if c.lane == play.lane]
-            needs = lcm(
-                lane_repeats_after(pattern, accents), changes_repeat_after(pattern, changes)
-            )
-            for choice in passage.choices:
-                if choice.lane == play.lane:
-                    needs = lcm(needs, _repeats_after(pattern, choice, performed[choice.index][0]))
-            for law in passage.laws:
-                # One that concerns every hit tells none of them from another, and what is drawn,
-                # in a loop or not, has no part in the period.
-                if law.lane == play.lane and law.within is not None:
-                    needs = lcm(needs, meeting_period(pattern, performed[law.index][0]))
+            pattern, accents, then = performed[play.index]
+            patterns = [pattern] + [changed for _, changed in then]
+            needs = max(_lane_needs(passage, play.lane, p, accents, performed) for p in patterns)
             if needs > declaration.max_period:
                 refuse("period", needs=needs, limit=declaration.max_period)
+        changing = [s for s in passage.choices + passage.laws if s.lane == play.lane]
+        bars = {bar for s in [play, *changing] for bar, _ in s.then}
+        if len(bars) > declaration.max_changes:
+            refuse("changes", needs=len(bars), limit=declaration.max_changes)
         tuning = lanes[play.lane].tuning
         if tuning is not None and tuning.origin is not None:
             refuse_notes(tuning)
@@ -394,6 +400,22 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
         if lanes[play.lane].dynamics and not declaration.dynamics:
             refuse("dynamics")
     return refusals
+
+
+def _lane_needs(passage, lane, pattern, accents, performed):
+    """The shortest period after which a lane repeats while it has that pattern, the hits and what
+    each of them has (section 4.1)."""
+    changes = [(c.type, c.end - c.begin) for c in passage.changes if c.lane == lane]
+    needs = lcm(lane_repeats_after(pattern, accents), changes_repeat_after(pattern, changes))
+    for choice in passage.choices:
+        if choice.lane == lane:
+            needs = lcm(needs, _repeats_after(pattern, choice, performed[choice.index][0]))
+    for law in passage.laws:
+        # One that concerns every hit tells none of them from another, and what is drawn, in a loop
+        # or not, has no part in the period.
+        if law.lane == lane and law.within is not None:
+            needs = lcm(needs, meeting_period(pattern, performed[law.index][0]))
+    return needs
 
 
 def _repeats_after(pattern, choice, chosen):

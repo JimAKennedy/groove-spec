@@ -16,3 +16,14 @@ and every choice made on the owner's behalf.
 - **Q:** Is the rest of the design approved: the operator `moduli`, `then`, a chance that moves with every pulse over a span of bars, and the grid? — **A:** Approve.
 - **Decision:** the operator is not offered as a transcription of Xenakis — **Why:** *Psappha* and *Nomos Alpha*, read in Besada (2022) and Besada, Barthel-Calvet and Pagán Cánovas (2021), each change remainders by hand as well as moduli. Exarchos's thesis could not be opened, and its site did not answer.
 - **Deferred:** whether the piece made from a grid sounds right waits at `M011/S02` task 3 — **Why:** only the owner can say.
+
+## 2026-12-27 — executing M011/S01, task 1
+
+- **Decision:** `then` on a `pitch` statement or a law is allowed without a `from` of its own; its numbers are steps until the first change, and members after it — **Why:** a line may move from the lane's own steps into a scale, and refusing it would need a rule of its own.
+- **Decision:** a number that a later scale has no member for is refused at the number, whichever scale lacks it — **Why:** the number is written once, and that is where it is mended.
+- **Decision:** `at` is a bare number of bars, judged when the spec is read, as is the meter it needs — **Why:** the approved design writes it so, and both are plain from the text.
+- **Decision:** a result gives one item for each different time at which a lane changes, whichever statements change it, and each holds the whole lane — **Why:** an engine then has one thing to switch between, and need not put parts together.
+- **Decision:** `maxChanges` may be 0, which is also what an engine says that leaves it out — **Why:** an engine that can change no lane has a way to say so.
+- **Decision:** changes that name no modulus, and a new modulus below 1, are refused when the pattern is evaluated, not when it is read — **Why:** that is where every other operator's arguments are judged.
+- **Decision:** a `residue` that loses every remainder still has its modulus, which counts in the period and can be changed again — **Why:** the formula is kept, so what is silent in it is still there.
+- **Decision:** two cases of version 6 were renamed, from `…-in-version-6` to `…-without-from` — **Why:** a case whose name ends so is run once and not raised to later versions, and these hold in every version.

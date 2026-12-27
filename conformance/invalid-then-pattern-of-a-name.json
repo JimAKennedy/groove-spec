@@ -1,0 +1,16 @@
+{
+  "case": "invalid-then-pattern-of-a-name",
+  "description": "A named pattern that only a change reaches is judged there.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"bad": {"euclid": [9, 8]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"ref": "bad"}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/then/0/pattern"}]
+  }
+}

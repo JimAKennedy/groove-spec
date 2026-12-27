@@ -9,6 +9,7 @@
 #include <map>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -100,6 +101,16 @@ Result<Onsets> evaluateAccent(const Accent& accent, const MeterInForce& meter, P
 
 using LanePulses = std::unordered_map<std::string, Pulse>;
 
+// Whether `then` could have been read, where `metered` says whether a meter is in force.
+bool isInOrder(const std::vector<Then>& then, bool metered) {
+  std::int64_t before = 0;
+  for (const Then& each : then) {
+    if (!metered || each.bar <= before) return false;
+    before = each.bar;
+  }
+  return true;
+}
+
 // The pattern of a play as written: its period, and the hits in one.
 struct Written {
   std::int64_t period;
@@ -129,6 +140,16 @@ std::optional<detail::LocatedError> evaluatePlays(const std::vector<Play>& plays
             std::move(*e), base + "/accent" + (play.accentIsList ? "/" + std::to_string(i) : ""),
             play.accents[i].at};
       accents.push_back(std::get<Onsets>(std::move(accent)));
+    }
+    if (!isInOrder(play.then, meter.written != nullptr)) {
+      Error e;
+      e.message = "a change needs a meter, and a bar after the change before it";
+      return detail::LocatedError{std::move(e), base, play.at};
+    }
+    for (std::size_t i = 0; i < play.then.size(); ++i) {
+      auto later = evaluator.evaluate(play.then[i].pattern);
+      if (auto* e = std::get_if<Error>(&later))
+        return detail::LocatedError{std::move(*e), base + "/then/" + std::to_string(i) + "/pattern", play.then[i].at};
     }
     auto lane = evaluator.lane(std::get<Onsets>(hits), accents);
     if (auto* e = std::get_if<Error>(&lane))
@@ -164,7 +185,7 @@ LanesByName lanesOf(const Document& doc) {
 // sees to it; a Document built in code may hold anything.
 bool isWhole(const Choice& choice, const Lane& lane) {
   const bool steps = choice.of == Choice::Of::Step;
-  if (steps ? !lane.tuning : choice.from.has_value()) return false;
+  if (steps ? !lane.tuning : choice.from.has_value() || !choice.then.empty()) return false;
   const std::size_t listed = detail::listed(lane, choice.of);
   const auto known = [&](std::int64_t voice) {
     if (choice.from) return true;  // whether its scale has them is found when that is evaluated
@@ -181,7 +202,7 @@ bool isWhole(const Choice& choice, const Lane& lane) {
 // Whether `law` could have been read, as `isWhole` for a choice.
 bool isWhole(const Law& law, const Lane& lane) {
   if (law.loop && *law.loop < 1) return false;
-  if (law.kind != Law::Kind::Pitch && (law.from || law.any)) return false;
+  if (law.kind != Law::Kind::Pitch && (law.from || law.any || !law.then.empty())) return false;
   if (law.kind == Law::Kind::Keep)
     return law.keep.num >= 0 && law.keep.den >= 1 && law.keep.num <= law.keep.den &&
            law.keep.den <= chance::kGreatest;
@@ -327,31 +348,47 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     for (const std::string& name : lane.voices) names += static_cast<std::int64_t>(name.size());
     return evaluator.countWork(names);
   };
+  // Judges each scale a statement at `at` changes to, and then the numbers that count in it: `count` says
+  // of them what is wrong, if anything is.
+  const auto laterScales = [&](const std::vector<Then>& then, const Lane& lane, const std::string& at,
+                               const auto& count) -> std::optional<detail::LocatedError> {
+    for (std::size_t k = 0; k < then.size(); ++k) {
+      const auto found = scaleOf(then[k].pattern, lane, evaluator);
+      if (const auto* e = std::get_if<Error>(&found))
+        return detail::LocatedError{*e, at + "/then/" + std::to_string(k) + "/from", then[k].at};
+      if (auto e = count(std::get<Scale>(found))) return e;
+    }
+    return std::nullopt;
+  };
   const auto choose = [&](const Choice& given) -> std::optional<detail::LocatedError> {
     Choice choice = given;  // whose numbers become steps where they count the members of a scale
     const std::string at = pointer + "/statements/" + std::to_string(choice.statement) +
                            "/" + detail::kChoiceNames[static_cast<std::size_t>(choice.of)];
     const auto refuse = [&](Error e) { return detail::LocatedError{std::move(e), at, choice.at}; };
     const auto lane = lanes.find(choice.lane);
-    if (lane == lanes.end() || !isWhole(choice, *lane->second))
+    if (lane == lanes.end() || !isWhole(choice, *lane->second) || !isInOrder(choice.then, meter.written != nullptr))
       return refuse(entryError(Error::Kind::InvalidArgument,
                                "a choice needs a lane that has what it gives"));
-    if (choice.from) {
-      auto found = scaleOf(choice.from, *lane->second, evaluator);
-      if (auto* e = std::get_if<Error>(&found)) return detail::LocatedError{std::move(*e), at + "/from", choice.fromAt};
-      const Scale& scale = std::get<Scale>(found);
+    // Makes each number of `numbers` the step that it counts in `scale`.
+    const auto toSteps = [&](Choice& numbers, const Scale& scale) -> std::optional<detail::LocatedError> {
       const auto toStep = [&](std::int64_t& number, const std::string& where) -> std::optional<detail::LocatedError> {
         const auto step = scale.member(number);
         if (!step) return detail::LocatedError{notInScale(scale, number), at + where, choice.at};
         number = *step;
         return std::nullopt;
       };
-      for (std::size_t k = 0; k < choice.cycle.size(); ++k)
-        if (auto e = toStep(choice.cycle[k], "/cycle/" + std::to_string(k))) return e;
-      for (std::size_t k = 0; k < choice.where.size(); ++k)
-        if (auto e = toStep(choice.where[k].use, "/where/" + std::to_string(k) + "/use")) return e;
-      if (!choice.where.empty())
-        if (auto e = toStep(choice.otherwise, "/else")) return e;
+      for (std::size_t k = 0; k < numbers.cycle.size(); ++k)
+        if (auto e = toStep(numbers.cycle[k], "/cycle/" + std::to_string(k))) return e;
+      for (std::size_t k = 0; k < numbers.where.size(); ++k)
+        if (auto e = toStep(numbers.where[k].use, "/where/" + std::to_string(k) + "/use")) return e;
+      if (!numbers.where.empty())
+        if (auto e = toStep(numbers.otherwise, "/else")) return e;
+      return std::nullopt;
+    };
+    if (choice.from) {
+      auto found = scaleOf(choice.from, *lane->second, evaluator);
+      if (auto* e = std::get_if<Error>(&found)) return detail::LocatedError{std::move(*e), at + "/from", choice.fromAt};
+      if (auto e = toSteps(choice, std::get<Scale>(found))) return e;
     }
     std::vector<Onsets> places;
     for (std::size_t k = 0; k < choice.where.size(); ++k) {
@@ -361,6 +398,11 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
         return detail::LocatedError{std::move(*e), at + "/where/" + std::to_string(k) + "/in", in.at};
       places.push_back(std::get<Onsets>(std::move(place)));
     }
+    if (auto e = laterScales(choice.then, *lane->second, at, [&](const Scale& scale) {
+          Choice later = given;
+          return toSteps(later, scale);
+        }))
+      return e;
     const auto play = playOf.find(choice.lane);
     if (play == playOf.end()) return std::nullopt;  // silent, so there is nothing to choose for
     Hits& hits = out.lanes[play->second];
@@ -425,13 +467,27 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
   };
   const auto draw = [&](const Law& law) -> std::optional<detail::LocatedError> {
     const auto lane = lanes.find(law.lane);
-    if (lane == lanes.end() || !isWhole(law, *lane->second) || !seed || (law.loop && !meter.written))
+    if (lane == lanes.end() || !isWhole(law, *lane->second) || !seed || (law.loop && !meter.written) ||
+        !isInOrder(law.then, meter.written != nullptr))
       return refuseLaw(law, entryError(Error::Kind::InvalidArgument,
                                        "a law needs a seed, a lane that has what it draws, and a meter for its loop"));
     if (law.again.has_value() != (part.passage != nullptr))
       return refuseLaw(law, entryError(Error::Kind::InvalidArgument, "a law says what it does again in a passage, and only there"));
     if (!part.passage && !law.like.empty())
       return refuseLaw(law, entryError(Error::Kind::InvalidArgument, "a law is like another in a passage, and only there"));
+    // Makes what each of `numbers` counts in `scale` the step it is.
+    const auto toSteps = [&](std::vector<Weight>& numbers, const Scale& scale) -> std::optional<detail::LocatedError> {
+      for (Weight& each : numbers) {
+        const auto step = scale.member(each.of);
+        if (!step) {
+          auto located = refuseLaw(law, notInScale(scale, each.of));
+          located.pointer += "/pitch/" + std::to_string(each.of);
+          return located;
+        }
+        each.of = *step;
+      }
+      return std::nullopt;
+    };
     std::vector<Weight> weights = law.weights;  // of steps, where they are written as those of members
     if (law.from || law.any) {
       auto found = scaleOf(law.from, *lane->second, evaluator);
@@ -441,15 +497,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
         return located;
       }
       const Scale& scale = std::get<Scale>(found);
-      for (Weight& each : weights) {
-        const auto step = scale.member(each.of);
-        if (!step) {
-          auto located = refuseLaw(law, notInScale(scale, each.of));
-          located.pointer += "/pitch/" + std::to_string(each.of);
-          return located;
-        }
-        each.of = *step;
-      }
+      if (auto e = toSteps(weights, scale)) return e;
       std::sort(weights.begin(), weights.end(), [](const Weight& a, const Weight& b) { return a.of < b.of; });
       if (law.any)
         for (const std::int64_t step : scale.steps) weights.push_back(Weight{step, 1});
@@ -480,6 +528,11 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       if (!loop)
         return refuseLaw(law, entryError(Error::Kind::PeriodTooLong, "working out how long the law's loop is takes more than 64 bits"));
     }
+    if (auto e = laterScales(law.then, *lane->second, pointer + "/statements/" + std::to_string(law.statement) + "/law", [&](const Scale& scale) {
+          std::vector<Weight> later = law.weights;
+          return toSteps(later, scale);
+        }))
+      return e;
     const auto play = playOf.find(law.lane);
     if (play == playOf.end()) return std::nullopt;
     PerformedLaw performed;
@@ -649,9 +702,9 @@ std::optional<detail::LocatedError> evaluateProcesses(const detail::Part& part,
                                                       const std::string& pointer,
                                                       const LanePulses& pulses,
                                                       const std::vector<Written>& written,
+                                                      const std::optional<EvaluatedMeter>& meter,
                                                       Evaluator& evaluator,
                                                       detail::EvaluatedPart& out) {
-  const std::optional<EvaluatedMeter>& meter = out.meter;
   out.breaks.resize(part.plays.size());
   out.changes.resize(part.plays.size());
   out.shifts.resize(part.plays.size());
@@ -721,6 +774,106 @@ std::optional<detail::LocatedError> evaluateProcesses(const detail::Part& part,
   for (std::size_t i = 0; i < shifts.size(); ++i)
     for (const auto& [from, moments] : shifts[i])
       out.shifts[i].insert(out.shifts[i].end(), moments.begin(), moments.end());
+  return std::nullopt;
+}
+
+// Each lane of the part that changes, as it is from each of its changes on. Every pattern has been
+// found right; what may be left to refuse is how long a lane so made is, and the work of making it.
+std::optional<detail::LocatedError> evaluateChanges(const detail::Part& part,
+                                                    const std::optional<std::int64_t>& seed,
+                                                    const std::string& pointer,
+                                                    const LanePulses& pulses,
+                                                    const LanesByName& lanes,
+                                                    const MeterInForce& meter,
+                                                    Evaluator& evaluator,
+                                                    detail::EvaluatedPart& out) {
+  out.then.resize(part.plays.size());
+  // What concerns each lane that changes. The bars are those of all its statements together.
+  struct Mine {
+    std::set<std::int64_t> bars;
+    std::vector<const Choice*> choices;
+    std::vector<const Law*> laws;
+    std::vector<const Process*> processes;
+  };
+  std::unordered_map<std::string, Mine> changing;
+  const auto note = [&](const std::string& lane, const std::vector<Then>& then) {
+    if (then.empty()) return;
+    for (const Then& each : then) changing[lane].bars.insert(each.bar);
+  };
+  for (const Play& play : part.plays) note(play.lane, play.then);
+  for (const Choice& choice : part.choices) note(choice.lane, choice.then);
+  for (const Law& law : part.laws) note(law.lane, law.then);
+  if (changing.empty()) return std::nullopt;
+  const auto mineOf = [&](const std::string& lane) {
+    const auto found = changing.find(lane);
+    return found == changing.end() ? nullptr : &found->second;
+  };
+  for (const Choice& choice : part.choices)
+    if (Mine* mine = mineOf(choice.lane)) mine->choices.push_back(&choice);
+  for (const Law& law : part.laws)
+    if (Mine* mine = mineOf(law.lane)) mine->laws.push_back(&law);
+  for (const Process& process : part.processes)
+    for (const std::string& lane : process.lanes)
+      if (Mine* mine = mineOf(lane)) mine->processes.push_back(&process);
+
+  // The one of `then` in force from `bar` on, or null before the first.
+  const auto inForce = [](const std::vector<Then>& then, std::int64_t bar) -> const Pattern* {
+    const auto next = std::upper_bound(then.begin(), then.end(), bar, [](std::int64_t b, const Then& t) { return b < t.bar; });
+    return next == then.begin() ? nullptr : &std::prev(next)->pattern;
+  };
+  for (std::size_t i = 0; i < part.plays.size(); ++i) {
+    const Play& play = part.plays[i];
+    const Mine* mine = mineOf(play.lane);
+    const auto lane = lanes.find(play.lane);
+    if (!mine || lane == lanes.end()) continue;
+    const auto refuse = [&](Error e) {
+      return detail::LocatedError{std::move(e), pointer + "/statements/" + std::to_string(play.statement) + "/play", play.at};
+    };
+    const auto lines = BarLines::upTo(*mine->bars.rbegin(), meter.evaluated, lane->second->pulse);
+    if (!lines) return refuse(entryError(Error::Kind::PeriodTooLong, "working out when the lane changes takes more than 64 bits"));
+    // What each stretch goes through: the lane's statements, and the names that say where they are and what plays.
+    std::int64_t copied = 64 + static_cast<std::int64_t>(play.lane.size() + play.accents.size());
+    const auto name = static_cast<std::int64_t>(part.passage ? part.passage->name.size() : 0);
+    const auto statements = static_cast<std::int64_t>(1 + mine->choices.size() + mine->laws.size() + mine->processes.size());
+    copied += statements * (name + static_cast<std::int64_t>(play.lane.size()) + 16);
+    for (const Choice* choice : mine->choices) copied += static_cast<std::int64_t>(choice->cycle.size() + choice->where.size());
+    for (const Law* law : mine->laws) copied += static_cast<std::int64_t>(law->weights.size());
+    // The lane's statements, which each stretch gives the patterns in force in it.
+    std::vector<Play> plays{play};
+    plays[0].then.clear();
+    std::vector<Choice> choices;
+    for (const Choice* choice : mine->choices) choices.push_back(*choice), choices.back().then.clear();
+    std::vector<Law> laws;
+    for (const Law* law : mine->laws) laws.push_back(*law), laws.back().then.clear();
+    std::vector<Process> processes;
+    for (const Process* process : mine->processes) {
+      Process& one = processes.emplace_back();
+      one.statement = process->statement;
+      one.type = process->type;
+      one.lanes = {play.lane};
+      one.every = process->every;
+      one.length = process->length;
+      one.from = process->from;
+      one.to = process->to;
+      one.offset = process->offset;
+      one.at = process->at;
+    }
+    const detail::Part stretch{part.passage, plays, processes, choices, laws};
+    for (const std::int64_t bar : mine->bars) {
+      if (auto e = evaluator.countWork(copied)) return refuse(*std::move(e));
+      if (const Pattern* now = inForce(play.then, bar)) plays[0].pattern = *now;
+      for (std::size_t k = 0; k < choices.size(); ++k)
+        if (const Pattern* now = inForce(mine->choices[k]->then, bar)) choices[k].from = *now;
+      for (std::size_t k = 0; k < laws.size(); ++k)
+        if (const Pattern* now = inForce(mine->laws[k]->then, bar)) laws[k].from = *now;
+      detail::Later later{lines->time(bar), lines->pulse(bar), {}};
+      std::vector<Written> written;
+      if (auto e = evaluatePlays(plays, pointer, pulses, meter, evaluator, later.part.lanes, written)) return e;
+      if (auto e = evaluateChoices(stretch, seed, pointer, lanes, meter, written, evaluator, later.part)) return e;
+      if (auto e = evaluateProcesses(stretch, pointer, pulses, written, out.meter, evaluator, later.part)) return e;
+      out.then[i].push_back(std::move(later));
+    }
+  }
   return std::nullopt;
 }
 
@@ -840,7 +993,9 @@ std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& d
       return *std::move(e);
     if (auto e = evaluateChoices(part, doc.seed, base, lanes, meter, written, evaluator, evaluated))
       return *std::move(e);
-    if (auto e = evaluateProcesses(part, base, pulses, written, evaluator, evaluated))
+    if (auto e = evaluateProcesses(part, base, pulses, written, evaluated.meter, evaluator, evaluated))
+      return *std::move(e);
+    if (auto e = evaluateChanges(part, doc.seed, base, pulses, lanes, meter, evaluator, evaluated))
       return *std::move(e);
     out.parts.push_back(std::move(evaluated));
   }
@@ -943,6 +1098,7 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
       if (choice.from) addOperators(*choice.from, ofNames, used);
       for (const Choice::Place& place : choice.where)
         if (place.in.pattern) addOperators(*place.in.pattern, ofNames, used);
+      for (const Then& each : choice.then) addOperators(each.pattern, ofNames, used);
       lacksOperators(choice.statement, choice.lane, used);
       const Lane& lane = *lanes.at(choice.lane);
       const bool steps = choice.of == Choice::Of::Step;
@@ -952,6 +1108,7 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
       Operators used;
       if (law.in && law.in->pattern) addOperators(*law.in->pattern, ofNames, used);
       if (law.from) addOperators(*law.from, ofNames, used);
+      for (const Then& each : law.then) addOperators(each.pattern, ofNames, used);
       lacksOperators(law.statement, law.lane, used);
       const Lane& lane = *lanes.at(law.lane);
       const bool steps = law.kind == Law::Kind::Pitch;
@@ -982,6 +1139,7 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
       addOperators(p.pattern, ofNames, used);
       for (const Accent& accent : p.accents)
         if (accent.pattern) addOperators(*accent.pattern, ofNames, used);
+      for (const Then& each : p.then) addOperators(each.pattern, ofNames, used);
       lacksOperators(p.statement, p.lane, used);
 
       const auto levels = static_cast<std::int64_t>(p.accents.size());
@@ -998,12 +1156,16 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
         missing.push_back(Missing{p.statement, p.lane, "pulse", toString(pulse->second), 0, 0});
 
       if (caps.maxPeriod) {
-        const std::int64_t period =
-            shortestPeriod(evaluated.parts[part].lanes[i], evaluated.parts[part].changes[i],
-                           evaluated.parts[part].laws[i]);
+        const auto periodOf = [](const EvaluatedPart& of, std::size_t lane) {
+          return shortestPeriod(of.lanes[lane], of.changes[lane], of.laws[lane]);
+        };
+        std::int64_t period = periodOf(evaluated.parts[part], i);
+        for (const Later& later : evaluated.parts[part].then[i]) period = std::max(period, periodOf(later.part, 0));
         if (period > *caps.maxPeriod)
           missing.push_back(Missing{p.statement, p.lane, "period", "", period, *caps.maxPeriod});
       }
+      const auto changes = static_cast<std::int64_t>(evaluated.parts[part].then[i].size());
+      if (changes > caps.maxChanges) missing.push_back(Missing{p.statement, p.lane, "changes", "", changes, caps.maxChanges});
       const auto lane = lanes.find(p.lane);
       if (lane != lanes.end() && hasOrigin(*lane->second)) lacksSounds(p.statement, *lane->second, true);
       if (lane != lanes.end() && !lane->second->lengths.empty() && !caps.lengths) missing.push_back(Missing{p.statement, p.lane, "lengths", "", 0, 0});
@@ -1044,6 +1206,8 @@ std::string describe(const Missing& m) {
     return "the document has an arrangement, which this engine does not support";
   if (m.unsupported == "period")
     return lane + " needs a period of " + std::to_string(m.needs) + " pulses" + limit;
+  if (m.unsupported == "changes")
+    return lane + " changes " + (m.needs == 1 ? "once" : std::to_string(m.needs) + " times") + " as it plays" + limit;
   if (m.unsupported == "accent-levels")
     return lane + " has " + std::to_string(m.needs) + " accent levels" + limit;
   if (m.unsupported == "voices")
@@ -1085,7 +1249,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   if (root.type != Value::Type::Object) return refuse("", "a declaration is an object");
 
   static const char* const kKeys[] = {"capabilitiesVersion", "operators", "accent", "accentLevels", "arrangement",
-                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch", "laws", "lengths", "dynamics"};
+                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch", "laws", "lengths", "dynamics", "maxChanges"};
   for (const auto& m : root.members) {
     if (std::find_if(std::begin(kKeys), std::end(kKeys),
                      [&](const char* k) { return m.key == k; }) == std::end(kKeys))
@@ -1100,8 +1264,8 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   const Value* version = find("capabilitiesVersion");
   if (!version) return refuse("", "capabilitiesVersion is required");
   if (version->type != Value::Type::Integer || version->integer < 1 ||
-      version->integer > 6)
-    return refuse("/capabilitiesVersion", "capabilitiesVersion must be an integer from 1 to 6");
+      version->integer > 7)
+    return refuse("/capabilitiesVersion", "capabilitiesVersion must be an integer from 1 to 7");
   if (version->integer == 1 && find("accentLevels"))
     return refuse("/accentLevels", "accentLevels needs capabilitiesVersion 2");
   if (version->integer == 1 && find("arrangement"))
@@ -1119,6 +1283,8 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (version->integer < 6 && find(key))
       return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 6");
 
+  if (version->integer < 7 && find("maxChanges")) return refuse("/maxChanges", "maxChanges needs capabilitiesVersion 7");
+
   Capabilities caps;
   const Value* ops = find("operators");
   if (!ops) return refuse("", "operators is required");
@@ -1131,6 +1297,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (std::find_if(detail::kOperatorNames.begin(), detail::kOperatorNames.end(),
                      [&](const char* k) { return v.text == k; }) == detail::kOperatorNames.end())
       return refuse(ptr, "'" + v.text + "' is not an operator");
+    if (version->integer < 7 && v.text == "moduli") return refuse(ptr, "'moduli' needs capabilitiesVersion 7");
     if (!caps.operators.insert(v.text).second)
       return refuse(ptr, "'" + v.text + "' is listed twice");
   }
@@ -1143,6 +1310,11 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (v->type != Value::Type::Integer || v->integer < 1)
       return refuse("/accentLevels", "accentLevels must be a positive integer");
     caps.accentLevels = v->integer;
+  }
+  if (const Value* v = find("maxChanges")) {
+    if (v->type != Value::Type::Integer || v->integer < 0)
+      return refuse("/maxChanges", "maxChanges must be an integer of 0 or more");
+    caps.maxChanges = v->integer;
   }
   if (const Value* v = find("maxVoices")) {
     if (v->type != Value::Type::Integer || v->integer < 1)

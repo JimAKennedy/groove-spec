@@ -1,0 +1,16 @@
+{
+  "case": "moduli-three-deep",
+  "description": "Three changes, one within another.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"moduli": [{"moduli": [{"residue": [16, [15]]}, {"16": 11}]}, {"11": 7}]}, {"7": 12}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 12, "onsets": [4], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [4, 16, 28, 40]}}
+    }
+  }
+}

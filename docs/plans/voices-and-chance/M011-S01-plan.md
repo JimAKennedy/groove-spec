@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — `moduli` and `then`, in both evaluators
+- [x] Task 1 — `moduli` and `then`, in both evaluators
 - [ ] Task 2 — The engines, programs and pages show a lane that changes, and the slice closed
 
 ## Definition of Done

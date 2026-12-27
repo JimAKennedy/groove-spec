@@ -1,0 +1,16 @@
+{
+  "case": "invalid-then-pattern-before-the-next-play",
+  "description": "And before the next statement.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [9, 8]}}]}},
+      {"play": {"lane": "kick", "pattern": {"euclid": [9, 8]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/then/0/pattern"}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "moduli-two-writings-other",
+  "description": "and the same set written on 2, become different sieves.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [2, [1]]}, {"2": 5}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 5, "onsets": [1], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [1, 6, 11, 16, 21, 26, 31, 36, 41, 46]}}
+    }
+  }
+}

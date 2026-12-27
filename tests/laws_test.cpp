@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // The algebraic laws of docs/language-design.md §3.1, each held over patterns
-// generated from a fixed seed and compared with sameRhythm, and those of §3.4 over
+// generated from a fixed seed and compared with sameRhythm, and those of §3.4 and §3.5 over
 // what sounds in each bar, that of §3.8 over voices, those of §3.10 over what is drawn, and that of §3.11 over lengths and dynamics.
 #include <groovespec/evaluate.h>
 #include <groovespec/onsets.h>
@@ -13,9 +13,13 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <numeric>
+#include <optional>
 #include <random>
+#include <set>
 #include <string>
+#include <tuple>
 #include <variant>
 #include <vector>
 
@@ -154,6 +158,8 @@ std::string show(const Pattern& p) {
         return "rotate(" + operands() + "," + std::to_string(p.ints()[0]) + ")";
     case Pattern::Op::Ref:
         return "ref(" + p.name() + ")";
+    case Pattern::Op::Moduli:
+        return "moduli(" + operands() + "," + join(p.list()) + (p.ints()[0] ? ",drop)" : ")");
     }
     return "?";
 }
@@ -276,6 +282,139 @@ TEST(Laws, CoprimeClassesMeetOnce) {
     // The worked example of §3.1.
     EXPECT_TRUE(same(Pattern::intersect({Pattern::residue(8, {3}), Pattern::residue(5, {1})}),
                      Pattern::residue(40, {11})));
+}
+
+// `p` with `changes` made by hand in each residue. A residue left without remainders becomes a silent
+// `fixed` of the new modulus.
+Pattern changedByHand(const Pattern& p, const std::map<std::int64_t, std::int64_t>& changes, bool drop) {
+    std::vector<Pattern> parts;
+    for (const Pattern& part : p.operands()) {
+        parts.push_back(changedByHand(part, changes, drop));
+    }
+    switch (p.op()) {
+    case Pattern::Op::Residue: {
+        const auto to = changes.find(p.ints()[0]);
+        if (to == changes.end()) {
+            return p;
+        }
+        V left;
+        for (const std::int64_t r : p.list()) {
+            if (r < to->second || !drop) {
+                left.push_back(r % to->second);
+            }
+        }
+        std::sort(left.begin(), left.end());
+        left.erase(std::unique(left.begin(), left.end()), left.end());
+        return left.empty() ? Pattern::fixed({}, to->second) : Pattern::residue(to->second, left);
+    }
+    case Pattern::Op::Union:
+        return Pattern::unite(parts);
+    case Pattern::Op::Intersect:
+        return Pattern::intersect(parts);
+    case Pattern::Op::Complement:
+        return Pattern::complement(parts[0]);
+    case Pattern::Op::Rotate:
+        return Pattern::rotate(parts[0], p.ints()[0]);
+    default:
+        return p;
+    }
+}
+
+void collectModuli(const Pattern& p, std::set<std::int64_t>& out) {
+    if (p.op() == Pattern::Op::Residue) {
+        out.insert(p.ints()[0]);
+    }
+    for (const Pattern& part : p.operands()) {
+        collectModuli(part, out);
+    }
+}
+
+TEST(Laws, ModuliChangeEachResidueAndNothingElse) {
+    Generator g;
+    int changed = 0;
+    for (int i = 0; i < kCases; ++i) {
+        const auto p = g.pattern();
+        std::set<std::int64_t> there;
+        collectModuli(p, there);
+        std::map<std::int64_t, std::int64_t> changes;
+        for (const std::int64_t m : there) {
+            if (changes.empty() || g.between(0, 1) == 0) {
+                changes[m] = g.between(1, 9);
+            }
+        }
+        if (changes.empty()) {
+            continue;
+        }
+        ++changed;
+        const bool drop = g.between(0, 1) == 0;
+        const Pattern turned = Pattern::moduli(p, {changes.begin(), changes.end()}, drop ? Pattern::Room::Drop : Pattern::Room::Wrap);
+        const Pattern byHand = changedByHand(p, changes, drop);
+        EXPECT_TRUE(same(turned, byHand));
+        EXPECT_EQ(onsetsOf(turned).period, onsetsOf(byHand).period) << show(turned);
+        // And the same looked for in a range, on both sides of 0.
+        const groovespec::PatternTable none;
+        groovespec::Evaluator evaluator(none);
+        EXPECT_EQ(std::get<V>(evaluator.within(turned, -50, 50)), std::get<V>(evaluator.within(byHand, -50, 50))) << show(turned);
+    }
+    EXPECT_GT(changed, kCases / 4);
+}
+
+// What a pulse of a lane sounds as, to be compared.
+std::tuple<bool, std::int32_t, std::int64_t> heardAt(const PerformedLane& lane, std::int64_t pulse) {
+    const auto hit = groovespec::hitAt(lane, pulse);
+    return hit ? std::tuple(true, hit->level, hit->step) : std::tuple(false, 0, std::int64_t{0});
+}
+
+TEST(Laws, AChangedLaneIsWhatItWouldHaveBeenFromTheStart) {
+    Generator g;
+    for (int i = 0; i < kCases; ++i) {
+        const auto written = [](const Pattern& p) {
+            const Onsets onsets = onsetsOf(p);
+            return R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" + std::to_string(onsets.period) + "}";
+        };
+        const std::string first = written(g.pattern(1)), later = written(g.pattern(1)), accent = written(g.leaf());
+        const auto scaleOf = [&](std::int64_t from) { return R"({"residue": [)" + std::to_string(from) + ", [0, 1]]}"; };
+        const auto bar = g.between(1, 6), turn = g.between(1, 6);
+        const auto offset = g.between(-20, 20);
+        const std::string rest = R"(}}, {"process": {"type": "construction", "lane": "a", "span": [0, 5]}},
+            {"process": {"type": "phase-shift-lock", "lane": "a", "span": [1, 4], "offset": )" + std::to_string(offset) + R"(}},
+            {"law": {"lane": "a", "keep": "2/3"}}, {"process": {"type": "break", "lanes": ["a"], "every": {"bars": 3}, "length": {"bars": 1}}}]})";
+        const auto performed = [&](const std::string& pattern, const std::string& scale) {
+            const std::string text = R"({"schemaVersion": 7, "seed": 5, "meter": "4/4", "ensemble": {"lanes": {"a": {"pulse": "1/16",
+                "pitch": {"unit": "1/12 octave", "range": [-9, 9]}}}}, "statements": [{"play": {"lane": "a", "pattern": )" +
+                pattern + R"(, "accent": )" + accent + R"(}}, {"pitch": {"lane": "a", "cycle": [0, 1, -1], "from": )" + scale + rest;
+            const auto r = perform(text);
+            if (!std::holds_alternative<Performance>(r)) {
+                ADD_FAILURE() << text;
+                return PerformedLane{};
+            }
+            return std::get<Performance>(r).lanes.at(0);
+        };
+        const auto whole = performed(first + R"(, "then": [{"at": )" + std::to_string(bar) + R"(, "pattern": )" + later + "}]",
+                                     scaleOf(3) + R"(, "then": [{"at": )" + std::to_string(turn) + R"(, "from": )" + scaleOf(5) + "}]");
+        for (std::int64_t from = 0; from < 7; ++from) {
+            const auto alone = performed(from < bar ? first : later, scaleOf(from < turn ? 3 : 5));
+            for (std::int64_t q = from * 16; q < (from + 1) * 16; ++q) {
+                ASSERT_EQ(heardAt(whole, q), heardAt(alone, q)) << first << " then " << later << " at " << bar << ", pulse " << q;
+                ASSERT_EQ(heardAt(groovespec::reduce(whole), q), heardAt(alone, q)) << q;
+            }
+        }
+        // What an entry lists is what each pulse says.
+        const auto listed = groovespec::hitsOf({"", {0, 1}, {7, 1}, 0}, whole);
+        std::size_t next = 0;
+        const auto& hits = std::get<std::vector<groovespec::TimedHit>>(listed);
+        for (std::int64_t q = 0; q < 7 * 16; ++q) {
+            const auto [sounding, level, step] = heardAt(whole, q);
+            if (!sounding) {
+                continue;
+            }
+            ASSERT_LT(next, hits.size());
+            ASSERT_EQ(hits[next].at.num * 16, q * hits[next].at.den);
+            ASSERT_EQ(hits[next].level, level);
+            ASSERT_EQ(hits[next++].step, step);
+        }
+        ASSERT_EQ(next, hits.size());
+    }
 }
 
 // The lane of `p` under one process, in a meter whose bar is one period of `p`.
