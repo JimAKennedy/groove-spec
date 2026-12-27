@@ -1,0 +1,18 @@
+{
+  "case": "law-of-no-hits",
+  "description": "A law on a lane whose pattern is silent has nothing to keep.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [0, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"residue": [3, [0]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 48, "onsets": [], "accented": [], "laws": [{"keep": "1/2", "in": [], "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": []}}
+    }
+  }
+}

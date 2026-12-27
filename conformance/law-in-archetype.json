@@ -1,0 +1,16 @@
+{
+  "case": "law-in-archetype",
+  "description": "A reserved expression in an `in` is reported by its name.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"archetype": "son"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/law/in/archetype", "construct": "archetype"}]
+  }
+}

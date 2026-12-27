@@ -75,7 +75,7 @@ def lane_repeats_after(pattern, accents):
     stronger = None
     for accent in accents:
         stronger = accent if stronger is None else _combine([stronger, accent], keep_all=False)
-        needs = lcm(needs, _meeting_period(pattern, stronger))
+        needs = lcm(needs, meeting_period(pattern, stronger))
     return needs
 
 
@@ -124,7 +124,7 @@ def where_repeats_after(pattern, uses, chosen, otherwise):
     needs = pattern.reduced_period()
     for use, pulses in taken.items():
         if use != otherwise:
-            needs = lcm(needs, _meeting_period(pattern, Pattern(period, pulses)))
+            needs = lcm(needs, meeting_period(pattern, Pattern(period, pulses)))
     return needs
 
 
@@ -170,7 +170,7 @@ def changes_repeat_after(pattern, changes):
     return needs
 
 
-def _meeting_period(pattern, accent):
+def meeting_period(pattern, accent):
     """The shortest period of the hits of pattern that accent contains.
 
     A hit and an accent ever meet when they agree modulo the gcd of the two

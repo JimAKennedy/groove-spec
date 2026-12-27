@@ -1,0 +1,16 @@
+{
+  "case": "law-in-evaluated-at-every",
+  "description": "An `in` is evaluated though the chance is 1/1.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "1/1", "in": {"euclid": [5, 4]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/law/in"}]
+  }
+}

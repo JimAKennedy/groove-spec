@@ -25,3 +25,14 @@ These are choices made on the owner's behalf.
 - **Decision:** a document without a `seed` is refused at its law, before the law's values are judged — **Why:** the design gives the place, and the order has to be one that both
   evaluators have.
 - **Decision:** no planned pause — **Why:** no line of the definitions of done needs the owner. The demo is sent at the review gate.
+
+## 2026-12-26 — executing M009/S01
+
+- **Decision:** the period checked takes in which hits a law concerns — **Why:** the design says the period is the pattern's. An engine that plays a
+  short loop needs to know at each step whether to draw, so an `in` that differs from one repeat to the next must count, as a voice does. What is drawn does not.
+- **Decision:** until S02 and S03, a law with `voice`, `pitch` or `loop` is reserved, as one in a passage is — **Why:** unknown is not malformed, and nothing is released between.
+- **Decision:** refused cases of version 3 and 4 are run again at version 5, as those of version 3 were at 4 — **Why:** the same check of the same promise. Two cases that hold
+  a `law` are named for the version they belong to, since version 5 reads it.
+- **Decision:** `groovespec needs` learns of laws in task 1 and not in task 2 — **Why:** it asks until nothing is missing, so without that it never ended.
+- **Decision:** two cases use seed 9 and not 7, because the secret scanner takes a law's key for a credential when its digits are varied enough, as about one in eight are — **Why:** a key is no secret, but loosening the scanner is the owner's
+  to decide. If it happens again, an exception for `"key"` in `conformance/` would be the lasting answer.

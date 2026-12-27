@@ -1,0 +1,17 @@
+{
+  "case": "malformed-seed-after-comment",
+  "description": "A comment is judged before a seed, whatever order they are written in.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": -1,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ],
+    "comment": 4
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/comment"}]
+  }
+}

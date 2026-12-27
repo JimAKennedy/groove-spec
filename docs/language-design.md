@@ -24,7 +24,7 @@ language exists and in what order it is built is in
 | `play` added, with optional accents, so a spec can be performed without a search | §3.5 |
 | Lanes declare a `pulse`; July's patterns had step counts but no step length | §4 |
 | Engines declare capabilities; engine limits are not language limits | §4.1 |
-| Laws and transitions reserved | §1, §3.4 |
+| Laws, reserved until version 5, and transitions reserved | §1, §3.4, §3.10 |
 | `archetype` moved out of version 1, as it needs a library that does not exist | §3.1 |
 | Parameter mapping moved to Poly's repository | §8 |
 | Reuse verdicts revisited for a permissively licensed repository | §9 |
@@ -62,7 +62,7 @@ this over Poly's `GrooveState`; a standalone language cannot.
 ⟦spec⟧ = ( H : (Performance, Analysis) → bool,           -- hard predicate
            S : (Performance, Analysis) → ℝ≥0,            -- soft objective (lower = better)
            G : generator hints,                           -- non-semantic search guidance
-           L : seed → events )                            -- reserved: generating laws
+           L : seed → events )                            -- generating laws
 ```
 
 - **H (hard)** — locks, structural requirements (roles, relationships,
@@ -74,13 +74,14 @@ this over Poly's `GrooveState`; a standalone language cannot.
 - **G (hints)** — seeds, style-space narrowing, iteration budgets. Hints may
   change *which* satisfying states are found, never *whether* a state
   satisfies the spec. Two specs differing only in G are semantically equal.
-- **L (laws, reserved)** — a statement that events are *drawn from* a named
-  distribution, such as onsets at a mean density per unit of time. H and S judge
-  a finished groove; L produces one. A single draw cannot show that a law was
-  followed, so conformance for laws is tested over many seeds. Version 1 defines
-  no laws and reserves the statement key `law`.
+- **L (laws)** — a statement that events are *drawn from* a stated
+  distribution, such as each hit being kept with a chance (§3.10). H and S judge
+  a finished groove; L produces one. A draw is exact: the same seed gives the same events in every
+  engine, so conformance cases state them. That the draws follow the law cannot be seen in one of them,
+  so an implementation's own tests check it over many seeds, which are fixed, so that no such test fails by chance.
+  Laws are version 5, and the statement key `law` is reserved before it.
 
-A spec in which every lane has a `play` statement (§3.5) determines its onsets
+A spec in which every lane has a `play` statement (§3.5), and which has no law, determines its onsets
 outright. S, G and L are then empty and no search is needed. This is the whole of
 version 1.
 
@@ -91,7 +92,7 @@ sets and orderings throughout.
 **Determinism:** ⟦spec⟧ is a pure value. A proposal batch is
 `f(spec, basePatch, batchSeed)`; re-running with identical inputs yields
 identical candidates. Laws obey the same rule: a draw is a pure function of the
-seed and the position, so playback can start anywhere. Nothing in the language may depend on wall-clock, RNG
+seed, the names it is made for and the position, so playback can start anywhere. Nothing in the language may depend on wall-clock, RNG
 outside the seed, or LLM state.
 
 ---
@@ -323,7 +324,7 @@ does the same again, and an entry that ends early loses what lies past its end. 
 of the meter in force where the statement stands (§3.7), and with none in force a process that
 is not reserved is malformed.
 
-**A process is computed, never searched for or drawn at random**, so what a lane plays at
+**A process is computed, never searched for or drawn at random** (that is for a law, §3.10), so what a lane plays at
 any time follows from that time alone and playback can start anywhere.
 
 **`break`.** The `lanes` named are silent for the last `length` of every `every`. With *l* bars
@@ -407,12 +408,12 @@ loses them:
 - A lane that slides smoothly, at times between its pulses, cannot be written.
 
 **Several processes on one lane** act in one order, whatever order they are written in, because
-the order of statements means nothing (§4). The lane's pattern and accents come first, then
+the order of statements means nothing (§4). The lane's pattern and accents come first, then its laws (§3.10), then
 its constructions and reductions, then its shifts, and breaks last. So pulse *p* sounds when:
 
 1. no break is silent at its time. Breaks stay on their bars however the lane has moved, and of several
    any one is enough;
-2. the pattern has a hit at pulse *p* − *s*, where *s* is the offset at the time of pulse *p*;
+2. the pattern has a hit at pulse *p* − *s*, where *s* is the offset at the time of pulse *p*, and no law drops it (§3.10);
 3. the constructions and reductions have that hit at the time of pulse *p*. What they add and take are the
    hits of the pattern, wherever those have moved to.
 
@@ -437,7 +438,7 @@ goals and time:
 {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
 ```
 
-The lane's onsets are exactly the pattern. It is a hard clause: it states what is
+The lane's onsets are exactly the pattern, before what processes (§3.4) and laws (§3.10) silence or move. It is a hard clause: it states what is
 true, not what to do, so it keeps to principle 1. A lane has at most one `play`
 statement, or with an arrangement at most one in each passage (§3.7).
 
@@ -675,6 +676,64 @@ with `pitch`, and a `pitch` statement gives each hit a **step**:
 - A lane may have both `voices` and `pitch`, and a `voice` and a `pitch` statement. Each counts for itself, and the lane's
   period takes in both.
 
+### 3.10 Laws (version 5)
+
+A `law` draws what a lane does from a stated chance, so that a rhythm varies and still varies the same way everywhere:
+
+<!-- example: document -->
+```json
+{"schemaVersion": 5, "seed": 7,
+ "ensemble": {"lanes": {"snare": {"pulse": "1/16"}}},
+ "statements": [
+   {"play": {"lane": "snare", "pattern": {"euclid": [16, 16]}, "accent": {"residue": [8, [4]]}}},
+   {"law": {"lane": "snare", "keep": "1/4", "in": {"complement": {"residue": [8, [4]]}}}}]}
+```
+
+The snare has its backbeat every time, and each of the quieter hits between sounds about once in four.
+
+- **`seed`**, at the root, is an integer from 0 to 9007199254740991, the greatest that every JSON tool holds exactly. A document
+  with a law that is not reserved must have one. Without a law it is allowed and does nothing.
+- **`keep`** is how likely a hit is to sound: `p/q`, two decimal integers without sign or leading zero, with 0 ≤ *p* ≤ *q* and
+  1 ≤ *q* ≤ 2147483647. The limit is on *q* as written, and the chance is then read reduced. At `0/1` no hit sounds, and at `1/1` every one does.
+- **`in`**, when present, is a pattern expression or a level of the meter, as an accent is (§3.5, §3.6). The law then
+  **concerns** only the hits it contains, and the others always sound. Without it the law concerns every hit.
+- **A law chooses among the hits its lane has.** It never adds one, nor changes an accent, a voice or a step, and it does not play the lane:
+  at the root a lane with only a law is still unconstrained (§1).
+- A lane has at most one law. A reserved one is not read, and so does not count.
+- A law in a passage, and one with `voice`, `pitch` or `loop`, is reserved.
+
+**The draw belongs to the pulse.** Each pulse of the lane has one draw, which depends on nothing but the seed, the lane's name, the kind of law and
+the number of the pulse, counted from the start and not from the repeat of the pattern. So:
+
+- whether a pulse sounds is found at once, without playing what comes before it;
+- raising `keep` with the same seed only adds hits, and lowering it only takes some away;
+- changing the pattern in one place, or another lane anywhere, changes nothing elsewhere;
+- renaming a lane draws it anew. The order in which lanes are written means nothing, as everywhere.
+
+**How a draw is made.** Everything here is on whole numbers modulo 2^64, `>>` moves bits to the right, and constants are hexadecimal.
+
+- *S*(*k*, *i*) is output *i*, counting from 0, of the published generator SplitMix64 started from *k*. With *z* = *k* + (*i* + 1) · `9E3779B97F4A7C15`,
+  *z* becomes (*z* xor (*z* >> 30)) · `BF58476D1CE4E5B9`, then (*z* xor (*z* >> 27)) · `94D049BB133111EB`, and the output is *z* xor (*z* >> 31).
+- The **key** of a law is a 64-bit FNV-1a hash: starting from `CBF29CE484222325`, each byte in turn is put into the hash by xor and the result
+  multiplied by `100000001B3`. The bytes are the seed as eight, the lowest first; a zero; the lane's name; a zero; and the word `keep`.
+- The **draw** of pulse *n* is *S*(*S*(key, 0), *n*). A pulse before 0, which a shift can reach, is counted modulo 2^64
+  here; whether a law concerns it is found as for any pulse, the lane repeating before pulse 0 as it does after.
+- With *u* the upper 32 bits of the draw, the **choice among *q*** is ⌊*u* · *q* / 2^32⌋, and the hit is kept when that is less than *p*.
+
+To check an implementation by: *S*(0, 0) is `e220a8397b1dcdaf`; the hash of the one byte `a` is `af63dc4c8601ec8c`; and in the document above
+the key is `62cf1f80de286a44` and the first bar is `....xxx...xxx.xx`.
+
+**With processes** (§3.4). Laws act on the pattern, before every process:
+
+- a break silences without changing a draw beneath it;
+- a construction or a reduction counts the hits of the pattern as written, kept or not, and a hit sounds when it is there and is kept;
+- a `phase-shift-lock` carries the draws with the hits. While the lane is at an offset of *s*, its pulse *p* has the draw of pulse *p* − *s*, and is
+  concerned when that pulse is;
+- a hit that is not kept still takes its turn in a `cycle` (§3.8).
+
+**The period.** A law with `in` lengthens the lane's period (§3.5) to the lcm of what it was and of the period of `in`, as an accent's would count
+there. The draws do not repeat, so no period takes them in: the period is that of the pattern and what is chosen by position.
+
 ---
 
 ## 4. Top-level spec shape
@@ -711,7 +770,8 @@ with `pitch`, and a `pitch` statement gives each hit a **step**:
 | `lanes.*.voices`, and `statements`: `voice` | version 4 |
 | `lanes.*.pitch`, and `statements`: `pitch` | version 4 |
 | `statements`: `role`, `relation`, `section`, `require`, `prefer`, `lock` | reserved |
-| `statements`: `law`; process types `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
+| `seed`, and `statements`: `law` with `keep` | version 5 |
+| `statements`: `law` before version 5, and some laws after it (§3.10); process types `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
 | pattern expressions: `archetype` | reserved |
 
@@ -720,8 +780,9 @@ with `pitch`, and a `pitch` statement gives each hit a **step**:
   version 2 construct in it is malformed, as any key or shape it does not have is.
   Version 3 has every rule of version 2 and adds processes. `process` was reserved from
   the start, so in versions 1 and 2 it is unsupported and not malformed. Version 4 has every
-  rule of version 3 and adds `title`, `comment`, voices (§3.8) and tuning (§3.9). A document of version 1, 2 or 3 that
-  performs gives the same result with its `schemaVersion` raised to 4.
+  rule of version 3 and adds `title`, `comment`, voices (§3.8) and tuning (§3.9). Version 5 has every rule of version 4 and
+  adds `seed` and laws (§3.10). `law` was reserved from the start, so in an earlier version it is unsupported and not malformed. A document
+  of an earlier version that performs gives the same result with its `schemaVersion` raised to 5.
 
 - `title` names a document, and `comment` says something of it, of a lane or of a passage, to
   whoever reads it. Each is optional, and is any
@@ -741,7 +802,7 @@ with `pitch`, and a `pitch` statement gives each hit a **step**:
   levels are evaluated first, in order, `bar` being judged by its own rule (§3.6) as
   soon as it is evaluated, then each statement's `play` is evaluated in statement order, its pattern and then its
   accent, a list's patterns in
-  order, then each `voice` and `pitch` together, in statement order, the `in` of each of its `where` in order, and then each named pattern that neither a meter nor a statement reaches, in
+  order, then each `voice`, `pitch` and `law` together, in statement order, the `in` of each `where` in order or of the law, and then each named pattern that neither a meter nor a statement reaches, in
   the order the names are written. The document's meter and every passage count here,
   whether or not an entry comes to use them. With an arrangement, each passage is evaluated in
   place of the statements, in the order the passages are written, its own meter and then
@@ -784,8 +845,8 @@ A refusal has up to seven fields, and an engine sets all that apply:
   a reader that has no absent: they belong to no statement.
 - `unsupported` is one of `operator`, `accent`, `accent-levels`, `lanes`,
   `arrangement`, `passages`, `entries`, `period`, `pulse`, `process`, `voices`,
-  `pitch`, `pitch-unit` and `pitch-range`.
-- `name` is the operator's name for `operator`, the type for `process`, the lane's pulse reduced and
+  `pitch`, `pitch-unit`, `pitch-range` and `law`.
+- `name` is the operator's name for `operator`, the type for `process`, the kind for `law`, the lane's pulse reduced and
   written `p/q` for `pulse`, the lane's unit reduced and written `p/q octave` for `pitch-unit`, and empty otherwise.
 - `needs` and `limit` are set for `lanes`, the document's lane count and
   `maxLanes`, for `passages` and `entries`, how many the document has and `maxPassages` or
@@ -804,7 +865,7 @@ An engine's declaration is a JSON object:
  "accent": true, "maxLanes": 8, "maxPeriod": 64, "pulses": ["1/16", "1/8"]}
 ```
 
-`capabilitiesVersion` is an integer from 1 to 4 and `operators` is required; the other keys
+`capabilitiesVersion` is an integer from 1 to 5 and `operators` is required; the other keys
 are optional and no key beyond these six is allowed in version 1. Version 2 adds
 `accentLevels` and `arrangement`:
 
@@ -827,6 +888,13 @@ Version 4 adds `maxVoices` and `pitch`:
 ```json
 {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2}
 {"capabilitiesVersion": 4, "operators": ["euclid"], "pitch": {"units": ["1/12 octave", "1/24 octave"], "range": [-12, 12]}}
+```
+
+Version 5 adds `laws`:
+
+<!-- example: capabilities -->
+```json
+{"capabilitiesVersion": 5, "operators": ["euclid", "complement", "residue"], "laws": ["keep"]}
 ```
 
 A declaration of any version is checked against a document of any version.
@@ -854,6 +922,9 @@ A declaration of any version is checked against a document of any version.
   units it can step by, each written as a lane's is and compared reduced, and `range`, the lowest and the highest step it can give, formed as a
   lane's is. Both are compared with what the lane declares, whether or not a hit takes such a step, and only where a `pitch`
   statement names the lane. The two ranges are compared as numbers, though the units differ.
+- `laws` lists the kinds of law (§3.10) an engine performs, each at most once, and is empty when absent. The one kind is `keep`. An engine that
+  performs a kind performs it with `in`. A law needs its kind listed though it changes nothing, and what it concerns counts in the period checked
+  whatever its chance and whether or not the engine performs it.
 - The check reports every missing capability, not the first. `lanes` comes
   first, then `arrangement`, `passages` and `entries`. Then the statements in order, passage by
   passage in the order they are written where there is an arrangement. A `process` whose type is
@@ -865,14 +936,15 @@ A declaration of any version is checked against a document of any version.
   then that play's `accent`, then its `accent-levels`, then its `pulse`, then its
   `period`. A `voice` has its refusals together too, in the passage whether or not the lane is played there: each operator
   in its `where` that is not listed, counted in the same way, and then `voices`. So does a `pitch`: its operators, and then `pitch` alone, or where the engine
-  has `pitch`, `pitch-unit` and then `pitch-range`, once for each end of the lane's range that is beyond the engine's, the low one first. Then the next
+  has `pitch`, `pitch-unit` and then `pitch-range`, once for each end of the lane's range that is beyond the engine's, the low one first. A `law` has the operators
+  in its `in`, counted in the same way, and then `law` when its kind is not listed. Then the next
   statement. So two plays that each lack an operator and `accent` are reported as
   the first play's operator and accent, then the second's, never all operators
   first.
 - The period checked is the shortest one after which the lane repeats, hits and
   accents together, never the period as written: the least divisor *d* of the lane's
   period (§3.5) for which moving every hit *d* pulses later gives the same hits, each at the
-  same accent level, or at none, and with the same voice and the same step where a statement chooses them, as before. All must repeat: the hits, and the level, the voice and the step of each. It
+  same accent level, or at none, and with the same voice and the same step where a statement chooses them, as before, and concerned by a law (§3.10) or not as before. All must repeat: the hits, and what each of them has. What a law draws has no part in it. It
   is found from the lane they make, not from the periods of the patterns, so an
   accent that falls only on rests does not lengthen it. Hits on every second pulse,
   with an accent of period 70 that no hit meets, need 2. A break does not change it, for the lane goes on
@@ -999,6 +1071,10 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | A lane has at most one `voice`, or one in each passage | two `voice`s for `hat` |
 | A lane's `pitch` is written only from version 4, and has a `unit`, `"p/q octave"`, and a `range`, two integers, the first 0 or less and the second 0 or more | `"range": [1, 12]` |
 | A `pitch` statement keeps every rule of a `voice`, for a lane that has `pitch`, and each step given is an integer in the lane's range | a step of 13 in `[-12, 12]` |
+| A `seed` is written only from version 5, at the root, and is an integer from 0 to 9007199254740991 | `"seed": -1` |
+| A `law` names a declared lane and has `keep`, `p/q` from `0/1` to `1/1` with *q* at most 2147483647, in a document that has a `seed` | `"keep": "5/4"` |
+| A law's `in` is what one item of an `accent` list may be | `"in": []` |
+| A lane has at most one `law` | two `law`s for `hat` |
 | No other key appears anywhere | `"colour": "red"` |
 
 Lane, pattern and passage names exclude `.` because descriptor paths (§3.3) use it as
@@ -1023,7 +1099,8 @@ counts as the expression's one operator, so it stands alone. In versions 1 and 2
 `transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
 of any other type, or of any other shape, is reported as `process`. From version 3 a
 `process` whose type is reserved is reported by its type, located at the value of `process`, and is not read
-further, so `lanes` beside it is not judged. A `schemaVersion` above 4 stops reading
+further, so `lanes` beside it is not judged. From version 5 a `law` in a passage, and one at the root that is an object with
+any of the keys `voice`, `pitch` and `loop`, is reported as `law` in the same way. A `schemaVersion` above 5 stops reading
 with the one problem `schemaVersion N`, located at `/schemaVersion`, because a reader cannot know what else a
 newer version changed. In a document with
 `statements`, a lane with no `play` is unsupported as `unconstrained lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
@@ -1045,7 +1122,8 @@ that holds both reports only the malformed one.
   `statements` and either of the others: the root.
 - Two `play` statements for one lane: the second statement, `/statements/1`, or in a
   passage `/passages/A/statements/1`.
-- Two `voice` statements for one lane, or two `pitch` statements: the second statement, likewise.
+- Two `voice` statements for one lane, or two `pitch` statements, or two `law`s: the second statement, likewise.
+- A `law` in a document with no `seed`: the value of `law`.
 - A `voice` with neither or both of `cycle` and `where`, with `where` and no `else`, or with `cycle` and `else`: the value of
   `voice`.
 - A `voice` for a lane that has no `voices`: the value of `lane`. A voice that its lane does not name: that value. For a
@@ -1081,13 +1159,13 @@ In a whole document the order is this. The text as JSON, then that the root is a
 object. Then `schemaVersion`: absent is the fault at the root, and not an integer
 of at least 1 is the fault at its value; it comes before any other check of the
 root, so a document with no `schemaVersion` and a stray key reports the missing
-version. Then a `schemaVersion` above 4 ends reading with the one unsupported
+version. Then a `schemaVersion` above 5 ends reading with the one unsupported
 problem `schemaVersion N`; it comes after the integer check and before the root's
 keys, so nothing else in a newer document is reported. Then the root's keys in the
 order written, each one of `schemaVersion`, `ensemble`, `patterns` or `statements`, from
-version 2 `meter`, `passages` or `arrangement`, from version 4 `title` or `comment`, or the reserved `style` or `hints`; then
+version 2 `meter`, `passages` or `arrangement`, from version 4 `title` or `comment`, from version 5 `seed`, or the reserved `style` or `hints`; then
 `ensemble` must be present, and then `statements`, or from version 2 `passages` and
-`arrangement` without it. Then `title` and then `comment`, where they are written, must each be a string, else it is the fault. Then `ensemble`, `patterns`, `meter`, and `statements` or
+`arrangement` without it. Then `title` and then `comment`, where they are written, must each be a string, else it is the fault, and then `seed` an integer from 0 to 9007199254740991, else it is. Then `ensemble`, `patterns`, `meter`, and `statements` or
 `passages` and then `arrangement` are read in that order, whatever order they are written in, so a fault in `ensemble` is
 reported before one in an earlier-written `statements`. Within every object
 below the root, its keys in the order written come first, each of them allowed
@@ -1098,11 +1176,11 @@ refused at `colour`, and a lane `{"colour": "red"}` too, not for its missing
 the fault, and then each item in order must be a name that no earlier item is, else that item is the fault. It allows `pitch` too: an object
 with the keys `unit` and `range`, both required, read in the order written, `unit` a string of the form above and `range` an array of two, else it is
 the fault, each then an integer, else that item is, and then `range` is the fault when the first is above 0 or the second below. A `lanes`, `patterns` or `passages` object checks every name before it reads any
-value. In a statement the keys are checked first, each `play`, from version 4 `voice` or `pitch`, or a reserved statement key,
+value. In a statement the keys are checked first, each `play`, from version 4 `voice` or `pitch`, from version 5 `law`, or a reserved statement key,
 and then the statement must have exactly one key, else the fault is at the
 statement, so `play` beside `role` is refused. A statement whose one key is
 reserved is reported as unsupported and is not read further. From version 3 `process` is not
-reserved, and is read as below. A `play` requires `lane` and
+reserved, and is read as below, and from version 5 `law` likewise. A `play` requires `lane` and
 `pattern`, and allows `accent`. The `lane` value must name a declared lane, else
 the fault is at that value, and a lane that already has a `play` makes this
 statement the fault. A play's `lane`, `pattern` and `accent` are its values and are read in the
@@ -1124,6 +1202,13 @@ the fault. When all have been read, the statement is the fault where an earlier 
 
 A `pitch` statement is read as a `voice` is, its `lane` being the fault when that has no `pitch`, and each step where a voice would
 stand being the fault when it is not an integer in the lane's range. A lane may have one of each in the same `statements`.
+
+From version 5 a statement at the root may be a `law`, whose value must be an object, else it is the fault. Then, where it has `voice`, `pitch` or `loop`, it is
+reported and is not read further. Its keys come next, in the order written, each `lane`, `keep` or `in`, the first other being the fault at
+its value. Then the value of `law` is the fault when `lane` or `keep` is missing, and then when the root has no key `seed`. Then `lane` is read, wherever it
+is written: it must name a declared lane. Then the others, in the order written. `keep` is a string of the form §3.10 gives, else it is the
+fault. `in` is what one item of an `accent` list may be, and an array is the fault. When all have been read, the statement is the fault where
+an earlier one is a `law` for the lane.
 
 From version 2 an accent, alone or in a list, that is an object with the key `meter`
 names a level. Any other key in it is the fault, at that key's value, and then a value
@@ -1176,12 +1261,12 @@ except these, which a reader checks: duplicate keys; integers written as `4.0`; 
 `play` naming an undeclared lane; two `play`s for one lane; a pulse whose parts
 exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
 unconstrained lane; two levels of a meter with one name; an entry naming an undeclared passage or lane; a
-process naming an undeclared lane; a `voice` for an undeclared lane or one without `voices`, a second for one lane, or one
+process naming an undeclared lane; a `law` for one, a second for one lane, one in a document with no `seed`, or one whose *p* is above its *q* or whose *q* is too great; a `voice` for an undeclared lane or one without `voices`, a second for one lane, or one
 that gives a voice its lane does not name; the same of a `pitch` and its steps; a unit whose parts exceed 64 bits; `bars` where no meter is in force; a `length` not less than its `every`; a `span` out of order, or that overlaps another; nesting beyond 64 levels and integers beyond 64 bits inside
 reserved content, which the schema accepts whole; and the JSON text rules,
-including those inside a document whose `schemaVersion` is above 4: the byte
+including those inside a document whose `schemaVersion` is above 5: the byte
 order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
-content, and any document whose `schemaVersion` is above 4. The declaration of
+content, and any document whose `schemaVersion` is above 5. The declaration of
 §4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
 JSON block in this document carries a label, and `tools/check_schema.py` validates
 each against the schema for its kind. `schema/case.schema.json` describes a
@@ -1198,7 +1283,7 @@ and one that fails to evaluate is never checked.
 A refusal of reading is final: a `malformed` refusal stands alone, and
 `unsupported` refusals come together, every reserved construct the document holds,
 in text order as §4.2 gives them, except that a document whose `schemaVersion` is
-above 4 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
+above 5 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
 reports every missing capability, in §4.1's order.
 
 **A performance** gives, for each lane, its name, its pulse, its stratum when the
@@ -1217,6 +1302,11 @@ passage count. Any other lane gives none, whether or not it names voices.
 
 A lane that a `pitch` statement names gives in the same way its **steps**, an integer for each hit, and the **unit** they count, as
 `p/q` of an octave, reduced (§3.9).
+
+A lane that a law names gives its **laws**, one for each, in statement order: `keep`, reduced; `in`, the hits of the lane the law
+concerns, ascending, only where the law has an `in`; and `key`, the law's key (§3.10) as 16 hexadecimal digits in lowercase. The lane's hits
+are given as if there were no law. So the result says all that is needed to find whether any pulse sounds, and stays small though
+the lane never repeats. A lane no law names has none, and a `seed` that no law uses leaves no trace.
 
 A lane that a break names also gives its **breaks**, one for each, in statement order: `every`
 and `length`, both in whole notes as `p/q`, reduced, so a bar in every eight of 4/4 is `8/1`
@@ -1241,7 +1331,7 @@ bars from 8 to 24 of 4/4 gives `24/1` and 1. The hits, and the times in `changes
 shift. The number of moments counts towards an evaluator's limit on work.
 
 An implementation also gives a way to ask whether a given pulse of a lane
-**sounds**, by the rule of §3.4, at which accent level, and where the lane gives voices or steps, with which.
+**sounds**, by the rules of §3.4 and §3.10, at which accent level, and where the lane gives voices or steps, with which.
 
 A performance of a document with a meter also gives the meter: its pulse, reduced, the
 length of its bar in its own pulses, and the weight of each pulse in its period (§3.6).
@@ -1287,10 +1377,10 @@ in §4's order, located where its evaluation started: a level of the meter at
 `/meter/levels/<i>/pattern`, a statement's pattern at
 `/statements/<i>/play/pattern`, its accent at `/statements/<i>/play/accent`, or, in a
 list, at `/statements/<i>/play/accent/<k>` for the item it starts from, an `in` at
-`/statements/<i>/voice/where/<k>/in`, or under `pitch` likewise, and a named pattern neither a meter nor a statement
+`/statements/<i>/voice/where/<k>/in`, or under `pitch` likewise, or a law's at `/statements/<i>/law/in`, and a named pattern neither a meter nor a statement
 reaches at `/patterns/<name>`, even when the fault lies
 in a pattern it refers to. A lane whose combined period exceeds the evaluator's
-limit is located at `/statements/<i>/play`, or where it is a `voice` that makes it so long, at `/statements/<i>/voice`, or a `pitch`, at that, and a meter whose own does at `/meter`, as is
+limit is located at `/statements/<i>/play`, or where it is a `voice` that makes it so long, at `/statements/<i>/voice`, or a `pitch` or a `law`, at that, and a meter whose own does at `/meter`, as is
 one written in a short form whose level does. A process whose times are beyond those an evaluator holds is refused at
 `/statements/<i>/process`, as `period-too-long` with `needs` 0. A level too long in a lane's pulses is
 located at the accent, or the `in`, that names it. In a passage each of these stands under
@@ -1556,9 +1646,8 @@ has strong ancestors to borrow from — several license-compatible.
 ## 10. Open questions
 
 1. **Probability.** Patterns stay binary, permanently: a pattern is a set. Chance
-   enters as a law (§1) that draws events, not as a pattern that is sometimes
-   true. Open: whether "occasionally drop the third hit" is a law over a pattern
-   or a property of the lane.
+   enters as a law (§3.10) that draws events, not as a pattern that is sometimes
+   true. "Occasionally drop the third hit" is a law over a pattern, its `in`, and not a property of the lane.
 2. **Articulation in specs** — blocked on M-F; the `ensemble.lanes.*.
    articulation` slot is reserved but unspecified.
 3. **Negative relations** ("nothing on the anchor's downbeats except kick") —

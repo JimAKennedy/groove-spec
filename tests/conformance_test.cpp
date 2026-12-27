@@ -41,7 +41,7 @@ using groovespec::testing::member;
 using groovespec::testing::toText;
 using groovespec::testing::writeString;
 
-std::size_t casesRaised = 0;  // how many were performed again at version 4
+std::size_t casesRaised = 0;  // how many were performed again at version 5
 
 std::filesystem::path conformanceDir() {
   return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
@@ -254,6 +254,21 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     const std::string steps = lane->unit ? showInts(hits.steps) : "absent";
     if (const std::string wanted = stepsOf(member(*want, "pitch")); wanted != steps) {
       return line(file, base + "pitch", wanted, steps);
+    }
+    std::string wantLaws, laws;
+    if (const json::Value* given = member(*want, "laws")) {
+      for (const auto& law : given->items) {
+        const json::Value* in = member(law, "in");
+        wantLaws += required(law, "keep", json::Value::Type::String).text + " in " + stepsOf(in) + " by " +
+                    required(law, "key", json::Value::Type::String).text + "; ";
+      }
+    }
+    for (const auto& law : lane->laws) {
+      laws += std::to_string(law.keep.num) + "/" + std::to_string(law.keep.den) + " in " +
+              (law.in ? showInts(*law.in) : "absent") + " by " + groovespec::keyText(law.key) + "; ";
+    }
+    if (wantLaws != laws) {
+      return line(file, base + "laws", wantLaws.empty() ? "none" : wantLaws, laws.empty() ? "none" : laws);
     }
     std::string wantChanges, changes;
     if (const json::Value* given = member(*want, "changes")) {
@@ -621,16 +636,17 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
   }
 
   const std::string difference = compareResult(file, expect, groovespec::perform(text, caps));
-  // What is refused at version 3 is refused at 4, but for the cases named as what 4 allows.
-  const std::string onlyBefore4 = "-in-version-3.json";
-  const bool allowedAt4 = file.size() > onlyBefore4.size() &&
-                          file.compare(file.size() - onlyBefore4.size(), onlyBefore4.size(), onlyBefore4) == 0;
+  // What is refused at version 3 or 4 is refused at 5, but for the cases named as what 5 allows.
+  const auto endsIn = [&](const std::string& end) {
+    return file.size() > end.size() && file.compare(file.size() - end.size(), end.size(), end) == 0;
+  };
+  const bool allowedAt5 = endsIn("-in-version-3.json") || endsIn("-in-version-4.json");
   const std::string raised = groovespec::testing::raised(text, expectRefused != nullptr ? '3' : '1');
-  if (!difference.empty() || allowedAt4 || raised.empty()) {
+  if (!difference.empty() || allowedAt5 || raised.empty()) {
     return difference;
   }
   ++casesRaised;
-  return compareResult(file + ", raised to version 4", expect, groovespec::perform(raised, caps));
+  return compareResult(file + ", raised to version 5", expect, groovespec::perform(raised, caps));
 }
 
 // A marker line: exactly `<!-- case: <name> document -->` or `... expect -->`, where

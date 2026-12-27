@@ -1,0 +1,17 @@
+{
+  "case": "law-evaluated-before-unused-patterns",
+  "description": "A law is evaluated before a named pattern that nothing uses.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "patterns": {"bad": {"euclid": [6, 4]}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"euclid": [5, 4]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/law/in"}]
+  }
+}

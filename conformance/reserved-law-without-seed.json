@@ -1,0 +1,15 @@
+{
+  "case": "reserved-law-without-seed",
+  "description": "A reserved law needs no seed, since it is not read.",
+  "document": {
+    "schemaVersion": 5,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "loop": 4}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/law", "construct": "law"}]
+  }
+}

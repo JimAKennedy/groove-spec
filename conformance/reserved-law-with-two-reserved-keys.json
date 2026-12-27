@@ -1,0 +1,16 @@
+{
+  "case": "reserved-law-with-two-reserved-keys",
+  "description": "Two reserved keys in one law are one problem.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "voice": 1, "loop": 4}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/law", "construct": "law"}]
+  }
+}

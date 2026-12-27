@@ -1,0 +1,18 @@
+{
+  "case": "law-keep-greatest-denominator",
+  "description": "The greatest denominator there may be, with a chance a little over a half.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1073741824/2147483647"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1073741824/2147483647", "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [1, 2, 6, 8, 11, 13, 16, 19, 24, 25, 26, 27, 31, 34, 35, 38, 39, 41, 42, 43, 45, 47, 51, 52, 54, 55, 57, 58, 60, 61, 62, 63]}}
+    }
+  }
+}

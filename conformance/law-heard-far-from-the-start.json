@@ -1,0 +1,18 @@
+{
+  "case": "law-heard-far-from-the-start",
+  "description": "Whether a pulse sounds is found at once, however far it is from the start.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "key": "ac68004ea9007d40"}], "sounds": {"from": 4294967280, "to": 4294967344, "pulses": [4294967280, 4294967286, 4294967288, 4294967292, 4294967294, 4294967295, 4294967298, 4294967299, 4294967301, 4294967303, 4294967304, 4294967305, 4294967308, 4294967312, 4294967314, 4294967316, 4294967321, 4294967326, 4294967328, 4294967330, 4294967332, 4294967334, 4294967336, 4294967338, 4294967340, 4294967341, 4294967342]}}
+    }
+  }
+}

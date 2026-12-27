@@ -58,7 +58,7 @@ std::string_view declaration() {
 ```
 
 Leave out `maxLanes`, `maxPeriod`, `maxPassages`, `maxEntries` or `pulses` where you have no limit. Anything else you leave out means that you lack it, or have one
-of it: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none. This engine says nothing of voices or tuning, so a spec that needs them is refused.
+of it: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none. This engine says nothing of voices, tuning or laws, so a spec that needs them is refused.
 Section 4.1 of the language design defines every member.
 
 ## Read a spec, or refuse it
@@ -105,7 +105,7 @@ A `Performance` is one of two things:
   and a length. `passages` has the lanes each one plays. A lane's pulses count from 0 again at the start of every entry.
 
 A `PerformedLane` has a `name`, to match with your sounds, a `pulse`, which is the length of one step as a fraction of a whole note, and its hits over one
-period. A lane may also have breaks, changes and shifts, so do not play `hits` directly: ask one of the functions
+period. A lane may also have breaks, changes, shifts and laws, so do not play `hits` directly: ask one of the functions
 below, which take them into account. This goes through either, with a `play` of your own:
 
 <!-- from: examples/midi-engine/drums.cpp region:piece -->
@@ -240,6 +240,18 @@ if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
 - A `TimedHit` from `hitsOf` has the same two members. <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
   <!-- [verified: Pitch.HitsOfAnEntryAreAsHitAt] -->
 
+## Add chance
+
+A spec can keep each hit of a lane by chance, with a `law`. The library makes the draw, exactly as every other engine does, so there is little to do:
+
+1. Add `"laws": ["keep"]` to your declaration, with `capabilitiesVersion` 5. Until then a spec with a law is refused, by the name of the kind.
+   <!-- [verified: Capabilities.ReadsAndDescribesTheKindsOfLaw] -->
+2. Ask `hitAt`, `heard` or `hitsOf` as before. A hit that is not kept is not there. The answer for one pulse needs nothing of those before it, and
+   allocates nothing. <!-- [verified: Law.HitsOfAnEntryAreAsHitAt] -->
+
+If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has the chance to `keep` a hit, the onsets it concerns in `in`,
+and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.
+
 ## Check your engine
 
 [`conformance/`](../conformance/README.md) holds specs with the result any correct engine must give. If your engine uses
@@ -249,9 +261,9 @@ this library, they show that you use it rightly. If it does not, they are how yo
 
 | Header | What it has |
 |---|---|
-| `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, and `Break`, `Change` and `Shift` for what processes do to a lane |
+| `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, `Break`, `Change` and `Shift` for what processes do to a lane, and `PerformedLaw` for what is drawn, whose key `keyText` writes |
 | `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, whose `pitch` is a `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
-| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
+| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Law` with its `Chance`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
 | `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate` and `ref`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
 | `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
 | `onsets.h` | `Onsets`, a period and the pulses in it. `reduce` gives its shortest period, and `sameRhythm` compares two however they were written |

@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-keep-before-in",
+  "description": "After the lane the values are read in the order written.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"keep": "5", "in": [], "lane": "hat"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/keep"}]
+  }
+}

@@ -7,7 +7,7 @@
 // refused nothing. First it reads the text (§4.2): the problems of a refused
 // read, in the order `read` returns them. Then it evaluates, and the first
 // error met ends it with that one refusal: the meter; each `play` in statement order,
-// its pattern, then its accent, then the lane's own period; then each `voice` and `pitch`; passage by passage where
+// its pattern, then its accent, then the lane's own period; then each `voice`, `pitch` and `law`; passage by passage where
 // there is an arrangement; each named pattern in the order the names are written; and
 // each entry's length. Then, only when `capabilities` is
 // given, it checks the document (§4.1) and returns every missing capability.
@@ -62,6 +62,17 @@ struct Shift {
   std::int64_t atPulse = 0;  // the lane's first pulse at or after `at`
 };
 
+// A law of a lane (design §3.10). Each hit it concerns sounds or not by a draw that `key` and the
+// hit's pulse decide; `hitAt` makes it.
+struct PerformedLaw {
+  Chance keep;                                  // reduced
+  std::optional<std::vector<std::int64_t>> in;  // those of the lane's onsets it concerns; empty for every one
+  std::uint64_t key = 0;
+};
+
+// A law's key as 16 hexadecimal digits, as a result gives it (design §4.3).
+std::string keyText(std::uint64_t key);
+
 struct PerformedLane {
   std::string name;
   Pulse pulse;                         // the length of one pulse, reduced
@@ -78,6 +89,7 @@ struct PerformedLane {
   // How far apart the steps of `hits.steps` are, a fraction of an octave, reduced. Empty when no
   // `pitch` statement names the lane (design §3.9).
   std::optional<Pulse> unit = {};
+  std::vector<PerformedLaw> laws = {};  // in statement order; `hits` is as if there were none
 };
 
 // What is heard at one pulse of a lane.
@@ -88,20 +100,21 @@ struct Sounding {
 };
 
 // What sounds at pulse `pulse`, 0 or later, of `lane`, and empty when nothing does (design
-// §3.4, §3.8, §3.9). As `heard`, which gives its level alone, it allocates nothing and takes no lock.
+// §3.4, §3.8 to §3.10). As `heard`, which gives its level alone, it allocates nothing and takes no lock.
 std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse);
 
 // The accent level at which pulse `pulse`, 0 or later, of `lane` sounds, 0 for a hit that is
-// not accented, and empty when it does not sound (design §3.4). Pulses count on past the
+// not accented, and empty when it does not sound (design §3.4, §3.10). Pulses count on past the
 // lane's period. It allocates nothing and takes no lock, and its time grows only with the
-// number of breaks and the logarithm of the numbers of hits, changes and shifts.
+// number of breaks and the logarithm of the numbers of hits, changes and shifts: a law's draw is found at once, however far on.
 std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse);
 
 // Whether it sounds at all.
 bool sounds(const PerformedLane& lane, std::int64_t pulse);
 
 // The same lane over the shortest period after which its hits, their levels, voices, steps
-// and times of change all repeat (design §4.1). An engine that fills a fixed number of steps
+// and times of change, and which of them its laws concern, all repeat (design §4.1). What a law draws
+// does not repeat, and is the same for the lane this gives. An engine that fills a fixed number of steps
 // fills them from this. Allocates, in proportion to the period; not for an audio thread.
 PerformedLane reduce(const PerformedLane& lane);
 

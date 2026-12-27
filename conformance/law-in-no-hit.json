@@ -1,0 +1,18 @@
+{
+  "case": "law-in-no-hit",
+  "description": "An `in` that contains no hit of the lane leaves every hit sounding, though the chance is 0/1.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+      {"law": {"lane": "hat", "keep": "0/1", "in": {"residue": [2, [1]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [], "laws": [{"keep": "0/1", "in": [], "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62]}}
+    }
+  }
+}

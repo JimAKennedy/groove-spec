@@ -2,7 +2,7 @@
 //
 // The algebraic laws of docs/language-design.md §3.1, each held over patterns
 // generated from a fixed seed and compared with sameRhythm, and those of §3.4 over
-// what sounds in each bar, and that of §3.8 over voices.
+// what sounds in each bar, that of §3.8 over voices, and those of §3.10 over what is drawn.
 #include <groovespec/evaluate.h>
 #include <groovespec/onsets.h>
 #include <groovespec/pattern.h>
@@ -409,4 +409,76 @@ TEST(Laws, AVoiceAndAStepChangeNothingElse) {
             ++counted;
         }
     }
+}
+
+// What a drawn law says of every pattern (design §3.10): a greater chance only adds hits, none are
+// added to those of the pattern, one at 1/1 changes nothing, and it leaves another lane alone.
+// All hold whatever processes act, and over the shortest period too.
+TEST(Laws, AGreaterChanceOnlyAddsHits) {
+    Generator g;
+    std::size_t kept = 0, dropped = 0;
+    for (int i = 0; i < kCases; ++i) {
+        const auto written = [&] {
+            const Onsets onsets = onsetsOf(g.leaf());
+            return std::pair(onsets, R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" +
+                                         std::to_string(onsets.period) + "}");
+        };
+        const std::string hits = written().second, accents = written().second;
+        const auto of = written();
+        const Onsets& place = of.first;
+        const std::string& in = of.second;
+        const bool within = g.between(0, 1) == 0, processed = g.between(0, 1) == 0;
+        const std::int64_t offset = g.between(-20, 20), q = g.between(1, 30);
+        const std::int64_t less = g.between(0, q), more = g.between(less, q);
+        const std::string seed = std::to_string(g.between(0, 9007199254740991));
+        // Lane `a` under the law, or without one, beside lane `b`, which has its own.
+        const auto lanesAt = [&](const std::string& keep) {
+            std::string statements;
+            for (const char* lane : {"a", "b"}) {
+                const std::string name = std::string("\"lane\": \"") + lane + "\"";
+                statements += "{\"play\": {" + name + ", \"pattern\": " + hits + ", \"accent\": " + accents + "}}, ";
+                if (processed)
+                    statements += R"({"process": {"type": "phase-shift-lock", "span": [0, 4], "offset": )" +
+                                  std::to_string(offset) + ", " + name +
+                                  R"(}}, {"process": {"type": "construction", "span": [1, 6], )" + name + "}}, ";
+            }
+            if (!keep.empty())
+                statements += R"({"law": {"lane": "a", "keep": ")" + keep + "\"" + (within ? ", \"in\": " + in : "") + "}}, ";
+            const auto r = perform(R"({"schemaVersion": 5, "seed": )" + seed +
+                                   R"(, "meter": "3/4", "ensemble": {"lanes": {"a": {"pulse": "1/16"}, "b": {"pulse": "1/16"}}}, "statements": [)" +
+                                   statements + R"({"law": {"lane": "b", "keep": "1/2"}}]})");
+            if (!std::holds_alternative<Performance>(r)) {
+                ADD_FAILURE() << statements;
+                return std::vector<PerformedLane>(2);
+            }
+            return std::get<Performance>(r).lanes;
+        };
+        const std::string over = "/" + std::to_string(q);
+        const auto none = lanesAt(""), low = lanesAt(std::to_string(less) + over),
+                   high = lanesAt(std::to_string(more) + over), every = lanesAt("1/1"), never = lanesAt("0/1");
+        const PerformedLane least = reduce(low[0]);
+        ASSERT_LE(least.hits.onsets.period, low[0].hits.onsets.period);
+        for (std::int64_t p = 0; p < 250; ++p) {
+            const auto at = [&] { return hits + " in " + in + " by " + seed + ", pulse " + std::to_string(p); };
+            const auto plain = heard(none[0], p), l = heard(low[0], p), h = heard(high[0], p);
+            ASSERT_EQ(heard(every[0], p), plain) << at();
+            ASSERT_EQ(heard(low[1], p), heard(none[1], p)) << at();
+            ASSERT_EQ(heard(least, p), l) << at();
+            if (l) {
+                ASSERT_EQ(h, l) << at();
+            }
+            if (h) {
+                ASSERT_EQ(plain, h) << at();
+            }
+            // At 0/1 only the hits it does not concern are left.
+            if (!processed && plain) {
+                ASSERT_EQ(heard(never[0], p).has_value(),
+                          within && !std::binary_search(place.pulses.begin(), place.pulses.end(), p % place.period))
+                    << at();
+            }
+            (h ? kept : dropped) += plain ? 1 : 0;
+        }
+    }
+    EXPECT_GT(kept, 1000u);
+    EXPECT_GT(dropped, 1000u);
 }

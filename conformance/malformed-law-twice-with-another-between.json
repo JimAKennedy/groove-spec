@@ -1,0 +1,19 @@
+{
+  "case": "malformed-law-twice-with-another-between",
+  "description": "A second law for a lane is found though another lane's is between them.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"play": {"lane": "kick", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}},
+      {"law": {"lane": "kick", "keep": "1/2"}},
+      {"law": {"lane": "hat", "keep": "1/4", "in": {"residue": [2, [0]]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/4"}]
+  }
+}

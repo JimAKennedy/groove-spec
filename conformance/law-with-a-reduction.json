@@ -1,0 +1,21 @@
+{
+  "case": "law-with-a-reduction",
+  "description": "A reduction likewise: a hit sounds until it goes, where it is kept.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "2/3"}},
+      {"process": {"type": "reduction", "lane": "hat", "span": [4, 8]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "2/3", "key": "ac68004ea9007d40"}], "changes": [{"type": "reduction", "start": "4/1", "at": ["8/1", "8/1", "8/1", "8/1", "7/1", "7/1", "7/1", "7/1", "6/1", "6/1", "6/1", "6/1", "5/1", "5/1", "5/1", "5/1"]}], "sounds": {"from": 48, "to": 136, "pulses": [51, 52, 54, 55, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 73, 74, 75, 76, 77, 79, 80, 81, 82, 83, 84, 86, 87, 88, 89, 91, 96, 100, 102, 113, 114]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

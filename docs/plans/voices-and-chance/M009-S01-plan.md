@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A law keeps hits by chance at the root, in both evaluators
+- [x] Task 1 — A law keeps hits by chance at the root, in both evaluators
 - [ ] Task 2 — The programs take a seed and play a law, and the slice closed
 
 ## Definition of Done

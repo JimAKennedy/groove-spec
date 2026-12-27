@@ -59,6 +59,18 @@ BEYOND_SCHEMA = {
 # the rule is one the schema cannot see. Each must pass the schema, so this list cannot
 # go stale.
 CASES_BEYOND_SCHEMA = {
+    "malformed-law-keep-zero-over-too-great.json": "a denominator that is too great",
+    "malformed-law-without-seed.json": "whether the document has a seed",
+    "malformed-law-without-seed-before-its-values.json": "a reference between parts of the document",
+    "malformed-law-lane-undeclared.json": "a reference between parts of the document",
+    "malformed-law-keep-above-one.json": "a comparison of two values",
+    "malformed-law-keep-above-one-by-little.json": "a comparison of two values",
+    "malformed-law-keep-denominator-too-great.json": "a denominator that is too great",
+    "malformed-law-keep-denominator-too-great-before-reducing.json": "a denominator that is too great",
+    "malformed-law-keep-beyond-64-bits.json": "a denominator that is too great",
+    "malformed-law-twice.json": "a rule across statements",
+    "malformed-law-twice-with-another-between.json": "a rule across statements",
+    "malformed-law-twice-after-its-values.json": "a reference between parts of the document",
     "malformed-undeclared-lane.json": "a reference between parts of the document",
     "malformed-two-plays.json": "a rule across statements",
     "malformed-pitch-cycle-above-range.json": "a reference between parts of the document",

@@ -39,6 +39,8 @@ std::vector<std::pair<std::string, Capabilities>> withLess(const Capabilities& e
   };
   for (const std::string& op : engine.operators)
     add(op, [&](Capabilities& c) { c.operators.erase(op); });
+  for (const std::string& kind : engine.laws)
+    add("the law " + kind, [&](Capabilities& c) { c.laws.erase(kind); });
   for (const std::string& type : engine.processes)
     add(type, [&](Capabilities& c) { c.processes.erase(type); });
   for (std::size_t i = 0; i < engine.pulses->size(); ++i)

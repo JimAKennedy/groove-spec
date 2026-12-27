@@ -1,0 +1,17 @@
+{
+  "case": "malformed-law-twice-after-its-values",
+  "description": "A law's own values are read before it is judged to be a second.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}},
+      {"law": {"lane": "hat", "keep": "5/4"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2/law/keep"}]
+  }
+}

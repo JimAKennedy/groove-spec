@@ -30,7 +30,9 @@ struct Reserved {
   const char* construct;
 };
 
-constexpr std::int64_t kNewestVersion = 4;
+constexpr std::int64_t kNewestVersion = 5;
+// The greatest integer that every JSON tool holds exactly (§3.10).
+constexpr std::int64_t kGreatestSeed = 9007199254740991;
 
 // The types of `process` the design reserves (§3.4).
 constexpr const char* kReservedProcesses[] = {"konnakol-transform", "korvai-cadence",
@@ -48,6 +50,9 @@ struct Reader {
   std::map<std::string, std::map<std::string, std::int64_t>> voices;  // of each lane that has any, by name, its place
   std::map<std::string, Tuning> tunings;  // of each lane that has one
   std::set<std::pair<std::string, bool>> chosen;  // lanes some `voice` or, with true, `pitch` names, in the statements being read
+  std::set<std::string> drawn;       // lanes some `law` names, in the statements being read
+  std::int64_t version = 1;          // the document's
+  bool seeded = false;               // whether it has a seed
   std::set<std::string> played;      // lanes some play names, whatever its pattern yields
   // The spans of each lane's shifts, and those of its constructions and reductions: `from`
   // and then `to`.
@@ -89,7 +94,8 @@ struct Reader {
         {"the document", "meter", 2},   {"the document", "passages", 2}, {"the document", "arrangement", 2},
         {"a statement", "process", 3},  {"the document", "title", 4},    {"the document", "comment", 4},
         {"a passage", "comment", 4},    {"a lane", "comment", 4},        {"a lane", "voices", 4},
-        {"a lane", "pitch", 4},         {"a statement", "voice", 4},     {"a statement", "pitch", 4}};
+        {"a lane", "pitch", 4},         {"a statement", "voice", 4},     {"a statement", "pitch", 4},
+        {"the document", "seed", 5},    {"a statement", "law", 5}};
     for (const Came& c : kCame)
       if (c.object == object && c.key == key) return c.version;
     return 0;
@@ -105,7 +111,7 @@ struct Reader {
       bool ok = false;
       for (const char* a : allowed) ok = ok || m.key == a;
       if (ok) continue;
-      const int came = cameIn(what, m.key);
+      const int came = version < cameIn(what, m.key) ? cameIn(what, m.key) : 0;
       const std::string later = m.key + " needs schemaVersion " + std::to_string(came);
       bool isReservedKey = false;
       for (const Reserved& r : reserved) {
@@ -377,7 +383,7 @@ struct Reader {
   }
 
   // One pattern or, from version 2, a list of them that is not empty.
-  bool accent(const Value& v, const std::string& pointer, std::int64_t version, Play& p) {
+  bool accent(const Value& v, const std::string& pointer, Play& p) {
     p.accentIsList = version >= 2 && v.type == Value::Type::Array;
     if (version < 2 && v.type == Value::Type::Array)
       return fail(v, pointer, "a list of accents needs schemaVersion 2");
@@ -388,14 +394,14 @@ struct Reader {
       const Value& item = p.accentIsList ? v.items[i] : v;
       const std::string at = p.accentIsList ? pointer + "/" + std::to_string(i) : pointer;
       Accent read;
-      if (!accentItem(item, at, version, read)) return false;
+      if (!accentItem(item, at, read)) return false;
       if (read.pattern || !read.level.empty()) p.accents.push_back(std::move(read));
     }
     return true;
   }
 
   // One item of an accent, or a place. It is left empty for a reserved construct.
-  bool accentItem(const Value& item, const std::string& at, std::int64_t version, Accent& out) {
+  bool accentItem(const Value& item, const std::string& at, Accent& out) {
     out.at = position(item);
     const Value* level = version >= 2 && item.type == Value::Type::Object ? find(item, "meter") : nullptr;
     if (!level) return expression(item, at, out.pattern);
@@ -407,7 +413,7 @@ struct Reader {
   }
 
   // A `voice` or a `pitch` statement, which differ only in what they give.
-  bool choice(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
+  bool choice(const Value& statement, std::size_t index, const std::string& at,
               std::vector<Choice>& choices) {
     const std::string kind = statement.members[0].key, pointer = at + "/" + kind;
     const bool steps = kind == "pitch";
@@ -465,13 +471,48 @@ struct Reader {
         Choice::Place& place = c.where.emplace_back();
         for (const Member& part : item.members)
           if (!(part.key == "use" ? one(part.value, child(here, "use"), place.use)
-                                  : accentItem(part.value, child(here, "in"), version, place.in)))
+                                  : accentItem(part.value, child(here, "in"), place.in)))
             return false;
       }
     }
     if (!chosen.emplace(c.lane, steps).second)
       return fail(statement, at, "a lane has at most one " + kind + " statement: " + c.lane);
     choices.push_back(std::move(c));
+    return true;
+  }
+
+  // A `law` at the root.
+  bool law(const Value& statement, std::size_t index, const std::string& at, std::vector<Law>& laws) {
+    const std::string pointer = at + "/law";
+    const Value& v = statement.members[0].value;
+    if (v.type != Value::Type::Object) return fail(v, pointer, "a law is an object");
+    if (find(v, "voice") || find(v, "pitch") || find(v, "loop")) {
+      unsupport(v, pointer, "law");
+      return true;
+    }
+    if (!keys(v, pointer, {"lane", "keep", "in"}, "a law")) return false;
+    const Value* lane = find(v, "lane");
+    if (!lane || !find(v, "keep")) return fail(v, pointer, "a law needs a lane and keep");
+    if (!seeded)
+      return fail(v, pointer, "a law draws from the document's seed: add \"seed\", an integer, beside schemaVersion");
+    if (!declaredLane(*lane, child(pointer, "lane"))) return false;
+    Law l;
+    l.statement = index;
+    l.lane = lane->text;
+    l.at = position(v);
+    for (const Member& m : v.members) {
+      const std::string where = child(pointer, m.key);
+      if (m.key == "keep") {
+        const auto chance = m.value.type == Value::Type::String ? detail::parseChance(m.value.text) : std::nullopt;
+        if (!chance)
+          return fail(m.value, where, "a chance is a string \"p/q\" from \"0/1\" to \"1/1\", with q at most 2147483647");
+        l.keep = *chance;
+      } else if (m.key == "in") {
+        if (!accentItem(m.value, where, l.in.emplace())) return false;
+      }
+    }
+    if (!drawn.insert(l.lane).second) return fail(statement, at, "a lane has at most one law: " + l.lane);
+    laws.push_back(std::move(l));
     return true;
   }
 
@@ -605,27 +646,30 @@ struct Reader {
     return true;
   }
 
+  // `laws` is null in a passage, where a law is reserved.
   bool statement(const Value& statement, std::size_t index, const std::string& at,
-                 std::int64_t version, bool metered, std::vector<Play>& plays,
-                 std::vector<Process>& processes, std::vector<Choice>& choices) {
+                 bool metered, std::vector<Play>& plays,
+                 std::vector<Process>& processes, std::vector<Choice>& choices, std::vector<Law>* laws) {
     const std::initializer_list<Reserved> reserved = {
         {"role", "role"},       {"relation", "relation"}, {"section", "section"},
         {"require", "require"}, {"prefer", "prefer"},     {"lock", "lock"},
         {"law", "law"},         {"process", "process"}};
-    if (!(version >= 4   ? keys(statement, at, {"play", "process", "voice", "pitch"}, "a statement", reserved)
+    if (!(version >= 5 && laws ? keys(statement, at, {"play", "process", "voice", "pitch", "law"}, "a statement", reserved)
+          : version >= 4 ? keys(statement, at, {"play", "process", "voice", "pitch"}, "a statement", reserved)
           : version >= 3 ? keys(statement, at, {"play", "process"}, "a statement", reserved)
                        : keys(statement, at, {"play"}, "a statement", reserved)))
       return false;
     if (statement.members.size() != 1) return fail(statement, at, "a statement has exactly one key");
     const Member& only = statement.members[0];
-    if (only.key == "play") return play(statement, index, at, version, plays);
-    if (only.key == "voice" || only.key == "pitch") return choice(statement, index, at, version, choices);
+    if (only.key == "play") return play(statement, index, at, plays);
+    if (only.key == "voice" || only.key == "pitch") return choice(statement, index, at, choices);
+    if (only.key == "law" && version >= 5 && laws) return law(statement, index, at, *laws);
     if (only.key == "process" && version >= 3)
       return process(statement, index, at, metered, processes);
     return true;  // reserved: reported by keys()
   }
 
-  bool play(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
+  bool play(const Value& statement, std::size_t index, const std::string& at,
             std::vector<Play>& plays) {
     const std::string pointer = at + "/play";
     const Value& v = statement.members[0].value;
@@ -649,7 +693,7 @@ struct Reader {
         p.patternAt = position(m.value);
         if (!expression(m.value, where, pattern)) return false;
       } else {
-        if (!accent(m.value, where, version, p)) return false;
+        if (!accent(m.value, where, p)) return false;
       }
     }
     // A reserved construct in this play: the lane is played, but there is no
@@ -661,16 +705,17 @@ struct Reader {
   }
 
   // The statements of a document or of one passage, in which a lane has one play.
-  bool statements(const Value& v, const std::string& pointer, std::int64_t version, bool metered,
+  bool statements(const Value& v, const std::string& pointer, bool metered,
                   std::vector<Play>& plays, std::vector<Process>& processes,
-                  std::vector<Choice>& choices) {
+                  std::vector<Choice>& choices, std::vector<Law>* laws) {
     if (v.type != Value::Type::Array) return fail(v, pointer, "statements is an array");
     played.clear();
     chosen.clear();
+    drawn.clear();
     spans.clear();
     for (std::size_t i = 0; i < v.items.size(); ++i)
-      if (!statement(v.items[i], i, pointer + "/" + std::to_string(i), version, metered, plays,
-                     processes, choices))
+      if (!statement(v.items[i], i, pointer + "/" + std::to_string(i), metered, plays,
+                     processes, choices, laws))
         return false;
     return true;
   }
@@ -693,9 +738,8 @@ struct Reader {
         const std::string where = child(at, part.key);
         if (!(part.key == "meter"     ? meter(part.value, where, passage.meter)
               : part.key == "comment" ? text(part.value, where, passage.comment)
-                                      : statements(part.value, where, doc.version,
-                                               documentMeter || find(m.value, "meter"),
-                                               passage.plays, passage.processes, passage.choices)))
+                                      : statements(part.value, where, documentMeter || find(m.value, "meter"),
+                                               passage.plays, passage.processes, passage.choices, nullptr)))
           return false;
       }
       doc.passages.push_back(std::move(passage));
@@ -754,15 +798,16 @@ struct Reader {
 
   bool document(const Value& root, Document& doc) {
     if (root.type != Value::Type::Object) return fail(root, "", "the document is an object");
-    const Value* version = find(root, "schemaVersion");
-    if (!version) return fail(root, "", "schemaVersion is required");
-    if (version->type != Value::Type::Integer || version->integer < 1)
-      return fail(*version, "/schemaVersion", "schemaVersion is an integer, 1 or greater");
-    if (version->integer > kNewestVersion) {  // a newer version: nothing else is known about it
-      unsupport(*version, "/schemaVersion", "schemaVersion " + std::to_string(version->integer));
+    const Value* given = find(root, "schemaVersion");
+    if (!given) return fail(root, "", "schemaVersion is required");
+    if (given->type != Value::Type::Integer || given->integer < 1)
+      return fail(*given, "/schemaVersion", "schemaVersion is an integer, 1 or greater");
+    if (given->integer > kNewestVersion) {  // a newer version: nothing else is known about it
+      unsupport(*given, "/schemaVersion", "schemaVersion " + std::to_string(given->integer));
       return false;
     }
-    doc.version = version->integer;
+    doc.version = version = given->integer;
+    seeded = find(root, "seed") != nullptr;
     const std::initializer_list<Reserved> reserved = {{"style", "style"}, {"hints", "hints"}};
     if (!(doc.version == 1
               ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"},
@@ -771,8 +816,12 @@ struct Reader {
               ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements",
                                 "passages", "arrangement"},
                      "the document", reserved)
-              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements",
+          : doc.version < 5
+              ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements",
                                 "passages", "arrangement", "title", "comment"},
+                     "the document", reserved)
+              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements",
+                                "passages", "arrangement", "title", "comment", "seed"},
                      "the document", reserved)))
       return false;
     const Value* ens = find(root, "ensemble");
@@ -789,6 +838,11 @@ struct Reader {
       if (!text(*title, "/title", doc.title)) return false;
     if (const Value* comment = find(root, "comment"))
       if (!text(*comment, "/comment", doc.comment)) return false;
+    if (const Value* seed = find(root, "seed")) {
+      if (seed->type != Value::Type::Integer || seed->integer < 0 || seed->integer > kGreatestSeed)
+        return fail(*seed, "/seed", "a seed is an integer from 0 to " + std::to_string(kGreatestSeed));
+      doc.seed = seed->integer;
+    }
     if (!ensemble(*ens, doc)) return false;
     if (const Value* pats = find(root, "patterns"))
       if (!patterns(*pats, doc)) return false;
@@ -799,7 +853,7 @@ struct Reader {
     const bool metered = find(root, "meter") != nullptr;
     if (!stmts)
       return passages(*parts, metered, doc) && arrangement(*order, metered, *parts, doc);
-    if (!statements(*stmts, "/statements", doc.version, metered, doc.plays, doc.processes, doc.choices))
+    if (!statements(*stmts, "/statements", metered, doc.plays, doc.processes, doc.choices, &doc.laws))
       return false;
     // A lane no play names accepts any performance (§1), and choosing one needs a search.
     for (const Member& m : find(*ens, "lanes")->members)

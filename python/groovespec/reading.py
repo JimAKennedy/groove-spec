@@ -34,8 +34,13 @@ RESERVED_PROCESSES = (
     "korvai-cadence",
     "transition",
 )
+# The kinds of a law (section 3.10): the one the language gives, and the keys that reserve one.
+LAWS = ("keep",)
+RESERVED_LAWS = ("voice", "pitch", "loop")
 MAX_EXPRESSION_LEVEL = 4
-NEWEST_VERSION = 4
+NEWEST_VERSION = 5
+GREATEST_SEED = 9007199254740991
+GREATEST_CHANCE_DENOMINATOR = 2147483647
 MAX_NAME_LENGTH = 128
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
@@ -164,15 +169,30 @@ class Choice:
         self.otherwise = otherwise
 
 
+class Law:
+    """A law that keeps each hit of its lane with a chance (section 3.10): keep is (p, q)
+    reduced, and within the Expr or LevelName of the hits it concerns, or None when it concerns
+    every one."""
+
+    __slots__ = ("index", "lane", "keep", "within")
+    kind = "keep"
+
+    def __init__(self, index, lane, keep, within):
+        self.index = index
+        self.lane = lane
+        self.keep = keep
+        self.within = within
+
+
 class Passage:
     """name; meter, the passage's own Meter or None; plays: [Play], breaks: [Break],
-    changes: [Change], shifts: [Shift] and choices: [Choice], the voices and the pitches
-    together, each in statement order.
+    changes: [Change], shifts: [Shift], choices: [Choice], the voices and the pitches
+    together, and laws: [Law], each in statement order.
     The statements at a document's root are held as a passage whose name is None."""
 
-    __slots__ = ("name", "meter", "plays", "breaks", "changes", "shifts", "choices")
+    __slots__ = ("name", "meter", "plays", "breaks", "changes", "shifts", "choices", "laws")
 
-    def __init__(self, name, meter, plays, breaks, changes, shifts, choices):
+    def __init__(self, name, meter, plays, breaks, changes, shifts, choices, laws):
         self.name = name
         self.meter = meter
         self.plays = plays
@@ -180,6 +200,7 @@ class Passage:
         self.changes = changes
         self.shifts = shifts
         self.choices = choices
+        self.laws = laws
 
     @property
     def pointer(self):
@@ -214,12 +235,13 @@ class Lane:
 
 
 class Document:
-    """lanes: {name: Lane} in the order written;
+    """seed: an int, or None when none is written; lanes: {name: Lane} in the order written;
     patterns: {name: Expr} as written; meter: Meter or None; passages: [Passage] in
     the order written, and arrangement: [Entry]. A document with statements has the
     one Passage named None, and its arrangement is None."""
 
-    def __init__(self, lanes, patterns, meter, passages, arrangement):
+    def __init__(self, seed, lanes, patterns, meter, passages, arrangement):
+        self.seed = seed
         self.lanes = lanes
         self.patterns = patterns
         self.meter = meter
@@ -269,6 +291,19 @@ def read_unit(text):
     one (section 3.9)."""
     size, octave = text[: -len(_OCTAVE)], text[-len(_OCTAVE) :]
     return read_pulse(size) if octave == _OCTAVE else None
+
+
+def read_chance(text):
+    """Return (p, q) reduced for a chance written p/q, from 0/1 to 1/1, or None if it is not
+    one (section 3.10)."""
+    top, _, bottom = text.partition("/")
+    # It is formed as a pulse is, but that its first number may be 0.
+    chance = read_pulse("1/" + bottom if top == "0" else text)
+    if chance is None:
+        return None
+    if int(bottom) > GREATEST_CHANCE_DENOMINATOR or int(top) > int(bottom):
+        return None
+    return (0, 1) if top == "0" else chance
 
 
 def _every(pulses):
@@ -340,6 +375,8 @@ class _DocumentReader:
                 continue
             if key in ("title", "comment") and self.version >= 4:
                 continue
+            if key == "seed" and self.version >= 5:
+                continue
             if key not in ("schemaVersion", "ensemble", "patterns", "statements"):
                 raise _Malformed(value)
         ensemble = root.member("ensemble")
@@ -356,6 +393,8 @@ class _DocumentReader:
         for key in ("title", "comment"):
             if root.member(key) is not None:
                 self._text(root.member(key))
+        seed_value = root.member("seed")
+        seed = None if seed_value is None else self._seed(seed_value)
         for key, value in root.value:
             if key in ("style", "hints"):
                 self._report(value, key)
@@ -368,7 +407,9 @@ class _DocumentReader:
             passages = self._passages(passages_value, lanes, meter_value is not None)
             arrangement = self._arrangement(arrangement_value, passages, lanes, meter)
         else:
-            found = self._statements(statements, lanes, meter_value is not None)
+            found = self._statements(
+                statements, lanes, meter_value is not None, True, seed is not None
+            )
             plays = found[0]
             passages = {None: Passage(None, None, *found)}
             arrangement = None
@@ -377,6 +418,7 @@ class _DocumentReader:
                 if name not in played:
                     self._report(value, "unconstrained lane")
         return Document(
+            seed,
             lanes,
             patterns,
             meter,
@@ -390,6 +432,11 @@ class _DocumentReader:
         no part in a performance (section 4)."""
         if value.kind != "string":
             raise _Malformed(value)
+
+    def _seed(self, value):
+        if not 0 <= self._integer(value) <= GREATEST_SEED:
+            raise _Malformed(value)
+        return value.value
 
     # -- ensemble --
 
@@ -558,13 +605,14 @@ class _DocumentReader:
 
     # -- statements --
 
-    def _statements(self, statements, lanes, has_meter):
-        """The plays, the breaks, the changes, the shifts and the choices. has_meter
-        is whether a meter is in force."""
+    def _statements(self, statements, lanes, has_meter, at_root, has_seed):
+        """The plays, the breaks, the changes, the shifts, the choices and the laws. has_meter
+        is whether a meter is in force, at_root whether these are the document's own
+        statements and not a passage's, and has_seed whether the document has a seed."""
         if statements.kind != "array":
             raise _Malformed(statements)
-        plays, breaks, changes, shifts, choices = [], [], [], [], []
-        played, chosen = set(), set()
+        plays, breaks, changes, shifts, choices, laws = [], [], [], [], [], []
+        played, chosen, ruled = set(), set(), set()
         allowed = ("play", "process") + (("voice", "pitch") if self.version >= 4 else ())
         for index, statement in enumerate(statements.value):
             if statement.kind != "object":
@@ -583,6 +631,13 @@ class _DocumentReader:
                     raise _Malformed(statement)
                 chosen.add((key, choice.lane))
                 choices.append(choice)
+            elif key == "law" and self.version >= 5 and at_root:
+                law = self._law(index, value, lanes, has_seed)
+                if law is not None:
+                    if law.lane in ruled:
+                        raise _Malformed(statement)
+                    ruled.add(law.lane)
+                    laws.append(law)
             elif key != "process":
                 self._report(value, key)
             elif self.version < 3:
@@ -598,7 +653,7 @@ class _DocumentReader:
                     if any(self._overlap(process, earlier) for earlier in alike):
                         raise _Malformed(statement)
                     alike.append(process)
-        return plays, breaks, changes, shifts, choices
+        return plays, breaks, changes, shifts, choices, laws
 
     @staticmethod
     def _overlap(a, b):
@@ -756,6 +811,30 @@ class _DocumentReader:
                 otherwise = read(value, among)
         return Choice(index, kind, lane, cycle, where, otherwise)
 
+    def _law(self, index, law, lanes, has_seed):
+        """A Law, or None for one the language reserves, which is reported."""
+        if law.kind != "object":
+            raise _Malformed(law)
+        if any(key in RESERVED_LAWS for key in law.keys()):
+            self._report(law, "law")
+            return None
+        for key, value in law.value:
+            if key not in ("lane", "keep", "in"):
+                raise _Malformed(value)
+        if law.member("lane") is None or law.member("keep") is None or not has_seed:
+            raise _Malformed(law)
+        # The lane is read first, wherever it is written.
+        lane = self._declared(law.member("lane"), lanes)
+        keep = within = None
+        for key, value in law.value:
+            if key == "keep":
+                keep = read_chance(value.value) if value.kind == "string" else None
+                if keep is None:
+                    raise _Malformed(value)
+            elif key == "in":
+                within = self._accent(value)
+        return Law(index, lane, keep, within)
+
     def _step(self, value, tuning):
         """An integer in the range of a lane's tuning."""
         if not tuning.low <= self._integer(value) <= tuning.high:
@@ -780,7 +859,7 @@ class _DocumentReader:
         return use, chosen
 
     def _accent(self, value):
-        """An accent alone, an item of a list, or the in of a voice or a pitch: a
+        """An accent alone, an item of a list, or the in of a voice, a pitch or a law: a
         LevelName or an Expr."""
         if self.version < 2 or value.kind != "object" or value.member("meter") is None:
             return self._expression(value, 1)
@@ -822,7 +901,7 @@ class _DocumentReader:
             elif key == "comment":
                 self._text(value)
             else:
-                statements = self._statements(value, lanes, has_meter)
+                statements = self._statements(value, lanes, has_meter, False, False)
         return Passage(name, meter, *statements)
 
     def _arrangement(self, arrangement, passages, lanes, meter):
@@ -984,6 +1063,7 @@ __all__ = [
     "Entry",
     "Expr",
     "Lane",
+    "Law",
     "LevelName",
     "Meter",
     "Passage",
@@ -992,6 +1072,7 @@ __all__ = [
     "Tuning",
     "is_name",
     "range_fault",
+    "read_chance",
     "read_document",
     "read_pulse",
     "read_unit",

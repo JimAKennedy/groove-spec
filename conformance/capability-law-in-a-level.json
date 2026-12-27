@@ -1,0 +1,21 @@
+{
+  "case": "capability-law-in-a-level",
+  "description": "A level that `in` names counts as no operator.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"meter": "beat"}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["keep"]},
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 4, "onsets": [0, 1, 2, 3], "accented": [], "laws": [{"keep": "1/2", "in": [0], "key": "ac68004ea9007d40"}]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

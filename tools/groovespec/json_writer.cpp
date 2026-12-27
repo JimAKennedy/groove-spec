@@ -49,6 +49,11 @@ std::string lane(const PerformedLane& l) {
            });
   if (l.unit)
     out += ", \"pitchUnit\": " + fraction(l.unit->num, l.unit->den) + ", \"pitch\": " + numbers(l.hits.steps);
+  if (!l.laws.empty())
+    out += ", \"laws\": " + list('[', l.laws, ']', [](const PerformedLaw& law) {
+             return "{\"keep\": " + fraction(law.keep.num, law.keep.den) +
+                    (law.in ? ", \"in\": " + numbers(*law.in) : "") + ", \"key\": " + quoted(keyText(law.key)) + "}";
+           });
   if (!l.changes.empty())
     out += ", \"changes\": " + list('[', l.changes, ']', [](const Change& c) {
              const bool builds = c.type == Change::Type::Construction;
@@ -134,8 +139,9 @@ std::string toJson(const std::vector<Refusal>& refusals) {
 }
 
 std::string toJson(const Capabilities& c) {
-  // The latest version only where it is needed, so an engine that reads version 3 can read this.
-  std::string out = std::string("{\"capabilitiesVersion\": ") + (c.maxVoices > 1 || c.pitch ? "4" : "3");
+  // A later version only where it is needed, so an engine that reads version 3 can read this.
+  std::string out = std::string("{\"capabilitiesVersion\": ") +
+                    (!c.laws.empty() ? "5" : c.maxVoices > 1 || c.pitch ? "4" : "3");
   const auto member = [&](const char* key, const std::string& value) {
     out += std::string(",\n \"") + key + "\": " + value;
   };
@@ -147,6 +153,7 @@ std::string toJson(const Capabilities& c) {
   flag("accent", c.accent);
   if (c.accent) member("accentLevels", number(c.accentLevels));
   member("processes", list('[', c.processes, ']', quoted));
+  if (!c.laws.empty()) member("laws", list('[', c.laws, ']', quoted));
   if (c.maxVoices > 1) member("maxVoices", number(c.maxVoices));
   if (c.pitch)
     member("pitch", "{\"units\": " + list('[', c.pitch->units, ']', [](const Pulse& unit) {

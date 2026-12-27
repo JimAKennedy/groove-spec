@@ -1,0 +1,16 @@
+{
+  "case": "reserved-law-with-pitch",
+  "description": "A law with `pitch` is reserved, and is not read further.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"colour": 1, "pitch": 0}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/law", "construct": "law"}]
+  }
+}

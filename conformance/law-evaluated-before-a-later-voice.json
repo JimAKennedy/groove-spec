@@ -1,0 +1,17 @@
+{
+  "case": "law-evaluated-before-a-later-voice",
+  "description": "Voices and laws are evaluated together, in statement order.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["a", "b", "c"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"euclid": [5, 4]}}},
+      {"voice": {"lane": "hat", "where": [{"use": "b", "in": {"euclid": [6, 4]}}], "else": "a"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/law/in"}]
+  }
+}

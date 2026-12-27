@@ -19,7 +19,7 @@
 // the pattern and then the accent (a `ref` counts as the operator `ref` and is
 // then read as its target); then `accent`, `accent-levels`, `pulse`, and
 // `period`. The period
-// is the shortest after which the lane repeats, hits, accents, voices and steps together, as
+// is the shortest after which the lane repeats, hits, accents, voices, steps and what a law concerns together, as
 // `reduce(const PerformedLane&)` finds it.
 #pragma once
 
@@ -55,6 +55,7 @@ struct Capabilities {
   std::optional<std::vector<Pulse>> pulses;  // absent: any
   std::int64_t maxVoices = 1;                // the most voices of one lane it holds
   std::optional<Tunable> pitch = {};         // absent: it tunes nothing
+  std::set<std::string> laws = {};           // the kinds of law of §3.10 it performs
 };
 
 struct Missing {
@@ -64,8 +65,8 @@ struct Missing {
   std::string unsupported;               // "operator", "accent", "accent-levels",
                                          // "lanes", "arrangement", "passages", "entries",
                                          // "period", "pulse", "process", "voices",
-                                         // "pitch", "pitch-unit", "pitch-range"
-  std::string name;                      // the operator or process, or the pulse as "p/q",
+                                         // "pitch", "pitch-unit", "pitch-range", "law"
+  std::string name;                      // the operator, process or kind of law, or the pulse as "p/q",
                                          // or the unit as "p/q octave"
   std::int64_t needs = 0, limit = 0;     // "lanes", "passages", "entries", "accent-levels",
                                          // "voices", "period" and "pitch-range"; 0 otherwise

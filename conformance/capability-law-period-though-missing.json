@@ -1,0 +1,17 @@
+{
+  "case": "capability-law-period-though-missing",
+  "description": "The period takes in what a law concerns though the engine performs no law.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"residue": [3, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid", "residue", "fixed"], "laws": [], "maxPeriod": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "hat", "unsupported": "period", "name": "", "needs": 3, "limit": 2}, {"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "law", "name": "keep", "needs": 0, "limit": 0}]
+  }
+}

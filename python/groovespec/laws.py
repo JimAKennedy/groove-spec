@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+"""How a law draws, section 3.10 of the language design. Everything is on whole numbers
+modulo 2^64."""
+
+_MASK = 2**64 - 1
+
+
+def fnv_1a(data):
+    """The 64-bit FNV-1a hash of some bytes."""
+    value = 0xCBF29CE484222325
+    for byte in data:
+        value = (value ^ byte) * 0x100000001B3 & _MASK
+    return value
+
+
+def split_mix(start, i):
+    """Output i, counting from 0, of SplitMix64 started from start. i may be negative: it is
+    counted modulo 2^64."""
+    z = start + (i + 1) * 0x9E3779B97F4A7C15 & _MASK
+    z = (z ^ z >> 30) * 0xBF58476D1CE4E5B9 & _MASK
+    z = (z ^ z >> 27) * 0x94D049BB133111EB & _MASK
+    return z ^ z >> 31
+
+
+def law_key(seed, lane, kind):
+    """The key of a law of that kind on the lane of that name."""
+    # A name is ASCII only (section 4.2), and so is a kind.
+    return fnv_1a(
+        seed.to_bytes(8, "little") + b"\0" + lane.encode("ascii") + b"\0" + kind.encode("ascii")
+    )
+
+
+def kept(key, pulse, p, q):
+    """Whether the hit at a pulse of the lane, before any shift of it, is kept by a law that
+    keeps p in q."""
+    upper = split_mix(split_mix(key, 0), pulse) >> 32
+    return upper * q >> 32 < p

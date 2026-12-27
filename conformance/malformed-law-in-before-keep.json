@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-in-before-keep",
+  "description": "So an `in` written first is read first.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"in": [], "keep": "5", "lane": "hat"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/in"}]
+  }
+}

@@ -173,10 +173,10 @@ says what happens to a draw when it comes round, and there must be a second kind
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC17 | A generator that every engine has alike (Step 3) | `docs/language-design.md`, `src/`, `python/groovespec/` | Token `conformance` over stated draws | `open` |
-| VC18 | `keep`: a law says how many of a pattern's hits sound (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `open` |
+| VC17 | A generator that every engine has alike (Step 3) | `docs/language-design.md`, `src/`, `python/groovespec/` | Token `conformance` over stated draws | `done` |
+| VC18 | `keep`: a law says how many of a pattern's hits sound (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `done` |
 | VC19 | A document has a seed, and the command can take another (Step 3) | `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Tokens `conformance` and `unit` | `open` |
-| VC20 | An engine declares the laws it performs | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `open` |
+| VC20 | An engine declares the laws it performs | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `done` |
 
 ### Slice M009/S02 — Sounds are drawn by weight
 

@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-lane-before-keep",
+  "description": "The lane is read first, wherever it is written.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"keep": "1/0", "lane": "cowbell"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/lane"}]
+  }
+}

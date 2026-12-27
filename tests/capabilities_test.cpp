@@ -266,7 +266,7 @@ TEST(Capabilities, DeclarationRefusals) {
       "not json",
       "[]",
       R"({"operators": []})",
-      R"({"capabilitiesVersion": 5, "operators": []})",
+      R"({"capabilitiesVersion": 6, "operators": []})",
       R"({"capabilitiesVersion": 3, "operators": [], "maxVoices": 2})",
       R"({"capabilitiesVersion": 4, "operators": [], "maxVoices": 0})",
       R"({"capabilitiesVersion": 4, "operators": [], "maxVoices": "2"})",
@@ -301,6 +301,10 @@ TEST(Capabilities, DeclarationRefusals) {
       R"({"capabilitiesVersion": 3, "operators": [], "maxPassages": "8"})",
       R"({"capabilitiesVersion": 3, "operators": [], "maxEntries": -1})",
       R"({"capabilitiesVersion": 3, "operators": [], "maxEntries": null})",
+      R"({"capabilitiesVersion": 4, "operators": [], "laws": []})",
+      R"({"capabilitiesVersion": 5, "operators": [], "laws": "keep"})",
+      R"({"capabilitiesVersion": 5, "operators": [], "laws": ["density"]})",
+      R"({"capabilitiesVersion": 5, "operators": [], "laws": ["keep", "keep"]})",
       R"({"capabilitiesVersion": "1", "operators": []})",
       R"({"capabilitiesVersion": 1})",
       R"({"capabilitiesVersion": 1, "operators": "euclid"})",
@@ -321,6 +325,15 @@ TEST(Capabilities, DeclarationRefusals) {
     ASSERT_NE(e, nullptr) << text;
     EXPECT_EQ(e->kind, Error::Kind::InvalidArgument) << text;
   }
+}
+
+TEST(Capabilities, ReadsAndDescribesTheKindsOfLaw) {
+  auto r = groovespec::readCapabilities(R"({"capabilitiesVersion": 5, "operators": [], "laws": ["keep"]})");
+  const auto* caps = std::get_if<Capabilities>(&r);
+  ASSERT_NE(caps, nullptr);
+  EXPECT_EQ(caps->laws, std::set<std::string>{"keep"});
+  EXPECT_EQ(groovespec::describe(Missing{2, "hat", "law", "keep", 0, 0}),
+            "lane 'hat' has a law of the kind 'keep', which this engine does not support");
 }
 
 TEST(Capabilities, DescribesTheLimitsOnAnArrangement) {

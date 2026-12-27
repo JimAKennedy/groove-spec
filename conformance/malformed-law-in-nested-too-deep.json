@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-in-nested-too-deep",
+  "description": "An expression in a law nests four levels at most.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"complement": {"complement": {"complement": {"complement": {"residue": [2, [0]]}}}}}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/in/complement/complement/complement/complement"}]
+  }
+}

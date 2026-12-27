@@ -1,0 +1,16 @@
+{
+  "case": "law-evaluated-after-every-play",
+  "description": "Every play is evaluated before any law.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"euclid": [5, 4]}}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [6, 4]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/play/pattern"}]
+  }
+}

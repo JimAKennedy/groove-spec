@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <utility>
 
+#include "chance.h"
 #include "check.h"
 #include "steps.h"
 #include "times.h"
@@ -69,7 +70,8 @@ std::vector<PerformedLane> performedLanes(const Document& doc,
                                 part.chosen[play] ? part.chosen[play]->voices
                                                   : std::vector<std::string>{},
                                 part.tuned[play] ? std::optional(part.tuned[play]->tuning->unit)
-                                                 : std::nullopt});
+                                                 : std::nullopt,
+                                std::move(part.laws[play])});
   return out;
 }
 
@@ -156,6 +158,21 @@ bool present(const std::vector<Change>& changes, std::size_t i, std::int64_t pul
   return (pulse >= last->atPulse[i]) == (last->type == Change::Type::Construction);
 }
 
+// Whether `law` concerns the lane's hit at `pulse` of its period.
+bool concerns(const PerformedLaw& law, std::int64_t pulse) {
+  return !law.in || std::binary_search(law.in->begin(), law.in->end(), pulse);
+}
+
+// Whether the laws keep the hit at `onset` of the period, which `pulse` plays while the lane is
+// at `offset`. The draw is that of the pulse the hit was moved from, modulo 2^64.
+bool kept(const std::vector<PerformedLaw>& laws, std::int64_t onset, std::int64_t pulse, std::int64_t offset) {
+  const std::uint64_t n = static_cast<std::uint64_t>(pulse) - static_cast<std::uint64_t>(offset);
+  for (const PerformedLaw& law : laws)
+    if (concerns(law, onset) && chance::choose(chance::draw(law.key, 0, n), law.keep.den) >= law.keep.num)
+      return false;
+  return true;
+}
+
 std::int32_t voiceOf(const Hits& hits, std::size_t i) { return hits.voices.empty() ? 0 : hits.voices[i]; }
 std::int64_t stepOf(const Hits& hits, std::size_t i) { return hits.steps.empty() ? 0 : hits.steps[i]; }
 
@@ -167,9 +184,9 @@ std::int64_t movedBack(std::int64_t pulse, std::int64_t offset, std::int64_t per
 }
 
 // The pulses of a lane from `from` up to and not including `to` between two shifts, where
-// pulse `from` plays pulse `first` of the period.
+// pulse `from` plays pulse `first` of the period and the lane is at `offset`.
 struct Stretch {
-  std::int64_t from, to, first;
+  std::int64_t from, to, first, offset;
 };
 
 // How many hits a stretch has, in time that grows only with the logarithm of theirs.
@@ -188,9 +205,12 @@ std::int64_t hitsIn(const Stretch& stretch, const Onsets& onsets) {
 
 }  // namespace
 
-std::int64_t detail::shortestPeriod(const Hits& hits, const std::vector<Change>& changes) {
-  if (changes.empty()) return reduce(hits).onsets.period;
-  // Give each hit a number for its level, voice, step and times together, and let those repeat.
+std::int64_t detail::shortestPeriod(const Hits& hits, const std::vector<Change>& changes,
+                                    const std::vector<PerformedLaw>& laws) {
+  const bool someConcerned = std::any_of(laws.begin(), laws.end(), [](const PerformedLaw& law) { return law.in.has_value(); });
+  if (changes.empty() && !someConcerned) return reduce(hits).onsets.period;
+  // Give each hit a number for its level, voice, step and times, and the laws that concern it,
+  // together, and let those repeat.
   std::map<std::vector<std::int64_t>, std::int32_t> numbers;
   Hits numbered = hits;
   numbered.voices.clear();
@@ -201,6 +221,7 @@ std::int64_t detail::shortestPeriod(const Hits& hits, const std::vector<Change>&
       what.push_back(change.at[i].num);
       what.push_back(change.at[i].den);
     }
+    for (const PerformedLaw& law : laws) what.push_back(concerns(law, hits.onsets.pulses[i]) ? 1 : 0);
     numbered.levels[i] =
         numbers.emplace(std::move(what), static_cast<std::int32_t>(numbers.size())).first->second;
   }
@@ -210,18 +231,20 @@ std::int64_t detail::shortestPeriod(const Hits& hits, const std::vector<Change>&
 PerformedLane reduce(const PerformedLane& lane) {
   PerformedLane out = lane;
   Onsets& onsets = out.hits.onsets;
-  onsets.period = detail::shortestPeriod(lane.hits, lane.changes);
-  const auto kept = static_cast<std::size_t>(
+  onsets.period = detail::shortestPeriod(lane.hits, lane.changes, lane.laws);
+  const auto left = static_cast<std::size_t>(
       std::lower_bound(onsets.pulses.begin(), onsets.pulses.end(), onsets.period) -
       onsets.pulses.begin());
-  onsets.pulses.resize(kept);
-  out.hits.levels.resize(kept);
-  if (!out.hits.voices.empty()) out.hits.voices.resize(kept);
-  if (!out.hits.steps.empty()) out.hits.steps.resize(kept);
+  onsets.pulses.resize(left);
+  out.hits.levels.resize(left);
+  if (!out.hits.voices.empty()) out.hits.voices.resize(left);
+  if (!out.hits.steps.empty()) out.hits.steps.resize(left);
   for (Change& change : out.changes) {
-    change.at.resize(kept);
-    change.atPulse.resize(kept);
+    change.at.resize(left);
+    change.atPulse.resize(left);
   }
+  for (PerformedLaw& law : out.laws)
+    if (law.in) law.in->erase(std::lower_bound(law.in->begin(), law.in->end(), onsets.period), law.in->end());
   return out;
 }
 
@@ -235,8 +258,15 @@ std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse) {
   const auto hit = std::lower_bound(hits.begin(), hits.end(), p);
   if (hit == hits.end() || *hit != p) return std::nullopt;
   const auto i = static_cast<std::size_t>(hit - hits.begin());
-  if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse)) return std::nullopt;
+  if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse) || !kept(lane.laws, p, pulse, offset))
+    return std::nullopt;
   return Sounding{lane.hits.levels[i], voiceOf(lane.hits, i), stepOf(lane.hits, i)};
+}
+
+std::string keyText(std::uint64_t key) {
+  std::string out(16, '0');
+  for (std::size_t i = 16; i-- > 0; key >>= 4) out[i] = "0123456789abcdef"[key & 15];
+  return out;
 }
 
 std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse) {
@@ -271,7 +301,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
       const std::int64_t to =
           i < lane.shifts.size() ? std::min(lane.shifts[i].atPulse, *count) : *count;
       if (from < to) {
-        stretches.push_back(Stretch{from, to, movedBack(from, offset, period)});
+        stretches.push_back(Stretch{from, to, movedBack(from, offset, period), offset});
         *total += hitsIn(stretches.back(), lane.hits.onsets);
         from = to;
       }
@@ -287,7 +317,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
     e.limit = limits.maxWork;
     return e;
   }
-  if (lane.breaks.empty() && lane.changes.empty()) out.reserve(static_cast<std::size_t>(*total));
+  if (lane.breaks.empty() && lane.changes.empty() && lane.laws.empty()) out.reserve(static_cast<std::size_t>(*total));
   for (const Stretch& stretch : stretches) {
     const std::int64_t length = stretch.to - stretch.from;
     auto k = static_cast<std::size_t>(
@@ -302,7 +332,9 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
       }
       if (start >= length - pulses[k]) break;
       const std::int64_t pulse = stretch.from + (start + pulses[k]);
-      if (!present(lane.changes, k, pulse) || silenced(lane.breaks, pulse)) continue;
+      if (!present(lane.changes, k, pulse) || silenced(lane.breaks, pulse) ||
+          !kept(lane.laws, pulses[k], pulse, stretch.offset))
+        continue;
       const auto offset = detail::repeated(Time{lane.pulse.num, lane.pulse.den}, pulse);
       const auto at = offset ? detail::added(entry.start, *offset) : std::nullopt;
       if (!at) {

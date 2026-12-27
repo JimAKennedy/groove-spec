@@ -1,0 +1,18 @@
+{
+  "case": "law-keeps-levels",
+  "description": "A hit that is kept has the level it always had, and one that is not takes its accent with it.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}, "accent": [{"residue": [16, [0]]}, {"residue": [4, [2]]}]}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [0, 2, 6, 10, 14], "levels": [1, 2, 2, 2, 2], "laws": [{"keep": "1/2", "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [1, 2, 6, 8, 11, 13, 16, 19, 24, 25, 26, 27, 31, 34, 35, 38, 39, 41, 42, 43, 45, 47, 51, 52, 54, 55, 57, 58, 60, 61, 62, 63], "levels": [0, 2, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 2, 0, 2, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 2, 0, 0, 2, 0]}}
+    }
+  }
+}

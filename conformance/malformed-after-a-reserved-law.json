@@ -1,0 +1,17 @@
+{
+  "case": "malformed-after-a-reserved-law",
+  "description": "A malformed fault is reported alone, though a reserved law comes before it.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"a": 1}}},
+      {"law": 3}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2/law"}]
+  }
+}

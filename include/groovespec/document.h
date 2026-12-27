@@ -9,7 +9,7 @@
 // Reading stops at the first malformed fault, so a refused document holds that
 // one problem. The first fault is the first in this order: the text as JSON; the
 // root is an object; `schemaVersion`; the root's keys; the presence of
-// `ensemble`, and of `statements` or of `passages` and `arrangement`; then `title`, `comment`, `ensemble`,
+// `ensemble`, and of `statements` or of `passages` and `arrangement`; then `title`, `comment`, `seed`, `ensemble`,
 // `patterns`, `meter`, and `statements` or `passages` and `arrangement`, whatever order
 // they are written in. Within every other object: its keys in the
 // order written, each allowed there; then the keys it requires; then its values
@@ -107,6 +107,20 @@ struct Choice {
   Position at = {};
 };
 
+// How likely something is: `num` times in `den`, reduced, from 0/1 to 1/1.
+struct Chance {
+  std::int64_t num = 1, den = 1;  // den at most 2147483647
+};
+
+// One `law` statement (design §3.10): what is drawn for its lane.
+struct Law {
+  std::size_t statement = 0;  // index in "statements"
+  std::string lane = {};
+  Chance keep = {};               // how likely each hit it concerns is to sound
+  std::optional<Accent> in = {};  // the hits it concerns; every one when empty
+  Position at = {};
+};
+
 struct MeterLevel {
   std::string name;
   Pattern pattern;  // counted in the meter's pulse
@@ -144,8 +158,9 @@ struct Entry {
 
 // A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1 to 4
+  std::int64_t version = 1;                 // `schemaVersion`: 1 to 5
   std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
+  std::optional<std::int64_t> seed;         // of its laws, 0 to 9007199254740991; there when it has any
   std::optional<Meter> meter;
   std::vector<Lane> lanes;                  // in the order written
   PatternTable patterns;                    // sorted by name
@@ -156,6 +171,7 @@ struct Document {
   std::vector<Play> plays;                  // in the order written
   std::vector<Process> processes;           // in the order written
   std::vector<Choice> choices;              // in the order written
+  std::vector<Law> laws;                    // in the order written, at most one for each lane
   std::vector<Passage> passages;   // in the order written
   std::vector<Entry> arrangement;  // empty for a document with statements
 };
