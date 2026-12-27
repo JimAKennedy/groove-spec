@@ -164,6 +164,26 @@ TEST(CommandNeeds, WritesADeclaration) {
 )");
 }
 
+TEST(CommandNeeds, AsksForTheNotesOfALaneThatPlaysThem) {
+  std::istringstream in(R"({"schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-23, 24]}},
+                           "bell": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "C5", "range": [0, 7]}}}},
+    "statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+                   {"play": {"lane": "bell", "pattern": {"euclid": [1, 16]}}}]})");
+  std::ostringstream out, err;
+  EXPECT_EQ(groovespec::command::run({"needs", "-"}, in, out, err), 0);
+  EXPECT_EQ(out.str(), R"({"capabilitiesVersion": 6,
+ "operators": ["euclid"],
+ "accent": false,
+ "processes": [],
+ "pitch": {"units": ["1/24 octave", "1/12 octave"], "range": [0, 0], "notes": ["C2", "G5"]},
+ "maxLanes": 2,
+ "maxPeriod": 16,
+ "pulses": ["1/16"],
+ "arrangement": false}
+)");
+}
+
 TEST(CommandNeeds, ARefusedSpecNeedsNothing) {
   std::istringstream in("{\"schemaVersion\": 1}");
   std::ostringstream out, err;

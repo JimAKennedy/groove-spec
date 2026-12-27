@@ -10,16 +10,16 @@ class: gated
 ## Task status
 
 - [x] Task 1 — Origins, `from`, `any` and `like`, in both evaluators
-- [ ] Task 2 — One line in two scales: the programs, the README, and the slice closed
+- [x] Task 2 — One line in two scales: the programs, the README, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the owner approves before code: how an origin is written, how a member of a sieve is numbered, and what a sieve with no member in range means
-- [ ] A law or a cycle chooses from the members of a pattern within the lane's range
-- [ ] Two ways of writing one sieve give the same notes
-- [ ] A sieve on 11, 13, 17, 19 and 23 can be chosen from, without listing its period
-- [ ] A law in a passage can draw as it would in another passage, so one line can be heard in two sieves
-- [ ] What is said of Xenakis's practice has been checked against a published source, or is not a case
+- [x] The design settles, and the owner approves before code: how an origin is written, how a member of a sieve is numbered, and what a sieve with no member in range means
+- [x] A law or a cycle chooses from the members of a pattern within the lane's range
+- [x] Two ways of writing one sieve give the same notes
+- [x] A sieve on 11, 13, 17, 19 and 23 can be chosen from, without listing its period
+- [x] A law in a passage can draw as it would in another passage, so one line can be heard in two sieves
+- [x] What is said of Xenakis's practice has been checked against a published source, or is not a case
 
 ## Validation
 

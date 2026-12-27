@@ -160,7 +160,8 @@ void expectChosen(const std::string& where, const PerformedLane& lane, std::size
   EXPECT_EQ(voices, wantVoices) << where << ", " << lane.name << "\n" << grid;
   EXPECT_EQ(steps, wantSteps) << where << ", " << lane.name << "\n" << grid;
   if (!wantSteps.empty()) {
-    EXPECT_EQ(keys.units[lane.name], toString(*lane.unit) + " octave") << where;
+    EXPECT_EQ(keys.units[lane.name],
+              toString(*lane.unit) + " octave" + (lane.origin ? " from " + groovespec::noteName(*lane.origin) : "")) << where;
   }
 }
 
@@ -293,6 +294,27 @@ bass: steps of 1/12 octave
 toms: l low, h high
 toms: steps of 1/24 octave
 bell: steps of 1/1 octave
+)");
+}
+
+TEST(CommandShow, NotesSayWhatTheyAreCountedFrom) {
+  EXPECT_EQ(show(R"({"schemaVersion": 6, "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/8", "pitch": {"unit": "1/24 octave", "origin": "Db3", "range": [-24, 24]}},
+                           "bell": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "C5", "range": [0, 1]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [2, 8]}}},
+      {"pitch": {"lane": "cello", "cycle": [0, -1], "from": {"residue": [8, [3]]}}},
+      {"play": {"lane": "bell", "pattern": {"euclid": [1, 8]}}}]})",
+                 {"--bars", "1-1"}).out,
+            R"(bar 1
+  cello  x...x...
+         +3  -5
+  bell   x.......
+         0
+
+x hit, . silent
+cello: steps of 1/24 octave from C#3
+bell: steps of 1/12 octave from C5
 )");
 }
 

@@ -249,7 +249,37 @@ x hit, . silent
 bass: steps of 1/12 octave
 ```
 
-`needs` then asks for an engine that has the voices, or the tuning:
+A lane that plays notes has its steps in the same way, and the last lines say which note they are counted from:
+<!-- [verified: CommandShow.NotesSayWhatTheyAreCountedFrom] -->
+
+<!-- runs: groovespec show scale.json --bars 1-1 -->
+```console
+$ groovespec show scale.json --bars 1-1
+bar 1
+  cello  x.xx.xx.
+         (0, +4, +7, +12, -1)
+
+x hit, . silent
+cello: steps of 1/12 octave from C3
+```
+
+`needs` then asks for the lowest and the highest note it could be given, in `"notes"`. The `range` is about drums that are tuned, and this lane needs none: <!-- [verified: CommandNeeds.AsksForTheNotesOfALaneThatPlaysThem] -->
+
+<!-- runs: groovespec needs scale.json -->
+```console
+$ groovespec needs scale.json
+{"capabilitiesVersion": 6,
+ "operators": ["euclid", "ref", "residue"],
+ "accent": false,
+ "processes": [],
+ "pitch": {"units": ["1/12 octave"], "range": [0, 0], "notes": ["C2", "C4"]},
+ "maxLanes": 1,
+ "maxPeriod": 8,
+ "pulses": ["1/8"],
+ "arrangement": false}
+```
+
+For voices or a tuned drum it asks for an engine that has them:
 
 <!-- runs: groovespec needs voices.json -->
 ```console

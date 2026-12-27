@@ -145,7 +145,7 @@ struct Seen {
     std::string lane, letters;
     std::vector<std::string> names;
     std::vector<bool> drawn;
-    std::string unit;  // of its steps, once one is drawn
+    std::string unit;  // of its steps and what they are counted from, once one is drawn
   };
   std::string marks;
   std::vector<Voices> lanes;  // of the lanes that choose, in the order first drawn
@@ -222,7 +222,7 @@ std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_
     if (!below.empty()) out += below + "\n";
     if (!steps.empty()) {
       out += stepRow(steps, indent) + "\n";
-      seen.of(*row.lane).unit = toString(*row.lane->unit);
+      seen.of(*row.lane).unit = toString(*row.lane->unit) + " octave" + (row.lane->origin ? " from " + noteName(*row.lane->origin) : "");
     }
   }
   return out;
@@ -259,7 +259,7 @@ std::string legend(const Seen& all) {
       if (voices.drawn[i])
         line += (line.empty() ? ": " : ", ") + std::string(1, voices.letters[i]) + " " + voices.names[i];
     if (!line.empty()) out += voices.lane + line + "\n";
-    if (!voices.unit.empty()) out += voices.lane + ": steps of " + voices.unit + " octave\n";
+    if (!voices.unit.empty()) out += voices.lane + ": steps of " + voices.unit + "\n";
   }
   return out;
 }

@@ -1,0 +1,16 @@
+{"schemaVersion": 6,
+ "seed": 7,
+ "ensemble": {"lanes": {"cello": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+ "meter": "4/4",
+ "patterns": {
+   "field_a": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]},
+   "field_b": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]}},
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+     {"law": {"lane": "cello", "pitch": "any", "from": {"ref": "field_a"}, "again": "repeat"}}]},
+   "B": {"statements": [
+     {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+     {"law": {"lane": "cello", "pitch": "any", "from": {"ref": "field_b"}, "again": "repeat", "like": "A"}}]}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "B", "bars": 2}]}

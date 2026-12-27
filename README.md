@@ -560,8 +560,8 @@ The result has the unit, and a step for each hit:
 ```
 
 - `"1/12 octave"` is a semitone, and `"1/24 octave"` half of one.
-- Step 0 is the drum's own sound, whatever that is, and 3 is three units above it. There is no note
-  and no key in a spec: the engine knows what its drum sounds like.
+- Step 0 is the drum's own sound, whatever that is, and 3 is three units above it. The spec names no
+  note: the engine knows what its drum sounds like. For a lane that plays notes, see [Notes and scales](#notes-and-scales).
 - `cycle`, or `where` and `else`, work as they do for a voice. Steps may go up to the ends of
   `range`, which holds 0.
 - A lane can have both `voices` and `pitch`, and each is chosen on its own.
@@ -737,6 +737,126 @@ Here the result also says how many times the passage has played before, in `play
 - An engine says in its declaration which kinds of law it performs.
 
 [Section 3.10 of the language design](docs/language-design.md) has every rule, and how a draw is made.
+
+### Notes and scales
+
+A lane can play notes. From version 6 its `pitch` can have an `origin`, the note that step 0 is, with `C4` for middle C. A pattern can then be the scale:
+
+<!-- case: readme-19 document -->
+```json
+{"schemaVersion": 6,
+ "ensemble": {"lanes": {"cello": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [-12, 12]}}}},
+ "meter": "4/4",
+ "patterns": {"major": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}},
+ "statements": [
+   {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+   {"pitch": {"lane": "cello", "from": {"ref": "major"}, "cycle": [0, 2, 4, 7, -1]}}]}
+```
+
+The pattern `major` is counted in steps here, and not in time. `from` makes it the scale, and the numbers in `cycle` then count its notes: 0 is the lowest at the origin or
+above it, 1 the next one up, and -1 the next one down. Saved as `scale.json`:
+
+<!-- runs: groovespec show scale.json --bars 1-2 -->
+```console
+$ groovespec show scale.json --bars 1-2
+bars 1-2 (2 times)
+  cello  x.xx.xx.
+         (0, +4, +7, +12, -1)
+
+x hit, . silent
+cello: steps of 1/12 octave from C3
+```
+
+The result gives steps, so it is the same however the scale is written:
+
+<!-- case: readme-19 expect -->
+```json
+{"lanes": {"cello": {"pulse": "1/8", "period": 8,
+    "onsets": [0, 2, 3, 5, 6],
+    "accented": [],
+    "pitchUnit": "1/12", "origin": "C3",
+    "pitch": [0, 4, 7, 12, -1]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+Any pattern will do, in units of any size, and the scale need not come round at the octave. Here are two sieves in quarter tones. The laws draw from
+every note of their scale, which is what `"pitch": "any"` means:
+
+<!-- case: readme-20 document -->
+```json
+{"schemaVersion": 6,
+ "seed": 7,
+ "ensemble": {"lanes": {"cello": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+ "meter": "4/4",
+ "patterns": {
+   "field_a": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]},
+   "field_b": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]}},
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+     {"law": {"lane": "cello", "pitch": "any", "from": {"ref": "field_a"}, "again": "repeat"}}]},
+   "B": {"statements": [
+     {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+     {"law": {"lane": "cello", "pitch": "any", "from": {"ref": "field_b"}, "again": "repeat", "like": "A"}}]}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "B", "bars": 2}]}
+```
+
+`like` makes the second draw as the first does. So one line is heard in two scales, and keeps its shape as the scale changes under it:
+
+<!-- runs: groovespec show two-scales.json -->
+```console
+$ groovespec show two-scales.json
+entry 1, A, bar 1 of 2
+  cello  x.xx.xx.
+         (-14, +21, -21, +1, -13)
+entry 1, A, bar 2 of 2
+  cello  x.xx.xx.
+         (+1, -20, +16, -13, -24)
+entry 2, B, bar 1 of 2
+  cello  x.xx.xx.
+         (-18, +22, -20, +1, -11)
+entry 2, B, bar 2 of 2
+  cello  x.xx.xx.
+         (+1, -20, +14, -11, -22)
+
+x hit, . silent
+cello: steps of 1/24 octave from C3
+```
+
+<!-- case: readme-20 expect -->
+```json
+{"passages": {
+   "A": {"lanes": {"cello": {"pulse": "1/8", "period": 8,
+    "onsets": [0, 2, 3, 5, 6],
+    "accented": [],
+    "pitchUnit": "1/24", "origin": "C3",
+    "laws": [{"pitch": {"-24": 1, "-21": 1, "-20": 1, "-19": 1, "-14": 1, "-13": 1, "-12": 1, "-9": 1, "-5": 1, "-4": 1,
+                        "1": 1, "3": 1, "4": 1, "6": 1, "11": 1, "12": 1, "16": 1, "19": 1, "20": 1, "21": 1},
+              "again": "repeat", "key": "ef9ba279e50d025e"}],
+    "sounds": {"from": 0, "to": 16, "pulses": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14], "pitch": [-14, 21, -21, 1, -13, 1, -20, 16, -13, -24]}}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+   "B": {"lanes": {"cello": {"pulse": "1/8", "period": 8,
+    "onsets": [0, 2, 3, 5, 6],
+    "accented": [],
+    "pitchUnit": "1/24", "origin": "C3",
+    "laws": [{"pitch": {"-22": 1, "-20": 1, "-19": 1, "-18": 1, "-12": 1, "-11": 1, "-8": 1, "-7": 1, "0": 1,
+                        "1": 1, "3": 1, "4": 1, "6": 1, "11": 1, "14": 1, "15": 1, "19": 1, "22": 1},
+              "again": "repeat", "key": "ef9ba279e50d025e"}],
+    "sounds": {"from": 0, "to": 16, "pulses": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14], "pitch": [-18, 22, -20, 1, -11, 1, -20, 14, -11, -22]}}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+ "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1"},
+                 {"passage": "B", "start": "2/1", "length": "2/1"}]}
+```
+
+- `Bb2` and `F#5` are origins too. Which octave it is goes by the letter, and `Cb4` is `B3`.
+- Without a `from`, numbers are steps from the origin, as for a tuned drum. A tuned drum can have a scale as well.
+- A number of a note that the scale does not have within the `range` is refused, and so is a scale that has none there.
+- A law can give weights to the notes of a scale: `"pitch": {"0": 3, "1": 1}` plays the lowest at the origin or above it three times as often as the next.
+- An engine says in its declaration the lowest and the highest note it plays.
+
+[Section 3.9 of the language design](docs/language-design.md) has every rule.
 
 ### Checking a spec
 

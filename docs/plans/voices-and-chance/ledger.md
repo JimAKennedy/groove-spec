@@ -240,22 +240,22 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M010-S01.md
 **Plan:** M010-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: how an origin is written, how a member of a sieve is numbered, and what a sieve with no member in range means
-- [ ] A law or a cycle chooses from the members of a pattern within the lane's range
-- [ ] Two ways of writing one sieve give the same notes
-- [ ] A sieve on 11, 13, 17, 19 and 23 can be chosen from, without listing its period
-- [ ] A law in a passage can draw as it would in another passage, so one line can be heard in two sieves
-- [ ] What is said of Xenakis's practice has been checked against a published source, or is not a case
+- [x] The design settles, and the owner approves before code: how an origin is written, how a member of a sieve is numbered, and what a sieve with no member in range means
+- [x] A law or a cycle chooses from the members of a pattern within the lane's range
+- [x] Two ways of writing one sieve give the same notes
+- [x] A sieve on 11, 13, 17, 19 and 23 can be chosen from, without listing its period
+- [x] A law in a passage can draw as it would in another passage, so one line can be heard in two sieves
+- [x] What is said of Xenakis's practice has been checked against a published source, or is not a case
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | VC25 | A lane's pitch has an origin and a range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `done` |
 | VC26 | A pitch is chosen from a sieve, by a law or in turn (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
-| VC27 | Moduli change from one passage to the next (Step 4). Partly there: patterns do already | `conformance/`, `README.md` | The milestone's demo as a case, under token `conformance` | `open` |
+| VC27 | Moduli change from one passage to the next (Step 4). Partly there: patterns do already | `conformance/`, `README.md` | The milestone's demo as a case, under token `conformance` | `done` |
 | VC39 | `like`: a law draws as if it stood in another passage (added by the owner, 2026-12-27) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 | VC28 | Whether a number is in a sieve is found without its period (Step 4) | `src/`, `include/groovespec/` | Token `unit` over sieves beyond the limit | `done` |
 
