@@ -119,7 +119,7 @@ Keys keysOf(const std::string& grid) {
   std::istringstream lines(grid.substr(grid.find("\n\n") + 2));
   std::string line;
   for (std::getline(lines, line); std::getline(lines, line);) {
-    if (line.compare(0, 16, "chance in entry ") == 0) continue;
+    if (line.compare(0, 12, "grid, entry ") == 0) continue;
     const std::size_t colon = line.find(": ");
     if (line.substr(colon) == ": lengths in whole notes") {
       EXPECT_TRUE(all.lengths.insert(line.substr(0, colon)).second) << line;
@@ -194,9 +194,9 @@ TEST(CommandShow, AGridIsToldByEntry) {
   };
   EXPECT_EQ(told({}),
             "x hit, . silent\n"
-            "chance in entry 1, A: rim 0/1, cello 1/1\n"
-            "chance in entry 3, A: rim 1/1, cello 1/1 to 0/1\n");
-  EXPECT_EQ(told({"--bars", "1-1"}), "x hit, . silent\nchance in entry 1, A: rim 0/1, cello 1/1\n");
+            "grid, entry 1, A: rim 0/1, cello 1/1\n"
+            "grid, entry 3, A: rim 1/1, cello 1/1 to 0/1\n");
+  EXPECT_EQ(told({"--bars", "1-1"}), "x hit, . silent\ngrid, entry 1, A: rim 0/1, cello 1/1\n");
   EXPECT_EQ(told({"--bars", "2-2"}), "x hit\n");
 }
 

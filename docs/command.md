@@ -377,6 +377,7 @@ wrote line.mid: 12 notes
 - MIDI has 16 channels and drums take one, so tuned drums and lanes of notes can be 15 together. A tuned lane that has several voices takes one for each.
 
 `examples/pieces/two-fields.json` has all of this: a cello in quarter tones over a drum, whose line moves from one scale to another.
+`examples/pieces/gathering.json` is written as densities: four lanes over four sections, with sieves whose moduli change on the way.
 
 | Option | What it sets | Unless told |
 |---|---|---|
@@ -445,7 +446,7 @@ kick = 36
 wrote chance.mid: 57 notes
 ```
 
-Where a `grid` gives the lanes a chance in each section ([the README](../README.md#densities) shows how), `show` lists the chances last, for the entries it shows: <!-- [verified: CommandShow.AGridIsToldByEntry] -->
+Where a `grid` gives the lanes a chance in each section ([the README](../README.md#densities) shows how), `show` lists the grid's chances last, for the entries it shows. A law of a passage's own is not among them: <!-- [verified: CommandShow.AGridIsToldByEntry] -->
 
 <!-- runs: groovespec show density.json --bars 3-4 -->
 ```console
@@ -458,7 +459,7 @@ entry 2, A, bar 2 of 2
   rim    x..xxxxxxxxxxxxx
 
 x hit, . silent
-chance in entry 2, A: block 1/2, rim 1/16 to 1/1
+grid, entry 2, A: block 1/2, rim 1/16 to 1/1
 ```
 
 `json` has them in the `laws` of each entry. `needs` asks for `"grid"`, and for `"movingKeep"` where a chance moves: <!-- [verified: CommandNeeds.IsEnoughAndNoMoreThanEnough] -->

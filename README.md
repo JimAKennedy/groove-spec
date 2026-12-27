@@ -922,7 +922,7 @@ The result gives the lane as it starts, and then the whole of it as it is after 
 - Pulses go on being counted from the start of the passage. After a change the lane is what it would have been with the new pattern from the start.
 - Each modulus is changed from what was written, so `{"8": 5, "5": 8}` exchanges the two.
 - A remainder that the new modulus has no room for wraps: 7 of 8 becomes 0 of 7. With `"drop"` as a third argument, `{"moduli": [{"ref": "field"}, {"8": 7}, "drop"]}`, it is left out instead.
-- A `then` needs a meter, since it counts bars.
+- A `then` needs a meter, since it counts bars. An `at` past the end of an entry never comes in that entry, and that is no fault.
 - An engine says in its declaration how many times one lane may change.
 
 Sections [3.1 and 3.5 of the language design](docs/language-design.md) have every rule.
@@ -966,7 +966,7 @@ bar 7
 x hit, . silent
 ```
 
-The chance moves a little with every pulse, in a straight line. Before the span it is `keep`, and after it `to`. The result has both, with the times of the span in whole notes:
+The chance moves a little with every pulse, in a straight line. Before the span it is `keep`, and after it `to`. In a passage the bars count from the start of each entry, and an entry shorter than the span ends on the way. The result has both, with the times of the span in whole notes:
 
 <!-- case: readme-23 expect -->
 ```json
@@ -1000,7 +1000,7 @@ arrangement, in order:
 
 - A chance alone, such as `"1/4"`, holds for the whole section. It may be anything from `"0/1"`, no hits, to `"1/1"`, all of them.
 - Two in a list, such as `["1/16", "1/1"]`, move from the first to the second over the section, however long it is.
-- `null` leaves the lane as its passage has it.
+- `null` leaves the lane as its passage has it. If the passage draws nothing for it, it is the same every time, whatever `again` says.
 
 Saved as `density.json`:
 
@@ -1027,9 +1027,9 @@ entry 3, A, bar 2 of 2
   rim    .x...x...x.x..x.
 
 x hit, . silent
-chance in entry 1, A: rim 1/16
-chance in entry 2, A: block 1/2, rim 1/16 to 1/1
-chance in entry 3, A: block 1/4, rim 1/2
+grid, entry 1, A: rim 1/16
+grid, entry 2, A: block 1/2, rim 1/16 to 1/1
+grid, entry 3, A: block 1/4, rim 1/2
 ```
 
 The result gives each entry its own `laws`, and the lanes of the passage as they are without the grid. In `sounds` here is what an engine must find for the rim in the second entry:
@@ -1054,9 +1054,9 @@ The result gives each entry its own `laws`, and the lanes of the passage as they
 
 - Each cell is a law. The second entry sounds as if its passage held `{"law": {"lane": "rim", "keep": "1/16", "to": "1/1", "span": [0, 2], "again": "redraw"}}`.
 - `again` is said once, for every cell. With `"repeat"`, two entries of one passage with the same cell play the same hits.
-- A grid never adds a hit. Write each lane as full as it ever gets, and let the grid thin it.
+- A grid never adds a hit. Write each lane as full as it ever gets, and let the grid thin it. A hit left out still takes its turn in a `cycle`, so those that are left keep their notes.
 - Every row has as many cells as the arrangement has entries. A lane you leave out plays as its passages have it.
-- A lane has either a cell or a `keep` law of its own in a passage, not both. Laws for its voices or its notes, and everything else, go on as they are.
+- A lane has either a cell or a `keep` law of its own in a passage, not both. So if a passage has such a law, the lane's cell is `null` in every entry of that passage. Laws for its voices or its notes, and everything else, go on as they are.
 - The entries can name different passages, so each section can have its own rhythms and scales as well as its own densities.
 - A `span` needs a meter, and a grid does not. Both need a `seed`.
 - An engine says in its declaration whether it performs chances that move, and whether it performs a grid.

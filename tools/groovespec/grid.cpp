@@ -257,7 +257,7 @@ std::string chances(const Section& s) {
   for (const Row& row : s.rows) {
     if (!row.law) continue;
     const auto text = [](const Chance& chance) { return std::to_string(chance.num) + "/" + std::to_string(chance.den); };
-    out += (out.empty() ? "chance in " + s.name.substr(0, s.name.size() - 2) + ": " : ", ") + row.lane->name + " " + text(row.law->keep);
+    out += (out.empty() ? "grid, " + s.name.substr(0, s.name.size() - 2) + ": " : ", ") + row.lane->name + " " + text(row.law->keep);
     if (row.law->moving) out += " to " + text(row.law->moving->to);
   }
   return out.empty() ? out : out + "\n";

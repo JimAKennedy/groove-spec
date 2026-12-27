@@ -339,9 +339,9 @@ changes the same files.
 
 **Definition of Done**
 
-- [ ] The chance of a hit can move from one value to another over a span of bars
-- [ ] A piece can be written as densities by lane and section, and each cell is a law that can be read back
-- [ ] The owner has heard a piece made this way
+- [x] The chance of a hit can move from one value to another over a span of bars
+- [x] A piece can be written as densities by lane and section, and each cell is a law that can be read back
+- [x] The owner has heard a piece made this way
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|

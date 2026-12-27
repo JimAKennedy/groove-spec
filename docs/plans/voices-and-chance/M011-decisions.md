@@ -42,3 +42,12 @@ and every choice made on the owner's behalf.
 
 - **Decision:** `show` lists a grid's chances last, one line for each entry it shows, and not as a table — **Why:** a table grows wider with every section, and `--bars` already chooses which sections are shown.
 - **Decision:** `drums.cpp` refuses a grid, as it refuses a lane that changes — **Why:** it stays the least that an engine needs.
+
+## 2026-12-27 — executing M011/S02, task 3
+
+- **Decision:** the piece is `examples/pieces/gathering.json`, of 28 bars in four sections — **Why:** it has every form of cell but `null`, a scale and a rhythm that turn on their moduli, and an end that thins out to almost nothing.
+- **Decision:** a reader who had seen only the README wrote a valid spec at the first try. What made them look twice is mended in the README, and `show` now begins its last lines with `grid,` — **Why:** a law of the passage's own is not listed there, and they took it for forgotten.
+- **Decision:** an `at` or a `span` past the end of an entry stays allowed, with no warning — **Why:** one passage may play for different lengths, and the README now says what happens.
+- **Q:** The owner hears the demo, `examples/pieces/gathering.json`: does it sound right, and may the slice be closed? — **A:** "yes"
+- **Q:** The owner asked for "a groove-spec utility option that outputs a webpage laying out a groove-spec nicely on the page, with a section for parts, passages, the arrangement and the density table". Is it a command, `groovespec page`, in a milestone of its own after M011? — **A:** "yes"
+- **Decision:** nothing of that page is in M011 — **Why:** it would widen the slice. Its milestone is written into a ledger once M011 has merged.

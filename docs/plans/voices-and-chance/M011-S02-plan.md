@@ -11,13 +11,13 @@ class: gated
 
 - [x] Task 1 — A chance that moves, and the grid, in both evaluators
 - [x] Task 2 — The engines, programs and pages show both
-- [ ] Task 3 — A reader, the owner hears a piece, and the slice closed
+- [x] Task 3 — A reader, the owner hears a piece, and the slice closed
 
 ## Definition of Done
 
-- [ ] The chance of a hit can move from one value to another over a span of bars
-- [ ] A piece can be written as densities by lane and section, and each cell is a law that can be read back
-- [ ] The owner has heard a piece made this way
+- [x] The chance of a hit can move from one value to another over a span of bars
+- [x] A piece can be written as densities by lane and section, and each cell is a law that can be read back
+- [x] The owner has heard a piece made this way
 
 ## Validation
 
