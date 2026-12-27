@@ -43,6 +43,7 @@ struct Part {
   Time start;
   std::int64_t pulses;
   bool cut;  // whether there are more than that
+  std::int64_t playing = 0;  // of the entry
 };
 
 struct Piece {
@@ -109,7 +110,7 @@ std::vector<Part> partsOf(const Performance& performance, const Document& docume
                               (static_cast<__int128>(entry.length.den) * lane.pulse.num);
       const bool cut = pulses > kMostCounted;
       parts.push_back({&lane, placeOf(lane.name), entry.start,
-                       cut ? kMostCounted : static_cast<std::int64_t>(pulses), cut});
+                       cut ? kMostCounted : static_cast<std::int64_t>(pulses), cut, entry.playing});
     }
   }
   return parts;
@@ -180,7 +181,7 @@ EMSCRIPTEN_KEEPALIVE int gs_hits(Piece* piece, double from, double to) {
   piece->hits.clear();
   for (const Stretch& s : stretches)
     for (std::int64_t p = s.from; p < s.to; ++p)
-      if (const auto level = heard(*s.part->lane, p))
+      if (const auto level = heard(*s.part->lane, p, s.part->playing))
         piece->hits.push_back({timeOf(*s.part, p), static_cast<double>(p), s.part->place, *level});
   std::stable_sort(piece->hits.begin(), piece->hits.end(), [](const Hit& a, const Hit& b) {
     return a.at != b.at ? a.at < b.at : a.lane < b.lane;

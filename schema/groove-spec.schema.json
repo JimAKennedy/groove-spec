@@ -1707,7 +1707,7 @@
             "$ref": "#/$defs/name"
           },
           "additionalProperties": {
-            "$ref": "#/$defs/passage4"
+            "$ref": "#/$defs/passage5"
           }
         },
         "arrangement": {
@@ -1797,71 +1797,67 @@
       "additionalProperties": false
     },
     "law": {
-      "$comment": "Section 3.10. That the lane is declared and has the voices or the steps that are weighed, that the document has a seed, that the chance is at most 1 and that the weights are not all 0, a reader checks. With `loop` it is reserved.",
+      "$comment": "Section 3.10, at the root. That the lane is declared and has the voices or the steps that are weighed, that the document has a seed, that a meter is in force where the law has a loop, that the chance is at most 1 and that the weights are not all 0, a reader checks.",
       "type": "object",
-      "if": {
-        "required": [
-          "loop"
-        ]
-      },
-      "else": {
-        "properties": {
-          "lane": {
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "keep": {
+          "$ref": "#/$defs/chance"
+        },
+        "voice": {
+          "type": "object",
+          "propertyNames": {
             "$ref": "#/$defs/name"
           },
-          "keep": {
-            "$ref": "#/$defs/chance"
-          },
-          "voice": {
-            "type": "object",
-            "propertyNames": {
-              "$ref": "#/$defs/name"
-            },
-            "minProperties": 1,
-            "additionalProperties": {
-              "$ref": "#/$defs/weight"
-            }
-          },
-          "pitch": {
-            "type": "object",
-            "propertyNames": {
-              "pattern": "^(?:0|-?[1-9][0-9]*)$"
-            },
-            "minProperties": 1,
-            "additionalProperties": {
-              "$ref": "#/$defs/weight"
-            }
-          },
-          "in": {
-            "$ref": "#/$defs/accentItem"
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
           }
         },
-        "required": [
-          "lane"
-        ],
-        "additionalProperties": false,
-        "oneOf": [
-          {
-            "required": [
-              "keep"
-            ]
+        "pitch": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
           },
-          {
-            "required": [
-              "voice"
-            ]
-          },
-          {
-            "required": [
-              "pitch"
-            ]
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
           }
-        ],
-        "dependentRequired": {
-          "in": [
+        },
+        "in": {
+          "$ref": "#/$defs/accentItem"
+        },
+        "loop": {
+          "$ref": "#/$defs/bars"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
             "keep"
           ]
+        },
+        {
+          "required": [
+            "voice"
+          ]
+        },
+        {
+          "required": [
+            "pitch"
+          ]
         }
+      ],
+      "dependentRequired": {
+        "in": [
+          "keep"
+        ]
       }
     },
     "chance": {
@@ -1873,6 +1869,139 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 2147483647
+    },
+    "passage5": {
+      "type": "object",
+      "properties": {
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/passageStatement5"
+          }
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "statements"
+      ],
+      "additionalProperties": false
+    },
+    "passageStatement5": {
+      "type": "object",
+      "properties": {
+        "play": {
+          "$ref": "#/$defs/play2"
+        },
+        "voice": {
+          "$ref": "#/$defs/voice"
+        },
+        "pitch": {
+          "$ref": "#/$defs/pitch"
+        },
+        "role": {
+          "$ref": "#/$defs/reserved"
+        },
+        "relation": {
+          "$ref": "#/$defs/reserved"
+        },
+        "process": {
+          "$ref": "#/$defs/process"
+        },
+        "section": {
+          "$ref": "#/$defs/reserved"
+        },
+        "require": {
+          "$ref": "#/$defs/reserved"
+        },
+        "prefer": {
+          "$ref": "#/$defs/reserved"
+        },
+        "lock": {
+          "$ref": "#/$defs/reserved"
+        },
+        "law": {
+          "$ref": "#/$defs/passageLaw"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "passageLaw": {
+      "$comment": "A law in a passage says what it does when the passage plays again.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "keep": {
+          "$ref": "#/$defs/chance"
+        },
+        "voice": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "pitch": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "in": {
+          "$ref": "#/$defs/accentItem"
+        },
+        "loop": {
+          "$ref": "#/$defs/bars"
+        },
+        "again": {
+          "enum": [
+            "repeat",
+            "redraw"
+          ]
+        }
+      },
+      "required": [
+        "lane",
+        "again"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "keep"
+          ]
+        },
+        {
+          "required": [
+            "voice"
+          ]
+        },
+        {
+          "required": [
+            "pitch"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "in": [
+          "keep"
+        ]
+      }
     }
   }
 }

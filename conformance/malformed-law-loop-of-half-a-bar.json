@@ -1,0 +1,8 @@
+{
+  "case": "malformed-law-loop-of-half-a-bar",
+  "description": "It is a whole number of bars.",
+  "documentText": "{\"schemaVersion\": 5, \"seed\": 7, \"meter\": \"4/4\", \"ensemble\": {\"lanes\": {\"hat\": {\"pulse\": \"1/16\", \"voices\": [\"closed\", \"pedal\", \"open\"], \"pitch\": {\"unit\": \"1/12 octave\", \"range\": [-3, 3]}}}}, \"statements\": [{\"play\": {\"lane\": \"hat\", \"pattern\": {\"euclid\": [16, 16]}}}, {\"law\": {\"lane\": \"hat\", \"keep\": \"1/2\", \"loop\": {\"bars\": 0.5}}}]}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/loop/bars"}]
+  }
+}

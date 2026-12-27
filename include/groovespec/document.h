@@ -121,6 +121,7 @@ struct Weight {
 // One `law` statement (design §3.10): what is drawn for its lane.
 struct Law {
   enum class Kind { Keep, Voice, Pitch };
+  enum class Again { Repeat, Redraw };
   Kind kind = Kind::Keep;
   std::size_t statement = 0;  // index in "statements"
   std::string lane = {};
@@ -129,6 +130,8 @@ struct Law {
   std::optional<Accent> in = {};  // the hits it concerns; every one when empty
   // Of `Voice` and `Pitch`, each at most once, by `of`. Together from 1 to 2147483647.
   std::vector<Weight> weights = {};
+  std::optional<std::int64_t> loop = {};  // how many bars are drawn and played round, at least 1; empty for no loop
+  std::optional<Again> again = {};  // what it does when its passage plays again; empty at the root, and there alone
   Position at = {};
 };
 
@@ -156,6 +159,7 @@ struct Passage {
   Position at = {};
   std::optional<std::string> comment = {};  // as a lane's
   std::vector<Choice> choices = {};  // in statement order, at most one of each kind for each lane
+  std::vector<Law> laws = {};        // likewise
 };
 
 // One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of

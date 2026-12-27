@@ -1,0 +1,25 @@
+{
+  "case": "law-loop-and-redraw",
+  "description": "Two bars are drawn and played round, and two others the next time: the third document of §3.10.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "open"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "3/4", "loop": {"bars": 2}, "again": "redraw"}}, {"law": {"lane": "hat", "voice": {"closed": 7, "open": 1}, "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 4},
+      {"passage": "A", "bars": 4}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "3/4", "loop": 32, "again": "redraw", "key": "d9a5a5a544d0b67d"}, {"voice": {"closed": 7, "open": 1}, "again": "repeat", "key": "d21bbfe4eae0e3d6"}], "sounds": [{"from": 0, "to": 64, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 13, 14, 15, 16, 20, 21, 24, 25, 27, 30, 32, 33, 34, 35, 38, 39, 42, 43, 45, 46, 47, 48, 52, 53, 56, 57, 59, 62], "voice": ["closed", "closed", "closed", "open", "closed", "closed", "closed", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "open", "closed", "closed", "closed", "closed", "closed", "open", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed"]}, {"playing": 1, "from": 0, "to": 64, "pulses": [1, 2, 3, 4, 5, 6, 11, 13, 14, 17, 18, 19, 20, 22, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 37, 38, 43, 45, 46, 49, 50, 51, 52, 54, 57, 58, 59, 60, 61, 62, 63], "voice": ["closed", "closed", "open", "closed", "open", "closed", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "open"]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "4/1", "playing": 0}, {"passage": "A", "start": "4/1", "length": "4/1", "playing": 1}]
+  }
+}

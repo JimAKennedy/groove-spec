@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Laws in passages, `again` and `loop`, in both evaluators
+- [x] Task 1 — Laws in passages, `again` and `loop`, in both evaluators
 - [ ] Task 2 — The programs, the README and the demo, and the slice closed
 
 ## Definition of Done

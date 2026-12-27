@@ -22,29 +22,36 @@ def split_mix(start, i):
     return z ^ z >> 31
 
 
-def law_key(seed, lane, kind):
-    """The key of a law of that kind on the lane of that name."""
+def law_key(seed, passage, lane, kind):
+    """The key of a law of that kind on the lane of that name, in the passage of that name, or
+    None at the document's root."""
     # A name is ASCII only (section 4.2), and so is a kind.
     return fnv_1a(
-        seed.to_bytes(8, "little") + b"\0" + lane.encode("ascii") + b"\0" + kind.encode("ascii")
+        seed.to_bytes(8, "little")
+        + (passage or "").encode("ascii")
+        + b"\0"
+        + lane.encode("ascii")
+        + b"\0"
+        + kind.encode("ascii")
     )
 
 
-def _choice(key, pulse, w):
-    """The choice among w at a pulse of the lane, before any shift of it: from 0 to w - 1."""
-    upper = split_mix(split_mix(key, 0), pulse) >> 32
+def _choice(key, playing, pulse, w):
+    """The choice among w at a pulse of the lane, before any shift of it and within any loop:
+    from 0 to w - 1. playing is that of the law's passage, 0 for a law that never redraws."""
+    upper = split_mix(split_mix(key, playing), pulse) >> 32
     return upper * w >> 32
 
 
-def kept(key, pulse, p, q):
+def kept(key, playing, pulse, p, q):
     """Whether the hit at a pulse is kept by a law that keeps p in q."""
-    return _choice(key, pulse, q) < p
+    return _choice(key, playing, pulse, q) < p
 
 
-def drawn(key, pulse, weights):
+def drawn(key, playing, pulse, weights):
     """The item the hit at a pulse takes by a law with weights, [(item, weight)] in the order
     in which the items are counted."""
-    left = _choice(key, pulse, sum(weight for _, weight in weights))
+    left = _choice(key, playing, pulse, sum(weight for _, weight in weights))
     for item, weight in weights:
         if left < weight:
             return item

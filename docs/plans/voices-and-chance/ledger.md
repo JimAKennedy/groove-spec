@@ -202,7 +202,7 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S03.md
 **Plan:** M009-S03-plan.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -216,8 +216,8 @@ says what happens to a draw when it comes round, and there must be a second kind
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC22 | A repeated passage says whether it repeats or redraws (Step 3, decided by the owner) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC23 | A drawn figure can loop (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC22 | A repeated passage says whether it repeats or redraws (Step 3, decided by the owner) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC23 | A drawn figure can loop (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 | VC24 | The choice is shown to a first reader | `README.md` | The README's examples as cases, under token `conformance` | `open` |
 
 ## Milestone M010 — A sieve can be a scale

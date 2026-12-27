@@ -1,0 +1,26 @@
+{
+  "case": "law-repeat",
+  "description": "With `repeat` a passage is drawn the same each time it plays.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "3/4", "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "3/4", "again": "repeat", "key": "d9a5a5a544d0b67d"}], "sounds": [{"from": 0, "to": 32, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 13, 14, 15, 16, 20, 21, 24, 25, 27, 30]}, {"playing": 1, "from": 0, "to": 32, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 13, 14, 15, 16, 20, 21, 24, 25, 27, 30]}, {"playing": 2, "from": 0, "to": 32, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 13, 14, 15, 16, 20, 21, 24, 25, 27, 30]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1"}, {"passage": "A", "start": "2/1", "length": "2/1"}, {"passage": "A", "start": "4/1", "length": "2/1"}]
+  }
+}

@@ -101,8 +101,8 @@ const auto& piece = std::get<groovespec::Performance>(result);
 A `Performance` is one of two things:
 
 - **A groove that loops for ever.** `lanes` has every lane, and `arrangement` is empty.
-- **A piece with a length.** `arrangement` lists its entries as `PlacedPassage`s, each with the name of a passage, a start
-  and a length. `passages` has the lanes each one plays. A lane's pulses count from 0 again at the start of every entry.
+- **A piece with a length.** `arrangement` lists its entries as `PlacedPassage`s, each with the name of a passage, a start,
+  a length and how often the passage has played before. `passages` has the lanes each one plays. A lane's pulses count from 0 again at the start of every entry.
 
 A `PerformedLane` has a `name`, to match with your sounds, a `pulse`, which is the length of one step as a fraction of a whole note, and its hits over one
 period. A lane may also have breaks, changes, shifts and laws, so do not play `hits` directly: ask one of the functions
@@ -228,7 +228,7 @@ nothing. The loop is otherwise the one above. This is the line in `engine.h`, wh
 
 <!-- from: examples/midi-engine/engine.h region:hit -->
 ```cpp
-if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
+if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
   play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
 ```
 
@@ -248,16 +248,18 @@ every other engine does, so there is little to do:
 
 1. Add `"laws": ["keep", "voice", "pitch"]` to your declaration, or those of the three you want, with `capabilitiesVersion` 5. Until then a spec with a law is refused, by the name of the kind.
    <!-- [verified: Capabilities.ReadsAndDescribesTheKindsOfLaw] -->
-2. Ask `hitAt`, `heard` or `hitsOf` as before. A hit that is not kept is not there. The answer for one pulse needs nothing of those before it, and
+2. Where the spec has an arrangement, give `hitAt`, `heard` or `sounds` the `playing` of the entry as the last argument. A law may draw anew each time its
+   passage plays, and this says which time it is. Without it every entry sounds as the first. `hitsOf` takes it from the entry. <!-- [verified: Law.HitsOfAnEntryAreThoseOfItsPlaying] -->
+3. Ask as before in every other way. A hit that is not kept is not there. The answer for one pulse needs nothing of those before it, and
    allocates nothing. <!-- [verified: Law.HitsOfAnEntryAreAsHitAt] -->
-3. A voice or a step that is drawn is in the `voice` and `step` of what `hitAt` and `hitsOf` give, as one a statement chose is. Do not read them from
+4. A voice or a step that is drawn is in the `voice` and `step` of what `hitAt` and `hitsOf` give, as one a statement chose is. Do not read them from
    `PerformedLane::hits`, which has none for such a lane. <!-- [verified: Law.HitsOfAnEntryHaveTheVoicesAndStepsOfHitAt] -->
 
 A spec has a `seed`, so it plays the same every time. To play it with another, give the number as the last argument of `perform`; the example
 engine has `--seed` for that. A spec that has a law and no seed is refused even so. <!-- [verified: CommandSeed.DoesNotStandInForTheDocuments] -->
 
 If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has its `kind`, the chance to `keep` a hit and the onsets it concerns in `in`, or a list of `weights`,
-and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.
+after how many pulses its draws come round in `loop`, what it does `again`, and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.
 
 ## Check your engine
 
@@ -280,5 +282,5 @@ this library, they show that you use it rightly. If it does not, they are how yo
 
 `python/groovespec/` is a second evaluator, written without sight of the first so that the two can check each other. It needs
 Python 3.10 and nothing installed. `perform` takes the bytes of a spec, and of a declaration if you have one, and returns a
-dictionary. `heard`, `hit_at` and `sounds` take a lane of it and a pulse. It is made to be checked against and not to be fast, and its
+dictionary. `heard`, `hit_at` and `sounds` take a lane of it, a pulse and the `playing` of the entry. It is made to be checked against and not to be fast, and its
 refusals have no sentence. The command `groovespec json` gives the same result, with a sentence for each refusal.

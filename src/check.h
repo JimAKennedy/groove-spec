@@ -35,7 +35,7 @@ struct Part {
   const std::vector<Play>& plays;
   const std::vector<Process>& processes;
   const std::vector<Choice>& choices;
-  const std::vector<Law>& laws;  // none in a passage
+  const std::vector<Law>& laws;
 };
 std::vector<Part> partsOf(const Document& doc);
 
@@ -61,6 +61,9 @@ constexpr std::array<const char*, 4> kProcessNames = {"break", "construction", "
 
 // The kinds of law (design §3.10), as Law::Kind orders them.
 constexpr std::array<const char*, 3> kLawNames = {"keep", "voice", "pitch"};
+
+// What a law may do when its passage plays again, as Law::Again orders them.
+constexpr std::array<const char*, 2> kAgainNames = {"repeat", "redraw"};
 
 // "p/q octave", reduced; empty for any other text, and for parts beyond 64 bits.
 std::optional<Pulse> parseUnit(std::string_view text);

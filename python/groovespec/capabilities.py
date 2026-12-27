@@ -203,8 +203,8 @@ def check(document, evaluator, performed, declaration):
     performed maps a passage's name, None for the document's own statements, to
     {statement index: Patterns}: for a play (pattern, accents), the hits' Pattern and the
     list of its accents' Patterns, empty when the play has none, for a voice or a pitch the
-    list of its where's, and for a law its in's Pattern, or None. A meter's level is among
-    them like any other accent, but uses no operator (section 4.1)."""
+    list of its where's, and for a law (its in's Pattern or None, its loop or None). A meter's
+    level is among them like any other accent, but uses no operator (section 4.1)."""
     refusals = []
     if declaration.max_lanes is not None and len(document.lanes) > declaration.max_lanes:
         refusals.append(
@@ -301,9 +301,10 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
                 if choice.lane == play.lane:
                     needs = lcm(needs, _repeats_after(pattern, choice, performed[choice.index]))
             for law in passage.laws:
-                # One that concerns every hit tells none of them from another.
+                # One that concerns every hit tells none of them from another, and what is drawn,
+                # in a loop or not, has no part in the period.
                 if law.lane == play.lane and law.within is not None:
-                    needs = lcm(needs, meeting_period(pattern, performed[law.index]))
+                    needs = lcm(needs, meeting_period(pattern, performed[law.index][0]))
             if needs > declaration.max_period:
                 refuse("period", needs=needs, limit=declaration.max_period)
     return refusals

@@ -1,16 +1,15 @@
 {
-  "case": "reserved-law-in-a-passage",
-  "description": "A law in a passage is reserved, whatever it holds.",
+  "case": "law-in-a-passage-in-version-4",
+  "description": "Before version 5 a law in a passage is reserved, whatever it holds.",
   "document": {
-    "schemaVersion": 5,
-    "seed": 7,
+    "schemaVersion": 4,
     "meter": "4/4",
     "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
     "passages": {
       "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": 3}]}
     },
     "arrangement": [
-      {"passage": "A", "bars": 1}
+      {"passage": "A", "bars": 2}
     ]
   },
   "expect": {

@@ -90,17 +90,18 @@ std::map<std::size_t, Read> readBack(const std::string& grid) {
   return entries;
 }
 
-char mark(const PerformedLane& lane, std::int64_t pulse) {
-  const auto level = groovespec::heard(lane, pulse);
+char mark(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing) {
+  const auto level = groovespec::heard(lane, pulse, playing);
   if (!level) return '.';
   if (*level == 0) return 'x';
   return *level == 1 ? 'X' : *level < 10 ? static_cast<char>('0' + *level) : '+';
 }
 
 // Whether `cells` are the lane's pulses from its first, as `heard` gives them.
-void expectHeard(const std::string& where, const PerformedLane& lane, const std::string& cells) {
+void expectHeard(const std::string& where, const PerformedLane& lane, const std::string& cells,
+                 std::int64_t playing) {
   std::string heard;
-  for (std::size_t p = 0; p < cells.size(); ++p) heard += mark(lane, static_cast<std::int64_t>(p));
+  for (std::size_t p = 0; p < cells.size(); ++p) heard += mark(lane, static_cast<std::int64_t>(p), playing);
   EXPECT_EQ(cells, heard) << where << ", " << lane.name;
 }
 
@@ -133,7 +134,7 @@ Keys keysOf(const std::string& grid) {
 
 // Whether the rows below the lane say what each hit among its first `pulses` pulses takes.
 void expectChosen(const std::string& where, const PerformedLane& lane, std::size_t pulses,
-                  const Read& entry, const std::string& grid) {
+                  const Read& entry, const std::string& grid, std::int64_t playing) {
   const auto found = entry.below.find(lane.name);
   std::array<std::string, 2> rows;
   if (found != entry.below.end()) rows = found->second;
@@ -151,7 +152,7 @@ void expectChosen(const std::string& where, const PerformedLane& lane, std::size
   }
   for (; next < 2; ++next) EXPECT_EQ(rows[next], "") << where << ", " << lane.name;
   for (std::size_t p = 0; p < pulses; ++p) {
-    const auto hit = groovespec::hitAt(lane, static_cast<std::int64_t>(p));
+    const auto hit = groovespec::hitAt(lane, static_cast<std::int64_t>(p), playing);
     if (!hit) continue;
     if (!lane.voices.empty()) wantVoices += lane.voices.at(static_cast<std::size_t>(hit->voice)) + " ";
     if (lane.unit) wantSteps += (hit->step > 0 ? "+" : "") + std::to_string(hit->step) + " ";
@@ -184,8 +185,8 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
       for (const PerformedLane& lane : p.lanes) {
         const auto cells = entries.at(0).lanes.find(lane.name);
         ASSERT_NE(cells, entries.at(0).lanes.end()) << c.name;
-        expectHeard(c.name, lane, cells->second);
-        expectChosen(c.name, lane, cells->second.size(), entries.at(0), ran.out);
+        expectHeard(c.name, lane, cells->second, 0);
+        expectChosen(c.name, lane, cells->second.size(), entries.at(0), ran.out, 0);
         chosen += lane.voices.empty() ? 0 : 1;
         tuned += lane.unit ? 1 : 0;
       }
@@ -198,8 +199,8 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         EXPECT_EQ(entry.lanes.size(), passage.lanes.size()) << c.name;
         for (const PerformedLane& lane : passage.lanes) {
           const std::string& cells = entry.lanes.at(lane.name);
-          expectHeard(c.name, lane, cells);
-          expectChosen(c.name, lane, cells.size(), entry, ran.out);
+          expectHeard(c.name, lane, cells, placed.playing);
+          expectChosen(c.name, lane, cells.size(), entry, ran.out, placed.playing);
           // All of it: as many pulses as the entry lasts.
           if (ran.out.find("--") == std::string::npos && show(c.text).code == 0) {
             const double pulses = double(placed.length.num) / double(placed.length.den) /

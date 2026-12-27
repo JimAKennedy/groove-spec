@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <set>
+#include <string>
 
 namespace groovespec::command {
 namespace {
@@ -64,7 +66,8 @@ std::string lane(const PerformedLane& l) {
              return (law.kind == Law::Kind::Voice   ? weights("voice", [&](std::int64_t of) { return l.voices[static_cast<std::size_t>(of)]; })
                      : law.kind == Law::Kind::Pitch ? weights("pitch", number)
                                                     : "{\"keep\": " + fraction(law.keep.num, law.keep.den)) +
-                    (law.in ? ", \"in\": " + numbers(*law.in) : "") + ", \"key\": " + quoted(keyText(law.key)) + "}";
+                    (law.in ? ", \"in\": " + numbers(*law.in) : "") + (law.loop ? ", \"loop\": " + number(*law.loop) : "") +
+                    (law.again ? std::string(", \"again\": ") + (law.again == Law::Again::Redraw ? "\"redraw\"" : "\"repeat\"") : "") + ", \"key\": " + quoted(keyText(law.key)) + "}";
            });
   if (!l.changes.empty())
     out += ", \"changes\": " + list('[', l.changes, ']', [](const Change& c) {
@@ -138,11 +141,17 @@ std::string quoted(std::string_view text) {
 std::string toJson(const Performance& p) {
   // An arrangement is never empty, so an empty one is a document with statements.
   if (p.arrangement.empty()) return "{" + part(p.lanes, p.meter) + "}";
+  std::set<std::string> redrawn;  // the passages in which it matters how often they have played
+  for (const PerformedPassage& passage : p.passages)
+    for (const PerformedLane& lane : passage.lanes)
+      for (const PerformedLaw& law : lane.laws)
+        if (law.again == Law::Again::Redraw) redrawn.insert(passage.name);
   return "{\"passages\": " + list('{', p.passages, '}', [](const PerformedPassage& passage) {
            return quoted(passage.name) + ": {" + part(passage.lanes, passage.meter) + "}";
-         }) + ", \"arrangement\": " + list('[', p.arrangement, ']', [](const PlacedPassage& e) {
+         }) + ", \"arrangement\": " + list('[', p.arrangement, ']', [&](const PlacedPassage& e) {
            return "{\"passage\": " + quoted(e.passage) + ", \"start\": " + fraction(e.start) +
-                  ", \"length\": " + fraction(e.length) + "}";
+                  ", \"length\": " + fraction(e.length) +
+                  (redrawn.count(e.passage) ? ", \"playing\": " + number(e.playing) : "") + "}";
          }) + "}";
 }
 

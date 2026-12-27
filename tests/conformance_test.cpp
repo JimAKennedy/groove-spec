@@ -278,6 +278,8 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
           for (const std::string& w : each) drawn += w;
         }
         if (drawn.empty()) drawn = required(law, "keep", json::Value::Type::String).text;
+        if (const json::Value* loop = member(law, "loop")) drawn += " loop " + std::to_string(loop->integer);
+        if (const json::Value* again = member(law, "again")) drawn += " " + again->text;
         wantLaws += drawn + " in " + stepsOf(in) + " by " +
                     required(law, "key", json::Value::Type::String).text + "; ";
       }
@@ -292,6 +294,8 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
                       "=" + std::to_string(w.weight));
         for (const std::string& w : each) drawn += w;
       }
+      if (law.loop) drawn += " loop " + std::to_string(*law.loop);
+      if (law.again) drawn += *law.again == groovespec::Law::Again::Redraw ? " redraw" : " repeat";
       laws += drawn + " in " +
               (law.in ? showInts(*law.in) : "absent") + " by " + groovespec::keyText(law.key) + "; ";
     }
@@ -353,19 +357,28 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if (wantBreaks != breaks) {
       return line(file, base + "breaks", showBreaks(wantBreaks), showBreaks(breaks));
     }
-    if (const json::Value* window = member(*want, "sounds")) {
+    std::vector<const json::Value*> windows;
+    if (const json::Value* asked = member(*want, "sounds")) {
+      if (asked->type == json::Value::Type::Array)
+        for (const json::Value& each : asked->items) windows.push_back(&each);
+      else
+        windows.push_back(asked);
+    }
+    for (const json::Value* window : windows) {
+      const json::Value* asked = member(*window, "playing");
+      const std::int64_t playing = asked ? asked->integer : 0;
       std::vector<std::int64_t> heard, heardAt, heardSteps;
       std::string heardAs;
       const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
       for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
-        const auto level = groovespec::heard(*lane, p);
-        if (level.has_value() != groovespec::sounds(*lane, p)) {
+        const auto level = groovespec::heard(*lane, p, playing);
+        if (level.has_value() != groovespec::sounds(*lane, p, playing)) {
           return line(file, base + "sounds", "sounds as heard", std::to_string(p));
         }
         if (level) {
           heard.push_back(p);
           heardAt.push_back(*level);
-          const auto hit = groovespec::hitAt(*lane, p);
+          const auto hit = groovespec::hitAt(*lane, p, playing);
           if (!hit || hit->level != *level) {
             return line(file, base + "sounds", "hitAt as heard", std::to_string(p));
           }
@@ -467,6 +480,15 @@ std::string comparePassages(const std::string& file, const json::Value& expect, 
         return line(file, "/expect/arrangement/" + std::to_string(i) + "/" + field, quoted(expected),
                     quoted(value));
       }
+    }
+    // It is part of a result only where the passage has a law that redraws.
+    bool redraws = false;
+    for (const auto& lane : got.at(entry.passage)->lanes)
+      for (const auto& law : lane.laws) redraws = redraws || law.again == groovespec::Law::Again::Redraw;
+    const json::Value* playing = member(entries[i], "playing");
+    const std::string wanted = playing ? std::to_string(playing->integer) : "absent";
+    if (const std::string is = redraws ? std::to_string(entry.playing) : "absent"; wanted != is) {
+      return line(file, "/expect/arrangement/" + std::to_string(i) + "/playing", wanted, is);
     }
   }
   if (entries.size() != p.arrangement.size()) {

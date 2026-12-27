@@ -1,0 +1,29 @@
+{
+  "case": "law-key-of-names-that-run-together",
+  "description": "Where the passage's name ends and the lane's begins is part of the key.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"c": {"pulse": "1/16"}, "bc": {"pulse": "1/16"}}},
+    "passages": {
+      "ab": {"statements": [{"play": {"lane": "c", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "c", "keep": "1/2", "again": "repeat"}}]},
+      "a": {"statements": [{"play": {"lane": "bc", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "bc", "keep": "1/2", "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "ab", "bars": 1},
+      {"passage": "a", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "ab": {"lanes": {
+        "c": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "again": "repeat", "key": "6ba850e7e98fa101"}], "sounds": {"from": 0, "to": 32, "pulses": [0, 1, 2, 3, 8, 13, 16, 17, 19, 24, 26, 27, 29]}}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+      "a": {"lanes": {
+        "bc": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "again": "repeat", "key": "e595da83449dd119"}], "sounds": {"from": 0, "to": 32, "pulses": [0, 1, 2, 3, 5, 6, 8, 9, 13, 14, 16, 19, 23, 25, 26, 30, 31]}}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "ab", "start": "0/1", "length": "1/1"}, {"passage": "a", "start": "1/1", "length": "1/1"}]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "case": "capability-law-of-a-lane-its-passage-does-not-play",
+  "description": "So does one for a lane that the passage does not play.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "1/2", "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 1, "lane": "hat", "unsupported": "law", "name": "keep", "needs": 0, "limit": 0}]
+  }
+}

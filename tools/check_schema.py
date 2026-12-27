@@ -59,6 +59,13 @@ BEYOND_SCHEMA = {
 # the rule is one the schema cannot see. Each must pass the schema, so this list cannot
 # go stale.
 CASES_BEYOND_SCHEMA = {
+    "malformed-law-loop-without-a-meter.json": "a rule across the document",
+    "malformed-law-loop-meter-of-another-passage.json": "a rule across the document",
+    "malformed-law-in-a-passage-without-seed.json": "whether the document has a seed",
+    "malformed-law-in-a-passage-of-an-unknown-lane.json": "a reference between parts of the document",
+    "malformed-law-twice-in-a-passage.json": "a rule across statements",
+    "malformed-law-beside-a-voice-in-a-passage.json": "a rule across statements",
+    "malformed-law-before-a-pitch-in-a-passage.json": "a rule across statements",
     "malformed-law-pitch-without-seed.json": "whether the document has a seed",
     "malformed-law-voice-sum-after-every-weight.json": "a reference between parts of the document",
     "malformed-law-voice-sum-beyond-32-bits.json": "a sum of values",

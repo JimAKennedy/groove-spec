@@ -1,0 +1,25 @@
+{
+  "case": "law-repeat-beside-redraw",
+  "description": "So they may the other way: the hits stay and their voices change.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "3/4", "again": "repeat"}}, {"law": {"lane": "hat", "voice": {"closed": 5, "open": 2, "pedal": 1}, "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "3/4", "again": "repeat", "key": "d9a5a5a544d0b67d"}, {"voice": {"closed": 5, "pedal": 1, "open": 2}, "again": "redraw", "key": "d21bbfe4eae0e3d6"}], "sounds": [{"from": 0, "to": 32, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 13, 14, 15, 16, 20, 21, 24, 25, 27, 30], "voice": ["closed", "closed", "closed", "open", "closed", "pedal", "closed", "closed", "open", "closed", "pedal", "open", "closed", "closed", "pedal", "pedal", "pedal", "closed"]}, {"playing": 1, "from": 0, "to": 32, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 13, 14, 15, 16, 20, 21, 24, 25, 27, 30], "voice": ["open", "pedal", "closed", "open", "open", "closed", "open", "closed", "closed", "closed", "closed", "closed", "open", "closed", "closed", "closed", "open", "closed"]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1", "playing": 0}, {"passage": "A", "start": "2/1", "length": "2/1", "playing": 1}]
+  }
+}

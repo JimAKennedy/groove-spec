@@ -47,3 +47,16 @@ These are choices made on the owner's behalf.
   gives no order; for `keep` the law already comes last.
 - **Decision:** the JavaScript module still gives no voice or step of a hit, and its page says so for drawn ones — **Why:** it never gave them, for a statement either; adding them is new work that no
   slice holds. Before laws a page could read them from the result, and for a drawn voice it now cannot, so this may be wanted soon.
+
+## 2026-12-26 — executing M009/S03
+
+- **Decision:** `sounds` in a conformance case may be a list of windows, each with a `playing` — **Why:** a case about `redraw` must state two playings of one passage. The plan gives the case format to this
+  task and does not say how.
+- **Decision:** a law for a lane that its passage does not play has no effect, and the entries of that passage give no `playing` for it, but it is read, evaluated and checked as any other — **Why:** a
+  `voice` statement for such a lane is treated so already.
+- **Decision:** a law's `loop` is evaluated after its `in` and before the next law — **Why:** the design gives no order, and this one keeps to that of the statements.
+- **Decision:** `loop` goes round before pulse 0 as it does after, where a draw without one is counted modulo 2^64 — **Why:** the design takes the pulse modulo the loop first, so the second rule is never reached.
+- **Decision:** the programs and the JavaScript module are given the playing in this task, and the random specs their laws in passages, though the plan has them in the next — **Why:** their tests run over
+  every case, and would have failed in between.
+- **Decision:** one random spec in five is broken on purpose, where it was one in four, and wrong laws are rarer — **Why:** the check asks that a third of the specs perform and takes a new seed each time.
+  Laws in passages brought it so near that it would now and then have failed by chance.

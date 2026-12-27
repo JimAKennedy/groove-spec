@@ -314,6 +314,111 @@ TEST(Law, TheRefusalsOfWeightsForAPerson) {
   EXPECT_EQ(reason(drawn + ", " + stated), "a lane has at most one voice statement, or a law in its place: hat");
 }
 
+namespace {
+
+// A passage that plays the hat, with a law that has `law` in it, in a meter if there is one.
+std::string inPassage(const std::string& law, const std::string& meter = R"("meter": "4/4", )", const std::string& pulse = "1/16") {
+  return R"({"schemaVersion": 5, "seed": 7, )" + meter + R"("ensemble": {"lanes": {"hat": {"pulse": ")" + pulse + R"("}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", )" + law + R"(}}]}},
+    "arrangement": [{"passage": "A", "pulses": 16, "of": "hat"}, {"passage": "A", "pulses": 16, "of": "hat"}]})";
+}
+
+}  // namespace
+
+// Each pulse over many playings, as over many seeds: a redraw is as good a draw as the first.
+TEST(Law, RedrawsAsOftenAsItsChanceOverManyPlayings) {
+  const auto r = perform(inPassage(R"("keep": "1/3", "again": "redraw")"));
+  const PerformedLane& lane = std::get<Performance>(r).passages.at(0).lanes.at(0);
+  const std::int64_t playings = 3000, pulses = 32;
+  std::int64_t kept = 0, same = 0;
+  for (std::int64_t p = 0; p < pulses; ++p) {
+    std::int64_t at = 0;
+    for (std::int64_t n = 0; n < playings; ++n) {
+      const bool now = sounds(lane, p, n);
+      at += now;
+      same += now == sounds(lane, p, n + 1);
+    }
+    expectFollows(at, playings, 1.0 / 3, "pulse " + std::to_string(p));
+    kept += at;
+  }
+  expectFollows(kept, playings * pulses, 1.0 / 3, "every pulse");
+  expectFollows(same, playings * pulses, 5.0 / 9, "a playing and the next");
+}
+
+TEST(Law, HitsOfAnEntryAreThoseOfItsPlaying) {
+  const auto r = perform(inPassage(R"("keep": "1/2", "again": "redraw")"));
+  const auto& p = std::get<Performance>(r);
+  const PerformedLane& lane = p.passages.at(0).lanes.at(0);
+  std::set<std::vector<std::int64_t>> different;
+  for (const PlacedPassage& entry : p.arrangement) {
+    std::vector<std::int64_t> want, got;
+    for (std::int64_t pulse = 0; pulse < 16; ++pulse)
+      if (hitAt(lane, pulse, entry.playing)) want.push_back(pulse);
+    const auto listed = std::get<std::vector<TimedHit>>(hitsOf(entry, lane));
+    for (const TimedHit& hit : listed)
+      got.push_back((hit.at.num * entry.start.den - entry.start.num * hit.at.den) * 16 / (hit.at.den * entry.start.den));
+    EXPECT_EQ(got, want) << entry.playing;
+    different.insert(got);
+  }
+  EXPECT_EQ(different.size(), 2u);
+}
+
+TEST(Law, ALoopIsKeptAsWritten) {
+  const Document doc = std::get<Document>(read(inPassage(R"("keep": "1/2", "loop": {"bars": 3}, "again": "redraw")")));
+  const ::groovespec::Law& law = doc.passages.at(0).laws.at(0);
+  EXPECT_EQ(law.loop, std::optional<std::int64_t>(3));
+  EXPECT_EQ(law.again, std::optional(::groovespec::Law::Again::Redraw));
+  EXPECT_EQ(std::get<Document>(read(document(R"("keep": "1/2")"))).laws.at(0).again, std::nullopt);
+}
+
+TEST(Law, ALoopTooLongIsAtTheLaw) {
+  // 2^59 bars of sixteen pulses are 2^63 pulses, one more than 64 bits hold, and one bar less fits.
+  const Refusal r = refused(inPassage(R"("keep": "1/2", "loop": {"bars": 576460752303423488}, "again": "repeat")"));
+  EXPECT_EQ(r.kind, "period-too-long");
+  EXPECT_EQ(r.pointer, std::optional<std::string>("/passages/A/statements/1/law"));
+  EXPECT_EQ(r.needs, 0);
+  EXPECT_TRUE(std::holds_alternative<Performance>(perform(inPassage(R"("keep": "1/2", "loop": {"bars": 576460752303423487}, "again": "repeat")"))));
+}
+
+TEST(Law, LoopsAndPassagesBuiltInCode) {
+  const Document good = std::get<Document>(read(inPassage(R"("keep": "1/2", "loop": {"bars": 1}, "again": "repeat")")));
+  const auto fails = [](const Document& doc) {
+    const auto r = check(doc, Capabilities{});
+    const auto* e = std::get_if<Error>(&r);
+    return e && e->kind == Error::Kind::InvalidArgument;
+  };
+  EXPECT_FALSE(fails(good));
+  for (const std::int64_t bars : {std::int64_t{0}, std::int64_t{-1}, std::numeric_limits<std::int64_t>::min()}) {
+    Document doc = good;
+    doc.passages[0].laws[0].loop = bars;
+    EXPECT_TRUE(fails(doc)) << bars;
+  }
+  Document doc = good;
+  doc.meter.reset();
+  EXPECT_TRUE(fails(doc));
+  doc = good;
+  doc.passages[0].laws[0].again.reset();
+  EXPECT_TRUE(fails(doc));
+  doc = std::get<Document>(read(document(R"("keep": "1/2")")));
+  doc.laws[0].again = ::groovespec::Law::Again::Repeat;
+  EXPECT_TRUE(fails(doc));
+}
+
+TEST(Law, TheRefusalsOfAgainAndLoopForAPerson) {
+  EXPECT_EQ(refused(inPassage(R"("keep": "1/2")")).reason,
+            "a law in a passage says what happens when the passage plays again: \"again\": \"repeat\" plays the same each time, and "
+            "\"again\": \"redraw\" draws anew each time");
+  EXPECT_EQ(refused(inPassage(R"("keep": "1/2", "again": "loop")")).reason,
+            "again is \"repeat\", to play the same each time, or \"redraw\", to draw anew each time");
+  EXPECT_EQ(refused(document(R"("keep": "1/2", "again": "repeat")")).reason,
+            "again goes with a law in a passage: these statements are not a passage, and nothing plays them again");
+  EXPECT_EQ(refused(inPassage(R"("keep": "1/2", "again": "repeat", "loop": {"bars": 1})", "")).reason,
+            "there is no meter to say how long a bar is");
+  EXPECT_EQ(refused(inPassage(R"("keep": "1/2", "again": "repeat", "loop": {})")).reason, "a length is an object such as {\"bars\": 2}");
+  EXPECT_EQ(refused(inPassage(R"("keep": "1/2", "again": "repeat", "loop": {"bars": 1})", R"("meter": "3/4", )", "1/2")).reason,
+            "a loop of 1 bar is not a whole number of pulses of lane 'hat'");
+}
+
 TEST(Law, AKeyIsWrittenWithItsZeros) {
   EXPECT_EQ(keyText(0), "0000000000000000");
   EXPECT_EQ(keyText(0x0123456789abcdefu), "0123456789abcdef");

@@ -70,6 +70,8 @@ struct PerformedLaw {
   std::vector<Weight> weights = {};             // of `Voice` and `Pitch`: those above 0, in the order they are counted
   std::vector<std::int64_t> upTo = {};          // each of `weights` added to those before it
   std::optional<std::vector<std::int64_t>> in = {};  // of `Keep`: those of the lane's onsets it concerns; empty for every one
+  std::optional<std::int64_t> loop = {};  // after how many of the lane's pulses its draws come round, if they do
+  std::optional<Law::Again> again = {};   // in a passage alone
   std::uint64_t key = 0;
 };
 
@@ -103,17 +105,17 @@ struct Sounding {
 };
 
 // What sounds at pulse `pulse`, 0 or later, of `lane`, and empty when nothing does (design
-// §3.4, §3.8 to §3.10). As `heard`, which gives its level alone, it allocates nothing and takes no lock.
-std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse);
+// §3.4, §3.8 to §3.10). `playing` is that of the entry being played: only a law that redraws asks it. As `heard`, which gives its level alone, it allocates nothing and takes no lock.
+std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0);
 
 // The accent level at which pulse `pulse`, 0 or later, of `lane` sounds, 0 for a hit that is
 // not accented, and empty when it does not sound (design §3.4, §3.10). Pulses count on past the
 // lane's period. It allocates nothing and takes no lock, and its time grows only with the
 // number of breaks and the logarithm of the numbers of hits, changes, shifts and weights: a law's draw is found at once, however far on.
-std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse);
+std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0);
 
 // Whether it sounds at all.
-bool sounds(const PerformedLane& lane, std::int64_t pulse);
+bool sounds(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0);
 
 // The same lane over the shortest period after which its hits, their levels, voices, steps
 // and times of change, and which of them its laws concern, all repeat (design §4.1). What a law draws
@@ -133,6 +135,7 @@ struct PerformedPassage {
 struct PlacedPassage {
   std::string passage;
   Time start, length;  // in whole notes; it ends where the next one starts
+  std::int64_t playing = 0;  // how many entries before it name the same passage (design §3.10)
 };
 
 // A document with statements gives `lanes`, and `meter` if it has one. One with an

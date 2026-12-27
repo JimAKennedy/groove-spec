@@ -66,7 +66,7 @@ std::optional<std::int64_t> partsOf(std::int64_t a, std::int64_t b) {
 
 // Lays the lanes of one entry out in time.
 std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& lanes, Time start,
-                                Time length) {
+                                Time length, std::int64_t playing) {
   const Refused tooLong =
       tooMuch("it is longer than " + std::to_string(kLongest) + " whole notes");
   if (longerThan(start, kLongest) || longerThan(length, kLongest)) return tooLong;
@@ -96,7 +96,7 @@ std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& la
     if (!lane.voices.empty()) song.tracks[track].voices = lane.voices;
     if (lane.unit) song.tracks[track].tuned = true;
     song.lines.push_back(
-        Line{&lane, track, start.num * (parts / start.den), step, parts, pulses});
+        Line{&lane, track, start.num * (parts / start.den), step, parts, pulses, playing});
   }
   return std::nullopt;
 }
@@ -151,7 +151,7 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
       const std::int64_t g = std::gcd(end.num, end.den);
       end = Time{end.num / g, end.den / g};
     }
-    if (auto refused = addLines(song, p.lanes, Time{0, 1}, end)) return std::move(*refused);
+    if (auto refused = addLines(song, p.lanes, Time{0, 1}, end, 0)) return std::move(*refused);
     if (p.meter) song.meters.push_back(Meter{0, *p.meter});
     return song;
   }
@@ -159,7 +159,7 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
   for (const PlacedPassage& entry : p.arrangement) {
     const auto passage = std::find_if(p.passages.begin(), p.passages.end(),
                                       [&](const auto& each) { return each.name == entry.passage; });
-    if (auto refused = addLines(song, passage->lanes, entry.start, entry.length))
+    if (auto refused = addLines(song, passage->lanes, entry.start, entry.length, entry.playing))
       return std::move(*refused);
     if (passage->meter)
       song.meters.push_back(Meter{nearestTick(entry.start.num, entry.start.den), *passage->meter});
@@ -177,7 +177,7 @@ std::variant<std::vector<Note>, Refused> playAhead(const Song& song) {
       const std::int64_t g = std::gcd(num, line.parts);
       return Time{num / g, line.parts / g};
     };
-    const PlacedPassage entry{"", time(line.start), time(line.pulses * line.step)};
+    const PlacedPassage entry{"", time(line.start), time(line.pulses * line.step), line.playing};
     const auto hits = groovespec::hitsOf(entry, *line.lane);
     if (const auto* error = std::get_if<groovespec::Error>(&hits))
       return Refused{false, {{error->message}}};

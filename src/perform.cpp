@@ -165,22 +165,35 @@ bool concerns(const PerformedLaw& law, std::int64_t pulse) {
   return !law.in || std::binary_search(law.in->begin(), law.in->end(), pulse);
 }
 
+// How far `pulse` is into a period while the lane is at `offset`, in 64 bits wherever they are.
+std::int64_t movedBack(std::int64_t pulse, std::int64_t offset, std::int64_t period) {
+  const std::int64_t turned = offset % period;  // the sign of `offset`
+  const std::int64_t back = pulse % period - (turned < 0 ? turned + period : turned);
+  return back < 0 ? back + period : back;
+}
+
+// The draw of `law` for the hit that `pulse` plays while the lane is at `offset`: that of the pulse the
+// hit was moved from, in its loop or else modulo 2^64.
+std::uint64_t drawOf(const PerformedLaw& law, std::int64_t pulse, std::int64_t offset, std::int64_t playing) {
+  const std::uint64_t n = law.loop ? static_cast<std::uint64_t>(movedBack(pulse, offset, *law.loop))
+                                   : static_cast<std::uint64_t>(pulse) - static_cast<std::uint64_t>(offset);
+  return chance::draw(law.key, law.again == Law::Again::Redraw ? static_cast<std::uint64_t>(playing) : 0, n);
+}
+
 // Whether the laws keep the hit at `onset` of the period, which `pulse` plays while the lane is
-// at `offset`. The draw is that of the pulse the hit was moved from, modulo 2^64.
-bool kept(const std::vector<PerformedLaw>& laws, std::int64_t onset, std::int64_t pulse, std::int64_t offset) {
-  const std::uint64_t n = static_cast<std::uint64_t>(pulse) - static_cast<std::uint64_t>(offset);
+// at `offset`.
+bool kept(const std::vector<PerformedLaw>& laws, std::int64_t onset, std::int64_t pulse, std::int64_t offset, std::int64_t playing) {
   for (const PerformedLaw& law : laws)
-    if (law.kind == Law::Kind::Keep && concerns(law, onset) && chance::choose(chance::draw(law.key, 0, n), law.keep.den) >= law.keep.num)
+    if (law.kind == Law::Kind::Keep && concerns(law, onset) && chance::choose(drawOf(law, pulse, offset, playing), law.keep.den) >= law.keep.num)
       return false;
   return true;
 }
 
 // Gives `hit`, at `pulse` while the lane is at `offset`, the voice and the step the laws draw.
-void drawInto(Sounding& hit, const std::vector<PerformedLaw>& laws, std::int64_t pulse, std::int64_t offset) {
-  const std::uint64_t n = static_cast<std::uint64_t>(pulse) - static_cast<std::uint64_t>(offset);
+void drawInto(Sounding& hit, const std::vector<PerformedLaw>& laws, std::int64_t pulse, std::int64_t offset, std::int64_t playing) {
   for (const PerformedLaw& law : laws) {
     if (law.kind == Law::Kind::Keep) continue;
-    const std::int64_t choice = chance::choose(chance::draw(law.key, 0, n), law.upTo.back());
+    const std::int64_t choice = chance::choose(drawOf(law, pulse, offset, playing), law.upTo.back());
     const auto first = std::upper_bound(law.upTo.begin(), law.upTo.end(), choice);
     const std::int64_t taken = law.weights[static_cast<std::size_t>(first - law.upTo.begin())].of;
     if (law.kind == Law::Kind::Voice) hit.voice = static_cast<std::int32_t>(taken);
@@ -190,13 +203,6 @@ void drawInto(Sounding& hit, const std::vector<PerformedLaw>& laws, std::int64_t
 
 std::int32_t voiceOf(const Hits& hits, std::size_t i) { return hits.voices.empty() ? 0 : hits.voices[i]; }
 std::int64_t stepOf(const Hits& hits, std::size_t i) { return hits.steps.empty() ? 0 : hits.steps[i]; }
-
-// Which pulse of one period pulse `pulse` of a lane at `offset` plays.
-std::int64_t movedBack(std::int64_t pulse, std::int64_t offset, std::int64_t period) {
-  const std::int64_t turned = offset % period;  // the sign of `offset`
-  const std::int64_t back = pulse % period - (turned < 0 ? turned + period : turned);
-  return back < 0 ? back + period : back;
-}
 
 // The pulses of a lane from `from` up to and not including `to` between two shifts, where
 // pulse `from` plays pulse `first` of the period and the lane is at `offset`.
@@ -263,7 +269,7 @@ PerformedLane reduce(const PerformedLane& lane) {
   return out;
 }
 
-std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse) {
+std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing) {
   const std::vector<std::int64_t>& hits = lane.hits.onsets.pulses;
   const auto next =
       std::upper_bound(lane.shifts.begin(), lane.shifts.end(), pulse,
@@ -273,10 +279,10 @@ std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse) {
   const auto hit = std::lower_bound(hits.begin(), hits.end(), p);
   if (hit == hits.end() || *hit != p) return std::nullopt;
   const auto i = static_cast<std::size_t>(hit - hits.begin());
-  if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse) || !kept(lane.laws, p, pulse, offset))
+  if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse) || !kept(lane.laws, p, pulse, offset, playing))
     return std::nullopt;
   Sounding out{lane.hits.levels[i], voiceOf(lane.hits, i), stepOf(lane.hits, i)};
-  drawInto(out, lane.laws, pulse, offset);
+  drawInto(out, lane.laws, pulse, offset, playing);
   return out;
 }
 
@@ -286,12 +292,14 @@ std::string keyText(std::uint64_t key) {
   return out;
 }
 
-std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse) {
-  const auto hit = hitAt(lane, pulse);
+std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing) {
+  const auto hit = hitAt(lane, pulse, playing);
   return hit ? std::optional(hit->level) : std::nullopt;
 }
 
-bool sounds(const PerformedLane& lane, std::int64_t pulse) { return heard(lane, pulse).has_value(); }
+bool sounds(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing) {
+  return heard(lane, pulse, playing).has_value();
+}
 
 Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const PerformedLane& lane,
                                      Limits limits) {
@@ -350,7 +358,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
       if (start >= length - pulses[k]) break;
       const std::int64_t pulse = stretch.from + (start + pulses[k]);
       if (!present(lane.changes, k, pulse) || silenced(lane.breaks, pulse) ||
-          !kept(lane.laws, pulses[k], pulse, stretch.offset))
+          !kept(lane.laws, pulses[k], pulse, stretch.offset, entry.playing))
         continue;
       const auto offset = detail::repeated(Time{lane.pulse.num, lane.pulse.den}, pulse);
       const auto at = offset ? detail::added(entry.start, *offset) : std::nullopt;
@@ -361,7 +369,7 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
         return e;
       }
       Sounding hit{lane.hits.levels[k], voiceOf(lane.hits, k), stepOf(lane.hits, k)};
-      drawInto(hit, lane.laws, pulse, stretch.offset);
+      drawInto(hit, lane.laws, pulse, stretch.offset, entry.playing);
       out.push_back(TimedHit{*at, hit.level, hit.voice, hit.step});
     }
   }

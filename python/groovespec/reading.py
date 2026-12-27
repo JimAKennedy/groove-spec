@@ -36,6 +36,8 @@ RESERVED_PROCESSES = (
 )
 # The kinds of a law (section 3.10).
 LAWS = ("keep", "voice", "pitch")
+# What a law in a passage does when the passage plays again.
+AGAIN = ("repeat", "redraw")
 MAX_EXPRESSION_LEVEL = 4
 NEWEST_VERSION = 5
 GREATEST_SEED = 9007199254740991
@@ -174,17 +176,20 @@ class Law:
     reduced, and within, the Expr or LevelName of the hits it concerns, or None when it concerns
     every one. One that draws voices or steps has weights, {voice's name or step as written:
     weight}, those above 0 alone, in the order they are counted: voices as the lane names them,
-    steps from the lowest up. What a kind does not have is None."""
+    steps from the lowest up. Any may have loop, a number of bars, and again, one of AGAIN,
+    which every one in a passage has. What a law does not have is None."""
 
-    __slots__ = ("index", "kind", "lane", "keep", "within", "weights")
+    __slots__ = ("index", "kind", "lane", "keep", "within", "weights", "loop", "again")
 
-    def __init__(self, index, kind, lane, keep, within, weights):
+    def __init__(self, index, kind, lane, keep, within, weights, loop, again):
         self.index = index
         self.kind = kind
         self.lane = lane
         self.keep = keep
         self.within = within
         self.weights = weights
+        self.loop = loop
+        self.again = again
 
 
 class Passage:
@@ -419,7 +424,9 @@ class _DocumentReader:
         meter_value = root.member("meter")
         meter = self._meter(meter_value) if meter_value is not None else None
         if statements is None:
-            passages = self._passages(passages_value, lanes, meter_value is not None)
+            passages = self._passages(
+                passages_value, lanes, meter_value is not None, seed is not None
+            )
             arrangement = self._arrangement(arrangement_value, passages, lanes, meter)
         else:
             found = self._statements(
@@ -648,13 +655,12 @@ class _DocumentReader:
                     raise _Malformed(statement)
                 chosen.add((key, choice.lane))
                 choices.append(choice)
-            elif key == "law" and self.version >= 5 and at_root:
-                law = self._law(index, value, lanes, has_seed)
-                if law is not None:
-                    if (law.kind, law.lane) in chosen:
-                        raise _Malformed(statement)
-                    chosen.add((law.kind, law.lane))
-                    laws.append(law)
+            elif key == "law" and self.version >= 5:
+                law = self._law(index, value, lanes, has_meter, at_root, has_seed)
+                if (law.kind, law.lane) in chosen:
+                    raise _Malformed(statement)
+                chosen.add((law.kind, law.lane))
+                laws.append(law)
             elif key != "process":
                 self._report(value, key)
             elif self.version < 3:
@@ -828,28 +834,26 @@ class _DocumentReader:
                 otherwise = read(value, among)
         return Choice(index, kind, lane, cycle, where, otherwise)
 
-    def _law(self, index, law, lanes, has_seed):
-        """A Law, or None for one the language reserves, which is reported."""
+    def _law(self, index, law, lanes, has_meter, at_root, has_seed):
         if law.kind != "object":
             raise _Malformed(law)
-        if law.member("loop") is not None:
-            self._report(law, "law")
-            return None
         for key, value in law.value:
-            if key not in ("lane", "in") + LAWS:
+            if key not in ("lane", "in", "loop") + LAWS + (() if at_root else ("again",)):
                 raise _Malformed(value)
         kinds = [key for key in law.keys() if key in LAWS]
         if law.member("lane") is None or len(kinds) != 1:
             raise _Malformed(law)
         kind = kinds[0]
-        if (law.member("in") is not None and kind != "keep") or not has_seed:
+        if law.member("in") is not None and kind != "keep":
+            raise _Malformed(law)
+        if (not at_root and law.member("again") is None) or not has_seed:
             raise _Malformed(law)
         # The lane is read first, wherever it is written: the weights depend on what it has.
         lane = self._declared(law.member("lane"), lanes)
         voices, tuning = lanes[lane].voices, lanes[lane].tuning
         if (kind == "voice" and not voices) or (kind == "pitch" and tuning is None):
             raise _Malformed(law.member("lane"))
-        keep = within = weights = None
+        keep = within = weights = loop = again = None
         for key, value in law.value:
             if key == "keep":
                 keep = read_chance(value.value) if value.kind == "string" else None
@@ -857,13 +861,21 @@ class _DocumentReader:
                     raise _Malformed(value)
             elif key == "in":
                 within = self._accent(value)
+            elif key == "loop":
+                loop = self._bars(value)
+                if not has_meter:
+                    raise _Malformed(value.member("bars"))
+            elif key == "again":
+                if value.kind != "string" or value.value not in AGAIN:
+                    raise _Malformed(value)
+                again = value.value
             elif key == "voice":
                 given = self._weights(value, set(voices).__contains__)
                 weights = {name: given[name] for name in voices if name in given}
             elif key == "pitch":
                 given = self._weights(value, lambda text: self._is_step(text, tuning))
                 weights = {step: given[step] for step in sorted(given, key=int)}
-        return Law(index, kind, lane, keep, within, weights)
+        return Law(index, kind, lane, keep, within, weights, loop, again)
 
     def _weights(self, value, is_item):
         """The weights above 0 of a law, as written; is_item tells whether a key is a voice or a
@@ -917,20 +929,20 @@ class _DocumentReader:
 
     # -- passages and the arrangement --
 
-    def _passages(self, passages_value, lanes, has_meter):
+    def _passages(self, passages_value, lanes, has_meter, has_seed):
         """{name: Passage} in the order written. has_meter is whether the document has
-        a meter."""
+        a meter, and has_seed whether it has a seed."""
         if passages_value.kind != "object":
             raise _Malformed(passages_value)
         for name, value in passages_value.value:
             if not is_name(name):
                 raise _Malformed(value)
         return {
-            name: self._passage(name, value, lanes, has_meter)
+            name: self._passage(name, value, lanes, has_meter, has_seed)
             for name, value in passages_value.value
         }
 
-    def _passage(self, name, passage, lanes, has_meter):
+    def _passage(self, name, passage, lanes, has_meter, has_seed):
         if passage.kind != "object":
             raise _Malformed(passage)
         for key, value in passage.value:
@@ -948,7 +960,7 @@ class _DocumentReader:
             elif key == "comment":
                 self._text(value)
             else:
-                statements = self._statements(value, lanes, has_meter, False, False)
+                statements = self._statements(value, lanes, has_meter, False, has_seed)
         return Passage(name, meter, *statements)
 
     def _arrangement(self, arrangement, passages, lanes, meter):

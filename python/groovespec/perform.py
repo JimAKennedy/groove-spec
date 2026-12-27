@@ -48,7 +48,7 @@ def _evaluate_statements(passage, pulses, meter, evaluator):
     """Return ({statement index: Patterns}, None) or (None, refusal): for a play (pattern,
     accents), accents a list of Patterns in the lane's pulse, empty when the play has
     none, and for a voice or a pitch the list of its where's Patterns, likewise, and for a law
-    the Pattern of its in, None when it has none.
+    (the Pattern of its in, its loop in the lane's pulses), each None when it has none.
 
     pulses maps each lane to its pulse; meter is the EvaluatedMeter whose levels the
     accents, the choices and the laws may name, or None. Each play is evaluated in statement
@@ -79,14 +79,20 @@ def _evaluate_statements(passage, pulses, meter, evaluator):
         performed[play.index] = (pattern, accents)
     for choice in sorted(passage.choices + passage.laws, key=lambda s: s.index):
         if isinstance(choice, Law):
-            performed[choice.index] = None
+            base = "%s/statements/%d/law/" % (passage.pointer, choice.index)
+            within = loop = None
             if choice.within is not None:
                 try:
-                    performed[choice.index] = pattern_of(choice.within, choice.lane)
+                    within = pattern_of(choice.within, choice.lane)
                 except EvaluationFault as fault:
-                    return None, _evaluation_refusal(
-                        fault, "%s/statements/%d/law/in" % (passage.pointer, choice.index)
-                    )
+                    return None, _evaluation_refusal(fault, base + "in")
+            if choice.loop is not None:
+                time = choice.loop * meter.bar * Fraction(*meter.pulse)
+                loop = time / Fraction(*pulses[choice.lane])
+                if loop.denominator != 1:
+                    return None, {"kind": "invalid-argument", "pointer": base + "loop"}
+                loop = loop.numerator
+            performed[choice.index] = (within, loop)
             continue
         performed[choice.index] = []
         for position, (_, chosen) in enumerate(choice.where or []):
@@ -233,26 +239,33 @@ def _taken(onsets, choice, chosen):
     return [uses[first.get(onset, 0)] for onset in onsets]
 
 
-def _laws(onsets, laws, name, seed):
-    """What a result says of the laws of the lane of that name: laws holds (the Law, the
-    Pattern of its in or None), and onsets are the lane's hits in order (section 4.3)."""
+def _laws(onsets, laws, passage, name, seed):
+    """What a result says of the laws of the lane of that name in the passage of that name, None
+    at the root: laws holds (the Law, the Pattern of its in or None, its loop in the lane's
+    pulses or None), and onsets are the lane's hits in order (section 4.3)."""
     told = []
-    for law, within in laws:
+    for law, within, loop in laws:
         one = {law.kind: "%d/%d" % law.keep if law.kind == "keep" else law.weights}
         if within is not None:
             one["in"] = [onset for onset in onsets if onset % within.period in within.onsets]
-        one["key"] = "%016x" % law_key(seed, name, law.kind)
+        if loop is not None:
+            one["loop"] = loop
+        if law.again is not None:
+            one["again"] = law.again
+        one["key"] = "%016x" % law_key(seed, passage, name, law.kind)
         told.append(one)
     return told
 
 
-def _lane(name, seed, declared, pattern, accents, choices, laws, breaks, changes, shifts, bar):
-    """name is the lane's, seed the document's or None, and declared its Lane; choices maps
-    the kind of each Choice that names it to (the Choice, the Patterns of its where), and
-    laws holds (the Law, the Pattern of its in or None) for each Law that does; breaks,
-    changes and shifts are the Breaks, the Changes and the Shifts that name it; bar is the
-    length of a bar as a Fraction of a whole note, None where no meter is in force and there
-    are none of them."""
+def _lane(
+    passage, name, seed, declared, pattern, accents, choices, laws, breaks, changes, shifts, bar
+):
+    """passage is the passage's name, None at the root, name the lane's, seed the document's or
+    None, and declared its Lane; choices maps the kind of each Choice that names it to (the
+    Choice, the Patterns of its where), and laws holds (the Law, the Pattern of its in or None,
+    its loop or None) for each Law that does; breaks, changes and shifts are the Breaks, the
+    Changes and the Shifts that name it; bar is the length of a bar as a Fraction of a whole
+    note, None where no meter is in force and there are none of them."""
     period = pattern.period
     for accent in accents:
         period = lcm(period, accent.period)
@@ -261,7 +274,7 @@ def _lane(name, seed, declared, pattern, accents, choices, laws, breaks, changes
             period = lcm(period, part.period)
         if choice.cycle is not None:
             period = lcm(period, cycle_period(pattern, len(choice.cycle)))
-    for _, within in laws:
+    for _, within, _ in laws:
         if within is not None:
             period = lcm(period, within.period)
     onsets = pattern.over(period)
@@ -278,12 +291,12 @@ def _lane(name, seed, declared, pattern, accents, choices, laws, breaks, changes
     )
     if "voice" in choices:
         lane["voice"] = _taken(lane["onsets"], *choices["voice"])
-    if "pitch" in choices or any(law.kind == "pitch" for law, _ in laws):
+    if "pitch" in choices or any(law.kind == "pitch" for law, _, _ in laws):
         lane["pitchUnit"] = "%d/%d" % declared.tuning.unit
     if "pitch" in choices:
         lane["pitch"] = _taken(lane["onsets"], *choices["pitch"])
     if laws:
-        lane["laws"] = _laws(lane["onsets"], laws, name, seed)
+        lane["laws"] = _laws(lane["onsets"], laws, passage, name, seed)
     if changes:
         lane["changes"] = _changes(lane["onsets"], pattern, changes, bar)
     moments = _shifts(shifts, bar)
@@ -304,12 +317,13 @@ def _passage(document, passage, meter, performed):
     result = {
         "lanes": {
             name: _lane(
+                passage.name,
                 name,
                 document.seed,
                 lane,
                 *played[name],
                 {c.kind: (c, performed[c.index]) for c in passage.choices if c.lane == name},
-                [(law, performed[law.index]) for law in passage.laws if law.lane == name],
+                [(law, *performed[law.index]) for law in passage.laws if law.lane == name],
                 [b for b in passage.breaks if name in b.lanes],
                 [c for c in passage.changes if c.lane == name],
                 [s for s in passage.shifts if s.lane == name],
@@ -358,7 +372,10 @@ def perform(text, capabilities=None):
     voice, in the order the lane names them, or for each step, a decimal string, from the lowest
     up: hit_at counts them in the order of the dictionary. key is the
     law's key as 16 hexadecimal digits: with the number of a pulse it gives its draw. A lane
-    whose steps a law draws has "pitchUnit" too, and no "pitch".
+    whose steps a law draws has "pitchUnit" too, and no "pitch". A law with a loop has "loop", the
+    number of the lane's pulses in it, and one in a passage "again", "repeat" or "redraw". An
+    entry of the arrangement whose passage gives a law that redraws has "playing", how many
+    entries before it name the same passage, to be given to hit_at.
 
     A lane that breaks name has beside those "breaks": [{"every", "length"}], one for
     each in statement order, in whole notes as a reduced "p/q". One with constructions
@@ -392,13 +409,26 @@ def perform(text, capabilities=None):
     if entries is None:
         # Every lane has exactly one play: reading refuses a document otherwise.
         return passages[None]
-    return {
-        "passages": passages,
-        "arrangement": [
-            {"passage": name, "start": _time(start), "length": _time(length)}
-            for name, start, length in entries
-        ],
+    return {"passages": passages, "arrangement": _arrangement(entries, passages)}
+
+
+def _arrangement(entries, passages):
+    """What a result says of each entry; passages are those of the result."""
+    redrawn = {
+        name
+        for name, passage in passages.items()
+        for lane in passage["lanes"].values()
+        if any(law["again"] == "redraw" for law in lane.get("laws", []))
     }
+    told = []
+    played = {}  # how many entries so far name each passage
+    for name, start, length in entries:
+        entry = {"passage": name, "start": _time(start), "length": _time(length)}
+        if name in redrawn:
+            entry["playing"] = played.get(name, 0)
+        played[name] = played.get(name, 0) + 1
+        told.append(entry)
+    return told
 
 
 def _offset(shifts, time):
@@ -413,14 +443,15 @@ def _place(ordered, item):
     return place if place < len(ordered) and ordered[place] == item else None
 
 
-def hit_at(lane, pulse):
+def hit_at(lane, pulse, playing=0):
     """What a pulse of a lane sounds as (sections 3.4, 3.8 to 3.10 and 4.3), or None when it does
     not sound: {"level"}, the accent level, 1 the strongest and 0 for a hit that is not
     accented, with "voice", a name, where a statement or a law gives the lane's hits their voices,
     and "pitch", a step, where one gives them steps.
 
     lane is a lane of a result of perform, at its root or in a passage; pulse is an
-    int of 0 or more, counted from where the lane's pulses do."""
+    int of 0 or more, counted from where the lane's pulses do. playing is how many times the
+    lane's passage has played before, which only a law that redraws takes into account."""
     time = pulse * Fraction(lane["pulse"])
     for silence in lane.get("breaks", []):
         every, length = Fraction(silence["every"]), Fraction(silence["length"])
@@ -442,24 +473,26 @@ def hit_at(lane, pulse):
     for law in lane.get("laws", []):
         # The draw is the pulse's own and not its repeat's, so it is of unshifted (section 3.10).
         key = int(law["key"], 16)
+        redraw = playing if law.get("again") == "redraw" else 0
+        at = unshifted % law["loop"] if "loop" in law else unshifted
         if "voice" in law:
-            taken["voice"] = drawn(key, unshifted, list(law["voice"].items()))
+            taken["voice"] = drawn(key, redraw, at, list(law["voice"].items()))
         elif "pitch" in law:
-            taken["pitch"] = int(drawn(key, unshifted, list(law["pitch"].items())))
+            taken["pitch"] = int(drawn(key, redraw, at, list(law["pitch"].items())))
         elif "in" not in law or _place(law["in"], onset) is not None:
-            if not kept(key, unshifted, *map(int, law["keep"].split("/"))):
+            if not kept(key, redraw, at, *map(int, law["keep"].split("/"))):
                 return None
     accent = _place(lane["accented"], onset)
     return {"level": 0 if accent is None else lane["levels"][accent], **taken}
 
 
-def heard(lane, pulse):
+def heard(lane, pulse, playing=0):
     """The accent level at which a pulse of a lane sounds, 0 for a hit that is not
     accented, or None when it does not sound: see hit_at."""
-    hit = hit_at(lane, pulse)
+    hit = hit_at(lane, pulse, playing)
     return None if hit is None else hit["level"]
 
 
-def sounds(lane, pulse):
+def sounds(lane, pulse, playing=0):
     """Whether a pulse of a lane sounds, at any level: see heard."""
-    return hit_at(lane, pulse) is not None
+    return hit_at(lane, pulse, playing) is not None

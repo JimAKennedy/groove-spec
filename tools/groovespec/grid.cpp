@@ -57,6 +57,7 @@ struct Row {
 // there is no meter.
 struct Section {
   std::string name;  // of an entry: "entry 1, A, "
+  std::int64_t playing = 0;  // of the entry
   bool bars = false;
   std::vector<Row> rows;
   std::int64_t units = kForEver;
@@ -202,7 +203,7 @@ std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_
     for (std::int64_t p = *first; p < *last; ++p) {
       line.append(static_cast<std::size_t>(gap), ' ');
       below.append(static_cast<std::size_t>(gap), ' ');
-      const auto hit = hitAt(*row.lane, p);
+      const auto hit = hitAt(*row.lane, p, s.playing);
       if (hit && row.lane->unit) steps.emplace_back(line.size(), hit->step);
       line += mark(hit ? std::optional(hit->level) : std::nullopt);
       if (seen.marks.find(line.back()) == std::string::npos) seen.marks += line.back();
@@ -291,6 +292,7 @@ std::variant<std::string, NoGrid> grid(const Performance& p, const std::optional
     auto s = sectionOf(passage->lanes, passage->meter, entry.length);
     if (!s) return tooFar;
     s->name = "entry " + std::to_string(i + 1) + ", " + entry.passage + ", ";
+    s->playing = entry.playing;
     sections.push_back(std::move(*s));
   }
 

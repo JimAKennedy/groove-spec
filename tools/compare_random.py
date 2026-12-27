@@ -43,7 +43,7 @@ ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], 
        {"ref": "p0"}, {"euclid": [3, 8]}, {"meter": "bar"})
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
-        "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid")
+        "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "again", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid")
 
 
 class Writer:
@@ -132,20 +132,25 @@ class Writer:
         places = [self.shuffled({"use": one(), "in": self.accent_item(metered)}) for _ in range(r.randint(1, 3))]
         return {key: self.shuffled({"lane": lane, "where": places, "else": one()})}
 
-    def law(self, lane, metered):
+    def law(self, lane, metered, in_passage):
         r = self.r
         q = r.choice((1, 2, 3, 4, 8, 100, 2147483647))
         law = {"lane": lane, "keep": "%d/%d" % (r.randint(0, q), q)}
         if self.chance(50):
             law["in"] = self.accent_item(metered)
-        return self.odder_law(law)
+        return self.rest_of_law(law, metered, in_passage)
 
-    def odder_law(self, law):
-        if self.chance(1):
-            law[self.r.choice(("keep", "voice", "pitch", "loop"))] = self.odd()
+    def rest_of_law(self, law, metered, in_passage):
+        r = self.r
+        if self.chance(12 if metered else 0.2):
+            law["loop"] = {"bars": r.choice((2, 4, 6, 8, 12, 48) if self.chance(90) else (1, 3, 7, 2**40, 2**59, 2**62))}
+        if self.chance(99.7 if in_passage else 0.2):
+            law["again"] = r.choice(("repeat", "redraw"))
+        if self.chance(0.5):
+            law[r.choice(("keep", "voice", "pitch", "loop", "again"))] = self.odd()
         return {"law": self.shuffled(law)}
 
-    def weights(self, kind, lane):
+    def weights(self, kind, lane, metered, in_passage):
         """A law for the voices or the steps of a lane that has them."""
         r = self.r
         if kind == "voice":
@@ -156,7 +161,7 @@ class Writer:
         law = {each: r.randint(0, most) for each in r.sample(known, r.randint(1, len(known)))}
         if not any(law.values()) and self.chance(95):
             law[r.choice(list(law))] = 1
-        return self.odder_law({"lane": lane, kind: law})
+        return self.rest_of_law({"lane": lane, kind: law}, metered, in_passage)
 
     def shuffled(self, members):
         """The same object with its keys in another order, now and then."""
@@ -193,15 +198,14 @@ class Writer:
             statements += self.processes()
         if self.version < 5 and self.chance(1):
             statements.append({"law": self.odd()})
-        if self.version >= 5 and (every_lane or self.chance(2)):  # in a passage a law is reserved
-            statements += [self.law(lane, metered) for lane in self.lanes if self.chance(60)]
+        if self.version >= 5:
+            statements += [self.law(lane, metered, not every_lane) for lane in self.lanes if self.chance(60)]
         # Whether or not the lane is played.
-        drawn = self.version >= 5 and (every_lane or self.chance(2))
         choices = []
         for kind, one, chosen in (("voice", self.voice, self.voices), ("pitch", self.pitch, self.tunings)):
             for lane in chosen:
-                if drawn and self.chance(40):
-                    choices.append(self.weights(kind, lane))
+                if self.version >= 5 and self.chance(40):
+                    choices.append(self.weights(kind, lane, metered, not every_lane))
                 elif self.chance(60):
                     choices.append(one(lane, metered))
         r.shuffle(choices)
@@ -221,7 +225,7 @@ class Writer:
         spec = {"schemaVersion": self.version}
         if self.version >= 4 and self.chance(20):
             spec["title"] = "a title"
-        if self.version >= 5 and self.chance(98):
+        if self.version >= 5 and self.chance(99):
             spec["seed"] = r.choice((0, 7, r.randrange(2**53), 2**53 - 1))
         self.comment(spec)
         lanes = {}
@@ -316,7 +320,7 @@ def question(seed, index):
     """(the text of spec `index` from `seed`, and of a declaration or None), as bytes"""
     writer = Writer(random.Random("%d:%d" % (seed, index)))
     spec = writer.spec()
-    if writer.chance(25):
+    if writer.chance(20):
         for _ in range(writer.r.choice((1, 1, 1, 2, 3))):  # with two faults, the first is reported
             spec = writer.broken(spec)
     declaration = writer.declaration() if writer.chance(30) else None

@@ -474,6 +474,71 @@ TEST(Laws, DrawingAVoiceChangesNoHit) {
     EXPECT_GT(heardOf, 1000u);
 }
 
+// What the word of a law says of every passage (design §3.10): with `repeat` every playing is the first;
+// the first is the same with both words; entries of another passage change nothing; and a loop comes round.
+TEST(Laws, ARepeatIsTheSameAndARedrawStartsTheSame) {
+    Generator g;
+    std::size_t redrawn = 0, heardOf = 0;
+    for (int i = 0; i < kCases; ++i) {
+        const auto written = [&] {
+            const Onsets onsets = onsetsOf(g.leaf());
+            return R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" + std::to_string(onsets.period) + "}";
+        };
+        const std::string hits = written(), other = written();
+        const std::string seed = std::to_string(g.between(0, 9007199254740991));
+        const std::int64_t bars = g.between(1, 4), offset = g.between(-20, 20);
+        const bool looped = g.between(0, 1) == 0, processed = g.between(0, 1) == 0;
+        // Passage A plays lane `a` three times, and B between them as often as `between` says.
+        const auto played = [&](const std::string& again, int between) {
+            const std::string law = std::string(R"({"law": {"lane": "a", )") +
+                                    (looped ? "\"loop\": {\"bars\": " + std::to_string(bars) + "}, " : "") + "\"again\": \"" + again + "\", ";
+            std::string order;
+            for (int n = 0; n < 3; ++n) {
+                for (int b = 0; b < between; ++b) order += R"({"passage": "B", "bars": 1}, )";
+                order += std::string(n ? R"(, {"passage": "A", "bars": 9})" : R"({"passage": "A", "bars": 9})") + (n < 2 && between ? ", " : "");
+            }
+            for (std::size_t at; (at = order.find(", , ")) != std::string::npos;) order.erase(at, 2);
+            const auto r = perform(
+                R"({"schemaVersion": 5, "seed": )" + seed +
+                R"(, "meter": "3/4", "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["shut", "open"]}}}, "passages": {"A": {"statements": [)" +
+                (processed ? R"({"process": {"type": "phase-shift-lock", "span": [0, 4], "lane": "a", "offset": )" + std::to_string(offset) + "}}, " : "") +
+                R"({"play": {"lane": "a", "pattern": )" + hits + "}}, " + law + R"("keep": "1/2"}}, )" + law +
+                R"("voice": {"shut": 2, "open": 1}}}]}, "B": {"statements": [{"play": {"lane": "a", "pattern": )" + other +
+                R"(}}, {"law": {"lane": "a", "keep": "1/2", "again": "redraw"}}]}}, "arrangement": [)" + order + "]}");
+            std::vector<std::vector<TimedHit>> playings;
+            const auto* p = std::get_if<Performance>(&r);
+            if (!p) {
+                ADD_FAILURE() << std::get<std::vector<Refusal>>(r).front().reason << order;
+                return std::vector<std::vector<TimedHit>>(3);
+            }
+            for (PlacedPassage entry : p->arrangement) {
+                if (entry.passage != "A") continue;
+                EXPECT_EQ(entry.playing, static_cast<std::int64_t>(playings.size()));
+                entry.start = Time{};
+                playings.push_back(std::get<std::vector<TimedHit>>(hitsOf(entry, p->passages.at(0).lanes.at(0))));
+            }
+            return playings;
+        };
+        const auto same = [](const std::vector<TimedHit>& a, const std::vector<TimedHit>& b) {
+            return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const TimedHit& x, const TimedHit& y) {
+                return x.at.num == y.at.num && x.at.den == y.at.den && x.voice == y.voice;
+            });
+        };
+        const std::string at = hits + " by " + seed;
+        const auto repeat = played("repeat", 0), redraw = played("redraw", 0), apart = played("redraw", 2);
+        ASSERT_EQ(repeat.size(), 3u) << at;
+        for (std::size_t n = 0; n < 3; ++n) {
+            ASSERT_TRUE(same(repeat[n], repeat[0])) << at;
+            ASSERT_TRUE(same(redraw[n], apart[n])) << at;
+        }
+        ASSERT_TRUE(same(redraw[0], repeat[0])) << at;
+        heardOf += repeat[0].size();
+        redrawn += same(redraw[1], redraw[0]) ? 0 : 1;
+    }
+    EXPECT_GT(heardOf, 1000u);
+    EXPECT_GT(redrawn, static_cast<std::size_t>(kCases) / 2);
+}
+
 // What a drawn law says of every pattern (design §3.10): a greater chance only adds hits, none are
 // added to those of the pattern, one at 1/1 changes nothing, and it leaves another lane alone.
 // All hold whatever processes act, and over the shortest period too.

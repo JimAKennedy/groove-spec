@@ -177,6 +177,7 @@ bool isWhole(const Choice& choice, const Lane& lane) {
 
 // Whether `law` could have been read, as `isWhole` for a choice.
 bool isWhole(const Law& law, const Lane& lane) {
+  if (law.loop && *law.loop < 1) return false;
   if (law.kind == Law::Kind::Keep)
     return law.keep.num >= 0 && law.keep.den >= 1 && law.keep.num <= law.keep.den &&
            law.keep.den <= chance::kGreatest;
@@ -192,6 +193,12 @@ bool isWhole(const Law& law, const Lane& lane) {
     sum += weight;
   }
   return sum > 0;
+}
+
+// `bars` bars of `meter`, in whole notes.
+std::optional<Time> inWholeNotes(const EvaluatedMeter& meter, std::int64_t bars) {
+  const auto bar = detail::repeated(Time{meter.pulse.num, meter.pulse.den}, meter.bar);
+  return bar ? detail::repeated(*bar, bars) : std::nullopt;
 }
 
 // Which pulses of one period of `onsets` it holds.
@@ -301,8 +308,11 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
   };
   const auto draw = [&](const Law& law) -> std::optional<detail::LocatedError> {
     const auto lane = lanes.find(law.lane);
-    if (lane == lanes.end() || !isWhole(law, *lane->second) || !seed)
-      return refuseLaw(law, entryError(Error::Kind::InvalidArgument, "a law needs a seed, and a lane that has what it draws"));
+    if (lane == lanes.end() || !isWhole(law, *lane->second) || !seed || (law.loop && !meter.written))
+      return refuseLaw(law, entryError(Error::Kind::InvalidArgument,
+                                       "a law needs a seed, a lane that has what it draws, and a meter for its loop"));
+    if (law.again.has_value() != (part.passage != nullptr))
+      return refuseLaw(law, entryError(Error::Kind::InvalidArgument, "a law says what it does again in a passage, and only there"));
     std::optional<Onsets> in;
     if (law.in) {
       auto held = evaluateAccent(*law.in, meter, lane->second->pulse, evaluator);
@@ -314,9 +324,26 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       }
       in = std::get<Onsets>(std::move(held));
     }
+    std::optional<std::int64_t> loop;
+    if (law.loop) {
+      const auto length = meter.written ? inWholeNotes(meter.evaluated, *law.loop) : std::nullopt;
+      const auto steps = length ? std::optional(detail::Steps(Pulse{length->num, length->den}, lane->second->pulse)) : std::nullopt;
+      if (steps && steps->y != 1) {
+        auto located = refuseLaw(law, entryError(Error::Kind::InvalidArgument,
+                                                 "a loop of " + std::to_string(*law.loop) + (*law.loop == 1 ? " bar" : " bars") +
+                                                     " is not a whole number of pulses of lane '" + law.lane + "'"));
+        located.pointer += "/loop";
+        return located;
+      }
+      if (steps) loop = detail::product(steps->xa, steps->xb);
+      if (!loop)
+        return refuseLaw(law, entryError(Error::Kind::PeriodTooLong, "working out how long the law's loop is takes more than 64 bits"));
+    }
     const auto play = playOf.find(law.lane);
     if (play == playOf.end()) return std::nullopt;
     PerformedLaw performed;
+    performed.loop = loop;
+    performed.again = law.again;
     performed.kind = law.kind;
     performed.keep = law.keep;
     performed.key = chance::key(static_cast<std::uint64_t>(*seed), part.passage ? part.passage->name : "",
@@ -365,12 +392,6 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       if (holds[static_cast<std::size_t>(pulse % each.in.period)]) concerned.push_back(pulse);
   }
   return std::nullopt;
-}
-
-// `bars` bars of `meter`, in whole notes.
-std::optional<Time> inWholeNotes(const EvaluatedMeter& meter, std::int64_t bars) {
-  const auto bar = detail::repeated(Time{meter.pulse.num, meter.pulse.den}, meter.bar);
-  return bar ? detail::repeated(*bar, bars) : std::nullopt;
 }
 
 // A break as a lane whose pulse is `lane` meets it. Empty when 64 bits do not hold it.
@@ -565,6 +586,7 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
                                                  detail::EvaluatedDocument& out) {
   std::unordered_map<std::string, std::size_t> passages;
   for (std::size_t i = 0; i < doc.passages.size(); ++i) passages.emplace(doc.passages[i].name, i);
+  std::vector<std::int64_t> playings(doc.passages.size());  // of each passage, so far
   Time start;
   for (std::size_t i = 0; i < doc.arrangement.size(); ++i) {
     const Entry& entry = doc.arrangement[i];
@@ -603,7 +625,7 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
       e.lane = play.lane;
       return refuse(std::move(e));
     }
-    out.arrangement.push_back(PlacedPassage{entry.passage, start, *length});
+    out.arrangement.push_back(PlacedPassage{entry.passage, start, *length, playings[found->second]++});
     start = *end;
   }
   return std::nullopt;
@@ -620,12 +642,11 @@ std::optional<Pulse> parseUnit(std::string_view text) {
 }
 
 std::vector<Part> partsOf(const Document& doc) {
-  static const std::vector<Law> none;
   std::vector<Part> parts;
   if (doc.arrangement.empty()) parts.push_back(Part{nullptr, doc.plays, doc.processes, doc.choices, doc.laws});
   else
     for (const Passage& passage : doc.passages)
-      parts.push_back(Part{&passage, passage.plays, passage.processes, passage.choices, none});
+      parts.push_back(Part{&passage, passage.plays, passage.processes, passage.choices, passage.laws});
   return parts;
 }
 
@@ -647,7 +668,7 @@ std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& d
     const MeterInForce& meter = hasOwn ? own : shared;
     // Every pointer and every refusal of a statement holds the passage's name.
     if (part.passage)
-      for (std::size_t i = 0; i < part.plays.size() + part.processes.size() + part.choices.size(); ++i)
+      for (std::size_t i = 0; i < part.plays.size() + part.processes.size() + part.choices.size() + part.laws.size(); ++i)
         if (auto e = evaluator.countWork(static_cast<std::int64_t>(part.passage->name.size())))
           return LocatedError{*std::move(e), base, part.passage->at};
     EvaluatedPart evaluated;

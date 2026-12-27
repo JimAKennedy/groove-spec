@@ -1,0 +1,21 @@
+{
+  "case": "law-loop-of-three-bars-before-pulse-0",
+  "description": "Its place before pulse 0 is counted back from the end of the loop, not modulo 2^64.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "loop": {"bars": 3}}},
+      {"process": {"type": "phase-shift-lock", "lane": "hat", "span": [0, 1], "offset": 20}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "loop": 48, "key": "ac68004ea9007d40"}], "shifts": [{"at": "1/1", "offset": 20}], "sounds": {"from": 0, "to": 96, "pulses": [1, 2, 6, 8, 11, 13, 17, 19, 21, 22, 26, 28, 31, 33, 36, 39, 44, 45, 46, 47, 51, 54, 55, 58, 59, 61, 62, 63, 65, 67, 69, 70, 74, 76, 79, 81, 84, 87, 92, 93, 94, 95]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

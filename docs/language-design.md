@@ -705,10 +705,26 @@ voice (§3.8) or which step (§3.9) each hit takes:
    {"law": {"lane": "bass", "pitch": {"0": 5, "3": 1, "-2": 1}}}]}
 ```
 
+In a passage (§3.7) a law also says what happens when the passage plays again, and anywhere a law can draw a few bars and play them round:
+
+<!-- example: document -->
+```json
+{"schemaVersion": 5, "seed": 7, "meter": "4/4",
+ "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "open"]}}},
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+     {"law": {"lane": "hat", "keep": "3/4", "loop": {"bars": 2}, "again": "redraw"}},
+     {"law": {"lane": "hat", "voice": {"closed": 7, "open": 1}, "again": "repeat"}}]}},
+ "arrangement": [{"passage": "A", "bars": 4}, {"passage": "A", "bars": 4}]}
+```
+
+Two bars of the hat are drawn and played twice, and the second time the passage plays, two others are. The voice of each pulse is the same both times.
+
 A law names a `lane` and has exactly one of `keep`, `voice` and `pitch`, which is its **kind**.
 
 - **`seed`**, at the root, is an integer from 0 to 9007199254740991, the greatest that every JSON tool holds exactly. Here and in a weight, `-0` is the integer 0. A document
-  with a law that is not reserved must have one. Without a law it is allowed and does nothing.
+  of version 5 with a law must have one. Without a law it is allowed and does nothing.
 - **`keep`** is how likely a hit is to sound: `p/q`, two decimal integers without sign or leading zero, with 0 ≤ *p* ≤ *q* and
   1 ≤ *q* ≤ 2147483647. The limit is on *q* as written, and the chance is then read reduced. At `0/1` no hit sounds, and at `1/1` every one does.
 - **`voice`** gives a **weight** to each voice that a hit may take, and **`pitch`** to each step. The hat above is open about twice as
@@ -720,34 +736,43 @@ A law names a `lane` and has exactly one of `keep`, `voice` and `pitch`, which i
   **concerns** only the hits it contains, and the others always sound. Without it the law concerns every hit.
 - **A law chooses among the hits its lane has.** It never adds one, nor changes an accent, and one for voices or steps drops none. It does not play the lane:
   at the root a lane with only a law is still unconstrained (§1).
-- A lane has at most one law of each kind. It has not both a `voice` statement and a law for its voices, nor both a `pitch` statement and a law
-  for its steps. A reserved law is not read, and so does not count.
-- A law in a passage, and one with `loop`, is reserved.
+- **`loop`** is a length, `{"bars": n}` with *n* at least 1, in bars of the meter in force. The draws of that many bars from pulse 0 of the lane are played round, before and
+  after. It must be a whole number of the lane's pulses, else it is an `invalid-argument`, and it need not be one of the pattern's periods. Without it the draws never repeat.
+- **`again`** says what the law does when its passage plays again. With `repeat` it draws the same each time, and with `redraw` it draws anew each time. Every
+  law in a passage has it, since neither is what everyone expects, and a law at the root, where nothing plays again, has not. Two laws of one lane may differ in it.
+- A lane has at most one law of each kind, or with an arrangement at most one in each passage. It has not both a `voice` statement and a law for its voices, nor both a `pitch` statement and a law
+  for its steps, in the same `statements`. In a passage that does not play the lane a law has no effect, though it is read, evaluated and checked as any other.
 
-**The draw belongs to the pulse.** Each pulse of the lane has one draw for each kind of law, which depends on nothing but the seed, the lane's name, the kind of law and
-the number of the pulse, counted from the start and not from the repeat of the pattern. So:
+**The draw belongs to the pulse.** Each pulse of the lane has one draw for each kind of law, which depends on nothing but the seed, the passage's name, the lane's name, the kind of law,
+the number of the pulse, counted from the start of the piece or of the entry and not from the repeat of the pattern, and, for a law with `redraw`, the **playing**: how many entries before this one name the same passage, 0 for the first.
+Other passages do not count, however many come between. So:
 
 - whether a pulse sounds is found at once, without playing what comes before it;
 - raising `keep` with the same seed only adds hits, and lowering it only takes some away;
 - changing the pattern in one place, or another lane anywhere, changes nothing elsewhere;
 - drawing the voices of a lane changes none of its steps, nor which of its hits are kept;
-- renaming a lane draws it anew. The order in which lanes are written means nothing, as everywhere.
+- the first time a passage plays it is the same with `repeat` as with `redraw`, so changing one to the other changes only the times after it;
+- adding an entry of another passage anywhere changes no draw;
+- renaming a lane or a passage draws it anew. The order in which lanes are written means nothing, as everywhere.
+
+An engine that starts the whole arrangement over at its end plays the same piece again: its playings count from 0 each time.
 
 **How a draw is made.** Everything here is on whole numbers modulo 2^64, `>>` moves bits to the right, and constants are hexadecimal.
 
 - *S*(*k*, *i*) is output *i*, counting from 0, of the published generator SplitMix64 started from *k*. With *z* = *k* + (*i* + 1) · `9E3779B97F4A7C15`,
   *z* becomes (*z* xor (*z* >> 30)) · `BF58476D1CE4E5B9`, then (*z* xor (*z* >> 27)) · `94D049BB133111EB`, and the output is *z* xor (*z* >> 31).
 - The **key** of a law is a 64-bit FNV-1a hash: starting from `CBF29CE484222325`, each byte in turn is put into the hash by xor and the result
-  multiplied by `100000001B3`. The bytes are the seed as eight, the lowest first; a zero; the lane's name; a zero; and the word `keep`, `voice` or `pitch`.
-- The **draw** of pulse *n* is *S*(*S*(key, 0), *n*). A pulse before 0, which a shift can reach, is counted modulo 2^64
+  multiplied by `100000001B3`. The bytes are the seed as eight, the lowest first; the name of the law's passage, and none at the root; a zero; the lane's name; a zero; and the word `keep`, `voice` or `pitch`.
+- The **draw** of pulse *n* in playing *r* is *S*(*S*(key, *r*), *n*). *r* is 0 at the root and with `repeat`. With a `loop` of *L* pulses, *n* is first taken modulo *L*, from 0 to *L* − 1 though *n* be below 0. Without one, a pulse before 0, which a shift can reach, is counted modulo 2^64
   here; whether a law concerns it is found as for any pulse, the lane repeating before pulse 0 as it does after.
 - With *u* the upper 32 bits of the draw, the **choice among *w*** is ⌊*u* · *w* / 2^32⌋. For a `keep` of *p*/*q* the hit is kept when the choice among *q* is less than *p*.
 - For weights, *w* is their sum, and the hit takes the first voice or step whose weight, added to the weights before it, is greater than the choice.
   Voices go in the order the lane names them and steps from the lowest up. So the order in which weights are written means nothing.
 
 To check an implementation by: *S*(0, 0) is `e220a8397b1dcdaf`; the hash of the one byte `a` is `af63dc4c8601ec8c`; in the first document above
-the key is `62cf1f80de286a44` and the first sixteen pulses are `....xxx...xxx.xx`; and in the second the hat's key is `ec79f99336fe6211` and
-its first sixteen voices are `ccpppccccocccccc`.
+the key is `62cf1f80de286a44` and the first sixteen pulses are `....xxx...xxx.xx`; in the second the hat's key is `ec79f99336fe6211` and
+its first sixteen voices are `ccpppccccocccccc`; and in the third the keys are `d9a5a5a544d0b67d` for `keep` and `d21bbfe4eae0e3d6` for `voice`, and the first two bars are
+`xxxx..xx..xx.xxxx...xx..xx.x..x.` in the first playing and `.xxxxxx....x.xx..xxxx.x..xxxxxxx` in the second.
 
 **With processes** (§3.4). Laws act on the pattern, before every process:
 
@@ -759,7 +784,8 @@ its first sixteen voices are `ccpppccccocccccc`.
 - a hit that a process silences, or that is not kept, has its own draw of a voice or a step all the same, so those of the others do not change.
 
 **The period.** A law with `in` lengthens the lane's period (§3.5) to the lcm of what it was and of the period of `in`, as an accent's would count
-there. The draws do not repeat, so no period takes them in: the period is that of the pattern and what is chosen by position.
+there. The draws are no part of it, those of a `loop` included: the period is that of the pattern and what is chosen by position. So a loop is no reason
+for an engine with few steps to refuse a document.
 
 ---
 
@@ -798,7 +824,7 @@ there. The draws do not repeat, so no period takes them in: the period is that o
 | `lanes.*.pitch`, and `statements`: `pitch` | version 4 |
 | `statements`: `role`, `relation`, `section`, `require`, `prefer`, `lock` | reserved |
 | `seed`, and `statements`: `law` | version 5 |
-| `statements`: `law` before version 5, and some laws after it (§3.10); process types `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
+| `statements`: `law` before version 5; process types `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
 | pattern expressions: `archetype` | reserved |
 
@@ -829,7 +855,7 @@ there. The draws do not repeat, so no period takes them in: the period is that o
   levels are evaluated first, in order, `bar` being judged by its own rule (§3.6) as
   soon as it is evaluated, then each statement's `play` is evaluated in statement order, its pattern and then its
   accent, a list's patterns in
-  order, then each `voice`, `pitch` and `law` together, in statement order, the `in` of each `where` in order or of the law, and then each named pattern that neither a meter nor a statement reaches, in
+  order, then each `voice`, `pitch` and `law` together, in statement order, the `in` of each `where` in order, or of the law and then its `loop`, and then each named pattern that neither a meter nor a statement reaches, in
   the order the names are written. The document's meter and every passage count here,
   whether or not an entry comes to use them. With an arrangement, each passage is evaluated in
   place of the statements, in the order the passages are written, its own meter and then
@@ -951,7 +977,7 @@ A declaration of any version is checked against a document of any version.
   lane's is. Both are compared with what the lane declares, whether or not a hit takes such a step, and only where a `pitch`
   statement or a law for its steps names the lane. The two ranges are compared as numbers, though the units differ.
 - `laws` lists the kinds of law (§3.10) an engine performs, each at most once, and is empty when absent. The kinds are `keep`, `voice` and `pitch`. An engine that
-  performs `keep` performs it with `in`. A law needs its kind listed though it changes nothing, and what it concerns counts in the period checked
+  performs a kind performs it with `loop` and both words of `again`, and `keep` with `in`. A law needs its kind listed though it changes nothing, and what it concerns counts in the period checked
   whatever its chance and whether or not the engine performs it.
 - The check reports every missing capability, not the first. `lanes` comes
   first, then `arrangement`, `passages` and `entries`. Then the statements in order, passage by
@@ -1104,7 +1130,9 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | A `keep` is `p/q` from `0/1` to `1/1`, with *q* at most 2147483647 | `"keep": "5/4"` |
 | A law's `voice` gives voices of a lane that has `voices`, and its `pitch` steps in the range of a lane that has `pitch`, each an integer of at least 0; together they are above 0 and at most 2147483647 | `"voice": {"open": 0}` |
 | A law's `in` goes with `keep`, and is what one item of an `accent` list may be | `"in": []` |
-| A lane has at most one `law` of each kind, and none for voices beside a `voice`, nor for steps beside a `pitch` | two `law`s with `keep` for `hat` |
+| A law's `loop` is `{"bars": n}` with *n* at least 1, where a meter is in force | `"loop": 2` |
+| A law in a passage has `again`, `repeat` or `redraw`, and one at the root has not | a `law` in a passage without `again` |
+| A lane has at most one `law` of each kind, or one in each passage, and there none for voices beside a `voice`, nor for steps beside a `pitch` | two `law`s with `keep` for `hat` |
 | No other key appears anywhere | `"colour": "red"` |
 
 Lane, pattern and passage names exclude `.` because descriptor paths (§3.3) use it as
@@ -1129,8 +1157,7 @@ counts as the expression's one operator, so it stands alone. In versions 1 and 2
 `transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
 of any other type, or of any other shape, is reported as `process`. From version 3 a
 `process` whose type is reserved is reported by its type, located at the value of `process`, and is not read
-further, so `lanes` beside it is not judged. From version 5 a `law` in a passage, and one at the root that is an object with
-the key `loop`, whatever its value, is reported as `law` in the same way. A `schemaVersion` above 5 stops reading
+further, so `lanes` beside it is not judged. A `schemaVersion` above 5 stops reading
 with the one problem `schemaVersion N`, located at `/schemaVersion`, because a reader cannot know what else a
 newer version changed. In a document with
 `statements`, a lane with no `play` is unsupported as `unconstrained lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
@@ -1153,7 +1180,7 @@ that holds both reports only the malformed one.
 - Two `play` statements for one lane: the second statement, `/statements/1`, or in a
   passage `/passages/A/statements/1`.
 - Two `voice` statements for one lane, or two `pitch` statements, or two `law`s of one kind, or a `voice` and a `law` for voices, or a `pitch` and a `law` for steps: the second statement, likewise.
-- A `law` in a document with no `seed`, one with none or more than one of its kinds, or one with `in` and no `keep`: the value of `law`. Weights whose sum is 0 or too
+- A `law` in a document with no `seed`, one with none or more than one of its kinds, one with `in` and no `keep`, or one in a passage with no `again`: the value of `law`. A law at the root with `again`: the value of `again`, a key that is not allowed there. Weights whose sum is 0 or too
   great: the value of `voice` or `pitch`.
 - A `voice` with neither or both of `cycle` and `where`, with `where` and no `else`, or with `cycle` and `else`: the value of
   `voice`.
@@ -1234,14 +1261,14 @@ the fault. When all have been read, the statement is the fault where an earlier 
 A `pitch` statement is read as a `voice` is, its `lane` being the fault when that has no `pitch`, and each step where a voice would
 stand being the fault when it is not an integer in the lane's range. A lane may have one of each in the same `statements`.
 
-From version 5 a statement at the root may be a `law`, whose value must be an object, else it is the fault. Then, where it has `loop`, it is
-reported and is not read further. Its keys come next, in the order written, each `lane`, `keep`, `voice`, `pitch` or `in`, the first other being the fault at
-its value. Then the value of `law` is the fault when `lane` is missing, when it does not have exactly one of `keep`, `voice` and `pitch`, or when it has `in` without `keep`, and then when the root has no key `seed`. Then `lane` is read, wherever it
+From version 5 a statement may be a `law`, whose value must be an object, else it is the fault. Its keys come next, in the order written, each `lane`, `keep`, `voice`, `pitch`, `in`, `loop` or, in a passage, `again`, the first other being the fault at
+its value. Then the value of `law` is the fault when `lane` is missing, when it does not have exactly one of `keep`, `voice` and `pitch`, when it has `in` without `keep`, or when it stands in a passage and has no `again`, and then when the root has no key `seed`. Then `lane` is read, wherever it
 is written: it must name a declared lane, which has `voices` where the law has `voice` and `pitch` where it has `pitch`, else the fault is at that value. Then the others, in the order written. `keep` is a string of the form §3.10 gives, else it is the
-fault. `in` is what one item of an `accent` list may be, and an array is the fault. `voice` and `pitch` are each an object, else it is the fault. Its
+fault. `in` is what one item of an `accent` list may be, and an array is the fault. `loop` is a length as a process has (§3.4), and then its `bars` is the fault where no meter is in force. `again` is
+the string `repeat` or `redraw`, else it is the fault. `voice` and `pitch` are each an object, else it is the fault. Its
 weights are judged in the order written, each being the fault when its key is not a voice of the lane, or not a step in the lane's range written as §3.10 says, or
 when it is not an integer from 0 to 2147483647; and then the object is the fault when their sum is 0 or above 2147483647. When all have been read, the statement is the fault where
-an earlier one is a `law` of the same kind for the lane, or for a law with `voice` a `voice` statement, or for one with `pitch` a `pitch` statement.
+an earlier one of the same `statements` is a `law` of the same kind for the lane, or for a law with `voice` a `voice` statement, or for one with `pitch` a `pitch` statement.
 
 From version 2 an accent, alone or in a list, that is an object with the key `meter`
 names a level. Any other key in it is the fault, at that key's value, and then a value
@@ -1337,7 +1364,7 @@ A lane that a `pitch` statement names gives in the same way its **steps**, an in
 `p/q` of an octave, reduced (§3.9).
 
 A lane that a law names gives its **laws**, one for each, in statement order: `keep`, reduced; `voice` or `pitch`, the weights that are above 0, as an object like the document's but with its members in the order they are counted (§3.10); `in`, the hits of the lane the law
-concerns, ascending, only where the law has an `in`; and `key`, the law's key (§3.10) as 16 hexadecimal digits in lowercase. The lane's hits
+concerns, ascending, only where the law has an `in`; `loop`, in the lane's pulses, only where it has a `loop`; `again`, only in a passage; and `key`, the law's key (§3.10) as 16 hexadecimal digits in lowercase. The lane's hits
 are given as if there were no law. So the result says all that is needed to find whether any pulse sounds, and stays small though
 the lane never repeats. A lane whose voices a law draws gives no voices of its hits, and one whose steps a law
 draws gives the unit and no steps, since each is found from the draw. A tool that puts the members of an object in another order loses that of the voices, which is then to be taken from the document; that of the steps is found again from their numbers. A lane no law names has no laws, and a `seed` that no law uses leaves no trace.
@@ -1365,7 +1392,7 @@ bars from 8 to 24 of 4/4 gives `24/1` and 1. The hits, and the times in `changes
 shift. The number of moments counts towards an evaluator's limit on work.
 
 An implementation also gives a way to ask whether a given pulse of a lane
-**sounds**, by the rules of §3.4 and §3.10, at which accent level, and where a statement or a law gives its hits voices or steps, with which.
+**sounds**, by the rules of §3.4 and §3.10, in a given playing of its passage, the first unless another is asked for, at which accent level, and where a statement or a law gives its hits voices or steps, with which.
 
 A performance of a document with a meter also gives the meter: its pulse, reduced, the
 length of its bar in its own pulses, and the weight of each pulse in its period (§3.6).
@@ -1375,7 +1402,8 @@ the order written, whether an entry names it or not: its name, the lanes it play
 given as above and in the order `ensemble.lanes` writes them, and the meter in force in it, when there is one. A lane it does not play
 is not among them. Then each entry of the arrangement in order: the name of its passage,
 its start and its length, both in whole notes as `p/q`, reduced, so the first start is
-`0/1` and a length of eight bars of 4/4 is `8/1`. Every hit's time follows from these
+`0/1` and a length of eight bars of 4/4 is `8/1`. An entry of a passage of which a lane, as given above, has a law with `redraw` also has `playing`, how many entries before it name the same passage; any other
+has none, and there it makes no difference. Every hit's time follows from these
 (§3.7), and a performance stays small however long its entries are. Whole notes, because
 no one lane's pulse need fit every start.
 
@@ -1385,7 +1413,7 @@ A refusal has a kind. Seven kinds are part of the language, not of one evaluator
 | --- | --- | --- |
 | `malformed` | the document is not well formed (§4.2) | `pointer` (absent when the text is not JSON), `line`, `column` |
 | `unsupported` | the document uses a reserved or newer construct (§4, §4.2) | `pointer`, `construct`, `line`, `column` |
-| `invalid-argument` | a pattern's operator is given arguments it does not accept (§3.1), or a meter's `bar` a pattern that is not one length repeated (§3.6) | `pointer` |
+| `invalid-argument` | a pattern's operator is given arguments it does not accept (§3.1), a meter's `bar` a pattern that is not one length repeated (§3.6), or a law a `loop` that is not a whole number of its lane's pulses (§3.10) | `pointer` |
 | `unknown-name` | a `ref` names a pattern that is not declared, or an accent names a level the meter in force does not have, or names one where no meter is in force; an `in` is judged as an accent | `pointer`, `name` |
 | `circular-name` | named patterns refer to each other in a cycle | `pointer`, `name` |
 | `passage-length` | the length of an entry is not a whole number of pulses of a lane its passage plays (§3.7) | `pointer`, `name`, the passage, and `lane`, the first such lane in the order of the passage's statements |
@@ -1411,12 +1439,12 @@ in §4's order, located where its evaluation started: a level of the meter at
 `/meter/levels/<i>/pattern`, a statement's pattern at
 `/statements/<i>/play/pattern`, its accent at `/statements/<i>/play/accent`, or, in a
 list, at `/statements/<i>/play/accent/<k>` for the item it starts from, an `in` at
-`/statements/<i>/voice/where/<k>/in`, or under `pitch` likewise, or a law's at `/statements/<i>/law/in`, and a named pattern neither a meter nor a statement
+`/statements/<i>/voice/where/<k>/in`, or under `pitch` likewise, or a law's at `/statements/<i>/law/in`, a law's `loop` at `/statements/<i>/law/loop`, and a named pattern neither a meter nor a statement
 reaches at `/patterns/<name>`, even when the fault lies
 in a pattern it refers to. A lane whose combined period exceeds the evaluator's
 limit is located at `/statements/<i>/play`, or where it is a `voice` that makes it so long, at `/statements/<i>/voice`, or a `pitch` or a `law`, at that, and a meter whose own does at `/meter`, as is
 one written in a short form whose level does. A process whose times are beyond those an evaluator holds is refused at
-`/statements/<i>/process`, as `period-too-long` with `needs` 0. A level too long in a lane's pulses is
+`/statements/<i>/process`, as `period-too-long` with `needs` 0, and a law whose `loop` is, at `/statements/<i>/law` likewise. A level too long in a lane's pulses is
 located at the accent, or the `in`, that names it. In a passage each of these stands under
 `/passages/<name>`, as in `/passages/B/meter/levels/0/pattern` and
 `/passages/B/statements/0/play`. An entry's length is refused at `/arrangement/<i>`, and

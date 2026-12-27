@@ -1,0 +1,19 @@
+{
+  "case": "malformed-law-loop-meter-of-another-passage",
+  "description": "The meter of another passage is not in force in this one.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "passages": {
+      "B": {"meter": "3/4", "statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}]},
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "1/2", "loop": {"bars": 1}, "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "B", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/statements/1/law/loop/bars"}]
+  }
+}

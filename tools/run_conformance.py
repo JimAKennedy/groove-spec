@@ -245,7 +245,7 @@ def _check_shape(case):
         if not isinstance(entries, list):
             raise BadCase("expect/arrangement is not an array")
         for index, entry in enumerate(entries):
-            if not isinstance(entry, dict) or set(entry) != set(ENTRY_FIELDS):
+            if not isinstance(entry, dict) or set(entry) - {"playing"} != set(ENTRY_FIELDS):
                 raise BadCase("expect/arrangement/%d is not an entry" % index)
     elif "refused" in expect:
         refused = expect["refused"]
@@ -351,9 +351,10 @@ def _compare_part(base, expect, result):
             a, b = want[lane].get(field, none), got[lane].get(field, none)
             if a != b:
                 return "%slanes/%s/%s" % (base, lane, field), a, b
-        window = want[lane].get("sounds")
-        if window:
-            asked = [(p, hit_at(got[lane], p)) for p in range(window["from"], window["to"])]
+        windows = want[lane].get("sounds", [])
+        for window in windows if isinstance(windows, list) else [windows]:
+            playing = window.get("playing", 0)
+            asked = [(p, hit_at(got[lane], p, playing)) for p in range(window["from"], window["to"])]
             pulses = [p for p, hit in asked if hit is not None]
             if window["pulses"] != pulses:
                 return "%slanes/%s/sounds" % (base, lane), window["pulses"], pulses
@@ -385,10 +386,10 @@ def _compare_passages(expect, result):
             return difference
     want, got = expect["arrangement"], result.get("arrangement", [])
     for index in range(min(len(want), len(got))):
-        for field in ENTRY_FIELDS:
-            value = got[index].get(field, ABSENT)
-            if want[index][field] != value:
-                return "/expect/arrangement/%d/%s" % (index, field), want[index][field], value
+        for field in (*ENTRY_FIELDS, "playing"):
+            expected, value = want[index].get(field, ABSENT), got[index].get(field, ABSENT)
+            if expected != value:
+                return "/expect/arrangement/%d/%s" % (index, field), expected, value
     if len(want) != len(got):
         return "/expect/arrangement", len(want), len(got)
     return None

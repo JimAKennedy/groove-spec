@@ -104,21 +104,21 @@ def tick_of(time):
 
 
 def sections_of(result):
-    """[(lanes, start, length, meter)] in whole notes."""
+    """[(lanes, start, length, meter, playing)], the times in whole notes."""
     if "passages" in result:
         return [
             (result["passages"][e["passage"]]["lanes"], Fraction(e["start"]), Fraction(e["length"]),
-             result["passages"][e["passage"]].get("meter"))
+             result["passages"][e["passage"]].get("meter"), e.get("playing", 0))
             for e in result["arrangement"]
         ]
     meter = result.get("meter")
     unit = meter["bar"] * Fraction(meter["pulse"]) if meter else Fraction(1)
-    return [(result["lanes"], Fraction(0), LOOPED * unit, meter)]
+    return [(result["lanes"], Fraction(0), LOOPED * unit, meter, 0)]
 
 
 def beyond(sections):
     """Whether the engine says that it cannot play this, though its declaration does not."""
-    for lanes, start, length, _ in sections:
+    for lanes, start, length, _, _ in sections:
         if start + length > LONGEST:
             return True
         parts = math.lcm(start.denominator, length.denominator)
@@ -139,7 +139,7 @@ def options_for(document, sections):
     {(lane, voice, or None where it has none): (note, or None where it is guessed, whether tuned)}"""
     options, given = [], {}
     for name, declared in document["ensemble"]["lanes"].items():
-        played = [lanes[name] for lanes, _, _, _ in sections if name in lanes]
+        played = [lanes[name] for lanes, _, _, _, _ in sections if name in lanes]
         tuned = any(chooses(lane, "pitch") for lane in played)
         option = "--tuned" if tuned else "--note"
         if any(chooses(lane, "voice") for lane in played):
@@ -157,12 +157,12 @@ def options_for(document, sections):
 def notes_of(sections, given):
     """{lane: sorted [(tick, velocity, note, whether tuned)]}"""
     notes = {}
-    for lanes, start, length, _ in sections:
+    for lanes, start, length, _, playing in sections:
         for name, lane in lanes.items():
             pulse = Fraction(lane["pulse"])
             found = notes.setdefault(name, [])
             for p in range(math.ceil(length / pulse)):
-                hit = hit_at(lane, p)
+                hit = hit_at(lane, p, playing)
                 if hit is not None:
                     number, tuned = given[name, hit.get("voice")]
                     found.append((tick_of(start + p * pulse), VELOCITY[hit["level"]],
@@ -173,7 +173,7 @@ def notes_of(sections, given):
 def signatures_of(sections):
     """[(tick, beats, unit)] of the meters MIDI can write, where they change."""
     told, last = [], None
-    for _, start, _, meter in sections:
+    for _, start, _, meter, _ in sections:
         if meter is None:
             continue
         pulse = Fraction(meter["pulse"])
@@ -376,7 +376,7 @@ def check_drums(drums, scratch):
         path = ROOT / "examples/pieces" / (name + ".json")
         result = perform(path.read_bytes())
         hits = 0
-        for lanes, _, length, _ in sections_of(result):
+        for lanes, _, length, _, _ in sections_of(result):
             for lane in lanes.values():
                 pulses = length / Fraction(lane["pulse"]) if "passages" in result else 64
                 hits += sum(hit_at(lane, p) is not None for p in range(math.ceil(pulses)))
