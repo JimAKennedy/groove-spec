@@ -347,20 +347,20 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, conformance, guide
 **Evidence:** evidence/M013-S01.md
 **Plan:** M013-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `groovespec page` writes a page for every conformance case that performs. For a refused spec it writes none, and says why and exits as `show` does
-- [ ] The page is one file that runs no script and asks the network for nothing, and whatever a spec's texts and names hold is shown as text and never becomes markup
-- [ ] Every lane's pulse, voices, tuning, lengths, dynamics and comment can be read on it, and so can the piece's title, comment, meter and seed
-- [ ] The entries of an arrangement stand in order, each with its passage, its length and where it starts, and a spec without an arrangement is said to go round
-- [ ] Every cell of a `grid` can be read back from the density table in figures, and not by its shade alone, whether it holds, moves or is `null`
+- [x] `groovespec page` writes a page for every conformance case that performs. For a refused spec it writes none, and says why and exits as `show` does
+- [x] The page is one file that runs no script and asks the network for nothing, and whatever a spec's texts and names hold is shown as text and never becomes markup
+- [x] Every lane's pulse, voices, tuning, lengths, dynamics and comment can be read on it, and so can the piece's title, comment, meter and seed
+- [x] The entries of an arrangement stand in order, each with its passage, its length and where it starts, and a spec without an arrangement is said to go round
+- [x] Every cell of a `grid` can be read back from the density table in figures, and not by its shade alone, whether it holds, moves or is `null`
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG50 | A command writes a spec as a web page (the owner's request) | `tools/groovespec/` | Token `unit` over every case that performs and each kind of refusal | `done` |
-| GG51 | The page stands alone and is safe to open: no script, nothing fetched, and no text of a spec taken for markup | `tools/groovespec/` | Token `unit` with markup in every text and name a spec may hold; token `guide`, the page opened in the browser with the network shut off | `open` |
+| GG51 | The page stands alone and is safe to open: no script, nothing fetched, and no text of a spec taken for markup | `tools/groovespec/` | Token `unit` with markup in every text and name a spec may hold; token `guide`, the page opened in the browser with the network shut off | `done` |
 | GG52 | A section for the parts (the owner's request) | `tools/groovespec/` | Token `unit`, every key a lane may have found on the page | `done` |
 | GG53 | A section for the arrangement (the owner's request) | `tools/groovespec/` | Token `unit` over the cases with an arrangement, with meters that differ and an entry cut short | `done` |
 | GG54 | A section for the density table (the owner's request) | `tools/groovespec/` | Token `unit`, every cell of every case with a grid read back from the page | `done` |

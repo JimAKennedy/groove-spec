@@ -20,7 +20,7 @@ export const CHAPTERS = readdirSync(GUIDE).filter((name) => name.endsWith(".md")
   ...chapterOf(readFileSync(new URL(name, GUIDE), "utf8")),
 }));
 export const CHAPTER = `${SITE}/01-a-first-rhythm.html`;
-const browser = await chromium.launch(
+export const browser = await chromium.launch(
   process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" },
 );
 after(() => browser.close());

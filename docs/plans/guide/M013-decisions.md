@@ -16,3 +16,9 @@ and every choice made on the owner's behalf.
 - **Decision:** `--seed` is taken, and `--engine` and `--bars` are not — **Why:** a seed changes what the page draws. Whether an engine can play a spec is what `check` is for, and a page is of the whole piece.
 - **Decision:** rows that are the same are drawn once with their number — **Why:** the owner asked that of `show` in M005.
 - **Deferred:** whether the real pages of `gathering.json` and one Greek piece are approved waits at `M013/S02` task 3 — **Why:** only the owner can say.
+
+## 2026-12-27 — executing M013/S01
+
+- **Decision:** the arrangement table gives each entry's bars, counted through the piece as `show` counts them, and its start and length in whole notes — **Why:** the first is the number `--bars` takes, and the second is exact where a passage is cut short or has no meter.
+- **Decision:** the density table marks a cell whose passage does not play the lane with "not played here" — **Why:** a chance there has no effect, and the figure alone would mislead.
+- **Decision:** the README and chapter 8 of the guide got their lines on `page` with task 1, and not with task 2 as planned — **Why:** the drift check asks for both in the change that touches the command.
