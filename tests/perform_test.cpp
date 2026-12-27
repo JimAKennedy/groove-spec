@@ -4,7 +4,6 @@
 #include <groovespec/perform.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -392,24 +391,21 @@ std::string chainText(int names) {
 
 }  // namespace
 
-TEST(Perform, TimeGrowsInProportionToAChain) {
+// Counted and not timed, so that a busy machine cannot fail it.
+TEST(Perform, WorkGrowsInProportionToAChain) {
   const Capabilities all = caps(
       R"({"capabilitiesVersion": 1, "operators": ["euclid", "complement", "ref"], "maxPeriod": 64})");
-  const auto seconds = [&](int names) {
+  for (const int names : {1, 2, 100, 800}) {
+    // The first name is one expression of 4,096 pulses, and each after it is two, a complement
+    // and a ref. The lane and its pattern are 16 each. Evaluating each name from scratch would
+    // make it grow with the square of the names.
+    const std::int64_t work = 4096 + (names - 1) * std::int64_t{2 * 4096} + 2 * 16;
     const std::string text = chainText(names);
-    double best = 1e9;
-    for (int i = 0; i < 3; ++i) {
-      const auto start = std::chrono::steady_clock::now();
-      const auto r = groovespec::perform(text, all, Limits{65536, INT64_MAX});
-      const std::chrono::duration<double> took = std::chrono::steady_clock::now() - start;
-      EXPECT_TRUE(std::holds_alternative<Performance>(r));
-      best = std::min(best, took.count());
-    }
-    return best;
-  };
-  // Eight times the names. In proportion that is about 8; evaluating each name from
-  // scratch makes it about 64.
-  EXPECT_LT(seconds(800) / seconds(100), 24);
+    EXPECT_TRUE(std::holds_alternative<Performance>(groovespec::perform(text, all, Limits{65536, work}))) << names;
+    const auto r = refusals(text, all, Limits{65536, work - 1});
+    ASSERT_EQ(r.size(), 1u) << names;
+    EXPECT_EQ(r[0].kind, "too-much-work") << names;
+  }
 }
 
 TEST(Perform, HostileChainIsRefusedByDefault) {
