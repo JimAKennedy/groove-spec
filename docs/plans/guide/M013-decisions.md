@@ -1,0 +1,18 @@
+---
+class: gated
+---
+
+# M013 — decisions
+
+Append-only. Every question asked while planning and executing M013, its answer,
+and every choice made on the owner's behalf.
+
+## 2026-12-27 — planning M013
+
+- **Decision:** one design covers both slices, and was put to the owner with mock-ups made from `gathering.json`, `club.json` and the First Delphic Hymn as modes — **Why:** how a page looks is better judged than described.
+- **Q:** Which hits does the page draw, where one playing of a passage differs from another: every playing that differs, the first playing, or the rule alone with its uncertain hits hollow? — **A:** Every different playing, as recommended. One passage was shown drawn in all three ways.
+- **Q:** How is each lane's rule written: in words, as in the JSON, or both? — **A:** In words, as recommended.
+- **Q:** Are the design and the look of the mock-ups approved, so that both slices can be built? — **A:** Approve.
+- **Decision:** `--seed` is taken, and `--engine` and `--bars` are not — **Why:** a seed changes what the page draws. Whether an engine can play a spec is what `check` is for, and a page is of the whole piece.
+- **Decision:** rows that are the same are drawn once with their number — **Why:** the owner asked that of `show` in M005.
+- **Deferred:** whether the real pages of `gathering.json` and one Greek piece are approved waits at `M013/S02` task 3 — **Why:** only the owner can say.
