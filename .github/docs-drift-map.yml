@@ -23,6 +23,7 @@ mappings:
   - sources:
       - "include/**"
       - "examples/midi-engine/engine.h"
+      - "examples/midi-engine/drums.cpp"
       - "examples/midi-engine/engine.cpp"
       - "examples/midi-engine/CMakeLists.txt"
       - "python/groovespec/__init__.py"

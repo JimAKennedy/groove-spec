@@ -42,7 +42,7 @@ constexpr std::int64_t kFinest = std::int64_t{1} << 31;      // parts of a whole
 constexpr std::int64_t kMostPulses = std::int64_t{1} << 20;  // of a lane in one entry
 
 Refused tooMuch(const std::string& what) {
-  return Refused{false, {"this engine cannot play it: " + what}};
+  return Refused{false, {{"this engine cannot play it: " + what}}};
 }
 
 // Times below stay within 64 bits: a time is less than kLongest * kFinest parts, which is
@@ -125,8 +125,8 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
     for (const groovespec::Refusal& r : *refusals) {
       // What this engine lacks has no place in the text; what is wrong with the spec has.
       const std::string place =
-          r.line == 0 ? "" : std::to_string(r.line) + ":" + std::to_string(r.column) + ": ";
-      refused.reasons.push_back(place + r.reason);
+          r.line == 0 ? "" : std::to_string(r.line) + ":" + std::to_string(r.column);
+      refused.reasons.push_back({r.reason, place});
     }
     return refused;
   }
@@ -139,7 +139,7 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
     // It loops for ever, so somebody has to say when to stop.
     const Length asked = length.value_or(Length{});
     if (asked.in == Length::In::Bars && !p.meter)
-      return Refused{true, {"the spec has no meter, so it has no bars; use --whole-notes"}};
+      return Refused{true, {{"the spec has no meter, so it has no bars; use --whole-notes"}}};
     Time end{asked.count, 1};
     if (p.meter && asked.in != Length::In::WholeNotes) {
       const std::int64_t bar = p.meter->bar, num = p.meter->pulse.num;
@@ -153,7 +153,7 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
     if (p.meter) song.meters.push_back(Meter{0, *p.meter});
     return song;
   }
-  if (length) return Refused{true, {"the spec has an arrangement, and so its own length"}};
+  if (length) return Refused{true, {{"the spec has an arrangement, and so its own length"}}};
   for (const PlacedPassage& entry : p.arrangement) {
     const auto passage = std::find_if(p.passages.begin(), p.passages.end(),
                                       [&](const auto& each) { return each.name == entry.passage; });
@@ -178,7 +178,7 @@ std::variant<std::vector<Note>, Refused> playAhead(const Song& song) {
     const PlacedPassage entry{"", time(line.start), time(line.pulses * line.step)};
     const auto hits = groovespec::hitsOf(entry, *line.lane);
     if (const auto* error = std::get_if<groovespec::Error>(&hits))
-      return Refused{false, {error->message}};
+      return Refused{false, {{error->message}}};
     for (const groovespec::TimedHit& hit : std::get<std::vector<groovespec::TimedHit>>(hits))
       notes.push_back(noteOf(nearestTick(hit.at.num, hit.at.den), line.track, hit.level, hit.voice,
                              hit.step));

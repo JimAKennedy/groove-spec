@@ -311,6 +311,11 @@ def check_voices(engine, scratch):
     clash = turns("toms", "floor", "low")
     for document, options, says in (
         (with_(half), [], "--note hat.half=N"),
+        # Everything that is missing is told at once.
+        (with_(half, tuned), [], "--note hat.half=N"),
+        (with_(half, tuned), [], "--tuned drum=N"),
+        (with_(half), ["--note", "hat.hafl=61"], "--note hat.half=N"),
+        (with_(half), ["--note", "hat.hafl=61"], "hat.hafl"),
         (with_(half), ["--note", "hat.half=61", "--note", "hat.none=40"], "hat.none"),
         (clash, [], "'low' of lane 'toms' would have note 45, which 'floor' has"),
         (with_(hat), ["--note", "hat.none=40"], "hat.none"),
@@ -367,12 +372,24 @@ def check_options(engine, scratch):
     require(tracks[0][3] == 16 * TICKS, "16 whole notes by default")
     for name, number in zip(KIT["ensemble"]["lanes"], NUMBERS):
         require("%s = %d" % (name, number) in said, "%s is not told: %s" % (name, said))
+    lines = said.splitlines()
+    require("d = 76 (neither its name nor a stratum says which drum it is)" in lines, said)
+    require("note 36 plays kick and a: use --note to tell them apart" in lines, said)
+    require("note 42 plays hat_closed and c: use --note to tell them apart" in lines, said)
+    said, _ = written("--note", "d=36", "--note", "a=36", "--note", "kick=36", "--note", "b=40", "--note", "c=41")
+    require("tell them apart" not in said and "d = 36" in said.splitlines(), "notes that were asked for: %s" % said)
     _, tracks = written("--bpm", "90", "--whole-notes", "2", "--note", "d=60", "--note", "kick=35")
     require(tracks[0][2][0x51][0][1] == round(60e6 / 90).to_bytes(3, "big"), "tempo")
     require(tracks[0][3] == 2 * TICKS, "two whole notes")
     require((tracks[1][1][0][1], tracks[-1][1][0][1]) == ((10, 35), (10, 60)), "the notes asked for")
 
     check_voices(engine, scratch)
+
+    # The place of what is wrong comes straight after the file's name, so that an editor can go to it.
+    bad = scratch / "bad.json"
+    bad.write_bytes(b'{"schemaVersion": 1, "ensemble": {"lanes": {}},\n "statements": [], "x": 1}')
+    ran = run(engine, bad, out)
+    require(ran.returncode == 1 and ran.stderr.decode().splitlines() == ["%s:2:25: key not allowed: x" % bad], "%s" % ran)
 
     piece = scratch / "piece.json"
     piece.write_text(json.dumps({

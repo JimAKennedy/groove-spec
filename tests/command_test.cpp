@@ -111,6 +111,47 @@ TEST(CommandCheck, AnEngineThatCanPlayIt) {
   EXPECT_EQ(ran.out, "<stdin>: valid, and '" + engine.name() + "' can play it\n");
 }
 
+// A key that a later version has says which, and not only that this one lacks it.
+TEST(CommandCheck, AKeyOfALaterVersionNamesTheVersion) {
+  const auto root = [](const std::string& version, const std::string& more) {
+    return checkOf("{\"schemaVersion\": " + version + ",\n \"ensemble\": {\"lanes\": {}}, \"statements\": [],\n " +
+                   more + "}");
+  };
+  EXPECT_EQ(root("1", "\"meter\": \"4/4\""), "<stdin>:3:11: meter needs schemaVersion 2\n");
+  EXPECT_EQ(root("1", "\"passages\": {}"), "<stdin>:3:14: passages needs schemaVersion 2\n");
+  EXPECT_EQ(root("1", "\"arrangement\": []"), "<stdin>:3:17: arrangement needs schemaVersion 2\n");
+  EXPECT_EQ(root("3", "\"title\": \"\""), "<stdin>:3:11: title needs schemaVersion 4\n");
+  EXPECT_EQ(root("2", "\"comment\": \"\""), "<stdin>:3:13: comment needs schemaVersion 4\n");
+  EXPECT_EQ(root("3", "\"voices\": []"), "<stdin>:3:12: key not allowed: voices\n");
+  for (const std::string key : {"voices", "pitch", "comment"})
+    EXPECT_EQ(checkOf("{\"schemaVersion\": 3, \"statements\": [], \"ensemble\": {\"lanes\": {\"hat\": {\n\"" + key +
+                      "\": 1}}}}"),
+              "<stdin>:2:" + std::to_string(key.size() + 5) + ": " + key + " needs schemaVersion 4\n");
+  const auto statement = [](const std::string& version, const std::string& key) {
+    return checkOf("{\"schemaVersion\": " + version + ", \"ensemble\": {\"lanes\": {}}, \"statements\": [{\n\"" + key +
+                   "\": {}}]}");
+  };
+  EXPECT_EQ(statement("3", "voice"), "<stdin>:2:10: voice needs schemaVersion 4\n");
+  EXPECT_EQ(statement("1", "pitch"), "<stdin>:2:10: pitch needs schemaVersion 4\n");
+  EXPECT_EQ(statement("2", "process"), "<stdin>:2:12: process needs schemaVersion 3\n");
+  EXPECT_EQ(checkOf("{\"schemaVersion\": 2, \"ensemble\": {\"lanes\": {}}, \"arrangement\": [{}],\n"
+                    "\"passages\": {\"A\": {\"statements\": [], \"comment\": \"\"}}}"),
+            "<stdin>:2:49: comment needs schemaVersion 4\n");
+}
+
+TEST(CommandCheck, AListOfAccentsNamesItsVersion) {
+  EXPECT_EQ(checkOf("{\"schemaVersion\": 1, \"ensemble\": {\"lanes\": {\"kick\": {\"pulse\": \"1/16\"}}}, \"statements\": [\n"
+                    "{\"play\": {\"lane\": \"kick\", \"pattern\": {\"euclid\": [4, 16]}, \"accent\": []}}]}"),
+            "<stdin>:2:69: a list of accents needs schemaVersion 2\n");
+}
+
+TEST(CommandCheck, ALaneThatNothingPlaysIsNamed) {
+  EXPECT_EQ(checkOf("{\"schemaVersion\": 1, \"statements\": [],\n \"ensemble\": {\"lanes\": {\n"
+                    "\"kick\": {\"pulse\": \"1/16\"},\n\"hat\": {\"pulse\": \"1/16\"}}}}"),
+            "<stdin>:3:9: lane 'kick' has no play statement, so nothing says what it plays\n"
+            "<stdin>:4:8: lane 'hat' has no play statement, so nothing says what it plays\n");
+}
+
 // One spec for each kind of refusal.
 TEST(CommandCheck, SaysWhatIsWrongAndWhere) {
   EXPECT_EQ(checkOf("{\"schemaVersion\": 1,\n oops"),

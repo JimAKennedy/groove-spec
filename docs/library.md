@@ -24,7 +24,7 @@ each function promises.
 include(FetchContent)
 FetchContent_Declare(groovespec
   GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
-  GIT_TAG v3.0.0)
+  GIT_TAG v4.0.0)
 FetchContent_MakeAvailable(groovespec)
 ```
 

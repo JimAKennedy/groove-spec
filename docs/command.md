@@ -186,12 +186,22 @@ wrote toms-build.mid: 153 notes
 ```
 
 It prints the MIDI note it gave each lane. A spec says nothing of tempo or of which drum a lane is, so those are
-options:
+options.
+
+It guesses a lane's note from its name: `kick`, `open_hat` and `ride` are drums it knows. For another name it goes by the lane's
+`stratum`, which says how high the drum sounds beside the others, `"low"`, `"mid"` or `"high"`, and takes a kick, a snare or a hat for it:
+
+```json
+{"boom": {"pulse": "1/16", "stratum": "low"}}
+```
+
+Where neither says, it plays a wood block and tells you so. It also tells you when two lanes have the same note, since you could
+not tell them apart. Give one another note with `--note`:
 
 | Option | What it sets | Unless told |
 |---|---|---|
 | `--bpm N` | The tempo, in quarter notes a minute | 120 |
-| `--note LANE=N` | The MIDI note of a lane. Use it once for each lane | Guessed from the lane's name, or else its `stratum` |
+| `--note LANE=N` | The MIDI note of a lane. Use it once for each lane | Guessed, as above |
 | `--bars N` | How much to write of a spec that loops | 16 bars |
 | `--whole-notes N` | The same, for a spec with no meter | 16 whole notes |
 | `--live` | Plays it a block at a time, as an audio callback would. The file is the same | Off |
