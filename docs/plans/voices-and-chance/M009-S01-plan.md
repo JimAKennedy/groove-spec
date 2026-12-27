@@ -10,17 +10,17 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A law keeps hits by chance at the root, in both evaluators
-- [ ] Task 2 — The programs take a seed and play a law, and the slice closed
+- [x] Task 2 — The programs take a seed and play a law, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the owner approves before code: the generator, its key, the order in which laws and processes act, and how a result describes a lane that never repeats
-- [ ] A law keeps each hit of a lane with a stated chance, and a chance of 0 and of 1 are each a case
-- [ ] A law can concern only the hits that a pattern or a level of the meter names, and leaves the others as they were
-- [ ] Both evaluators give the same hits for the same seed, using whole numbers alone, and whether a hit sounds is found without playing what comes before it
-- [ ] Over many seeds the number of hits kept follows the law, within a stated bound
-- [ ] A document with a law and no seed is refused, and the command can take another seed
-- [ ] §1 of the design no longer tests laws over many seeds alone
+- [x] The design settles, and the owner approves before code: the generator, its key, the order in which laws and processes act, and how a result describes a lane that never repeats
+- [x] A law keeps each hit of a lane with a stated chance, and a chance of 0 and of 1 are each a case
+- [x] A law can concern only the hits that a pattern or a level of the meter names, and leaves the others as they were
+- [x] Both evaluators give the same hits for the same seed, using whole numbers alone, and whether a hit sounds is found without playing what comes before it
+- [x] Over many seeds the number of hits kept follows the law, within a stated bound
+- [x] A document with a law and no seed is refused, and the command can take another seed
+- [x] §1 of the design no longer tests laws over many seeds alone
 
 ## Validation
 

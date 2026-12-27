@@ -12,7 +12,7 @@ play, and plays the rest. It starts with drums alone, one sound for each lane, w
 
 The code is from [`examples/midi-engine/`](../examples/midi-engine), which CI builds and
 checks against a second evaluator on Linux, macOS and Windows. `drums.cpp` there is the
-engine for drums alone, in one file, and `engine.cpp` the one that adds voices and tuning.
+engine for drums alone, in one file, and `engine.cpp` the one that adds voices, tuning and chance.
 
 [The language design](language-design.md) says what a spec means. The headers in `include/groovespec/` say what
 each function promises.
@@ -205,12 +205,13 @@ declaration:
 <!-- from: examples/midi-engine/engine.cpp region:declare -->
 ```cpp
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 4,
+  return R"({"capabilitiesVersion": 5,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
                "complement", "rotate", "ref"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
+ "laws": ["keep"],
  "maxVoices": 16,
  "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
  "maxLanes": 16,
@@ -248,6 +249,9 @@ A spec can keep each hit of a lane by chance, with a `law`. The library makes th
    <!-- [verified: Capabilities.ReadsAndDescribesTheKindsOfLaw] -->
 2. Ask `hitAt`, `heard` or `hitsOf` as before. A hit that is not kept is not there. The answer for one pulse needs nothing of those before it, and
    allocates nothing. <!-- [verified: Law.HitsOfAnEntryAreAsHitAt] -->
+
+A spec has a `seed`, so it plays the same every time. To play it with another, give the number as the last argument of `perform`; the example
+engine has `--seed` for that. A spec that has a law and no seed is refused even so. <!-- [verified: CommandSeed.DoesNotStandInForTheDocuments] -->
 
 If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has the chance to `keep` a hit, the onsets it concerns in `in`,
 and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.

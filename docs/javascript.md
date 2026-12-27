@@ -97,6 +97,9 @@ Each hit has:
 A lane can have several voices, or be tuned. A hit here does not say which voice or step it takes: they are in `piece.performance`, whose lane has a `voice`
 and a `pitch` for each of its hits in one period, as the language design gives them (§4.3).
 
+Where a `law` keeps hits by chance, you get those it keeps, the same ones as every engine. In `piece.performance` a lane has all
+its hits in one period, as if there were no law, and `laws` beside them. To hear another draw, change the `seed` in the text of the spec and perform it again.
+
 It throws a `RangeError` for a time below 0 or not finite, for more than 2^20 pulses at once, silent ones included, and for a time past
 pulse 2^53 of a lane, which a JavaScript number cannot count.
 

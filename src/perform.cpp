@@ -78,7 +78,8 @@ std::vector<PerformedLane> performedLanes(const Document& doc,
 }  // namespace
 
 std::variant<Performance, std::vector<Refusal>> perform(
-    std::string_view json, const std::optional<Capabilities>& capabilities, Limits limits) {
+    std::string_view json, const std::optional<Capabilities>& capabilities, Limits limits,
+    std::optional<std::int64_t> seed) {
   auto read_result = read(json);
   if (const auto* problems = std::get_if<std::vector<Problem>>(&read_result)) {
     std::vector<Refusal> refusals;
@@ -94,7 +95,8 @@ std::variant<Performance, std::vector<Refusal>> perform(
     }
     return refusals;
   }
-  const Document& doc = std::get<Document>(read_result);
+  Document& doc = std::get<Document>(read_result);
+  if (seed) doc.seed = seed;
 
   // One evaluator for the whole call, so each name is evaluated once.
   Evaluator evaluator(doc.patterns, limits);

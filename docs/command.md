@@ -29,10 +29,10 @@ cmake --build build-examples --config Release --parallel
 <!-- runs: groovespec --help -->
 ```console
 $ groovespec --help
-usage: groovespec check SPEC [--engine DECLARATION]
-       groovespec json  SPEC [--engine DECLARATION]
+usage: groovespec check SPEC [--engine DECLARATION] [--seed N]
+       groovespec json  SPEC [--engine DECLARATION] [--seed N]
        groovespec needs SPEC
-       groovespec show  SPEC [--bars A-B | --whole-notes A-B]
+       groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]
 
   check   say whether a spec is valid, or what is wrong and where
   json    print what a spec plays, or why it is refused, as JSON
@@ -44,6 +44,7 @@ SPEC is a file, or - for standard input.
   --engine DECLARATION   refuse what the engine that file declares cannot play
   --bars A-B             show these bars, counted from 1 through the whole piece
   --whole-notes A-B      the same for a spec with no meter, which has no bars
+  --seed N               draw what a law leaves to chance from N, not from the spec's seed
 
 Exit code: 0 for a valid spec, 1 for a refused one, 2 for wrong use.
 ```
@@ -299,3 +300,67 @@ In a DAW, put the instrument you want on that track. Step 0 plays the note you g
 |---|---|---|
 | `--note LANE.VOICE=N` | The MIDI note of one of a lane's voices | Guessed, or refused |
 | `--tuned LANE=N` | The MIDI note of a tuned lane's step 0, or of one voice of it with `LANE.VOICE=N` | Refused |
+
+## Hits left to chance
+
+A spec can keep each hit of a lane by chance, with a `law`. This one keeps about half of a hat's hits between the beats:
+
+<!-- file: examples/specs/chance.json -->
+```json
+{"schemaVersion": 5,
+ "comment": "A hat that leaves out some of its hits between the beats, by chance",
+ "seed": 7,
+ "meter": "4/4",
+ "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+   {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+   {"law": {"lane": "hat", "keep": "1/2", "in": {"residue": [4, [1, 2, 3]]}}}]}
+```
+
+The draws come from the spec's `seed`, so it plays the same every time and in every engine. `show` prints what is kept:
+<!-- [verified: CommandShow.AgreesWithHeardOverEveryCase] -->
+
+<!-- runs: groovespec show chance.json --bars 1-2 -->
+```console
+$ groovespec show chance.json --bars 1-2
+bar 1
+  hat   xxx.x.x.x..xxx..
+  kick  x...x...x...x...
+bar 2
+  hat   x..xx...xxxxx..x
+  kick  x...x...x...x...
+
+x hit, . silent
+```
+
+To look for a draw you like, give another seed with `--seed`. `json`, `check` and `midi-engine` take it too. Then write the number into the spec as its
+`seed`, and it plays that for good: <!-- [verified: CommandSeed.PlaysAsTheDocumentWithThatSeed] -->
+
+<!-- runs: groovespec show chance.json --bars 1-2 --seed 8 -->
+```console
+$ groovespec show chance.json --bars 1-2 --seed 8
+bar 1
+  hat   xx.xx.xxx...xxxx
+  kick  x...x...x...x...
+bar 2
+  hat   x...x.xxx..xx.x.
+  kick  x...x...x...x...
+
+x hit, . silent
+```
+
+A spec that has a law must have a `seed` of its own, whatever you give with `--seed`.
+<!-- [verified: CommandSeed.DoesNotStandInForTheDocuments] -->
+
+`json` gives every hit as if there were no law, and the law beside them, because the draws never repeat. To list what is kept, use `show`, or write a MIDI file:
+
+<!-- runs: midi-engine chance.json chance.mid --bars 4 --seed 8 -->
+```console
+$ midi-engine chance.json chance.mid --bars 4 --seed 8
+hat = 42
+kick = 36
+wrote chance.mid: 57 notes
+```
+
+`needs` asks for an engine with `"laws": ["keep"]`. [Section 3.10 of the language design](language-design.md) has the rules and how a hit is drawn.

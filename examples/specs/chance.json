@@ -1,0 +1,9 @@
+{"schemaVersion": 5,
+ "comment": "A hat that leaves out some of its hits between the beats, by chance",
+ "seed": 7,
+ "meter": "4/4",
+ "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+   {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+   {"law": {"lane": "hat", "keep": "1/2", "in": {"residue": [4, [1, 2, 3]]}}}]}

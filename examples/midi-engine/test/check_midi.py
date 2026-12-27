@@ -334,6 +334,26 @@ def check_voices(engine, scratch):
         require(ran.returncode == 2 and says in ran.stderr.decode() and not out.exists(), "%s: %s" % (options, ran))
 
 
+def check_seed(engine, scratch):
+    """`--seed` plays the spec as it would be with that seed, ahead and live, and does not stand in for one."""
+    path = ROOT / "examples/specs/chance.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    spec, out = scratch / "seed.json", scratch / "seed.mid"
+
+    def written(*options, **changed):
+        spec.write_text(json.dumps({**document, **changed}))
+        ran = run(engine, spec, out, *options)
+        require(ran.returncode == 0, "%s: %s" % (options, ran))
+        return out.read_bytes()
+
+    require(written("--seed", 8) == written(seed=8) == written("--seed", 8, "--live"), "--seed 8 is not seed 8")
+    require(written("--seed", 8) != written(), "--seed changes nothing")
+    del document["seed"]
+    spec.write_text(json.dumps(document))
+    ran = run(engine, spec, out, "--seed", 8)
+    require(ran.returncode == 1 and b"seed" in ran.stderr, "a law without a seed: %s" % ran)
+
+
 def check_drums(drums, scratch):
     """The engine for drums alone: it plays the pieces that have one sound to a lane, and refuses the demo."""
     for name in ("club", "phasing", "polymetric"):
@@ -384,6 +404,7 @@ def check_options(engine, scratch):
     require((tracks[1][1][0][1], tracks[-1][1][0][1]) == ((10, 35), (10, 60)), "the notes asked for")
 
     check_voices(engine, scratch)
+    check_seed(engine, scratch)
 
     # The place of what is wrong comes straight after the file's name, so that an editor can go to it.
     bad = scratch / "bad.json"
@@ -406,6 +427,8 @@ def check_options(engine, scratch):
         ([spec, out, "--bpm"], "--bpm"),
         ([spec, out, "--bpm", "3"], "--bpm"),
         ([spec, out, "--bpm", "fast"], "--bpm"),
+        ([spec, out, "--seed", "-1"], "--seed"),
+        ([spec, out, "--seed", "9007199254740992"], "--seed"),
         ([spec, out, "--whole-notes", "0"], "--whole-notes"),
         ([spec, out, "--bars", "4"], "no meter"),
         ([piece, out, "--bars", "4"], "its own length"),

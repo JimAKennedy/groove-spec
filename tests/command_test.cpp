@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "cases.h"
 #include "command.h"
 
 namespace {
@@ -235,6 +236,12 @@ TEST(Command, WrongUse) {
       {{"check", spec.name(), "--engine", "a", "--engine", "b"}, "--engine is given twice"},
       {{"check", absent}, "cannot read '" + absent + "'"},
       {{"check", directory}, "cannot read '" + directory + "'"},
+      {{"check", spec.name(), "--seed"}, "--seed needs a whole number from 0 to 9007199254740991"},
+      {{"check", spec.name(), "--seed", "-1"}, "--seed needs a whole number"},
+      {{"check", spec.name(), "--seed", "9007199254740992"}, "--seed needs a whole number"},
+      {{"check", spec.name(), "--seed", "7x"}, "--seed needs a whole number"},
+      {{"check", spec.name(), "--seed", "7", "--seed", "8"}, "--seed is given twice"},
+      {{"needs", spec.name(), "--seed", "7"}, "'needs' has no option '--seed'"},
       {{"check", spec.name(), "--engine", absent}, "cannot read '" + absent + "'"},
       {{"check", spec.name(), "--engine", broken.name()}, "is not a declaration: "},
   };
@@ -252,6 +259,51 @@ TEST(Command, Help) {
   EXPECT_EQ(ran.err, "");
   for (const char* word : {"check", "json", "--engine", "SPEC", "Exit code"})
     EXPECT_NE(ran.out.find(word), std::string::npos) << word;
+}
+
+// `document` with its seed at the root changed to `seed`, or without one where that is empty.
+std::string reseeded(const std::string& document, const std::string& seed) {
+  const std::string key = "\"seed\": 7, ";
+  const std::size_t at = document.find(key);
+  EXPECT_NE(at, std::string::npos);
+  return document.substr(0, at) + (seed.empty() ? "" : "\"seed\": " + seed + ", ") +
+         document.substr(at + key.size());
+}
+
+const std::string kChance = R"({"schemaVersion": 5, "seed": 7, "meter": "4/4",
+ "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+   {"law": {"lane": "hat", "keep": "1/2"}}]}
+)";
+
+TEST(CommandSeed, PlaysAsTheDocumentWithThatSeed) {
+  for (const std::string command : {"show", "json", "check"}) {
+    const std::string written = run({command, "-"}, kChance).out;
+    for (const std::string seed : {"0", "7", "8", "9007199254740991"}) {
+      const Ran asked = run({command, "-", "--seed", seed}, kChance);
+      EXPECT_EQ(asked.code, 0) << asked.err;
+      EXPECT_EQ(asked.out, run({command, "-"}, reseeded(kChance, seed)).out) << command << seed;
+      EXPECT_EQ(asked.out == written, seed == "7" || command == "check") << command << seed;
+    }
+  }
+}
+
+TEST(CommandSeed, DoesNotStandInForTheDocuments) {
+  for (const std::string command : {"show", "json", "check"}) {
+    const std::string without = reseeded(kChance, "");
+    const Ran ran = run({command, "-", "--seed", "8"}, without);
+    EXPECT_EQ(ran.code, 1);
+    EXPECT_EQ(ran.out + ran.err, run({command, "-"}, without).out + run({command, "-"}, without).err);
+    EXPECT_NE((ran.out + ran.err).find("add "), std::string::npos) << ran.out << ran.err;
+  }
+}
+
+TEST(CommandSeed, ChangesNothingWithoutALaw) {
+  for (const auto& c : groovespec::testing::performingCases()) {
+    if (c.text.find("\"law\"") != std::string::npos) continue;
+    EXPECT_EQ(run({"json", "-", "--seed", "12345"}, c.text).out, run({"json", "-"}, c.text).out) << c.name;
+  }
 }
 
 TEST(CommandJson, ARefusalIsStandardOutput) {

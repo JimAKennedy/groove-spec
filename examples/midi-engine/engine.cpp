@@ -17,12 +17,13 @@ using groovespec::Time;
 
 // region:declare
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 4,
+  return R"({"capabilitiesVersion": 5,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
                "complement", "rotate", "ref"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
+ "laws": ["keep"],
  "maxVoices": 16,
  "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
  "maxLanes": 16,
@@ -113,13 +114,14 @@ Note noteOf(std::int64_t tick, std::size_t track, std::int32_t level, std::int32
   return Note{tick, track, kVelocities[level], voice, static_cast<int>(step)};
 }
 
-std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length) {
+std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length,
+                                  std::optional<std::int64_t> seed) {
   // region:read
   // The declaration is the engine's own, so it always reads.
   static const auto kCapabilities =
       std::get<groovespec::Capabilities>(groovespec::readCapabilities(declaration()));
 
-  auto result = groovespec::perform(json, kCapabilities);
+  auto result = groovespec::perform(json, kCapabilities, {}, seed);
   if (const auto* refusals = std::get_if<std::vector<groovespec::Refusal>>(&result)) {
     Refused refused;
     for (const groovespec::Refusal& r : *refusals) {

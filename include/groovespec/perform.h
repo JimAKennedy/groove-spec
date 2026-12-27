@@ -163,9 +163,11 @@ struct Refusal {
   std::string reason;                    // for a person, on its own; never compared
 };
 
+// `seed`, from 0 to 9007199254740991, takes the place of the document's own. It does not stand in for
+// one: a document with a law and no seed is malformed.
 std::variant<Performance, std::vector<Refusal>> perform(
     std::string_view json, const std::optional<Capabilities>& capabilities = {},
-    Limits limits = {});
+    Limits limits = {}, std::optional<std::int64_t> seed = {});
 
 struct TimedHit {
   Time at;             // in whole notes from the start of the arrangement

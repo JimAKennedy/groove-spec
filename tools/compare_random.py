@@ -34,17 +34,16 @@ SECONDS = 20  # for one spec, which takes a few hundredths of one
 OWN_LIMITS = ("period-too-long", "too-much-work")  # an evaluator's, and not the language's
 KINDS = ("malformed", "unsupported", "invalid-argument", "unknown-name", "circular-name",
          "passage-length", "missing-capability")
-NEWEST = 4
 PULSES = ("1/16", "1/16", "1/8", "1/12", "2/32", "3/16", "1/4")
 OPERATORS = ("euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref")
 PROCESSES = ("break", "construction", "reduction", "phase-shift-lock")
-RESERVED = ("role", "relation", "section", "require", "prefer", "lock", "law")
+RESERVED = ("role", "relation", "section", "require", "prefer", "lock")
 # What a value is changed to when a spec is broken. None is large: Python has no limits of its own.
 ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], [1, 1], {}, {"bars": 1},
        {"ref": "p0"}, {"euclid": [3, 8]}, {"meter": "bar"})
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
-        "voices", "voice", "cycle", "where", "use", "in", "else", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid")
+        "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid")
 
 
 class Writer:
@@ -52,7 +51,7 @@ class Writer:
 
     def __init__(self, r):
         self.r = r
-        self.version = r.choice((1, 2, 3, 3, 4, 4, 4))
+        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 5, 5))
         self.names = ["p%d" % i for i in range(r.randrange(4))]
         self.lanes = r.sample(["kick", "snare", "hat", "toms"], r.randint(1, 4))
         self.voices = {lane: r.sample(("low", "mid", "high", "open", "p0"), r.randint(1, 4))
@@ -133,6 +132,16 @@ class Writer:
         places = [self.shuffled({"use": one(), "in": self.accent_item(metered)}) for _ in range(r.randint(1, 3))]
         return {key: self.shuffled({"lane": lane, "where": places, "else": one()})}
 
+    def law(self, lane, metered):
+        r = self.r
+        q = r.choice((1, 2, 3, 4, 8, 100, 2147483647))
+        law = {"lane": lane, "keep": "%d/%d" % (r.randint(0, q), q)}
+        if self.chance(50):
+            law["in"] = self.accent_item(metered)
+        if self.chance(1):
+            law[r.choice(("voice", "pitch", "loop"))] = self.odd()
+        return {"law": self.shuffled(law)}
+
     def shuffled(self, members):
         """The same object with its keys in another order, now and then."""
         if self.chance(80):
@@ -166,6 +175,10 @@ class Writer:
         statements = [self.play(lane, metered) for lane in lanes]
         if self.version >= 3 and metered:
             statements += self.processes()
+        if self.version < 5 and self.chance(1):
+            statements.append({"law": self.odd()})
+        if self.version >= 5 and (every_lane or self.chance(2)):  # in a passage a law is reserved
+            statements += [self.law(lane, metered) for lane in self.lanes if self.chance(60)]
         # Whether or not the lane is played.
         choices = [self.voice(lane, metered) for lane in self.voices if self.chance(60)]
         choices += [self.pitch(lane, metered) for lane in self.tunings if self.chance(60)]
@@ -186,6 +199,8 @@ class Writer:
         spec = {"schemaVersion": self.version}
         if self.version >= 4 and self.chance(20):
             spec["title"] = "a title"
+        if self.version >= 5 and self.chance(98):
+            spec["seed"] = r.choice((0, 7, r.randrange(2**53), 2**53 - 1))
         self.comment(spec)
         lanes = {}
         for lane in self.lanes:
@@ -224,7 +239,7 @@ class Writer:
 
     def declaration(self):
         r = self.r
-        version = r.randint(1, 4)
+        version = r.randint(1, 5)
         made = {"capabilitiesVersion": version,
                 "operators": [op for op in OPERATORS if self.chance(90)]}
         optional = {"accent": self.chance(80), "maxLanes": r.randint(1, 4), "maxPeriod": r.choice((4, 16, 64, 256)),
@@ -238,6 +253,8 @@ class Writer:
             optional.update(maxVoices=r.randint(1, 4),
                             pitch={"units": [unit + " octave" for unit in r.sample(("1/12", "1/24", "3/2"), r.randint(0, 3))],
                                    "range": [-r.randint(0, 4), r.randint(0, 4)]})
+        if version >= 5:
+            optional.update(laws=["keep"] if self.chance(80) else [])
         made.update({key: value for key, value in optional.items() if self.chance(50)})
         return made
 

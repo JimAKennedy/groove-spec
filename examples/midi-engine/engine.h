@@ -85,7 +85,9 @@ struct Refused {
   std::vector<Reason> reasons;
 };
 
-std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length);
+// `seed`, if there is one, takes the place of the spec's own.
+std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length,
+                                  std::optional<std::int64_t> seed = {});
 
 // Every note of the song, in order.
 std::variant<std::vector<Note>, Refused> playAhead(const Song& song);
