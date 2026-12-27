@@ -3,6 +3,7 @@
 
 #include "chance.h"
 
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <numeric>

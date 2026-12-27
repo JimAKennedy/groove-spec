@@ -2,7 +2,9 @@
 #include <groovespec/evaluate.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <iterator>
 #include <map>
@@ -802,7 +804,7 @@ Hits reduce(const Hits& hits) {
         for (std::size_t i = 0; i < alike.size(); ++i) {
             const auto of = [&](const auto& values) { return values.empty() ? std::int64_t{0} : std::int64_t{values[i]}; };
             alike[i] = numbers
-                           .emplace(std::array{of(hits.levels), of(hits.voices), of(hits.steps), of(hits.lengths), of(hits.dynamics)},
+                           .emplace(std::array<std::int64_t, 5>{of(hits.levels), of(hits.voices), of(hits.steps), of(hits.lengths), of(hits.dynamics)},
                                     static_cast<std::int32_t>(numbers.size()))
                            .first->second;
         }

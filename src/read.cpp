@@ -4,6 +4,7 @@
 // an invalid pattern nothing uses still reads. The order of checks is the one
 // documented in groovespec/document.h and in the language design §4.2.
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <iterator>
 #include <limits>
