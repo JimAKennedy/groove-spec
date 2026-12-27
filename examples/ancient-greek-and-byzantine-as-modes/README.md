@@ -1,6 +1,6 @@
 # The same pieces as modes
 
-The ten pieces of the [folder above](../README.md), written another way. Each file first defines the mode as a sieve, and then
+The ten pieces of the [folder beside this one](../ancient-greek-and-byzantine/README.md), written another way. Each file first defines the mode as a sieve, and then
 gives the melody as numbered members of that mode. The notes, lengths and rests are the same readings of the same sources.
 
 The octave has 72 steps here, so a tone is 12. 72 is 8 × 9, so a mode can be made by crossing residue classes of 8 and 9.
@@ -37,11 +37,11 @@ A plus sign is a quarter tone up. The scale of 08 and 10 comes round at the fift
 
 ## How far the notes move
 
-Files 05 and 07 to 10 make the same MIDI files as the folder above, byte for byte.
+Files 05 and 07 to 10 make the same MIDI files as that folder, byte for byte.
 
 The rest were tuned in pure fifths there and go by equal semitones here, so their notes move a little. The sources give no step sizes, so neither tuning is more faithful.
 
-| File | Against the file above, in cents | Largest move against the home note |
+| File | Against the first version, in cents | Largest move against the home note |
 | --- | --- | --- |
 | 01 | −13.2 to −1.9 | 7.3 |
 | 02, 03 | −7.5 to +3.8 | 9.6 |
@@ -55,7 +55,7 @@ on the same steps, with moduli 8 and 9, in *Formalized Music* (1992), p. 197, as
 
 ## Sources
 
-The notes come from [J] and [V], as the README above says. For the modes:
+The notes come from [J] and [V], as the README there says. For the modes:
 
 - **[M]** D. B. Monro, *The Modes of Ancient Greek Music*, Oxford: Clarendon Press, 1894. <https://www.gutenberg.org/files/40288/40288-h/40288-h.htm>
 - **[V]** Guillaume-André Villoteau, "De l'état actuel de l'art musical en Égypte", in *Description de l'Égypte*, État moderne, vol. 1, Paris, 1809.
