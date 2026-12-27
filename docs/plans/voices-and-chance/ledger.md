@@ -38,7 +38,7 @@ Every case that performed before the slice performs the same after it.
 **Vision:** A person with a drum machine can say which of a drum's sounds each hit takes, or tune it by a few steps, and
 a person who writes only kick, snare and hats sees no change at all.
 **Branch:** milestone/M008-several-sounds
-**Status:** in-progress
+**Status:** done
 **Demo:** A hat that opens once a bar and toms that go round two sounds, in a MIDI file that plays on a drum machine. With
 the two choosing statements taken out, the same spec gives the same hits.
 
