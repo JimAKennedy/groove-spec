@@ -180,7 +180,7 @@ void expectChosen(const std::string& where, const PerformedLane& lane, std::size
 }
 
 TEST(CommandShow, AgreesWithHeardOverEveryCase) {
-  std::size_t shown = 0, tooLong = 0, chosen = 0, tuned = 0, timed = 0;
+  std::size_t shown = 0, tooLong = 0, chosen = 0, tuned = 0, timed = 0, changed = 0;
   for (const auto& c : groovespec::testing::performingCases()) {
     const Performance p = std::get<Performance>(groovespec::perform(c.text));
     Ran ran = show(c.text);
@@ -205,6 +205,7 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         chosen += lane.voices.empty() ? 0 : 1;
         tuned += lane.unit ? 1 : 0;
         timed += lane.lengths.empty() ? 0 : 1;
+        changed += !lane.then.empty() && lane.then[0].atPulse < static_cast<std::int64_t>(cells->second.size()) ? 1 : 0;
       }
       continue;
     }
@@ -217,6 +218,7 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
           const std::string& cells = entry.lanes.at(lane.name);
           expectHeard(c.name, lane, cells, placed.playing);
           expectChosen(c.name, lane, cells.size(), entry, ran.out, placed.playing);
+          changed += !lane.then.empty() && lane.then[0].atPulse < static_cast<std::int64_t>(cells.size()) ? 1 : 0;
           // All of it: as many pulses as the entry lasts.
           if (ran.out.find("--") == std::string::npos && show(c.text).code == 0) {
             const double pulses = double(placed.length.num) / double(placed.length.den) /
@@ -232,6 +234,43 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
   EXPECT_GT(chosen, 20u);
   EXPECT_GT(tuned, 10u);
   EXPECT_GT(timed, 10u);
+  EXPECT_GT(changed, 30u);
+}
+
+// Bars that sound the same are drawn once, whichever stretch they are in.
+TEST(CommandShow, ALaneIsDrawnAsItIsInEachBar) {
+  EXPECT_EQ(show(R"({"schemaVersion": 7, "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/8"},
+                           "cello": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [0, 24]}}}},
+    "patterns": {"field": {"residue": [5, [0, 3]]}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"residue": [4, [0]]},
+                "then": [{"at": 1, "pattern": {"moduli": [{"residue": [4, [0]]}, {"4": 2}]}},
+                         {"at": 4, "pattern": {"residue": [4, [0]]}}]}},
+      {"play": {"lane": "cello", "pattern": {"euclid": [2, 8]}}},
+      {"pitch": {"lane": "cello", "cycle": [1, 2], "from": {"ref": "field"},
+                 "then": [{"at": 2, "from": {"moduli": [{"ref": "field"}, {"5": 7}]}}]}}]})",
+                 {"--bars", "1-5"}).out,
+            R"(bar 1
+  kick   x...x...
+  cello  x...x...
+         +3  +5
+bar 2
+  kick   x.x.x.x.
+  cello  x...x...
+         +3  +5
+bars 3-4 (2 times)
+  kick   x.x.x.x.
+  cello  x...x...
+         +3  +7
+bar 5
+  kick   x...x...
+  cello  x...x...
+         +3  +7
+
+x hit, . silent
+cello: steps of 1/12 octave from C3
+)");
 }
 
 TEST(CommandShow, VoicesHaveARowBelowTheirLane) {

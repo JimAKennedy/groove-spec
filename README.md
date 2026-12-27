@@ -860,6 +860,73 @@ cello: steps of 1/24 octave from C3
 
 [Section 3.9 of the language design](docs/language-design.md) has every rule.
 
+### Lanes that change
+
+A passage need not play one scale, or one rhythm, from beginning to end. From version 7 a statement can have a `then`, a list of what it changes to and when. The operator
+`moduli` makes something new to change to: it gives a pattern again, with some of its moduli made others. This is one written line, whose scale turns twice:
+
+<!-- case: readme-22 document -->
+```json
+{"schemaVersion": 7,
+ "ensemble": {"lanes": {"cello": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+ "meter": "4/4",
+ "patterns": {"field": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}},
+ "statements": [
+   {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+   {"pitch": {"lane": "cello", "cycle": [0, 3, 5, 2, -2], "from": {"ref": "field"},
+              "then": [{"at": 2, "from": {"moduli": [{"ref": "field"}, {"8": 7}]}},
+                       {"at": 4, "from": {"moduli": [{"ref": "field"}, {"8": 7, "5": 4}]}}]}}]}
+```
+
+`{"moduli": [{"ref": "field"}, {"8": 7}]}` is `field` with 7 in place of each 8, and its 5 as it was. `at` counts whole bars from the start of the passage, so `"at": 2` is
+from the third bar on. Saved as `turning.json`:
+
+<!-- runs: groovespec show turning.json --bars 1-6 -->
+```console
+$ groovespec show turning.json --bars 1-6
+bars 1-2 (2 times)
+  cello  x.xx.xx.
+         (+1, +6, +12, +4, -5)
+bars 3-4 (2 times)
+  cello  x.xx.xx.
+         (+1, +6, +11, +4, -4)
+bars 5-6 (2 times)
+  cello  x.xx.xx.
+         (+1, +5, +10, +4, -4)
+
+x hit, . silent
+cello: steps of 1/24 octave from C3
+```
+
+The result gives the lane as it starts, and then the whole of it as it is after each change, with the time in whole notes:
+
+<!-- case: readme-22 expect -->
+```json
+{"lanes": {"cello": {"pulse": "1/8", "period": 8,
+    "onsets": [0, 2, 3, 5, 6],
+    "accented": [],
+    "pitchUnit": "1/24", "origin": "C3",
+    "pitch": [1, 6, 12, 4, -5],
+    "then": [
+      {"at": "2/1", "lane": {"pulse": "1/8", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": [],
+                             "pitchUnit": "1/24", "origin": "C3", "pitch": [1, 6, 11, 4, -4]}},
+      {"at": "4/1", "lane": {"pulse": "1/8", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": [],
+                             "pitchUnit": "1/24", "origin": "C3", "pitch": [1, 5, 10, 4, -4]}}]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- A rhythm changes in the same way, with a `pattern` in each item: `{"play": {"lane": "hat", "pattern": {"ref": "sieve"}, "then": [{"at": 4, "pattern": {"moduli": [{"ref": "sieve"}, {"8": 7}]}}]}}`. An
+  item can have any pattern, not only a `moduli`.
+- A law for `pitch` can have a `then` too. Its draws stay as they were, so the line keeps its shape as the scale turns under it.
+- Pulses go on being counted from the start of the passage. After a change the lane is what it would have been with the new pattern from the start.
+- Each modulus is changed from what was written, so `{"8": 5, "5": 8}` exchanges the two.
+- A remainder that the new modulus has no room for wraps: 7 of 8 becomes 0 of 7. With `"drop"` as a third argument, `{"moduli": [{"ref": "field"}, {"8": 7}, "drop"]}`, it is left out instead.
+- A `then` needs a meter, since it counts bars.
+- An engine says in its declaration how many times one lane may change.
+
+Sections [3.1 and 3.5 of the language design](docs/language-design.md) have every rule.
+
 ### Length and loudness
 
 A lane can say how long each of its notes lasts, and how loud it is. A melody mostly needs both, and a drum can have either. From version 6 the lane lists the `lengths` and the

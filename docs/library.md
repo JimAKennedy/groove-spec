@@ -58,7 +58,7 @@ std::string_view declaration() {
 ```
 
 Leave out `maxLanes`, `maxPeriod`, `maxPassages`, `maxEntries` or `pulses` where you have no limit. Anything else you leave out means that you lack it, or have one
-of it: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none. This engine says nothing of voices, tuning or laws, so a spec that needs them is refused.
+of it: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none. This engine says nothing of voices, tuning, laws or lanes that change, so a spec that needs them is refused.
 Section 4.1 of the language design defines every member.
 
 ## Read a spec, or refuse it
@@ -205,9 +205,9 @@ declaration:
 <!-- from: examples/midi-engine/engine.cpp region:declare -->
 ```cpp
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 6,
+  return R"({"capabilitiesVersion": 7,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
-               "complement", "rotate", "ref"],
+               "complement", "rotate", "ref", "moduli"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
@@ -216,6 +216,7 @@ std::string_view declaration() {
  "pitch": {"range": [-48, 48], "notes": ["C0", "G9"]},
  "lengths": true,
  "dynamics": true,
+ "maxChanges": 64,
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,
@@ -250,6 +251,18 @@ if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
   `"lengths": true` and `"dynamics": true` to your declaration, with `capabilitiesVersion` 6. <!-- [verified: Length.WhatAnEngineDeclares] -->
 - A `TimedHit` from `hitsOf` has the same members. <!-- [verified: Length.HitsOfAnEntryAreAsHitAt] --> <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
   <!-- [verified: Pitch.HitsOfAnEntryAreAsHitAt] -->
+
+## Lanes that change
+
+From version 7 a lane can change at some of its bars, to another rhythm or another scale. If you ask `hitAt`, `heard`, `sounds` or `hitsOf` for its hits you have nothing
+more to do, since each finds what the lane is at the pulse you ask for. <!-- [verified: Then.GivesEachStretchAtItsPulse] --> <!-- [verified: Then.ListsHitsAcrossChangesWithinTheLimit] -->
+
+Say how many times one lane may change, with `"maxChanges": 64` and `capabilitiesVersion` 7, and add `"moduli"` to your `operators`. Without `maxChanges` a spec whose lanes
+change is refused. <!-- [verified: Then.ADeclarationSaysHowManyChanges] -->
+
+If you do read a lane's `hits` yourself, `PerformedLane::then` has the changes, in order. Each is a `ChangedLane`: the time `at` which it comes, `atPulse`, the lane's first pulse from
+then on, and `lane`, the whole of the lane as if it had been so from pulse 0. The number of voices, the unit and the lists of lengths and dynamics are the same throughout.
+<!-- [verified: Laws.AChangedLaneIsWhatItWouldHaveBeenFromTheStart] -->
 
 ## Add chance
 

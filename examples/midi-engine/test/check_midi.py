@@ -235,7 +235,7 @@ def run(command, *arguments):
 
 
 def check_case(engine, declaration, case, scratch):
-    """What became of the case: "played", "refused" or "beyond"."""
+    """What became of the case: "played", "changed" where a lane changed as it played, "refused" or "beyond"."""
     spec, out, live = (scratch / (case["case"] + end) for end in (".json", ".mid", ".live.mid"))
     text = document_bytes(case)
     spec.write_bytes(text)
@@ -278,7 +278,9 @@ def check_case(engine, declaration, case, scratch):
     signatures = [(tick, data[0], 2 ** data[1]) for tick, data in meta.get(0x58, [])]
     require(signatures == signatures_of(sections), "signatures %s" % signatures)
     require(end == tick_of(sections[-1][1] + sections[-1][2]), "ends at %d" % end)
-    return "played"
+    changes = any(Fraction(change["at"]) < length for lanes, _, length, _, _ in sections
+                  for lane in lanes.values() for change in lane.get("then", []))
+    return "changed" if changes else "played"
 
 
 KIT = {
@@ -608,13 +610,13 @@ def main():
             check_drums(drums, scratch)
         except Wrong as error:
             wrong.append("FAIL options: %s" % error)
-        played = became.get("played", [])
+        played = became.get("played", []) + became.get("changed", [])
         for i in range(0, len(played), 50):  # a command line has a greatest length on Windows
             ran = run(ahead_and_live, *played[i : i + 50])
             if ran.returncode != 0:
                 wrong.append("FAIL ahead_and_live: %s" % ran.stdout.decode())
     counts = {outcome: len(names) for outcome, names in sorted(became.items())}
-    if min(counts.get(outcome, 0) for outcome in ("played", "refused", "beyond")) == 0:
+    if min(counts.get(outcome, 0) for outcome in ("played", "changed", "refused", "beyond")) == 0:
         wrong.append("FAIL: a check that nothing reached: %s" % counts)
     print("\n".join(wrong[:20]))
     print("check_midi: %s, %d wrong" % (counts, len(wrong)))

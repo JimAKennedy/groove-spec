@@ -17,9 +17,9 @@ using groovespec::Time;
 
 // region:declare
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 6,
+  return R"({"capabilitiesVersion": 7,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
-               "complement", "rotate", "ref"],
+               "complement", "rotate", "ref", "moduli"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
@@ -28,6 +28,7 @@ std::string_view declaration() {
  "pitch": {"range": [-48, 48], "notes": ["C0", "G9"]},
  "lengths": true,
  "dynamics": true,
+ "maxChanges": 64,
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,

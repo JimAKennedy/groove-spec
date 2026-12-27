@@ -263,7 +263,23 @@ x hit, . silent
 cello: steps of 1/12 octave from C3
 ```
 
-`needs` then asks for the lowest and the highest note it could be given, in `"notes"`. The `range` is about drums that are tuned, and this lane needs none: <!-- [verified: CommandNeeds.AsksForTheNotesOfALaneThatPlaysThem] -->
+A lane that changes as it plays is drawn as it is in each bar: <!-- [verified: CommandShow.ALaneIsDrawnAsItIsInEachBar] -->
+
+<!-- runs: groovespec show turning.json --bars 2-3 -->
+```console
+$ groovespec show turning.json --bars 2-3
+bar 2
+  cello  x.xx.xx.
+         (+1, +6, +12, +4, -5)
+bar 3
+  cello  x.xx.xx.
+         (+1, +6, +11, +4, -4)
+
+x hit, . silent
+cello: steps of 1/24 octave from C3
+```
+
+`needs` counts the changes of the lane that has the most, in `"maxChanges"`. For any lane that plays notes it asks for the lowest and the highest note the lane could be given, in `"notes"`. The `range` is about drums that are tuned, and the cello of `scale.json` needs none: <!-- [verified: CommandNeeds.AsksForTheNotesOfALaneThatPlaysThem] -->
 
 <!-- runs: groovespec needs scale.json -->
 ```console

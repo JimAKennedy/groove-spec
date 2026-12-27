@@ -10,13 +10,13 @@ class: gated
 ## Task status
 
 - [x] Task 1 — `moduli` and `then`, in both evaluators
-- [ ] Task 2 — The engines, programs and pages show a lane that changes, and the slice closed
+- [x] Task 2 — The engines, programs and pages show a lane that changes, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the owner approves before code: how new moduli are given, and what becomes of a remainder the new modulus has no room for: dropped, wrapped or refused, as the document says
-- [ ] A change of moduli keeps the formula, and never replaces it with its members
-- [ ] The language design's open question on changing moduli is answered, with examples from published sources
+- [x] The design settles, and the owner approves before code: how new moduli are given, and what becomes of a remainder the new modulus has no room for: dropped, wrapped or refused, as the document says
+- [x] A change of moduli keeps the formula, and never replaces it with its members
+- [x] The language design's open question on changing moduli is answered, with examples from published sources
 
 ## Validation
 

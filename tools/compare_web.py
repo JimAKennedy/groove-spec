@@ -54,13 +54,16 @@ class Song:
                       for start, length, lanes, playing in self.entries for name, lane in lanes.items()]
 
     def groups(self):
-        """Lists of times, around the start, each change of entry and the end; and how many
+        """Lists of times, around the start, each change of entry or of a lane and the end; and how many
         were left out because they reach a pulse that JavaScript cannot count."""
         if self.loops:
             anchors = [Fraction(0), Fraction(1000)]
         else:
             last = self.entries[-1]
             anchors = [start for start, *_ in self.entries[:20]] + [last[0] + last[1]]
+        turns = {start + Fraction(change["at"]) for start, length, _, lane, _, _ in self.parts
+                 for change in lane.get("then", []) if length is None or Fraction(change["at"]) < length}
+        anchors += sorted(turns - set(anchors))[:20]
         shortest = min((part[4] for part in self.parts), default=Fraction(1))
         width = min(Fraction(2), 500 * shortest)
         groups, left_out = [], 0
