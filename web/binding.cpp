@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,12 +30,13 @@ enum State { kPerformed, kRefused, kBadDeclaration };
 constexpr std::int64_t kMostInABlock = std::int64_t{1} << 20;  // pulses, over every lane
 constexpr std::int64_t kMostCounted = std::int64_t{1} << 53;   // what a JavaScript number can
 
-// groovespec.mjs reads these from memory, 24 bytes each.
+// groovespec.mjs reads these from memory, 48 bytes each. What a hit's lane does not give is not a
+// number in `step` and `length`, and -1 in `voice` and `dynamic`.
 struct Hit {
-  double at, pulse;
-  std::int32_t lane, level;
+  double at, pulse, step, length;
+  std::int32_t lane, level, voice, dynamic;
 };
-static_assert(sizeof(Hit) == 24);
+static_assert(sizeof(Hit) == 48);
 
 // A lane for as long as one entry plays it, or for ever.
 struct Part {
@@ -49,18 +51,20 @@ struct Part {
 struct Piece {
   State state = kPerformed;
   std::string json;   // the result, or what is wrong with the declaration
-  std::string lanes;  // their names in the order of the spec, as JSON
+  std::string lanes;  // [name, [voice]] of each, in the order of the spec, as JSON
   double length = -1;
   Performance performance;
   std::vector<Part> parts;  // these point into `performance`
   std::vector<Hit> hits;
 };
 
-std::string laneNames(const Document& document) {
+std::string namesOf(const Document& document) {
   std::string out = "[";
   for (const Lane& lane : document.lanes) {
     if (out.size() > 1) out += ", ";
-    out += command::quoted(lane.name);
+    out += "[" + command::quoted(lane.name) + ", [";
+    for (std::size_t i = 0; i < lane.voices.size(); ++i) out += (i > 0 ? ", " : "") + command::quoted(lane.voices[i]);
+    out += "]]";
   }
   return out + "]";
 }
@@ -144,7 +148,7 @@ EMSCRIPTEN_KEEPALIVE Piece* gs_perform(const char* text, std::size_t size, const
   piece->performance = std::get<Performance>(std::move(result));
   piece->json = command::toJson(piece->performance);
   const auto document = std::get<Document>(read(spec));
-  piece->lanes = laneNames(document);
+  piece->lanes = namesOf(document);
   piece->parts = partsOf(piece->performance, document);
   if (!piece->performance.arrangement.empty()) {
     const PlacedPassage& last = piece->performance.arrangement.back();
@@ -181,8 +185,14 @@ EMSCRIPTEN_KEEPALIVE int gs_hits(Piece* piece, double from, double to) {
   piece->hits.clear();
   for (const Stretch& s : stretches)
     for (std::int64_t p = s.from; p < s.to; ++p)
-      if (const auto level = heard(*s.part->lane, p, s.part->playing))
-        piece->hits.push_back({timeOf(*s.part, p), static_cast<double>(p), s.part->place, *level});
+      if (const auto hit = hitAt(*s.part->lane, p, s.part->playing)) {
+        constexpr double kNone = std::numeric_limits<double>::quiet_NaN();
+        const PerformedLane& lane = *s.part->lane;
+        piece->hits.push_back({timeOf(*s.part, p), static_cast<double>(p), lane.unit ? static_cast<double>(hit->step) : kNone,
+                               hit->length ? static_cast<double>(wholeNotes({hit->length->num, hit->length->den})) : kNone,
+                               s.part->place, hit->level, lane.voices.empty() ? -1 : hit->voice,
+                               hit->dynamic ? static_cast<std::int32_t>(*hit->dynamic) : -1});
+      }
   std::stable_sort(piece->hits.begin(), piece->hits.end(), [](const Hit& a, const Hit& b) {
     return a.at != b.at ? a.at < b.at : a.lane < b.lane;
   });

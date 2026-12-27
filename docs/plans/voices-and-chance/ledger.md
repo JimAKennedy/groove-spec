@@ -296,7 +296,7 @@ pitch. S03 depends on S02 because the example engine plays all three.
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | VC31 | Melodic MIDI (Proposed milestones) | `examples/midi-engine/` | Token `examples`, the file read back | `done` |
-| VC40 | The JavaScript module says what each hit takes (added by the owner, 2026-12-27) | `web/` | Token `wasm`, its hits compared with `hitAt` | `open` |
+| VC40 | The JavaScript module says what each hit takes (added by the owner, 2026-12-27) | `web/` | Token `wasm`, its hits compared with `hitAt` | `done` |
 
 ## Milestone M011 — A field can change as it plays
 

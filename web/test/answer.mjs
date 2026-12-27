@@ -13,7 +13,10 @@ export function answer(groovespec, { text, declaration, blocks }) {
     // Each group of `blocks` is a list of times: a block lies between each two.
     const hits = blocks.map((edges) =>
       edges.slice(1).map((to, i) =>
-        piece.hitsBetween(edges[i], to).map((h) => [h.lane, h.at, h.level, h.pulse]),
+        piece.hitsBetween(edges[i], to).map((h) => [
+          h.lane, h.at, h.level, h.pulse,
+          h.voice ?? null, h.step ?? null, h.length ?? null, h.dynamic ?? null,
+        ]),
       ),
     );
     piece.close();

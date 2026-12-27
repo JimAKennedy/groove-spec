@@ -157,6 +157,37 @@ test("a law keeps the hits that groovespec show draws, wherever a block starts",
   piece.close();
 });
 
+test("a hit has the voice, step, length and dynamic it takes, and only those its lane gives", () => {
+  const piece = groovespec.perform(
+    JSON.stringify({
+      schemaVersion: 6,
+      seed: 7,
+      ensemble: {
+        lanes: {
+          cello: {
+            pulse: "1/4", voices: ["bow", "pluck"], lengths: ["1/8", "3/16"], dynamics: ["mf", "pp"],
+            pitch: { unit: "1/24 octave", origin: "C3", range: [-24, 24] },
+          },
+          hat: { pulse: "1/2" },
+        },
+      },
+      statements: [
+        { play: { lane: "cello", pattern: { euclid: [4, 4] } } },
+        { play: { lane: "hat", pattern: { euclid: [1, 2] } } },
+        { voice: { lane: "cello", cycle: ["pluck", "bow"] } },
+        { pitch: { lane: "cello", cycle: [0, -5] } },
+        { length: { lane: "cello", cycle: ["1/8", "3/16"] } },
+      ],
+    }),
+  );
+  assert.deepEqual(piece.hitsBetween(0, 0.5), [
+    { lane: "cello", at: 0, level: 0, pulse: 0, voice: "pluck", step: 0, length: 0.125, dynamic: "mf" },
+    { lane: "hat", at: 0, level: 0, pulse: 0 },
+    { lane: "cello", at: 0.25, level: 0, pulse: 1, voice: "bow", step: -5, length: 0.1875, dynamic: "mf" },
+  ]);
+  piece.close();
+});
+
 test("a block has its start and not its end", () => {
   const piece = groovespec.perform(FOUR);
   assert.deepEqual(times(piece.hitsBetween(0, 0.25)), [0]);

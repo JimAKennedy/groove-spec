@@ -93,11 +93,14 @@ Each hit has:
 | `at` | When, in whole notes from the start of the piece |
 | `level` | How strongly: 1 for the strongest accent, higher for weaker ones, and 0 for a hit with no accent |
 | `pulse` | Which pulse of its lane, from 0 at the start of the entry, or of the spec when there is no arrangement |
+| `voice` | The name of the voice it takes |
+| `step` | How many steps from the drum's own sound, or from the lane's `origin`; past 2^53, the nearest that a JavaScript number can hold |
+| `length` | How long it lasts, in whole notes, unless the lane's next hit comes sooner |
+| `dynamic` | Its mark, from `"ppp"` to `"fff"` |
 
-A lane can have several voices, or be tuned. A hit here does not say which voice or step it takes: they are in `piece.performance`, whose lane has a `voice`
-and a `pitch` for each of its hits in one period, as the language design gives them (§4.3). Where a law draws
-them the lane has the weights in `laws` instead, and this module does not say which voice or step a hit draws. The hits it gives are those that a law keeps, drawn anew
-each time a passage plays where the law says so.
+The last four are there only where the lane gives them, whether a statement chose them or a law drew them. The size of a step is the lane's
+`pitchUnit` in `piece.performance`, as a fraction of an octave, and `origin`, if there is one, is the note that step 0 is. So this is the frequency of a hit of a lane that plays
+notes, with the pitch of `origin` in hertz as `base` and the unit's two numbers as `p` and `q`: `base * 2 ** (hit.step * p / q)`.
 
 Where a `law` keeps hits by chance, you get those it keeps, the same ones as every engine. In `piece.performance` a lane has all
 its hits in one period, as if there were no law, and `laws` beside them. To hear another draw, change the `seed` in the text of the spec and perform it again.

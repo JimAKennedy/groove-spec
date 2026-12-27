@@ -6,7 +6,8 @@ import instantiate from "./groovespec-wasm.mjs";
 
 const REFUSED = 1;
 const BAD_DECLARATION = 2;
-const HIT_BYTES = 24; // struct Hit of binding.cpp
+const HIT_BYTES = 48; // struct Hit of binding.cpp
+const MARKS = ["ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"]; // as Dynamic of document.h orders them
 
 let loading;
 
@@ -76,6 +77,7 @@ class Library {
 class Piece {
   #wasm;
   #at; // where the piece is in the library's memory, or 0
+  #voices = []; // the names of each lane's voices
 
   /** The exact text of the result. JSON.parse rounds a whole number past 2^53. */
   json;
@@ -99,7 +101,9 @@ class Piece {
       return;
     }
     this.performance = result;
-    this.lanes = JSON.parse(textOf(wasm, wasm._gs_lanes(at), wasm._gs_lanes_size(at)));
+    const names = JSON.parse(textOf(wasm, wasm._gs_lanes(at), wasm._gs_lanes_size(at)));
+    this.lanes = names.map(([lane]) => lane);
+    this.#voices = names.map(([, voices]) => voices);
     const length = wasm._gs_length(at);
     if (length >= 0) this.length = length;
   }
@@ -107,7 +111,9 @@ class Piece {
   /**
    * The hits from `from` up to but not at `to`, both in whole notes from the start, in
    * order: { lane, at, level, pulse }. The level is 1 for the strongest accent and 0 for
-   * none, and pulses count from the start of the entry. Blocks end to end give each hit once.
+   * none, and pulses count from the start of the entry. A hit also has the `voice`, `step`,
+   * `length`, in whole notes, and `dynamic` that it takes, each only where its lane gives one.
+   * Blocks end to end give each hit once.
    */
   hitsBetween(from, to) {
     if (this.#at === 0)
@@ -121,13 +127,22 @@ class Piece {
     const { buffer } = wasm.HEAPU8;
     const data = new DataView(buffer, wasm._gs_hits_data(this.#at), count * HIT_BYTES);
     const hits = [];
-    for (let at = 0; at < data.byteLength; at += HIT_BYTES)
-      hits.push({
-        lane: this.lanes[data.getInt32(at + 16, true)],
+    for (let at = 0; at < data.byteLength; at += HIT_BYTES) {
+      const lane = data.getInt32(at + 32, true);
+      const hit = {
+        lane: this.lanes[lane],
         at: data.getFloat64(at, true),
-        level: data.getInt32(at + 20, true),
+        level: data.getInt32(at + 36, true),
         pulse: data.getFloat64(at + 8, true),
-      });
+      };
+      const [step, length] = [data.getFloat64(at + 16, true), data.getFloat64(at + 24, true)];
+      const [voice, dynamic] = [data.getInt32(at + 40, true), data.getInt32(at + 44, true)];
+      if (voice >= 0) hit.voice = this.#voices[lane][voice];
+      if (!Number.isNaN(step)) hit.step = step;
+      if (!Number.isNaN(length)) hit.length = length;
+      if (dynamic >= 0) hit.dynamic = MARKS[dynamic];
+      hits.push(hit);
+    }
     return hits;
   }
 
