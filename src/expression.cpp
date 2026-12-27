@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "expression.h"
 
+#include "chance.h"
+
 #include <cstdint>
 #include <limits>
 #include <numeric>
@@ -40,6 +42,17 @@ bool readNumber(std::string_view s, std::int64_t& out) {
 }
 
 }  // namespace
+
+std::optional<Chance> parseChance(std::string_view s) {
+  const auto slash = s.find('/');
+  if (slash == std::string_view::npos) return std::nullopt;
+  std::int64_t num = 0, den = 0;
+  if (!readNumber(s.substr(0, slash), num) || !readNumber(s.substr(slash + 1), den))
+    return std::nullopt;
+  if (den < 1 || den > chance::kGreatest || num > den) return std::nullopt;
+  const std::int64_t g = std::gcd(num, den);
+  return Chance{num / g, den / g};
+}
 
 std::optional<Pulse> parsePulse(std::string_view s) {
   auto slash = s.find('/');

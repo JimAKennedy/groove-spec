@@ -1,0 +1,17 @@
+{
+  "case": "capability-law-pitch-range-of-the-lane",
+  "description": "The whole range of the lane is needed, though the law weighs only step 0.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "pitch": {"0": 1}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["pitch"], "pitch": {"units": ["1/12 octave"], "range": [-2, 2]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "pitch-range", "name": "", "needs": -3, "limit": -2}, {"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "pitch-range", "name": "", "needs": 3, "limit": 2}]
+  }
+}

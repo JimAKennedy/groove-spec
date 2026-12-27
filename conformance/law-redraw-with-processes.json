@@ -1,0 +1,25 @@
+{
+  "case": "law-redraw-with-processes",
+  "description": "Within a passage every process acts on what is drawn as it does at the root.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [5, 8]}}}, {"law": {"lane": "hat", "keep": "2/3", "again": "redraw"}}, {"process": {"type": "break", "lanes": ["hat"], "every": {"bars": 2}, "length": {"bars": 1}}}, {"process": {"type": "construction", "lane": "hat", "span": [0, 4]}}, {"process": {"type": "phase-shift-lock", "lane": "hat", "span": [0, 2], "offset": 3}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 4},
+      {"passage": "A", "bars": 4}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": [], "laws": [{"keep": "2/3", "again": "redraw", "key": "d9a5a5a544d0b67d"}], "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "2/1", "3/1", "4/1", "4/1"]}], "shifts": [{"at": "1/1", "offset": 1}, {"at": "2/1", "offset": 3}], "breaks": [{"every": "2/1", "length": "1/1"}], "sounds": [{"from": 0, "to": 64, "pulses": [35, 37, 43]}, {"playing": 1, "from": 0, "to": 64, "pulses": [35]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "4/1", "playing": 0}, {"passage": "A", "start": "4/1", "length": "4/1", "playing": 1}]
+  }
+}

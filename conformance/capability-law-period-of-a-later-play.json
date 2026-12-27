@@ -1,0 +1,17 @@
+{
+  "case": "capability-law-period-of-a-later-play",
+  "description": "It does for a law written before its play.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"residue": [3, [0]]}}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid", "residue", "fixed"], "laws": ["keep"], "maxPeriod": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "period", "name": "", "needs": 3, "limit": 2}]
+  }
+}

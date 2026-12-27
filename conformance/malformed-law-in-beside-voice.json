@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-in-beside-voice",
+  "description": "`in` goes with `keep` alone.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"closed": 5, "open": 2, "pedal": 1}, "in": {"residue": [2, [0]]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law"}]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "case": "law-with-a-cycle",
+  "description": "A hit that is not kept still takes its turn, so the voices of the others are as they would be.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["a", "b", "c"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+      {"voice": {"lane": "hat", "cycle": ["a", "b", "c"]}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 48, "onsets": [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46], "accented": [], "voice": ["a", "b", "c", "a", "b", "c", "a", "b", "c", "a", "b", "c", "a", "b", "c", "a", "b", "c", "a", "b", "c", "a", "b", "c"], "laws": [{"keep": "1/2", "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [2, 6, 8, 16, 24, 26, 34, 38, 42, 52, 54, 58, 60, 62], "voice": ["b", "a", "b", "c", "a", "b", "c", "b", "a", "c", "a", "c", "a", "b"]}}
+    }
+  }
+}

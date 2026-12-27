@@ -1,0 +1,15 @@
+{
+  "case": "malformed-law-without-seed-before-its-values",
+  "description": "That there is no seed is found before a law's values are read.",
+  "document": {
+    "schemaVersion": 5,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "cowbell", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law"}]
+  }
+}

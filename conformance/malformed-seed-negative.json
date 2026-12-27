@@ -1,0 +1,16 @@
+{
+  "case": "malformed-seed-negative",
+  "description": "A seed is 0 or more.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": -1,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/seed"}]
+  }
+}

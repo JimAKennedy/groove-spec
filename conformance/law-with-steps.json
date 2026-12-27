@@ -1,0 +1,19 @@
+{
+  "case": "law-with-steps",
+  "description": "A hit that is kept has the step it always had.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-2, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [5, 8]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}},
+      {"pitch": {"lane": "hat", "cycle": [0, 3, -2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 24, "onsets": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14, 16, 18, 19, 21, 22], "accented": [], "pitchUnit": "1/12", "pitch": [0, 3, -2, 0, 3, -2, 0, 3, -2, 0, 3, -2, 0, 3, -2], "laws": [{"keep": "1/2", "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [2, 6, 8, 11, 13, 16, 19, 24, 26, 27, 34, 35, 38, 42, 43, 45, 51, 54, 58, 61, 62], "pitch": [3, 3, -2, 3, -2, 3, 0, 0, 3, -2, 0, 3, 0, -2, 0, 3, -2, 3, 0, -2, 0]}}
+    }
+  }
+}

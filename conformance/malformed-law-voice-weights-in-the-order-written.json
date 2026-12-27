@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-voice-weights-in-the-order-written",
+  "description": "Weights are judged in the order written, and before their sum.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"open": 0, "closed": -1, "half": 1}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/voice/closed"}]
+  }
+}

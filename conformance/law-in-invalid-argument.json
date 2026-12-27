@@ -1,0 +1,16 @@
+{
+  "case": "law-in-invalid-argument",
+  "description": "The arguments in an `in` are judged when it is evaluated.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"euclid": [5, 4]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/law/in"}]
+  }
+}

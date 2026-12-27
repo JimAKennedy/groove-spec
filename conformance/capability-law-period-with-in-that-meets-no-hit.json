@@ -1,0 +1,19 @@
+{
+  "case": "capability-law-period-with-in-that-meets-no-hit",
+  "description": "An `in` that meets no hit does not lengthen the period needed.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [1, 2]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"residue": [6, [1]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid", "residue", "fixed"], "laws": ["keep"], "maxPeriod": 2},
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 6, "onsets": [0, 2, 4], "accented": [], "laws": [{"keep": "1/2", "in": [], "key": "ac68004ea9007d40"}]}
+    }
+  }
+}

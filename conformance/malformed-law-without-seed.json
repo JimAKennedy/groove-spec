@@ -1,0 +1,15 @@
+{
+  "case": "malformed-law-without-seed",
+  "description": "A law needs a seed in the document.",
+  "document": {
+    "schemaVersion": 5,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law"}]
+  }
+}

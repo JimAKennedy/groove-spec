@@ -145,6 +145,18 @@ test("a loop goes on for ever", () => {
   piece.close();
 });
 
+test("a law keeps the hits that groovespec show draws, wherever a block starts", () => {
+  const piece = groovespec.perform(file("specs/chance.json"));
+  const bars = piece.hitsBetween(0, 3).filter((hit) => hit.lane === "hat");
+  const drawn = Array.from({ length: 48 }, (_, p) => (bars.some((hit) => hit.pulse === p) ? "x" : "."));
+  assert.equal(drawn.join(""), "xxx.x.x.x..xxx.." + "x..xx...xxxxx..x" + "x.xxx.xxxxxxxx.x");
+  assert.deepEqual(piece.hitsBetween(2, 3).filter((hit) => hit.lane === "hat"), bars.filter((hit) => hit.at >= 2));
+  // The result has every hit as if there were no law, and what is drawn beside them.
+  assert.deepEqual(piece.performance.lanes.hat.onsets.length, piece.performance.lanes.hat.period);
+  assert.deepEqual(piece.performance.lanes.hat.laws[0].keep, "1/2");
+  piece.close();
+});
+
 test("a block has its start and not its end", () => {
   const piece = groovespec.perform(FOUR);
   assert.deepEqual(times(piece.hitsBetween(0, 0.25)), [0]);

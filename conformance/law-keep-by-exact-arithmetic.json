@@ -1,0 +1,18 @@
+{
+  "case": "law-keep-by-exact-arithmetic",
+  "description": "A choice is made in whole numbers: a threshold rounded to 32 bits, or a floating-point fraction, would silence pulse 1.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "214115285/1066828577"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 4, "onsets": [0, 1, 2, 3], "accented": [], "laws": [{"keep": "214115285/1066828577", "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [1, 2, 8, 11, 27, 31, 35, 51, 55, 57]}}
+    }
+  }
+}

@@ -109,7 +109,7 @@ inline const json::Value* member(const json::Value& object, std::string_view key
   return nullptr;
 }
 
-// The text of a document of version `oldest` to 3 with its version raised to 4, which must change
+// The text of a document of version `oldest` to 4 with its version raised to 5, which must change
 // nothing that it plays (design §4). Empty for one of any other version.
 inline std::string raised(const std::string& text, char oldest = '1') {
   const std::string key = "\"schemaVersion\"";
@@ -118,8 +118,8 @@ inline std::string raised(const std::string& text, char oldest = '1') {
   const std::size_t from = text.find_first_not_of(": \t\r\n", at + key.size());
   const std::size_t to = text.find_first_not_of("0123456789", from);
   const std::string version = text.substr(from, to - from);
-  if (version.size() != 1 || version[0] < oldest || version[0] > '3') return "";
-  return text.substr(0, from) + "4" + text.substr(to);
+  if (version.size() != 1 || version[0] < oldest || version[0] > '4') return "";
+  return text.substr(0, from) + "5" + text.substr(to);
 }
 
 struct Case {

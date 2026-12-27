@@ -1,0 +1,25 @@
+{
+  "case": "law-of-a-lane-its-passage-does-not-play",
+  "description": "A law for a lane that the passage does not play has no effect, on the entries either.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}, {"law": {"lane": "hat", "keep": "3/4", "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [], "sounds": [{"from": 0, "to": 32, "pulses": [0, 4, 8, 12, 16, 20, 24, 28]}, {"playing": 1, "from": 0, "to": 32, "pulses": [0, 4, 8, 12, 16, 20, 24, 28]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1"}, {"passage": "A", "start": "2/1", "length": "2/1"}]
+  }
+}

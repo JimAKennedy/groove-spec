@@ -35,6 +35,7 @@ struct Part {
   const std::vector<Play>& plays;
   const std::vector<Process>& processes;
   const std::vector<Choice>& choices;
+  const std::vector<Law>& laws;
 };
 std::vector<Part> partsOf(const Document& doc);
 
@@ -46,6 +47,7 @@ struct EvaluatedPart {
   std::vector<std::vector<Shift>> shifts;    // of each of `lanes`, by time
   std::vector<const Lane*> chosen;           // of each of `lanes`, itself where a choice of voices names it, or null
   std::vector<const Lane*> tuned;            // the same for a choice of steps
+  std::vector<std::vector<PerformedLaw>> laws;  // of each of `lanes`, in statement order
 };
 
 struct EvaluatedDocument {
@@ -57,15 +59,23 @@ struct EvaluatedDocument {
 constexpr std::array<const char*, 4> kProcessNames = {"break", "construction", "reduction",
                                                       "phase-shift-lock"};
 
+// The kinds of law (design §3.10), as Law::Kind orders them.
+constexpr std::array<const char*, 3> kLawNames = {"keep", "voice", "pitch"};
+
+// What a law may do when its passage plays again, as Law::Again orders them.
+constexpr std::array<const char*, 2> kAgainNames = {"repeat", "redraw"};
+
 // "p/q octave", reduced; empty for any other text, and for parts beyond 64 bits.
 std::optional<Pulse> parseUnit(std::string_view text);
 
-// The shortest period of `hits` with `changes`, each as long as its onsets.
-std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes);
+// The shortest period of `hits` with `changes`, each as long as its onsets, and the hits that
+// each of `laws` concerns.
+std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes,
+                            const std::vector<PerformedLaw>& laws);
 
 // The document, or the first error in §4's order: the document's meter; each part, its
 // own meter, then each play's pattern, its accents and its lane's period, then its
-// choices, and then its processes; each named
+// choices and laws together, and then its processes; each named
 // pattern in the order written; then each entry's length.
 std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
                                                                Evaluator& evaluator);

@@ -1,0 +1,20 @@
+{
+  "case": "capability-law-in-a-passage",
+  "description": "A law in a passage needs its kind listed, and the refusal names the passage.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "1/2", "loop": {"bars": 1}, "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 1, "lane": "hat", "unsupported": "law", "name": "keep", "needs": 0, "limit": 0}]
+  }
+}

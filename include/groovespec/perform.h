@@ -7,7 +7,7 @@
 // refused nothing. First it reads the text (§4.2): the problems of a refused
 // read, in the order `read` returns them. Then it evaluates, and the first
 // error met ends it with that one refusal: the meter; each `play` in statement order,
-// its pattern, then its accent, then the lane's own period; then each `voice` and `pitch`; passage by passage where
+// its pattern, then its accent, then the lane's own period; then each `voice`, `pitch` and `law`; passage by passage where
 // there is an arrangement; each named pattern in the order the names are written; and
 // each entry's length. Then, only when `capabilities` is
 // given, it checks the document (§4.1) and returns every missing capability.
@@ -62,6 +62,22 @@ struct Shift {
   std::int64_t atPulse = 0;  // the lane's first pulse at or after `at`
 };
 
+// A law of a lane (design §3.10). A draw that `key` and a hit's pulse decide says whether the hit
+// sounds, or which voice or step it takes; `hitAt` makes it.
+struct PerformedLaw {
+  Law::Kind kind = Law::Kind::Keep;
+  Chance keep = {};                             // of `Keep`, reduced
+  std::vector<Weight> weights = {};             // of `Voice` and `Pitch`: those above 0, in the order they are counted
+  std::vector<std::int64_t> upTo = {};          // each of `weights` added to those before it
+  std::optional<std::vector<std::int64_t>> in = {};  // of `Keep`: those of the lane's onsets it concerns; empty for every one
+  std::optional<std::int64_t> loop = {};  // after how many of the lane's pulses its draws come round, if they do
+  std::optional<Law::Again> again = {};   // in a passage alone
+  std::uint64_t key = 0;
+};
+
+// A law's key as 16 hexadecimal digits, as a result gives it (design §4.3).
+std::string keyText(std::uint64_t key);
+
 struct PerformedLane {
   std::string name;
   Pulse pulse;                         // the length of one pulse, reduced
@@ -72,12 +88,13 @@ struct PerformedLane {
   std::vector<Break> breaks = {};    // in statement order; `hits` is as if there were none
   std::vector<Change> changes = {};  // by `start`; `hits` is as if there were none
   std::vector<Shift> shifts = {};    // by `at`; `hits` and `changes` are as if there were none
-  // The names of its voices, which `hits.voices` counts in. Empty when no `voice` statement
-  // names the lane, though the document names voices for it (design §3.8).
+  // The names of its voices, which `hits.voices` counts in. Empty when no `voice` statement and no law for
+  // voices names the lane, though the document names voices for it (design §3.8). Where a law draws them, `hits.voices` is empty.
   std::vector<std::string> voices = {};
   // How far apart the steps of `hits.steps` are, a fraction of an octave, reduced. Empty when no
-  // `pitch` statement names the lane (design §3.9).
+  // `pitch` statement and no law for steps names the lane (design §3.9). Where a law draws them, `hits.steps` is empty.
   std::optional<Pulse> unit = {};
+  std::vector<PerformedLaw> laws = {};  // in statement order; `hits` is as if there were none
 };
 
 // What is heard at one pulse of a lane.
@@ -88,20 +105,21 @@ struct Sounding {
 };
 
 // What sounds at pulse `pulse`, 0 or later, of `lane`, and empty when nothing does (design
-// §3.4, §3.8, §3.9). As `heard`, which gives its level alone, it allocates nothing and takes no lock.
-std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse);
+// §3.4, §3.8 to §3.10). `playing` is that of the entry being played: only a law that redraws asks it. As `heard`, which gives its level alone, it allocates nothing and takes no lock.
+std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0);
 
 // The accent level at which pulse `pulse`, 0 or later, of `lane` sounds, 0 for a hit that is
-// not accented, and empty when it does not sound (design §3.4). Pulses count on past the
+// not accented, and empty when it does not sound (design §3.4, §3.10). Pulses count on past the
 // lane's period. It allocates nothing and takes no lock, and its time grows only with the
-// number of breaks and the logarithm of the numbers of hits, changes and shifts.
-std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse);
+// number of breaks and the logarithm of the numbers of hits, changes, shifts and weights: a law's draw is found at once, however far on.
+std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0);
 
 // Whether it sounds at all.
-bool sounds(const PerformedLane& lane, std::int64_t pulse);
+bool sounds(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0);
 
 // The same lane over the shortest period after which its hits, their levels, voices, steps
-// and times of change all repeat (design §4.1). An engine that fills a fixed number of steps
+// and times of change, and which of them its laws concern, all repeat (design §4.1). What a law draws
+// does not repeat, and is the same for the lane this gives. An engine that fills a fixed number of steps
 // fills them from this. Allocates, in proportion to the period; not for an audio thread.
 PerformedLane reduce(const PerformedLane& lane);
 
@@ -117,6 +135,7 @@ struct PerformedPassage {
 struct PlacedPassage {
   std::string passage;
   Time start, length;  // in whole notes; it ends where the next one starts
+  std::int64_t playing = 0;  // how many entries before it name the same passage (design §3.10)
 };
 
 // A document with statements gives `lanes`, and `meter` if it has one. One with an
@@ -150,9 +169,11 @@ struct Refusal {
   std::string reason;                    // for a person, on its own; never compared
 };
 
+// `seed`, from 0 to 9007199254740991, takes the place of the document's own. It does not stand in for
+// one: a document with a law and no seed is malformed.
 std::variant<Performance, std::vector<Refusal>> perform(
     std::string_view json, const std::optional<Capabilities>& capabilities = {},
-    Limits limits = {});
+    Limits limits = {}, std::optional<std::int64_t> seed = {});
 
 struct TimedHit {
   Time at;             // in whole notes from the start of the arrangement

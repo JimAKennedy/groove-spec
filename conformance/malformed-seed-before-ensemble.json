@@ -1,0 +1,16 @@
+{
+  "case": "malformed-seed-before-ensemble",
+  "description": "A seed is judged before the ensemble.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": -1,
+    "ensemble": {"lanes": {"hat": {}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/seed"}]
+  }
+}

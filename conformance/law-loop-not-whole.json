@@ -1,0 +1,17 @@
+{
+  "case": "law-loop-not-whole",
+  "description": "A loop that is not a whole number of the lane's pulses is refused where it stands.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "3/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/2"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "3/4", "loop": {"bars": 1}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/law/loop"}]
+  }
+}

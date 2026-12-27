@@ -45,13 +45,13 @@ class Song:
     def __init__(self, result):
         self.loops = "lanes" in result
         if self.loops:
-            self.entries = [(Fraction(0), None, result["lanes"])]
+            self.entries = [(Fraction(0), None, result["lanes"], 0)]
         else:
             self.entries = [(Fraction(e["start"]), Fraction(e["length"]),
-                             result["passages"][e["passage"]]["lanes"])
+                             result["passages"][e["passage"]]["lanes"], e.get("playing", 0))
                             for e in result["arrangement"]]
-        self.parts = [(start, length, name, lane, Fraction(lane["pulse"]))
-                      for start, length, lanes in self.entries for name, lane in lanes.items()]
+        self.parts = [(start, length, name, lane, Fraction(lane["pulse"]), playing)
+                      for start, length, lanes, playing in self.entries for name, lane in lanes.items()]
 
     def groups(self):
         """Lists of times, around the start, each change of entry and the end; and how many
@@ -60,13 +60,13 @@ class Song:
             anchors = [Fraction(0), Fraction(1000)]
         else:
             last = self.entries[-1]
-            anchors = [start for start, _, _ in self.entries[:20]] + [last[0] + last[1]]
+            anchors = [start for start, *_ in self.entries[:20]] + [last[0] + last[1]]
         shortest = min((part[4] for part in self.parts), default=Fraction(1))
         width = min(Fraction(2), 500 * shortest)
         groups, left_out = [], 0
         for anchor in anchors:
             edges = [anchor - width, anchor - width / 7, anchor, anchor + width / 3, anchor + width]
-            if any((edges[-1] - start) / pulse > 2**52 for start, _, _, _, pulse in self.parts):
+            if any((edges[-1] - start) / pulse > 2**52 for start, _, _, _, pulse, _ in self.parts):
                 left_out += 1
             else:
                 groups.append(sorted({float(edge) for edge in edges if edge >= 0}))
@@ -75,7 +75,7 @@ class Song:
     def hits(self, order, since, until):
         """[[lane, at, level, pulse]] by time, and then by the lanes' order in the spec."""
         found = []
-        for start, length, name, lane, pulse in self.parts:
+        for start, length, name, lane, pulse, playing in self.parts:
             # A pulse more on either side, since the time compared is the rounded one.
             first = max(0, math.floor((Fraction(since) - start) / pulse) - 1)
             end = math.ceil((Fraction(until) - start) / pulse) + 1
@@ -83,7 +83,7 @@ class Song:
                 end = min(end, math.ceil(length / pulse))
             for p in range(first, end):
                 at = float(start + p * pulse)
-                level = heard(lane, p) if since <= at < until else None
+                level = heard(lane, p, playing) if since <= at < until else None
                 if level is not None:
                     found.append([name, at, level, p])
         return sorted(found, key=lambda hit: (hit[1], order[hit[0]]))

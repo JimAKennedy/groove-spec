@@ -40,6 +40,7 @@ struct Line {
   std::size_t track;
   std::int64_t start, step, parts;
   std::int64_t pulses;  // how many it lasts
+  std::int64_t playing;  // how many entries before this one play the same passage
 
   std::int64_t tickOf(std::int64_t pulse) const;
 };
@@ -85,7 +86,9 @@ struct Refused {
   std::vector<Reason> reasons;
 };
 
-std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length);
+// `seed`, if there is one, takes the place of the spec's own.
+std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length,
+                                  std::optional<std::int64_t> seed = {});
 
 // Every note of the song, in order.
 std::variant<std::vector<Note>, Refused> playAhead(const Song& song);
@@ -123,7 +126,7 @@ void Player::next(std::int64_t ticks, Play play) {
       const std::int64_t tick = p.line->tickOf(p.pulse);
       if (tick >= end) break;
       // region:hit
-      if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
+      if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
         play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
       // endregion:hit
     }

@@ -1,0 +1,18 @@
+{
+  "case": "law-lane-name-in-capitals",
+  "description": "A name is taken as it is written, so capitals draw differently.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"Hat-2_b": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "Hat-2_b", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "Hat-2_b", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "Hat-2_b": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "key": "d76efa5b2884bd62"}], "sounds": {"from": 0, "to": 64, "pulses": [1, 2, 7, 9, 11, 14, 17, 18, 19, 20, 21, 24, 25, 27, 28, 31, 35, 36, 38, 42, 43, 44, 48, 49, 50, 51, 52, 53, 54, 55, 57, 58, 61, 62, 63]}}
+    }
+  }
+}

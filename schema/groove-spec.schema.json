@@ -3,7 +3,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/JimAKennedy/groove-spec/schema/groove-spec.schema.json",
   "title": "Groove spec document",
-  "description": "Versions 1 to 4 of the groove spec language (docs/language-design.md section 4). Written by hand from the kernel.",
+  "description": "Versions 1 to 5 of the groove spec language (docs/language-design.md section 4). Written by hand from the kernel.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -112,6 +112,18 @@
         },
         "then": {
           "$ref": "#/$defs/document4"
+        },
+        "else": {
+          "if": {
+            "properties": {
+              "schemaVersion": {
+                "const": 5
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/document5"
+          }
         }
       }
     }
@@ -1628,6 +1640,368 @@
         }
       ],
       "additionalProperties": false
+    },
+    "document5": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": true,
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ensemble": {
+          "type": "object",
+          "properties": {
+            "lanes": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/name"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/lane4"
+              }
+            },
+            "template": {
+              "$ref": "#/$defs/reserved"
+            }
+          },
+          "required": [
+            "lanes"
+          ],
+          "additionalProperties": false
+        },
+        "patterns": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/pattern4"
+          }
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/statement5"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/reserved"
+        },
+        "hints": {
+          "$ref": "#/$defs/reserved"
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "passages": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/passage5"
+          }
+        },
+        "arrangement": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        }
+      },
+      "required": [
+        "ensemble"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "statements"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "passages"
+                ]
+              },
+              {
+                "required": [
+                  "arrangement"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "passages",
+            "arrangement"
+          ],
+          "not": {
+            "required": [
+              "statements"
+            ]
+          }
+        }
+      ]
+    },
+    "statement5": {
+      "type": "object",
+      "properties": {
+        "play": {
+          "$ref": "#/$defs/play2"
+        },
+        "voice": {
+          "$ref": "#/$defs/voice"
+        },
+        "pitch": {
+          "$ref": "#/$defs/pitch"
+        },
+        "role": {
+          "$ref": "#/$defs/reserved"
+        },
+        "relation": {
+          "$ref": "#/$defs/reserved"
+        },
+        "process": {
+          "$ref": "#/$defs/process"
+        },
+        "section": {
+          "$ref": "#/$defs/reserved"
+        },
+        "require": {
+          "$ref": "#/$defs/reserved"
+        },
+        "prefer": {
+          "$ref": "#/$defs/reserved"
+        },
+        "lock": {
+          "$ref": "#/$defs/reserved"
+        },
+        "law": {
+          "$ref": "#/$defs/law"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "law": {
+      "$comment": "Section 3.10, at the root. That the lane is declared and has the voices or the steps that are weighed, that the document has a seed, that a meter is in force where the law has a loop, that the chance is at most 1 and that the weights are not all 0, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "keep": {
+          "$ref": "#/$defs/chance"
+        },
+        "voice": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "pitch": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "in": {
+          "$ref": "#/$defs/accentItem"
+        },
+        "loop": {
+          "$ref": "#/$defs/bars"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "keep"
+          ]
+        },
+        {
+          "required": [
+            "voice"
+          ]
+        },
+        {
+          "required": [
+            "pitch"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "in": [
+          "keep"
+        ]
+      }
+    },
+    "chance": {
+      "$comment": "From 0/1 to 1/1.",
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)/[1-9][0-9]*$"
+    },
+    "weight": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "passage5": {
+      "type": "object",
+      "properties": {
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/passageStatement5"
+          }
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "statements"
+      ],
+      "additionalProperties": false
+    },
+    "passageStatement5": {
+      "type": "object",
+      "properties": {
+        "play": {
+          "$ref": "#/$defs/play2"
+        },
+        "voice": {
+          "$ref": "#/$defs/voice"
+        },
+        "pitch": {
+          "$ref": "#/$defs/pitch"
+        },
+        "role": {
+          "$ref": "#/$defs/reserved"
+        },
+        "relation": {
+          "$ref": "#/$defs/reserved"
+        },
+        "process": {
+          "$ref": "#/$defs/process"
+        },
+        "section": {
+          "$ref": "#/$defs/reserved"
+        },
+        "require": {
+          "$ref": "#/$defs/reserved"
+        },
+        "prefer": {
+          "$ref": "#/$defs/reserved"
+        },
+        "lock": {
+          "$ref": "#/$defs/reserved"
+        },
+        "law": {
+          "$ref": "#/$defs/passageLaw"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "passageLaw": {
+      "$comment": "A law in a passage says what it does when the passage plays again.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "keep": {
+          "$ref": "#/$defs/chance"
+        },
+        "voice": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "pitch": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?:0|-?[1-9][0-9]*)$"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "in": {
+          "$ref": "#/$defs/accentItem"
+        },
+        "loop": {
+          "$ref": "#/$defs/bars"
+        },
+        "again": {
+          "enum": [
+            "repeat",
+            "redraw"
+          ]
+        }
+      },
+      "required": [
+        "lane",
+        "again"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "keep"
+          ]
+        },
+        {
+          "required": [
+            "voice"
+          ]
+        },
+        {
+          "required": [
+            "pitch"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "in": [
+          "keep"
+        ]
+      }
     }
   }
 }

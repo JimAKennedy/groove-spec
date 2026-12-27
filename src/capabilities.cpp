@@ -14,6 +14,7 @@
 #include <variant>
 #include <vector>
 
+#include "chance.h"
 #include "check.h"
 #include "steps.h"
 #include "times.h"
@@ -174,10 +175,44 @@ bool isWhole(const Choice& choice, const Lane& lane) {
                      [&](const Choice::Place& place) { return known(place.use); });
 }
 
+// Whether `law` could have been read, as `isWhole` for a choice.
+bool isWhole(const Law& law, const Lane& lane) {
+  if (law.loop && *law.loop < 1) return false;
+  if (law.kind == Law::Kind::Keep)
+    return law.keep.num >= 0 && law.keep.den >= 1 && law.keep.num <= law.keep.den &&
+           law.keep.den <= chance::kGreatest;
+  const bool steps = law.kind == Law::Kind::Pitch;
+  if (law.in || (steps && !lane.tuning)) return false;
+  std::int64_t sum = 0;
+  for (std::size_t i = 0; i < law.weights.size(); ++i) {
+    const auto& [of, weight] = law.weights[i];
+    if (steps ? of < lane.tuning->low || of > lane.tuning->high
+              : of < 0 || of >= static_cast<std::int64_t>(lane.voices.size()) || of > std::numeric_limits<std::int32_t>::max())
+      return false;
+    if (weight < 0 || weight > chance::kGreatest - sum || (i != 0 && of <= law.weights[i - 1].of)) return false;
+    sum += weight;
+  }
+  return sum > 0;
+}
+
+// `bars` bars of `meter`, in whole notes.
+std::optional<Time> inWholeNotes(const EvaluatedMeter& meter, std::int64_t bars) {
+  const auto bar = detail::repeated(Time{meter.pulse.num, meter.pulse.den}, meter.bar);
+  return bar ? detail::repeated(*bar, bars) : std::nullopt;
+}
+
+// Which pulses of one period of `onsets` it holds.
+std::vector<bool> pulsesOf(const Onsets& onsets) {
+  std::vector<bool> holds(static_cast<std::size_t>(onsets.period));
+  for (const std::int64_t p : onsets.pulses) holds[static_cast<std::size_t>(p)] = true;
+  return holds;
+}
+
 // Gives each hit of the part's lanes the voice and the step that the part's choices give it
-// (design §3.8, §3.9),
+// (design §3.8, §3.9), and each lane its laws (§3.10), in statement order and
 // each lane over a period in which they too repeat.
 std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
+                                                    const std::optional<std::int64_t>& seed,
                                                     const std::string& pointer,
                                                     const LanesByName& lanes,
                                                     const MeterInForce& meter,
@@ -186,10 +221,17 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
                                                     detail::EvaluatedPart& out) {
   out.chosen.resize(part.plays.size());
   out.tuned.resize(part.plays.size());
-  if (part.choices.empty()) return std::nullopt;
+  out.laws.resize(part.plays.size());
+  if (part.choices.empty() && part.laws.empty()) return std::nullopt;
   std::unordered_map<std::string, std::size_t> playOf;
   for (std::size_t i = 0; i < part.plays.size(); ++i) playOf.emplace(part.plays[i].lane, i);
-  for (const Choice& choice : part.choices) {
+  // A performance holds a lane's names once for each passage that chooses among them.
+  const auto countNames = [&](const Lane& lane) {
+    std::int64_t names = 0;
+    for (const std::string& name : lane.voices) names += static_cast<std::int64_t>(name.size());
+    return evaluator.countWork(names);
+  };
+  const auto choose = [&](const Choice& choice) -> std::optional<detail::LocatedError> {
     const std::string at = pointer + "/statements/" + std::to_string(choice.statement) +
                            (choice.of == Choice::Of::Step ? "/pitch" : "/voice");
     const auto refuse = [&](Error e) { return detail::LocatedError{std::move(e), at, choice.at}; };
@@ -206,7 +248,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       places.push_back(std::get<Onsets>(std::move(place)));
     }
     const auto play = playOf.find(choice.lane);
-    if (play == playOf.end()) continue;  // silent, so there is nothing to choose for
+    if (play == playOf.end()) return std::nullopt;  // silent, so there is nothing to choose for
     Hits& hits = out.lanes[play->second];
 
     std::vector<std::int64_t> periods;
@@ -231,8 +273,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       // From the last to the first, so that the first that holds a hit is what stays.
       for (std::size_t k = places.size(); k-- > 0;) {
         if (auto e = evaluator.countWork(hits.onsets.period)) return refuse(*std::move(e));
-        std::vector<bool> holds(static_cast<std::size_t>(places[k].period));
-        for (const std::int64_t p : places[k].pulses) holds[static_cast<std::size_t>(p)] = true;
+        const std::vector<bool> holds = pulsesOf(places[k]);
         for (std::size_t i = 0; i < pulses.size(); ++i)
           if (holds[static_cast<std::size_t>(pulses[i] % places[k].period)])
             taken[i] = choice.where[k].use;
@@ -245,24 +286,112 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     if (choice.of == Choice::Of::Step) {
       hits.steps = std::move(taken);
       out.tuned[play->second] = lane->second;
-      continue;
+      return std::nullopt;
     }
     hits.voices.assign(taken.size(), 0);
     std::transform(taken.begin(), taken.end(), hits.voices.begin(),
                    [](std::int64_t voice) { return static_cast<std::int32_t>(voice); });
-    // A performance holds the names once for each passage that chooses among them.
-    std::int64_t names = 0;
-    for (const std::string& name : lane->second->voices) names += static_cast<std::int64_t>(name.size());
-    if (auto e = evaluator.countWork(names)) return refuse(*std::move(e));
+    if (auto e = countNames(*lane->second)) return refuse(*std::move(e));
     out.chosen[play->second] = lane->second;
+    return std::nullopt;
+  };
+
+  // A law of a lane, and its `in`, which says what it concerns once the lane's period is known.
+  struct Drawn {
+    const Law* law;
+    std::size_t play, index;
+    Onsets in;
+  };
+  std::vector<Drawn> drawn;
+  const auto refuseLaw = [&](const Law& law, Error e) {
+    return detail::LocatedError{std::move(e), pointer + "/statements/" + std::to_string(law.statement) + "/law", law.at};
+  };
+  const auto draw = [&](const Law& law) -> std::optional<detail::LocatedError> {
+    const auto lane = lanes.find(law.lane);
+    if (lane == lanes.end() || !isWhole(law, *lane->second) || !seed || (law.loop && !meter.written))
+      return refuseLaw(law, entryError(Error::Kind::InvalidArgument,
+                                       "a law needs a seed, a lane that has what it draws, and a meter for its loop"));
+    if (law.again.has_value() != (part.passage != nullptr))
+      return refuseLaw(law, entryError(Error::Kind::InvalidArgument, "a law says what it does again in a passage, and only there"));
+    std::optional<Onsets> in;
+    if (law.in) {
+      auto held = evaluateAccent(*law.in, meter, lane->second->pulse, evaluator);
+      if (auto* e = std::get_if<Error>(&held)) {
+        auto located = refuseLaw(law, std::move(*e));
+        located.pointer += "/in";
+        located.at = law.in->at;
+        return located;
+      }
+      in = std::get<Onsets>(std::move(held));
+    }
+    std::optional<std::int64_t> loop;
+    if (law.loop) {
+      const auto length = meter.written ? inWholeNotes(meter.evaluated, *law.loop) : std::nullopt;
+      const auto steps = length ? std::optional(detail::Steps(Pulse{length->num, length->den}, lane->second->pulse)) : std::nullopt;
+      if (steps && steps->y != 1) {
+        auto located = refuseLaw(law, entryError(Error::Kind::InvalidArgument,
+                                                 "a loop of " + std::to_string(*law.loop) + (*law.loop == 1 ? " bar" : " bars") +
+                                                     " is not a whole number of pulses of lane '" + law.lane + "'"));
+        located.pointer += "/loop";
+        return located;
+      }
+      if (steps) loop = detail::product(steps->xa, steps->xb);
+      if (!loop)
+        return refuseLaw(law, entryError(Error::Kind::PeriodTooLong, "working out how long the law's loop is takes more than 64 bits"));
+    }
+    const auto play = playOf.find(law.lane);
+    if (play == playOf.end()) return std::nullopt;
+    PerformedLaw performed;
+    performed.loop = loop;
+    performed.again = law.again;
+    performed.kind = law.kind;
+    performed.keep = law.keep;
+    performed.key = chance::key(static_cast<std::uint64_t>(*seed), part.passage ? part.passage->name : "",
+                                law.lane, detail::kLawNames[static_cast<std::size_t>(law.kind)]);
+    if (law.kind != Law::Kind::Keep) {
+      const bool voices = law.kind == Law::Kind::Voice;
+      if (auto e = evaluator.countWork(static_cast<std::int64_t>(law.weights.size()))) return refuseLaw(law, *std::move(e));
+      if (voices)
+        if (auto e = countNames(*lane->second)) return refuseLaw(law, *std::move(e));
+      std::int64_t sum = 0;
+      for (const Weight& each : law.weights) {
+        if (each.weight == 0) continue;
+        performed.weights.push_back(each);
+        performed.upTo.push_back(sum += each.weight);
+      }
+      (voices ? out.chosen : out.tuned)[play->second] = lane->second;
+    }
+    if (in) {
+      auto longer = evaluator.over(out.lanes[play->second], {in->period});
+      if (auto* e = std::get_if<Error>(&longer)) return refuseLaw(law, std::move(*e));
+      out.lanes[play->second] = std::get<Hits>(std::move(longer));
+      drawn.push_back(Drawn{&law, play->second, out.laws[play->second].size(), *std::move(in)});
+    }
+    out.laws[play->second].push_back(std::move(performed));
+    return std::nullopt;
+  };
+
+  auto law = part.laws.begin();
+  const auto lawsBefore = [&](std::size_t statement) -> std::optional<detail::LocatedError> {
+    for (; law != part.laws.end() && law->statement < statement; ++law)
+      if (auto e = draw(*law)) return e;
+    return std::nullopt;
+  };
+  for (const Choice& choice : part.choices) {
+    if (auto e = lawsBefore(choice.statement)) return e;
+    if (auto e = choose(choice)) return e;
+  }
+  if (auto e = lawsBefore(std::numeric_limits<std::size_t>::max())) return e;
+
+  for (const Drawn& each : drawn) {
+    const Onsets& hits = out.lanes[each.play].onsets;
+    if (auto e = evaluator.countWork(hits.period)) return refuseLaw(*each.law, *std::move(e));
+    const std::vector<bool> holds = pulsesOf(each.in);
+    std::vector<std::int64_t>& concerned = out.laws[each.play][each.index].in.emplace();
+    for (const std::int64_t pulse : hits.pulses)
+      if (holds[static_cast<std::size_t>(pulse % each.in.period)]) concerned.push_back(pulse);
   }
   return std::nullopt;
-}
-
-// `bars` bars of `meter`, in whole notes.
-std::optional<Time> inWholeNotes(const EvaluatedMeter& meter, std::int64_t bars) {
-  const auto bar = detail::repeated(Time{meter.pulse.num, meter.pulse.den}, meter.bar);
-  return bar ? detail::repeated(*bar, bars) : std::nullopt;
 }
 
 // A break as a lane whose pulse is `lane` meets it. Empty when 64 bits do not hold it.
@@ -457,6 +586,7 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
                                                  detail::EvaluatedDocument& out) {
   std::unordered_map<std::string, std::size_t> passages;
   for (std::size_t i = 0; i < doc.passages.size(); ++i) passages.emplace(doc.passages[i].name, i);
+  std::vector<std::int64_t> playings(doc.passages.size());  // of each passage, so far
   Time start;
   for (std::size_t i = 0; i < doc.arrangement.size(); ++i) {
     const Entry& entry = doc.arrangement[i];
@@ -495,7 +625,7 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
       e.lane = play.lane;
       return refuse(std::move(e));
     }
-    out.arrangement.push_back(PlacedPassage{entry.passage, start, *length});
+    out.arrangement.push_back(PlacedPassage{entry.passage, start, *length, playings[found->second]++});
     start = *end;
   }
   return std::nullopt;
@@ -513,9 +643,10 @@ std::optional<Pulse> parseUnit(std::string_view text) {
 
 std::vector<Part> partsOf(const Document& doc) {
   std::vector<Part> parts;
-  if (doc.arrangement.empty()) parts.push_back(Part{nullptr, doc.plays, doc.processes, doc.choices});
+  if (doc.arrangement.empty()) parts.push_back(Part{nullptr, doc.plays, doc.processes, doc.choices, doc.laws});
   else
-    for (const Passage& passage : doc.passages) parts.push_back(Part{&passage, passage.plays, passage.processes, passage.choices});
+    for (const Passage& passage : doc.passages)
+      parts.push_back(Part{&passage, passage.plays, passage.processes, passage.choices, passage.laws});
   return parts;
 }
 
@@ -537,7 +668,7 @@ std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& d
     const MeterInForce& meter = hasOwn ? own : shared;
     // Every pointer and every refusal of a statement holds the passage's name.
     if (part.passage)
-      for (std::size_t i = 0; i < part.plays.size() + part.processes.size() + part.choices.size(); ++i)
+      for (std::size_t i = 0; i < part.plays.size() + part.processes.size() + part.choices.size() + part.laws.size(); ++i)
         if (auto e = evaluator.countWork(static_cast<std::int64_t>(part.passage->name.size())))
           return LocatedError{*std::move(e), base, part.passage->at};
     EvaluatedPart evaluated;
@@ -551,7 +682,7 @@ std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& d
     std::vector<Written> written;  // of each play
     if (auto e = evaluatePlays(part.plays, base, pulses, meter, evaluator, evaluated.lanes, written))
       return *std::move(e);
-    if (auto e = evaluateChoices(part, base, lanes, meter, written, evaluator, evaluated))
+    if (auto e = evaluateChoices(part, doc.seed, base, lanes, meter, written, evaluator, evaluated))
       return *std::move(e);
     if (auto e = evaluateProcesses(part, base, pulses, written, evaluator, evaluated))
       return *std::move(e);
@@ -625,16 +756,12 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
         missing.push_back(
             Missing{process.statement, one ? process.lanes[0] : "", "process", name, 0, 0});
     };
-    const auto ofChoice = [&](const Choice& choice) {
-      Operators used;
-      for (const Choice::Place& place : choice.where)
-        if (place.in.pattern) addOperators(*place.in.pattern, ofNames, used);
-      lacksOperators(choice.statement, choice.lane, used);
-      const Lane& lane = *lanes.at(choice.lane);
-      if (choice.of == Choice::Of::Step) {
-        const auto lacks = [&](const char* what, std::string name, std::int64_t needs, std::int64_t limit) {
-          missing.push_back(Missing{choice.statement, choice.lane, what, std::move(name), needs, limit});
-        };
+    // What it takes to give the hits of `lane` different steps, or else different voices.
+    const auto lacksSounds = [&](std::size_t statement, const Lane& lane, bool steps) {
+      const auto lacks = [&](const char* what, std::string name, std::int64_t needs, std::int64_t limit) {
+        missing.push_back(Missing{statement, lane.name, what, std::move(name), needs, limit});
+      };
+      if (steps) {
         if (!caps.pitch) return lacks("pitch", "", 0, 0);
         const std::vector<Pulse>& units = caps.pitch->units;
         if (std::find(units.begin(), units.end(), lane.tuning->unit) == units.end())
@@ -646,21 +773,37 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
         return;
       }
       const auto voices = static_cast<std::int64_t>(lane.voices.size());
-      if (voices > caps.maxVoices)
-        missing.push_back(
-            Missing{choice.statement, choice.lane, "voices", "", voices, caps.maxVoices});
+      if (voices > caps.maxVoices) lacks("voices", "", voices, caps.maxVoices);
     };
-    // Plays, processes and choices are each in statement order; the refusals of all are too.
+    const auto ofChoice = [&](const Choice& choice) {
+      Operators used;
+      for (const Choice::Place& place : choice.where)
+        if (place.in.pattern) addOperators(*place.in.pattern, ofNames, used);
+      lacksOperators(choice.statement, choice.lane, used);
+      lacksSounds(choice.statement, *lanes.at(choice.lane), choice.of == Choice::Of::Step);
+    };
+    const auto ofLaw = [&](const Law& law) {
+      Operators used;
+      if (law.in && law.in->pattern) addOperators(*law.in->pattern, ofNames, used);
+      lacksOperators(law.statement, law.lane, used);
+      if (law.kind != Law::Kind::Keep) lacksSounds(law.statement, *lanes.at(law.lane), law.kind == Law::Kind::Pitch);
+      const std::string kind = detail::kLawNames[static_cast<std::size_t>(law.kind)];
+      if (!caps.laws.count(kind)) missing.push_back(Missing{law.statement, law.lane, "law", kind, 0, 0});
+    };
+    // Plays, processes, choices and laws are each in statement order; the refusals of all are too.
     auto process = parts[part].processes.begin();
     auto choice = parts[part].choices.begin();
+    auto law = parts[part].laws.begin();
     constexpr std::size_t kNone = std::numeric_limits<std::size_t>::max();
     const auto othersBefore = [&](std::size_t statement) {
       for (;;) {
         const std::size_t p = process != parts[part].processes.end() ? process->statement : kNone;
         const std::size_t c = choice != parts[part].choices.end() ? choice->statement : kNone;
-        if (std::min(p, c) >= statement) return;
-        if (p < c) ofProcess(*process++);
-        else ofChoice(*choice++);
+        const std::size_t l = law != parts[part].laws.end() ? law->statement : kNone;
+        if (std::min({p, c, l}) >= statement) return;
+        if (p < std::min(c, l)) ofProcess(*process++);
+        else if (c < l) ofChoice(*choice++);
+        else ofLaw(*law++);
       }
     };
     for (std::size_t i = 0; i < plays.size(); ++i) {
@@ -687,7 +830,8 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
 
       if (caps.maxPeriod) {
         const std::int64_t period =
-            shortestPeriod(evaluated.parts[part].lanes[i], evaluated.parts[part].changes[i]);
+            shortestPeriod(evaluated.parts[part].lanes[i], evaluated.parts[part].changes[i],
+                           evaluated.parts[part].laws[i]);
         if (period > *caps.maxPeriod)
           missing.push_back(Missing{p.statement, p.lane, "period", "", period, *caps.maxPeriod});
       }
@@ -731,6 +875,8 @@ std::string describe(const Missing& m) {
     return lane + " has " + std::to_string(m.needs) + " accent levels" + limit;
   if (m.unsupported == "voices")
     return lane + " chooses among " + std::to_string(m.needs) + " voices" + limit;
+  if (m.unsupported == "law")
+    return lane + " has a law of the kind '" + m.name + "', which this engine does not support";
   if (m.unsupported == "pitch") return lane + " is tuned, which this engine does not support";
   if (m.unsupported == "pitch-unit")
     return lane + " is tuned in steps of " + m.name + ", which this engine does not support";
@@ -763,7 +909,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   if (root.type != Value::Type::Object) return refuse("", "a declaration is an object");
 
   static const char* const kKeys[] = {"capabilitiesVersion", "operators", "accent", "accentLevels", "arrangement",
-                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch"};
+                                      "processes", "maxLanes", "maxPeriod", "maxPassages", "maxEntries", "pulses", "maxVoices", "pitch", "laws"};
   for (const auto& m : root.members) {
     if (std::find_if(std::begin(kKeys), std::end(kKeys),
                      [&](const char* k) { return m.key == k; }) == std::end(kKeys))
@@ -778,8 +924,8 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   const Value* version = find("capabilitiesVersion");
   if (!version) return refuse("", "capabilitiesVersion is required");
   if (version->type != Value::Type::Integer || version->integer < 1 ||
-      version->integer > 4)
-    return refuse("/capabilitiesVersion", "capabilitiesVersion must be an integer from 1 to 4");
+      version->integer > 5)
+    return refuse("/capabilitiesVersion", "capabilitiesVersion must be an integer from 1 to 5");
   if (version->integer == 1 && find("accentLevels"))
     return refuse("/accentLevels", "accentLevels needs capabilitiesVersion 2");
   if (version->integer == 1 && find("arrangement"))
@@ -791,6 +937,7 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   for (const char* key : {"maxVoices", "pitch"})
     if (version->integer < 4 && find(key))
       return refuse("/" + std::string(key), std::string(key) + " needs capabilitiesVersion 4");
+  if (version->integer < 5 && find("laws")) return refuse("/laws", "laws needs capabilitiesVersion 5");
 
   Capabilities caps;
   const Value* ops = find("operators");
@@ -854,20 +1001,25 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     if (a->type != Value::Type::Bool) return refuse("/arrangement", "arrangement must be a boolean");
     caps.arrangement = a->boolean;
   }
-  if (const Value* v = find("processes")) {
+  // The list `key`, if it is there, of different names among `known`; what is wrong, if anything is.
+  const auto namesAmong = [&](const char* key, const auto& known, const char* what,
+                              std::set<std::string>& out) -> std::optional<Error> {
+    const Value* v = find(key);
+    if (!v) return std::nullopt;
+    const std::string at = "/" + std::string(key);
     if (v->type != Value::Type::Array)
-      return refuse("/processes", "processes must be an array of process types");
+      return refuse(at, std::string(key) + " must be an array of " + what + "s");
     for (std::size_t i = 0; i < v->items.size(); ++i) {
       const Value& item = v->items[i];
-      const std::string ptr = "/processes/" + std::to_string(i);
-      if (item.type != Value::Type::String ||
-          std::find(detail::kProcessNames.begin(), detail::kProcessNames.end(), item.text) ==
-              detail::kProcessNames.end())
-        return refuse(ptr, "not a type of process an engine can perform");
-      if (!caps.processes.insert(item.text).second)
-        return refuse(ptr, "'" + item.text + "' is listed twice");
+      const std::string ptr = at + "/" + std::to_string(i);
+      if (item.type != Value::Type::String || std::find(known.begin(), known.end(), item.text) == known.end())
+        return refuse(ptr, std::string("not a ") + what + " an engine can perform");
+      if (!out.insert(item.text).second) return refuse(ptr, "'" + item.text + "' is listed twice");
     }
-  }
+    return std::nullopt;
+  };
+  if (auto e = namesAmong("processes", detail::kProcessNames, "process type", caps.processes)) return *std::move(e);
+  if (auto e = namesAmong("laws", detail::kLawNames, "kind of law", caps.laws)) return *std::move(e);
   const std::pair<const char*, std::optional<std::int64_t>*> limits[] = {
       {"maxLanes", &caps.maxLanes},
       {"maxPeriod", &caps.maxPeriod},

@@ -1,0 +1,19 @@
+{
+  "case": "capability-law-period-with-a-construction",
+  "description": "With a construction as well, the hits, their times and what the law concerns must all repeat.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "construction", "lane": "hat", "span": [0, 4]}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"euclid": [1, 32]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["keep"], "processes": ["construction"], "maxPeriod": 16},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "hat", "unsupported": "period", "name": "", "needs": 32, "limit": 16}]
+  }
+}

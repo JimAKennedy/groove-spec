@@ -1,0 +1,17 @@
+{
+  "case": "law-in-before-its-loop",
+  "description": "A law's `in` is evaluated before its loop, wherever each is written.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "2/3"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"loop": {"bars": 1}, "lane": "hat", "keep": "1/2", "in": {"meter": "phrase"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/1/law/in", "name": "phrase"}]
+  }
+}

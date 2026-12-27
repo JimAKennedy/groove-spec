@@ -41,7 +41,7 @@ using groovespec::testing::member;
 using groovespec::testing::toText;
 using groovespec::testing::writeString;
 
-std::size_t casesRaised = 0;  // how many were performed again at version 4
+std::size_t casesRaised = 0;  // how many were performed again at version 5
 
 std::filesystem::path conformanceDir() {
   return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
@@ -235,8 +235,17 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       for (std::size_t i = 0; given && i < given->items.size(); ++i) out += given->items[i].text + " ";
       return out;
     };
-    std::string voices = lane->voices.empty() ? "absent" : "";
-    for (std::size_t i = 0; !lane->voices.empty() && i < hits.onsets.pulses.size(); ++i) {
+    using Kind = groovespec::Law::Kind;
+    const auto draws = [&](Kind kind) {
+      return std::any_of(lane->laws.begin(), lane->laws.end(), [&](const auto& law) { return law.kind == kind; });
+    };
+    // Where a law draws them the hits have none.
+    if ((draws(Kind::Voice) && !hits.voices.empty()) || (draws(Kind::Pitch) && !hits.steps.empty())) {
+      return line(file, base + "laws", "no voices or steps where they are drawn", "some");
+    }
+    const bool named = !lane->voices.empty() && !draws(Kind::Voice);
+    std::string voices = named ? "" : "absent";
+    for (std::size_t i = 0; named && i < hits.onsets.pulses.size(); ++i) {
       voices += lane->voices.at(static_cast<std::size_t>(hits.voices.at(i))) + " ";
     }
     if (const std::string wanted = listed(member(*want, "voice")); wanted != voices) {
@@ -251,9 +260,47 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if ((wantUnit ? wantUnit->text : "absent") != unit) {
       return line(file, base + "pitchUnit", wantUnit ? wantUnit->text : "absent", unit);
     }
-    const std::string steps = lane->unit ? showInts(hits.steps) : "absent";
+    const std::string steps = lane->unit && !draws(Kind::Pitch) ? showInts(hits.steps) : "absent";
     if (const std::string wanted = stepsOf(member(*want, "pitch")); wanted != steps) {
       return line(file, base + "pitch", wanted, steps);
+    }
+    std::string wantLaws, laws;
+    if (const json::Value* given = member(*want, "laws")) {
+      for (const auto& law : given->items) {
+        const json::Value* in = member(law, "in");
+        std::string drawn;
+        for (const char* kind : {"voice", "pitch"}) {
+          const json::Value* weights = member(law, kind);
+          if (weights == nullptr) continue;
+          drawn = kind;
+          std::set<std::string> each;  // since their order is not part of a case
+          for (const auto& w : weights->members) each.insert(" " + w.key + "=" + std::to_string(w.value.integer));
+          for (const std::string& w : each) drawn += w;
+        }
+        if (drawn.empty()) drawn = required(law, "keep", json::Value::Type::String).text;
+        if (const json::Value* loop = member(law, "loop")) drawn += " loop " + std::to_string(loop->integer);
+        if (const json::Value* again = member(law, "again")) drawn += " " + again->text;
+        wantLaws += drawn + " in " + stepsOf(in) + " by " +
+                    required(law, "key", json::Value::Type::String).text + "; ";
+      }
+    }
+    for (const auto& law : lane->laws) {
+      std::string drawn = std::to_string(law.keep.num) + "/" + std::to_string(law.keep.den);
+      if (law.kind != Kind::Keep) {
+        drawn = law.kind == Kind::Voice ? "voice" : "pitch";
+        std::set<std::string> each;
+        for (const auto& w : law.weights)
+          each.insert(" " + (law.kind == Kind::Voice ? lane->voices.at(static_cast<std::size_t>(w.of)) : std::to_string(w.of)) +
+                      "=" + std::to_string(w.weight));
+        for (const std::string& w : each) drawn += w;
+      }
+      if (law.loop) drawn += " loop " + std::to_string(*law.loop);
+      if (law.again) drawn += *law.again == groovespec::Law::Again::Redraw ? " redraw" : " repeat";
+      laws += drawn + " in " +
+              (law.in ? showInts(*law.in) : "absent") + " by " + groovespec::keyText(law.key) + "; ";
+    }
+    if (wantLaws != laws) {
+      return line(file, base + "laws", wantLaws.empty() ? "none" : wantLaws, laws.empty() ? "none" : laws);
     }
     std::string wantChanges, changes;
     if (const json::Value* given = member(*want, "changes")) {
@@ -310,19 +357,28 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if (wantBreaks != breaks) {
       return line(file, base + "breaks", showBreaks(wantBreaks), showBreaks(breaks));
     }
-    if (const json::Value* window = member(*want, "sounds")) {
+    std::vector<const json::Value*> windows;
+    if (const json::Value* asked = member(*want, "sounds")) {
+      if (asked->type == json::Value::Type::Array)
+        for (const json::Value& each : asked->items) windows.push_back(&each);
+      else
+        windows.push_back(asked);
+    }
+    for (const json::Value* window : windows) {
+      const json::Value* asked = member(*window, "playing");
+      const std::int64_t playing = asked ? asked->integer : 0;
       std::vector<std::int64_t> heard, heardAt, heardSteps;
       std::string heardAs;
       const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
       for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
-        const auto level = groovespec::heard(*lane, p);
-        if (level.has_value() != groovespec::sounds(*lane, p)) {
+        const auto level = groovespec::heard(*lane, p, playing);
+        if (level.has_value() != groovespec::sounds(*lane, p, playing)) {
           return line(file, base + "sounds", "sounds as heard", std::to_string(p));
         }
         if (level) {
           heard.push_back(p);
           heardAt.push_back(*level);
-          const auto hit = groovespec::hitAt(*lane, p);
+          const auto hit = groovespec::hitAt(*lane, p, playing);
           if (!hit || hit->level != *level) {
             return line(file, base + "sounds", "hitAt as heard", std::to_string(p));
           }
@@ -424,6 +480,15 @@ std::string comparePassages(const std::string& file, const json::Value& expect, 
         return line(file, "/expect/arrangement/" + std::to_string(i) + "/" + field, quoted(expected),
                     quoted(value));
       }
+    }
+    // It is part of a result only where the passage has a law that redraws.
+    bool redraws = false;
+    for (const auto& lane : got.at(entry.passage)->lanes)
+      for (const auto& law : lane.laws) redraws = redraws || law.again == groovespec::Law::Again::Redraw;
+    const json::Value* playing = member(entries[i], "playing");
+    const std::string wanted = playing ? std::to_string(playing->integer) : "absent";
+    if (const std::string is = redraws ? std::to_string(entry.playing) : "absent"; wanted != is) {
+      return line(file, "/expect/arrangement/" + std::to_string(i) + "/playing", wanted, is);
     }
   }
   if (entries.size() != p.arrangement.size()) {
@@ -621,16 +686,17 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
   }
 
   const std::string difference = compareResult(file, expect, groovespec::perform(text, caps));
-  // What is refused at version 3 is refused at 4, but for the cases named as what 4 allows.
-  const std::string onlyBefore4 = "-in-version-3.json";
-  const bool allowedAt4 = file.size() > onlyBefore4.size() &&
-                          file.compare(file.size() - onlyBefore4.size(), onlyBefore4.size(), onlyBefore4) == 0;
+  // What is refused at version 3 or 4 is refused at 5, but for the cases named as what 5 allows.
+  const auto endsIn = [&](const std::string& end) {
+    return file.size() > end.size() && file.compare(file.size() - end.size(), end.size(), end) == 0;
+  };
+  const bool allowedAt5 = endsIn("-in-version-3.json") || endsIn("-in-version-4.json");
   const std::string raised = groovespec::testing::raised(text, expectRefused != nullptr ? '3' : '1');
-  if (!difference.empty() || allowedAt4 || raised.empty()) {
+  if (!difference.empty() || allowedAt5 || raised.empty()) {
     return difference;
   }
   ++casesRaised;
-  return compareResult(file + ", raised to version 4", expect, groovespec::perform(raised, caps));
+  return compareResult(file + ", raised to version 5", expect, groovespec::perform(raised, caps));
 }
 
 // A marker line: exactly `<!-- case: <name> document -->` or `... expect -->`, where
@@ -739,6 +805,18 @@ bool blockAfter(const std::vector<std::string>& lines, std::size_t index, std::s
   return i < lines.size();
 }
 
+// The README's document or expected result of the case `wanted`.
+std::string readmeBlock(const std::string& wanted, const std::string& wantedPart) {
+  const std::vector<std::string> lines = readmeLines();
+  for (std::size_t n = 0; n < lines.size(); ++n) {
+    std::string name, part, block;
+    if (parseMarker(lines[n], name, part) && name == wanted && part == wantedPart && blockAfter(lines, n, block)) {
+      return block;
+    }
+  }
+  return "";
+}
+
 // Runs every case in the README. Each fault is an ADD_FAILURE; returns the cases run.
 std::size_t runReadmeCases() {
   const std::vector<std::string> lines = readmeLines();
@@ -823,6 +901,39 @@ std::size_t runReadmeCases() {
 }
 
 }  // namespace
+
+// The README shows a passage that plays twice, once with each word. The two documents differ in the
+// word alone, the playings are equal in one and not in the other, and the first is the same in both.
+TEST(Conformance, TheReadmeRepeatsAndRedraws) {
+  const std::string repeat = readmeBlock("readme-17", "document"), redraw = readmeBlock("readme-18", "document");
+  std::string changed = repeat;
+  const std::size_t word = changed.find("\"repeat\"");
+  ASSERT_NE(word, std::string::npos);
+  EXPECT_EQ(changed.replace(word, 8, "\"redraw\""), redraw);
+  const auto playings = [](const std::string& text) {
+    std::vector<std::vector<std::int64_t>> out;
+    const auto result = groovespec::perform(text);
+    const auto* p = std::get_if<Performance>(&result);
+    if (p == nullptr) {
+      return out;
+    }
+    for (const auto& entry : p->arrangement) {
+      out.emplace_back();
+      for (std::int64_t pulse = 0; pulse < 16 * entry.length.num / entry.length.den; ++pulse) {
+        if (groovespec::sounds(p->passages.at(0).lanes.at(0), pulse, entry.playing)) {
+          out.back().push_back(pulse);
+        }
+      }
+    }
+    return out;
+  };
+  const auto same = playings(repeat), anew = playings(redraw);
+  ASSERT_EQ(same.size(), 2u);
+  ASSERT_EQ(anew.size(), 2u);
+  EXPECT_EQ(same[0], same[1]);
+  EXPECT_NE(anew[0], anew[1]);
+  EXPECT_EQ(same[0], anew[0]);
+}
 
 TEST(Conformance, AllCases) {
   // Independent of the extraction below: one `document` marker line per README case.

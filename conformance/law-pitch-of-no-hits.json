@@ -1,0 +1,18 @@
+{
+  "case": "law-pitch-of-no-hits",
+  "description": "A lane without hits whose steps are drawn has the unit all the same, and no steps.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"fixed": [], "steps": 4}}},
+      {"law": {"lane": "hat", "pitch": {"1": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 4, "onsets": [], "accented": [], "pitchUnit": "1/12", "laws": [{"pitch": {"1": 1}, "key": "5c7b9977410d8229"}], "sounds": {"from": 0, "to": 64, "pulses": []}}
+    }
+  }
+}

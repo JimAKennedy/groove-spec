@@ -1,5 +1,5 @@
 {
-  "case": "reserved-version-3",
+  "case": "reserved-in-version-3",
   "description": "Version 3 still reserves every other construct that version 2 does.",
   "document": {
     "schemaVersion": 3,

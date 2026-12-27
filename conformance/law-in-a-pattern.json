@@ -1,0 +1,18 @@
+{
+  "case": "law-in-a-pattern",
+  "description": "The hits that `in` contains are drawn, and the others always sound.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}, "accent": {"residue": [8, [4]]}}},
+      {"law": {"lane": "hat", "keep": "1/4", "in": {"complement": {"residue": [8, [4]]}}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [4, 12], "laws": [{"keep": "1/4", "in": [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15], "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [1, 2, 4, 8, 11, 12, 20, 26, 27, 28, 31, 35, 36, 39, 44, 51, 52, 55, 57, 60, 61], "levels": [0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0]}}
+    }
+  }
+}

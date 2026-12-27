@@ -1,0 +1,19 @@
+{
+  "case": "capability-law-pitch-period",
+  "description": "Steps that a law draws do not count in the period needed.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "pitch": {"0": 1, "1": 1}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["pitch"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}, "maxPeriod": 1},
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "pitchUnit": "1/12", "laws": [{"pitch": {"0": 1, "1": 1}, "key": "5c7b9977410d8229"}]}
+    }
+  }
+}

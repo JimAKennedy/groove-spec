@@ -1,0 +1,18 @@
+{
+  "case": "law-draw-belongs-to-the-pulse",
+  "description": "A pattern with other hits has the same draw at each pulse it shares, so what is kept there is the same.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [], "laws": [{"keep": "1/2", "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [2, 6, 8, 16, 24, 26, 34, 38, 42, 52, 54, 58, 60, 62]}}
+    }
+  }
+}

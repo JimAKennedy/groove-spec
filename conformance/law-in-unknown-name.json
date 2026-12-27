@@ -1,0 +1,16 @@
+{
+  "case": "law-in-unknown-name",
+  "description": "An `in` that refers to no pattern is located at the `in`.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"complement": {"ref": "nothing"}}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/1/law/in", "name": "nothing"}]
+  }
+}

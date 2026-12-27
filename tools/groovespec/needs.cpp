@@ -12,6 +12,7 @@ namespace {
 void grant(Capabilities& engine, const Missing& m, const std::vector<Lane>& lanes) {
   if (m.unsupported == "operator") engine.operators.insert(m.name);
   if (m.unsupported == "process") engine.processes.insert(m.name);
+  if (m.unsupported == "law") engine.laws.insert(m.name);
   if (m.unsupported == "accent") engine.accent = true;
   if (m.unsupported == "arrangement") engine.arrangement = true;
   if (m.unsupported == "accent-levels") engine.accentLevels = std::max(engine.accentLevels, m.needs);

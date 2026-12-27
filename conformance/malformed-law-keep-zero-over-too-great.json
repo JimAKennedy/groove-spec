@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-keep-zero-over-too-great",
+  "description": "The limit on a denominator holds where the chance is 0.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "0/2147483648"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/keep"}]
+  }
+}

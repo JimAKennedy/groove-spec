@@ -11,6 +11,7 @@
 #include <fstream>
 #include <istream>
 #include <iterator>
+#include <limits>
 #include <optional>
 #include <ostream>
 #include <string_view>
@@ -27,10 +28,10 @@ namespace groovespec::command {
 namespace {
 
 constexpr const char* kUsage =
-    "usage: groovespec check SPEC [--engine DECLARATION]\n"
-    "       groovespec json  SPEC [--engine DECLARATION]\n"
+    "usage: groovespec check SPEC [--engine DECLARATION] [--seed N]\n"
+    "       groovespec json  SPEC [--engine DECLARATION] [--seed N]\n"
     "       groovespec needs SPEC\n"
-    "       groovespec show  SPEC [--bars A-B | --whole-notes A-B]\n"
+    "       groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]\n"
     "\n"
     "  check   say whether a spec is valid, or what is wrong and where\n"
     "  json    print what a spec plays, or why it is refused, as JSON\n"
@@ -42,6 +43,7 @@ constexpr const char* kUsage =
     "  --engine DECLARATION   refuse what the engine that file declares cannot play\n"
     "  --bars A-B             show these bars, counted from 1 through the whole piece\n"
     "  --whole-notes A-B      the same for a spec with no meter, which has no bars\n"
+    "  --seed N               draw what a law leaves to chance from N, not from the spec's seed\n"
     "\n"
     "Exit code: 0 for a valid spec, 1 for a refused one, 2 for wrong use.\n";
 
@@ -50,6 +52,7 @@ struct Request {
   std::optional<std::string> engine;
   std::optional<Range> range;
   std::string counted;  // the option that gave the range
+  std::optional<std::int64_t> seed;
 };
 
 // Wrong use of the command: a sentence for a person.
@@ -57,19 +60,24 @@ struct Misuse {
   std::string message;
 };
 
+// The greatest seed a spec can have.
+constexpr std::int64_t kGreatestSeed = 9007199254740991;
+
+std::optional<std::int64_t> number(std::string_view digits, std::int64_t least, std::int64_t most) {
+  std::int64_t value = 0;
+  const char* const end = digits.data() + digits.size();
+  const auto read = std::from_chars(digits.data(), end, value);
+  if (read.ec != std::errc() || read.ptr != end || value < least || value > most) return std::nullopt;
+  return value;
+}
+
 // "A-B", or "A" for one, from 1.
 std::optional<Range> rangeOf(const std::string& text) {
-  const auto number = [](std::string_view digits) -> std::optional<std::int64_t> {
-    std::int64_t value = 0;
-    const char* const end = digits.data() + digits.size();
-    const auto read = std::from_chars(digits.data(), end, value);
-    if (read.ec != std::errc() || read.ptr != end || value < 1) return std::nullopt;
-    return value;
-  };
+  constexpr std::int64_t kMost = std::numeric_limits<std::int64_t>::max();
   const std::string_view whole = text;
   const std::size_t dash = whole.find('-');
-  const auto from = number(whole.substr(0, dash));
-  const auto to = dash == std::string_view::npos ? from : number(whole.substr(dash + 1));
+  const auto from = number(whole.substr(0, dash), 1, kMost);
+  const auto to = dash == std::string_view::npos ? from : number(whole.substr(dash + 1), 1, kMost);
   if (!from || !to || *from > *to) return std::nullopt;
   return Range{*from, *to};
 }
@@ -93,6 +101,11 @@ std::variant<Request, Misuse> parse(const std::vector<std::string>& arguments) {
       request.range = ++i < arguments.size() ? rangeOf(arguments[i]) : std::nullopt;
       if (!request.range) return Misuse{a + " needs a range such as 1-16"};
       request.counted = a;
+    } else if (a == "--seed" && (takesEngine || takesRange)) {
+      if (request.seed) return Misuse{a + " is given twice"};
+      request.seed = ++i < arguments.size() ? number(arguments[i], 0, kGreatestSeed) : std::nullopt;
+      if (!request.seed)
+        return Misuse{a + " needs a whole number from 0 to " + std::to_string(kGreatestSeed)};
     } else if (a.size() > 1 && a[0] == '-') {
       return Misuse{"'" + request.command + "' has no option '" + a + "'"};
     } else if (spec) {
@@ -165,7 +178,7 @@ int run(const std::vector<std::string>& arguments, std::istream& in, std::ostrea
 
   const std::string name = request.spec == "-" ? "<stdin>" : request.spec;
 
-  auto result = perform(*text, engine);
+  auto result = perform(*text, engine, {}, request.seed);
   if (auto* refusals = std::get_if<std::vector<Refusal>>(&result)) {
     place(*text, *refusals);
     // `check` and `json` were asked about it. The others were asked for something else.

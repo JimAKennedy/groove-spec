@@ -1,0 +1,15 @@
+{
+  "case": "malformed-law-key-unknown-without-seed",
+  "description": "An unknown key is found before a missing seed.",
+  "document": {
+    "schemaVersion": 5,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "colour": 1}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/colour"}]
+  }
+}

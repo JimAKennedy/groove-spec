@@ -1,0 +1,16 @@
+{
+  "case": "malformed-seed-beyond-the-greatest",
+  "description": "A seed is at most 9007199254740991.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 9007199254740992,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/seed"}]
+  }
+}

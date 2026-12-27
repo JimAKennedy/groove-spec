@@ -1,0 +1,17 @@
+{
+  "case": "capability-law-version-1",
+  "description": "A declaration of any version is checked against a document of any version.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 1, "operators": ["euclid"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "law", "name": "keep", "needs": 0, "limit": 0}]
+  }
+}

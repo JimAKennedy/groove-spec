@@ -45,7 +45,7 @@ not part of the case. Text that breaks a JSON text rule cannot be written as a
 
 ## What a case expects
 
-**`lanes`** is for a document with `statements`. It maps every declared lane to an object with these members, of which `levels`, `voice`, `pitchUnit`, `pitch`, `changes`, `shifts`, `breaks`
+**`lanes`** is for a document with `statements`. It maps every declared lane to an object with these members, of which `levels`, `voice`, `pitchUnit`, `pitch`, `laws`, `changes`, `shifts`, `breaks`
 and `sounds` may be left out:
 
 - `pulse`: the lane's pulse as `"p/q"`, reduced (§4.3), so a lane written `"2/32"`
@@ -64,10 +64,11 @@ and `sounds` may be left out:
 - `breaks`: the lane's breaks (§4.3), in order, each an object with exactly `every` and
   `length`, in whole notes as `"p/q"`, reduced. Left out of a case, the lane has none;
 - `voice`: the voice of each hit (§3.8, §4.3), by name, a list as long as `onsets`. Left out of a case, the lane gives none;
-- `pitchUnit` and `pitch`: the unit of the lane's steps (§3.9, §4.3), as `"p/q"` of an octave, reduced, and the step of each hit, a list as long as `onsets`. Both are there or neither. Left out of a case, the lane gives none;
-- `sounds`: an object with exactly `from`, `to` and `pulses`, and `levels`, `voice` and `pitch` if the case asks for them: the pulses that sound (§4.3)
+- `pitchUnit` and `pitch`: the unit of the lane's steps (§3.9, §4.3), as `"p/q"` of an octave, reduced, and the step of each hit, a list as long as `onsets`. Left out of a case, the lane gives none. Where a law draws the steps the unit is there alone;
+- `laws`: the lane's laws (§3.10, §4.3), in order, each an object with exactly one of `keep`, as `"p/q"`, reduced, and `voice` and `pitch`, the weights above 0 as in the document, and with `key`, 16 hexadecimal digits, and `in`, a list of hits, `loop`, a number of the lane's pulses, and `again`, `repeat` or `redraw`, each only where the law has one. Left out of a case, the lane has none;
+- `sounds`: an object with exactly `from`, `to` and `pulses`, and `playing`, `levels`, `voice` and `pitch` if the case asks for them, or a list, not empty, of such objects, each asked in turn: the pulses that sound (§4.3)
   from pulse `from` up to and not including `to`, ascending, the accent level of each, 0 for a hit that is not accented, and the voice and the step of each. Pulses count from where the lane's do, on past
-  its period. It is not a part of a result: a runner asks the implementation about each
+  its period. `playing` is which playing of its passage is asked about (§3.10), 0 where it is left out. It is not a part of a result: a runner asks the implementation about each
   pulse in turn. Left out of a case, nothing is asked. In a passage it takes no account
   of where an entry ends.
 
@@ -87,7 +88,8 @@ exactly:
 
 - `passage`: the name of the entry's passage;
 - `start` and `length`: in whole notes as `"p/q"`, reduced, so the first start is
-  `"0/1"`.
+  `"0/1"`;
+- `playing`: how many entries before it name the same passage (§4.3), only where a lane that `passages` gives for it has a law with `redraw`.
 
 The order of the lanes, of the passages, and the lanes' strata, which a performance also gives (§4.3), are
 not part of a case: neither changes the rhythm.
@@ -109,15 +111,15 @@ where it is located.
 `period-too-long` and `too-much-work` are not kinds of the language, so no case
 expects them.
 
-## The same document at version 4
+## The same document at version 5
 
-A document of version 1, 2 or 3 that performs means the same at version 4 (§4). So a runner performs
-each case that expects `lanes` or `passages` twice when its `schemaVersion` is below 4: as written, and
-with it raised to 4. Both must give what the case expects.
+A document of version 1 to 4 that performs means the same at version 5 (§4). So a runner performs
+each case that expects `lanes` or `passages` twice when its `schemaVersion` is below 5: as written, and
+with it raised to 5. Both must give what the case expects.
 
-A refused document of version 3 is refused in the same way at version 4, unless it uses what version 4
-adds, so those cases are run twice too. A case where version 4 allows what version 3 refuses has a name
-that ends in `-in-version-3`, and is run once.
+A refused document of version 3 or 4 is refused in the same way at version 5, unless it uses what a later version
+adds, so those cases are run twice too. A case where version 5 allows what version 3 or 4 refuses has a name
+that ends in `-in-version-3` or `-in-version-4`, and is run once.
 
 ## Size
 
@@ -137,7 +139,7 @@ with `<value>` written as compact JSON.
 1. Whether the result is `lanes`, `passages` or `refused`: path `/expect`. The values are
    `"lanes"`, `"passages"` or `"refused"`, and for a result of `refused` its first refusal.
 2. For `lanes`: the lane names, sorted, at path `/expect/lanes`; then each lane in
-   name order, its `pulse`, `period`, `onsets`, `accented`, `levels`, `voice`, `pitchUnit`, `pitch`, `changes`, `shifts`, `breaks` and `sounds`, at path
+   name order, its `pulse`, `period`, `onsets`, `accented`, `levels`, `voice`, `pitchUnit`, `pitch`, `laws`, `changes`, `shifts`, `breaks` and `sounds`, at path
    `/expect/lanes/<lane>/<field>`, the values of `sounds` being the two lists of pulses, or where those agree the two of levels, then of voices and then of steps; then `meter`, at path `/expect/meter`, written
    `absent` where there is none, and its `pulse`, `bar` and `weights`, each at path
    `/expect/meter/<field>`.
@@ -145,7 +147,7 @@ with `<value>` written as compact JSON.
    `/expect/meter`; then the passage names, sorted, at path `/expect/passages`; then each
    passage in name order, its `lanes` and `meter` as in step 2, at paths that start
    `/expect/passages/<name>/` in place of `/expect/`; then for each index `i` below both
-   lengths of `arrangement`, its `passage`, `start` and `length`, at path
+   lengths of `arrangement`, its `passage`, `start`, `length` and `playing`, the last written `absent` where there is none, at path
    `/expect/arrangement/<i>/<field>`; then the count, at path `/expect/arrangement`, with
    the two counts as the values.
 4. For `refused`: for each index `i` below both lengths, `kind`, then the case's

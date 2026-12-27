@@ -1,0 +1,17 @@
+{
+  "case": "capability-law-period-with-in",
+  "description": "Which hits a law concerns must repeat too, so `in` can lengthen the period needed.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"euclid": [1, 8]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["keep"], "maxPeriod": 4},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "hat", "unsupported": "period", "name": "", "needs": 8, "limit": 4}]
+  }
+}

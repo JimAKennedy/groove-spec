@@ -4,7 +4,7 @@ class: gated
 
 # Using the library in your engine
 
-Status: current (2026-12-26)
+Status: current (2026-12-27)
 
 This page takes you from an engine that knows nothing of groove specs to one that reads a spec, refuses what it cannot
 play, and plays the rest. It starts with drums alone, one sound for each lane, which is all that most engines need.
@@ -12,7 +12,7 @@ play, and plays the rest. It starts with drums alone, one sound for each lane, w
 
 The code is from [`examples/midi-engine/`](../examples/midi-engine), which CI builds and
 checks against a second evaluator on Linux, macOS and Windows. `drums.cpp` there is the
-engine for drums alone, in one file, and `engine.cpp` the one that adds voices and tuning.
+engine for drums alone, in one file, and `engine.cpp` the one that adds voices, tuning and chance.
 
 [The language design](language-design.md) says what a spec means. The headers in `include/groovespec/` say what
 each function promises.
@@ -58,7 +58,7 @@ std::string_view declaration() {
 ```
 
 Leave out `maxLanes`, `maxPeriod`, `maxPassages`, `maxEntries` or `pulses` where you have no limit. Anything else you leave out means that you lack it, or have one
-of it: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none. This engine says nothing of voices or tuning, so a spec that needs them is refused.
+of it: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none. This engine says nothing of voices, tuning or laws, so a spec that needs them is refused.
 Section 4.1 of the language design defines every member.
 
 ## Read a spec, or refuse it
@@ -101,11 +101,11 @@ const auto& piece = std::get<groovespec::Performance>(result);
 A `Performance` is one of two things:
 
 - **A groove that loops for ever.** `lanes` has every lane, and `arrangement` is empty.
-- **A piece with a length.** `arrangement` lists its entries as `PlacedPassage`s, each with the name of a passage, a start
-  and a length. `passages` has the lanes each one plays. A lane's pulses count from 0 again at the start of every entry.
+- **A piece with a length.** `arrangement` lists its entries as `PlacedPassage`s, each with the name of a passage, a start,
+  a length and how often the passage has played before. `passages` has the lanes each one plays. A lane's pulses count from 0 again at the start of every entry.
 
 A `PerformedLane` has a `name`, to match with your sounds, a `pulse`, which is the length of one step as a fraction of a whole note, and its hits over one
-period. A lane may also have breaks, changes and shifts, so do not play `hits` directly: ask one of the functions
+period. A lane may also have breaks, changes, shifts and laws, so do not play `hits` directly: ask one of the functions
 below, which take them into account. This goes through either, with a `play` of your own:
 
 <!-- from: examples/midi-engine/drums.cpp region:piece -->
@@ -205,12 +205,13 @@ declaration:
 <!-- from: examples/midi-engine/engine.cpp region:declare -->
 ```cpp
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 4,
+  return R"({"capabilitiesVersion": 5,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
                "complement", "rotate", "ref"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
+ "laws": ["keep", "voice", "pitch"],
  "maxVoices": 16,
  "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
  "maxLanes": 16,
@@ -227,7 +228,7 @@ nothing. The loop is otherwise the one above. This is the line in `engine.h`, wh
 
 <!-- from: examples/midi-engine/engine.h region:hit -->
 ```cpp
-if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
+if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
   play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
 ```
 
@@ -240,6 +241,26 @@ if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse))
 - A `TimedHit` from `hitsOf` has the same two members. <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
   <!-- [verified: Pitch.HitsOfAnEntryAreAsHitAt] -->
 
+## Add chance
+
+A spec can keep each hit of a lane by chance, with a `law`, or draw its voices or its steps by weight. The library makes the draw, exactly as
+every other engine does, so there is little to do:
+
+1. Add `"laws": ["keep", "voice", "pitch"]` to your declaration, or those of the three you want, with `capabilitiesVersion` 5. Until then a spec with a law is refused, by the name of the kind.
+   <!-- [verified: Capabilities.ReadsAndDescribesTheKindsOfLaw] -->
+2. Where the spec has an arrangement, give `hitAt`, `heard` or `sounds` the `playing` of the entry as the last argument. A law may draw anew each time its
+   passage plays, and this says which time it is. Without it every entry sounds as the first. `hitsOf` takes it from the entry. <!-- [verified: Law.HitsOfAnEntryAreThoseOfItsPlaying] -->
+3. Ask as before in every other way. A hit that is not kept is not there. The answer for one pulse needs nothing of those before it, and
+   allocates nothing. <!-- [verified: Law.HitsOfAnEntryAreAsHitAt] -->
+4. A voice or a step that is drawn is in the `voice` and `step` of what `hitAt` and `hitsOf` give, as one a statement chose is. Do not read them from
+   `PerformedLane::hits`, which has none for such a lane. <!-- [verified: Law.HitsOfAnEntryHaveTheVoicesAndStepsOfHitAt] -->
+
+A spec has a `seed`, so it plays the same every time. To play it with another, give the number as the last argument of `perform`; the example
+engine has `--seed` for that. A spec that has a law and no seed is refused even so. <!-- [verified: CommandSeed.DoesNotStandInForTheDocuments] -->
+
+If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has its `kind`, the chance to `keep` a hit and the onsets it concerns in `in`, or a list of `weights`,
+after how many pulses its draws come round in `loop`, what it does `again`, and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.
+
 ## Check your engine
 
 [`conformance/`](../conformance/README.md) holds specs with the result any correct engine must give. If your engine uses
@@ -249,9 +270,9 @@ this library, they show that you use it rightly. If it does not, they are how yo
 
 | Header | What it has |
 |---|---|
-| `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, and `Break`, `Change` and `Shift` for what processes do to a lane |
+| `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, `Break`, `Change` and `Shift` for what processes do to a lane, and `PerformedLaw` for what is drawn, whose key `keyText` writes |
 | `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, whose `pitch` is a `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
-| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
+| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Law` with its `Chance` or its `Weight`s, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
 | `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate` and `ref`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
 | `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
 | `onsets.h` | `Onsets`, a period and the pulses in it. `reduce` gives its shortest period, and `sameRhythm` compares two however they were written |
@@ -261,5 +282,5 @@ this library, they show that you use it rightly. If it does not, they are how yo
 
 `python/groovespec/` is a second evaluator, written without sight of the first so that the two can check each other. It needs
 Python 3.10 and nothing installed. `perform` takes the bytes of a spec, and of a declaration if you have one, and returns a
-dictionary. `heard`, `hit_at` and `sounds` take a lane of it and a pulse. It is made to be checked against and not to be fast, and its
+dictionary. `heard`, `hit_at` and `sounds` take a lane of it, a pulse and the `playing` of the entry. It is made to be checked against and not to be fast, and its
 refusals have no sentence. The command `groovespec json` gives the same result, with a sentence for each refusal.

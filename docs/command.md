@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-26)
+Status: current (2026-12-27)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -29,10 +29,10 @@ cmake --build build-examples --config Release --parallel
 <!-- runs: groovespec --help -->
 ```console
 $ groovespec --help
-usage: groovespec check SPEC [--engine DECLARATION]
-       groovespec json  SPEC [--engine DECLARATION]
+usage: groovespec check SPEC [--engine DECLARATION] [--seed N]
+       groovespec json  SPEC [--engine DECLARATION] [--seed N]
        groovespec needs SPEC
-       groovespec show  SPEC [--bars A-B | --whole-notes A-B]
+       groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]
 
   check   say whether a spec is valid, or what is wrong and where
   json    print what a spec plays, or why it is refused, as JSON
@@ -44,6 +44,7 @@ SPEC is a file, or - for standard input.
   --engine DECLARATION   refuse what the engine that file declares cannot play
   --bars A-B             show these bars, counted from 1 through the whole piece
   --whole-notes A-B      the same for a spec with no meter, which has no bars
+  --seed N               draw what a law leaves to chance from N, not from the spec's seed
 
 Exit code: 0 for a valid spec, 1 for a refused one, 2 for wrong use.
 ```
@@ -299,3 +300,140 @@ In a DAW, put the instrument you want on that track. Step 0 plays the note you g
 |---|---|---|
 | `--note LANE.VOICE=N` | The MIDI note of one of a lane's voices | Guessed, or refused |
 | `--tuned LANE=N` | The MIDI note of a tuned lane's step 0, or of one voice of it with `LANE.VOICE=N` | Refused |
+
+## Hits left to chance
+
+A spec can keep each hit of a lane by chance, with a `law`. This one keeps about half of a hat's hits between the beats:
+
+<!-- file: examples/specs/chance.json -->
+```json
+{"schemaVersion": 5,
+ "comment": "A hat that leaves out some of its hits between the beats, by chance",
+ "seed": 7,
+ "meter": "4/4",
+ "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}}},
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+   {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+   {"law": {"lane": "hat", "keep": "1/2", "in": {"residue": [4, [1, 2, 3]]}}}]}
+```
+
+The draws come from the spec's `seed`, so it plays the same every time and in every engine. `show` prints what is kept:
+<!-- [verified: CommandShow.AgreesWithHeardOverEveryCase] -->
+
+<!-- runs: groovespec show chance.json --bars 1-2 -->
+```console
+$ groovespec show chance.json --bars 1-2
+bar 1
+  hat   xxx.x.x.x..xxx..
+  kick  x...x...x...x...
+bar 2
+  hat   x..xx...xxxxx..x
+  kick  x...x...x...x...
+
+x hit, . silent
+```
+
+To look for a draw you like, give another seed with `--seed`. `json`, `check` and `midi-engine` take it too. Then write the number into the spec as its
+`seed`, and it plays that for good: <!-- [verified: CommandSeed.PlaysAsTheDocumentWithThatSeed] -->
+
+<!-- runs: groovespec show chance.json --bars 1-2 --seed 8 -->
+```console
+$ groovespec show chance.json --bars 1-2 --seed 8
+bar 1
+  hat   xx.xx.xxx...xxxx
+  kick  x...x...x...x...
+bar 2
+  hat   x...x.xxx..xx.x.
+  kick  x...x...x...x...
+
+x hit, . silent
+```
+
+A spec that has a law must have a `seed` of its own, whatever you give with `--seed`.
+<!-- [verified: CommandSeed.DoesNotStandInForTheDocuments] -->
+
+`json` gives every hit as if there were no law, and the law beside them, because what is drawn may never repeat. To list what is kept, use `show`, or write a MIDI file:
+
+<!-- runs: midi-engine chance.json chance.mid --bars 4 --seed 8 -->
+```console
+$ midi-engine chance.json chance.mid --bars 4 --seed 8
+hat = 42
+kick = 36
+wrote chance.mid: 57 notes
+```
+
+A law can also draw which voice, or which step, each hit takes, by weight. Here the hat is closed five times in eight, and the bass drum is seldom far from its own sound:
+
+<!-- file: examples/specs/drawn.json -->
+```json
+{"schemaVersion": 5,
+ "comment": "A hat that opens now and then, and a bass drum that seldom leaves its own sound",
+ "seed": 7,
+ "meter": "4/4",
+ "ensemble": {"lanes": {
+   "hat":  {"pulse": "1/16", "voices": ["closed", "pedal", "open"]},
+   "bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+   {"law": {"lane": "hat", "voice": {"closed": 5, "pedal": 1, "open": 2}}},
+   {"play": {"lane": "bass", "pattern": {"euclid": [5, 16]}}},
+   {"law": {"lane": "bass", "pitch": {"0": 5, "3": 1, "-2": 1}}}]}
+```
+
+`show` has a row for each, as it has when a statement chooses them:
+
+<!-- runs: groovespec show drawn.json --bars 1-2 -->
+```console
+$ groovespec show drawn.json --bars 1-2
+bar 1
+  hat   xxxxxxxxxxxxxxxx
+        ccpppccccocccccc
+  bass  x..x..x..x..x...
+        +3 +3 0  0  0
+bar 2
+  hat   xxxxxxxxxxxxxxxx
+        cccooopcpcoccccc
+  bass  x..x..x..x..x...
+        0  0  -2 +3 0
+
+x hit, . silent
+hat: c closed, p pedal, o open
+bass: steps of 1/12 octave
+```
+
+<!-- runs: midi-engine drawn.json drawn.mid --tuned bass=36 -->
+```console
+$ midi-engine drawn.json drawn.mid --tuned bass=36
+hat.closed = 42
+hat.pedal = 44
+hat.open = 46
+bass = 36 at step 0, on channel 1
+wrote drawn.mid: 336 notes
+```
+
+In a passage a law also says what happens when the passage plays again. This one draws the snare's quiet hits anew:
+
+<!-- runs: groovespec show redraw.json -->
+```console
+$ groovespec show redraw.json
+entry 1, A, bar 1 of 2
+  snare  ...xX....x.xX...
+entry 1, A, bar 2 of 2
+  snare  ....X.......X.x.
+entry 2, A, bar 1 of 2
+  snare  ....Xx.x...xXx..
+entry 2, A, bar 2 of 2
+  snare  ...xX...xx..Xxx.
+
+X strongest accent, x hit, . silent
+```
+
+With `"again": "repeat"` in its place, the second entry would be as the first. A piece in [`examples/pieces/`](../examples/pieces) uses all of this: `by-chance.json`
+has a groove that comes back four times, never quite the same. To hear it, tune its bass: <!-- [verified: Conformance.TheReadmeRepeatsAndRedraws] -->
+
+```bash
+build-examples/midi-engine examples/pieces/by-chance.json by-chance.mid --tuned bass=36 --bpm 112
+```
+
+`needs` asks for an engine with the kinds of law the spec has, such as `"laws": ["pitch", "voice"]`. [Section 3.10 of the language design](language-design.md) has the rules and how a hit is drawn.

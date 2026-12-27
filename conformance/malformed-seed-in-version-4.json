@@ -1,0 +1,15 @@
+{
+  "case": "malformed-seed-in-version-4",
+  "description": "A seed is written only from version 5.",
+  "document": {
+    "schemaVersion": 4,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/seed"}]
+  }
+}

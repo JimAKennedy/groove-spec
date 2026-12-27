@@ -1,0 +1,21 @@
+{
+  "case": "law-with-a-construction",
+  "description": "A construction counts the hits as written, and a hit sounds when it has come and is kept.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"process": {"type": "construction", "lane": "hat", "span": [0, 4]}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "key": "ac68004ea9007d40"}], "changes": [{"type": "construction", "start": "0/1", "at": ["1/1", "1/1", "1/1", "1/1", "2/1", "2/1", "2/1", "2/1", "3/1", "3/1", "3/1", "3/1", "4/1", "4/1", "4/1", "4/1"]}], "sounds": {"from": 0, "to": 96, "pulses": [16, 19, 34, 35, 38, 39, 51, 52, 54, 55, 57, 58, 64, 65, 66, 67, 68, 69, 70, 74, 75, 76, 77, 79, 81, 82, 83, 84, 86, 87, 88, 91, 93, 95]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

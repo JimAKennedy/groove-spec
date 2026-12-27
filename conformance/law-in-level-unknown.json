@@ -1,0 +1,17 @@
+{
+  "case": "law-in-level-unknown",
+  "description": "An `in` names a level the meter has.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "3/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"meter": "half"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/1/law/in", "name": "half"}]
+  }
+}

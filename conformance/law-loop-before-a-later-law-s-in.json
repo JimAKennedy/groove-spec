@@ -1,0 +1,19 @@
+{
+  "case": "law-loop-before-a-later-law-s-in",
+  "description": "Each law is evaluated whole, its loop too, before the next.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}, "slow": {"pulse": "2/3"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "slow", "keep": "1/2", "loop": {"bars": 1}, "again": "repeat"}}, {"law": {"lane": "hat", "keep": "1/2", "again": "repeat", "in": {"euclid": [5, 4]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/passages/A/statements/1/law/loop"}]
+  }
+}

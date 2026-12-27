@@ -1,0 +1,24 @@
+{
+  "case": "law-in-a-passage-without-a-meter",
+  "description": "A law without a loop needs no meter.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "3/4", "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 32, "of": "hat"},
+      {"passage": "A", "pulses": 32, "of": "hat"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "3/4", "again": "redraw", "key": "d9a5a5a544d0b67d"}], "sounds": [{"from": 0, "to": 32, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 13, 14, 15, 16, 20, 21, 24, 25, 27, 30]}, {"playing": 1, "from": 0, "to": 32, "pulses": [1, 2, 3, 4, 5, 6, 11, 13, 14, 17, 18, 19, 20, 22, 25, 26, 27, 28, 29, 30, 31]}]}
+      }}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1", "playing": 0}, {"passage": "A", "start": "2/1", "length": "2/1", "playing": 1}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "law-pitch-does-not-play",
+  "description": "A law for steps does not play its lane.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"law": {"lane": "hat", "pitch": {"1": 1}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/ensemble/lanes/hat", "construct": "unconstrained lane"}]
+  }
+}

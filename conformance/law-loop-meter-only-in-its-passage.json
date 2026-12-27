@@ -1,0 +1,24 @@
+{
+  "case": "law-loop-meter-only-in-its-passage",
+  "description": "The passage's own meter is enough.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"meter": "3/4", "statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "3/4", "loop": {"bars": 1}, "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "3/4", "loop": 12, "again": "redraw", "key": "d9a5a5a544d0b67d"}], "sounds": [{"from": 0, "to": 48, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 12, 13, 14, 15, 18, 19, 22, 23, 24, 25, 26, 27, 30, 31, 34, 35, 36, 37, 38, 39, 42, 43, 46, 47]}, {"playing": 1, "from": 0, "to": 48, "pulses": [1, 2, 3, 4, 5, 6, 11, 13, 14, 15, 16, 17, 18, 23, 25, 26, 27, 28, 29, 30, 35, 37, 38, 39, 40, 41, 42, 47]}]}
+      }, "meter": {"pulse": "1/4", "bar": 3, "weights": [2, 1, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "3/2", "playing": 0}, {"passage": "A", "start": "3/2", "length": "3/2", "playing": 1}]
+  }
+}

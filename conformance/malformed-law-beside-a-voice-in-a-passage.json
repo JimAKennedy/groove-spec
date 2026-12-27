@@ -1,0 +1,19 @@
+{
+  "case": "malformed-law-beside-a-voice-in-a-passage",
+  "description": "A `voice` statement and a law for voices do not stand in one passage.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"voice": {"lane": "hat", "cycle": ["open"]}}, {"law": {"lane": "hat", "voice": {"closed": 5, "open": 2, "pedal": 1}, "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/statements/2"}]
+  }
+}

@@ -11,7 +11,8 @@
         1,
         2,
         3,
-        4
+        4,
+        5
       ]
     },
     "operators": {
@@ -110,6 +111,17 @@
         "range"
       ],
       "additionalProperties": false
+    },
+    "laws": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "keep",
+          "voice",
+          "pitch"
+        ]
+      }
     }
   },
   "required": [
@@ -170,6 +182,25 @@
           "pitch": false
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "laws": false
+        }
+      }
     }
   ],
   "$defs": {
@@ -205,7 +236,8 @@
             "voices",
             "pitch",
             "pitch-unit",
-            "pitch-range"
+            "pitch-range",
+            "law"
           ]
         },
         "name": {

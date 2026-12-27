@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-keep-minus-zero",
+  "description": "A chance is two decimal integers and nothing else.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "-0/1"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/keep"}]
+  }
+}

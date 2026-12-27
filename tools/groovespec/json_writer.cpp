@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "json_writer.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <set>
+#include <string>
 
 namespace groovespec::command {
 namespace {
@@ -43,12 +46,29 @@ std::string lane(const PerformedLane& l) {
   if (l.stratum) out += ", \"stratum\": " + quoted(*l.stratum);
   out += ", \"period\": " + number(l.hits.onsets.period) + ", \"onsets\": " + numbers(onsets) +
          ", \"accented\": " + numbers(accented) + ", \"levels\": " + numbers(levels);
-  if (!l.voices.empty())
+  const auto draws = [&](Law::Kind kind) {
+    return std::any_of(l.laws.begin(), l.laws.end(), [&](const PerformedLaw& law) { return law.kind == kind; });
+  };
+  if (!l.voices.empty() && !draws(Law::Kind::Voice))
     out += ", \"voice\": " + list('[', l.hits.voices, ']', [&](std::int32_t voice) {
              return quoted(l.voices[static_cast<std::size_t>(voice)]);
            });
   if (l.unit)
-    out += ", \"pitchUnit\": " + fraction(l.unit->num, l.unit->den) + ", \"pitch\": " + numbers(l.hits.steps);
+    out += ", \"pitchUnit\": " + fraction(l.unit->num, l.unit->den) +
+           (draws(Law::Kind::Pitch) ? "" : ", \"pitch\": " + numbers(l.hits.steps));
+  if (!l.laws.empty())
+    out += ", \"laws\": " + list('[', l.laws, ']', [&](const PerformedLaw& law) {
+             const auto weights = [&](const char* kind, const auto& nameOf) {
+               return std::string("{\"") + kind + "\": " + list('{', law.weights, '}', [&](const Weight& each) {
+                        return quoted(nameOf(each.of)) + ": " + number(each.weight);
+                      });
+             };
+             return (law.kind == Law::Kind::Voice   ? weights("voice", [&](std::int64_t of) { return l.voices[static_cast<std::size_t>(of)]; })
+                     : law.kind == Law::Kind::Pitch ? weights("pitch", number)
+                                                    : "{\"keep\": " + fraction(law.keep.num, law.keep.den)) +
+                    (law.in ? ", \"in\": " + numbers(*law.in) : "") + (law.loop ? ", \"loop\": " + number(*law.loop) : "") +
+                    (law.again ? std::string(", \"again\": ") + (law.again == Law::Again::Redraw ? "\"redraw\"" : "\"repeat\"") : "") + ", \"key\": " + quoted(keyText(law.key)) + "}";
+           });
   if (!l.changes.empty())
     out += ", \"changes\": " + list('[', l.changes, ']', [](const Change& c) {
              const bool builds = c.type == Change::Type::Construction;
@@ -121,11 +141,17 @@ std::string quoted(std::string_view text) {
 std::string toJson(const Performance& p) {
   // An arrangement is never empty, so an empty one is a document with statements.
   if (p.arrangement.empty()) return "{" + part(p.lanes, p.meter) + "}";
+  std::set<std::string> redrawn;  // the passages in which it matters how often they have played
+  for (const PerformedPassage& passage : p.passages)
+    for (const PerformedLane& lane : passage.lanes)
+      for (const PerformedLaw& law : lane.laws)
+        if (law.again == Law::Again::Redraw) redrawn.insert(passage.name);
   return "{\"passages\": " + list('{', p.passages, '}', [](const PerformedPassage& passage) {
            return quoted(passage.name) + ": {" + part(passage.lanes, passage.meter) + "}";
-         }) + ", \"arrangement\": " + list('[', p.arrangement, ']', [](const PlacedPassage& e) {
+         }) + ", \"arrangement\": " + list('[', p.arrangement, ']', [&](const PlacedPassage& e) {
            return "{\"passage\": " + quoted(e.passage) + ", \"start\": " + fraction(e.start) +
-                  ", \"length\": " + fraction(e.length) + "}";
+                  ", \"length\": " + fraction(e.length) +
+                  (redrawn.count(e.passage) ? ", \"playing\": " + number(e.playing) : "") + "}";
          }) + "}";
 }
 
@@ -134,8 +160,9 @@ std::string toJson(const std::vector<Refusal>& refusals) {
 }
 
 std::string toJson(const Capabilities& c) {
-  // The latest version only where it is needed, so an engine that reads version 3 can read this.
-  std::string out = std::string("{\"capabilitiesVersion\": ") + (c.maxVoices > 1 || c.pitch ? "4" : "3");
+  // A later version only where it is needed, so an engine that reads version 3 can read this.
+  std::string out = std::string("{\"capabilitiesVersion\": ") +
+                    (!c.laws.empty() ? "5" : c.maxVoices > 1 || c.pitch ? "4" : "3");
   const auto member = [&](const char* key, const std::string& value) {
     out += std::string(",\n \"") + key + "\": " + value;
   };
@@ -147,6 +174,7 @@ std::string toJson(const Capabilities& c) {
   flag("accent", c.accent);
   if (c.accent) member("accentLevels", number(c.accentLevels));
   member("processes", list('[', c.processes, ']', quoted));
+  if (!c.laws.empty()) member("laws", list('[', c.laws, ']', quoted));
   if (c.maxVoices > 1) member("maxVoices", number(c.maxVoices));
   if (c.pitch)
     member("pitch", "{\"units\": " + list('[', c.pitch->units, ']', [](const Pulse& unit) {

@@ -4,7 +4,7 @@ class: gated
 
 # Using the library from JavaScript
 
-Status: current (2026-12-26)
+Status: current (2026-12-27)
 
 The library runs in a web page and under Node, as a module of two files with nothing to install. It performs a spec, says
 what is wrong with one, and tells your player which hits sound between two times. It is the same C++ library, compiled to WebAssembly,
@@ -95,7 +95,12 @@ Each hit has:
 | `pulse` | Which pulse of its lane, from 0 at the start of the entry, or of the spec when there is no arrangement |
 
 A lane can have several voices, or be tuned. A hit here does not say which voice or step it takes: they are in `piece.performance`, whose lane has a `voice`
-and a `pitch` for each of its hits in one period, as the language design gives them (§4.3).
+and a `pitch` for each of its hits in one period, as the language design gives them (§4.3). Where a law draws
+them the lane has the weights in `laws` instead, and this module does not say which voice or step a hit draws. The hits it gives are those that a law keeps, drawn anew
+each time a passage plays where the law says so.
+
+Where a `law` keeps hits by chance, you get those it keeps, the same ones as every engine. In `piece.performance` a lane has all
+its hits in one period, as if there were no law, and `laws` beside them. To hear another draw, change the `seed` in the text of the spec and perform it again.
 
 It throws a `RangeError` for a time below 0 or not finite, for more than 2^20 pulses at once, silent ones included, and for a time past
 pulse 2^53 of a lane, which a JavaScript number cannot count.

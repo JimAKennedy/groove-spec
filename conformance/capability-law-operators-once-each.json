@@ -1,0 +1,17 @@
+{
+  "case": "capability-law-operators-once-each",
+  "description": "An operator met twice in one `in` is told once.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"union": [{"residue": [3, [0]]}, {"residue": [4, [1]]}]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["keep"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "operator", "name": "union", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

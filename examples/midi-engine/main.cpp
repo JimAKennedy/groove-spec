@@ -36,6 +36,7 @@ const char* const kUsage =
     "  --note LANE.VOICE=N  the same for one of a lane's voices\n"
     "  --tuned LANE=N     the MIDI note a tuned lane has at step 0, on a channel of its own;\n"
     "                     or LANE.VOICE=N\n"
+    "  --seed N           draw what a law leaves to chance from N, not from the spec's seed\n"
     "  --live             play it a block at a time, as an audio callback would\n"
     "  --capabilities     print what this engine can play\n"
     "\n"
@@ -200,6 +201,7 @@ int main(int argc, char** argv) {
   std::vector<std::string> files;
   Options options;
   std::optional<Length> length;
+  std::optional<std::int64_t> seed;
   std::int64_t bpm = 120;
   bool live = false;
   for (std::size_t i = 0; i < arguments.size(); ++i) {
@@ -218,6 +220,10 @@ int main(int argc, char** argv) {
       const auto n = number(value, 4, 1000);
       if (!n) return wrongUse("--bpm needs a number from 4 to 1000");
       bpm = *n;
+    } else if (a == "--seed") {
+      constexpr std::int64_t kGreatest = 9007199254740991;  // that a spec can have
+      seed = number(value, 0, kGreatest);
+      if (!seed) return wrongUse("--seed needs a number from 0 to " + std::to_string(kGreatest));
     } else if (a == "--bars" || a == "--whole-notes") {
       const auto n = number(value, 1, 65536);
       if (!n) return wrongUse(a + " needs a number from 1 to 65536");
@@ -253,7 +259,7 @@ int main(int argc, char** argv) {
                 << (reason.place.empty() ? "" : reason.place + ":") << " " << reason.text << "\n";
     return refused.wrongUse ? 2 : 1;
   };
-  const auto loaded = load(json, length);
+  const auto loaded = load(json, length, seed);
   if (const auto* refused = std::get_if<Refused>(&loaded)) return refuse(*refused);
   const Song& song = std::get<Song>(loaded);
 

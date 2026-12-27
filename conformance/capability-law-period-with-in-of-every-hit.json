@@ -1,0 +1,19 @@
+{
+  "case": "capability-law-period-with-in-of-every-hit",
+  "description": "An `in` that contains every hit does not.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"euclid": [4, 8]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["keep"], "maxPeriod": 2},
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [], "laws": [{"keep": "1/2", "in": [0, 2, 4, 6, 8, 10, 12, 14], "key": "ac68004ea9007d40"}]}
+    }
+  }
+}

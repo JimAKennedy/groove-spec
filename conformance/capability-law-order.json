@@ -1,0 +1,22 @@
+{
+  "case": "capability-law-order",
+  "description": "The refusals of laws, voices and processes come in statement order.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["a", "b"]}, "kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"law": {"lane": "hat", "keep": "1/2"}},
+      {"voice": {"lane": "hat", "cycle": ["a", "b"]}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"process": {"type": "break", "lanes": ["hat"], "every": {"bars": 2}, "length": {"bars": 1}}},
+      {"law": {"lane": "kick", "keep": "1/2"}},
+      {"play": {"lane": "kick", "pattern": {"residue": [2, [0]]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "hat", "unsupported": "law", "name": "keep", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}, {"kind": "missing-capability", "statement": 3, "unsupported": "process", "name": "break", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 4, "lane": "kick", "unsupported": "law", "name": "keep", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 5, "lane": "kick", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

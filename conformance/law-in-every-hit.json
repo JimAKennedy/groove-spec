@@ -1,0 +1,18 @@
+{
+  "case": "law-in-every-hit",
+  "description": "An `in` that contains every hit is as none, but that the lane says which hits it concerns.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"residue": [2, [0]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [], "laws": [{"keep": "1/2", "in": [0, 2, 4, 6, 8, 10, 12, 14], "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 64, "pulses": [2, 6, 8, 16, 24, 26, 34, 38, 42, 52, 54, 58, 60, 62]}}
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "case": "law-in-circular-name",
+  "description": "An `in` that starts a cycle of names is where it is located.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "patterns": {"a": {"ref": "b"}, "b": {"ref": "a"}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "keep": "1/2", "in": {"ref": "a"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/1/law/in", "name": "a"}]
+  }
+}

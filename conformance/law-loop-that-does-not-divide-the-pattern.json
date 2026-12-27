@@ -1,0 +1,20 @@
+{
+  "case": "law-loop-that-does-not-divide-the-pattern",
+  "description": "A loop need not go into the pattern's period, nor the period into it.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"residue": [12, [0, 1, 5, 6, 10]]}}},
+      {"law": {"lane": "hat", "keep": "3/4", "loop": {"bars": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 12, "onsets": [0, 1, 5, 6, 10], "accented": [], "laws": [{"keep": "3/4", "loop": 16, "key": "ac68004ea9007d40"}], "sounds": {"from": 0, "to": 96, "pulses": [0, 1, 5, 6, 10, 12, 13, 17, 18, 22, 24, 29, 34, 37, 42, 48, 49, 53, 54, 58, 60, 61, 65, 66, 70, 72, 77, 82, 85, 90]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

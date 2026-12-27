@@ -1,0 +1,25 @@
+{
+  "case": "law-loop-longer-than-its-entry",
+  "description": "A loop may be longer than the entry that plays it.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "3/4", "loop": {"bars": 8}, "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "3/4", "loop": 128, "again": "redraw", "key": "d9a5a5a544d0b67d"}], "sounds": [{"from": 0, "to": 144, "pulses": [0, 1, 2, 3, 6, 7, 10, 11, 13, 14, 15, 16, 20, 21, 24, 25, 27, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 46, 47, 49, 50, 51, 52, 53, 54, 56, 58, 59, 60, 61, 63, 64, 65, 66, 69, 70, 71, 73, 75, 76, 77, 79, 81, 83, 84, 85, 87, 89, 90, 91, 92, 93, 94, 96, 97, 98, 99, 100, 101, 103, 104, 105, 107, 108, 109, 110, 111, 112, 114, 116, 117, 118, 119, 121, 122, 124, 125, 126, 128, 129, 130, 131, 134, 135, 138, 139, 141, 142, 143]}, {"playing": 1, "from": 0, "to": 32, "pulses": [1, 2, 3, 4, 5, 6, 11, 13, 14, 17, 18, 19, 20, 22, 25, 26, 27, 28, 29, 30, 31]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1", "playing": 0}, {"passage": "A", "start": "2/1", "length": "2/1", "playing": 1}]
+  }
+}

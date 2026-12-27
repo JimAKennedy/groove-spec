@@ -1,0 +1,18 @@
+{
+  "case": "law-voice-far-from-the-start",
+  "description": "A voice is found at once, however far on.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "voice": {"closed": 5, "open": 2, "pedal": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"voice": {"closed": 5, "pedal": 1, "open": 2}, "key": "ec79f99336fe6211"}], "sounds": {"from": 9007199254740900, "to": 9007199254740932, "pulses": [9007199254740900, 9007199254740901, 9007199254740902, 9007199254740903, 9007199254740904, 9007199254740905, 9007199254740906, 9007199254740907, 9007199254740908, 9007199254740909, 9007199254740910, 9007199254740911, 9007199254740912, 9007199254740913, 9007199254740914, 9007199254740915, 9007199254740916, 9007199254740917, 9007199254740918, 9007199254740919, 9007199254740920, 9007199254740921, 9007199254740922, 9007199254740923, 9007199254740924, 9007199254740925, 9007199254740926, 9007199254740927, 9007199254740928, 9007199254740929, 9007199254740930, 9007199254740931], "voice": ["closed", "closed", "closed", "open", "closed", "pedal", "closed", "open", "pedal", "closed", "pedal", "pedal", "open", "open", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "open", "closed", "open", "open", "open", "open", "closed", "open", "pedal", "pedal"]}}
+    }
+  }
+}

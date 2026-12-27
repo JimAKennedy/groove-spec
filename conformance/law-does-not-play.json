@@ -1,0 +1,15 @@
+{
+  "case": "law-does-not-play",
+  "description": "A law does not play its lane, so one with only a law is unconstrained.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/ensemble/lanes/hat", "construct": "unconstrained lane"}]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "case": "law-key-with-a-leading-zero",
+  "description": "A key is given with all of its 16 digits.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 1,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}},
+      {"law": {"lane": "hat", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 4, "onsets": [0, 1, 2, 3], "accented": [], "laws": [{"keep": "1/2", "key": "0da06959e865858a"}], "sounds": {"from": 0, "to": 64, "pulses": [3, 7, 9, 10, 11, 14, 15, 16, 17, 18, 19, 23, 25, 29, 32, 33, 37, 43, 46, 48, 51, 52, 53, 54, 56, 58]}}
+    }
+  }
+}

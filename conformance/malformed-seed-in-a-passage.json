@@ -1,0 +1,18 @@
+{
+  "case": "malformed-seed-in-a-passage",
+  "description": "A passage has no seed of its own.",
+  "document": {
+    "schemaVersion": 5,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}}], "seed": 7}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/seed"}]
+  }
+}

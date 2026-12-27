@@ -1,0 +1,15 @@
+{
+  "case": "malformed-seed-in-ensemble",
+  "description": "A seed is at the root alone.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}, "seed": 7},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 4]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/seed"}]
+  }
+}

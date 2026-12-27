@@ -4,7 +4,7 @@ class: gated
 
 # Voices, chance and pitch — delivery ledger
 
-Status: current (2026-12-26)
+Status: current (2026-12-27)
 
 **Source:** docs/plans/voices-and-chance/vision.md
 
@@ -144,7 +144,7 @@ S04 depends on both because the example engine plays both.
 **Vision:** A person can say how likely a hit or a sound is, and whether a passage repeats what was drawn or
 draws again, and every engine gives the same result from the same seed.
 **Branch:** milestone/M009-chance
-**Status:** planned
+**Status:** done
 **Demo:** A hat pattern with hits left out by chance, its passage played twice: the same both times with
 `repeat`, different with `redraw`, and the same in both evaluators each time.
 
@@ -158,63 +158,67 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Depends:** M008/S04
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S01.md
-**Status:** open
+**Plan:** M009-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: the generator, its key, the order in which laws and processes act, and how a result describes a lane that never repeats
-- [ ] A law keeps each hit of a lane with a stated chance, and a chance of 0 and of 1 are each a case
-- [ ] Both evaluators give the same hits for the same seed, using whole numbers alone, and whether a hit sounds is found without playing what comes before it
-- [ ] Over many seeds the number of hits kept follows the law, within a stated bound
-- [ ] A document with a law and no seed is refused, and the command can take another seed
-- [ ] §1 of the design no longer tests laws over many seeds alone
+- [x] The design settles, and the owner approves before code: the generator, its key, the order in which laws and processes act, and how a result describes a lane that never repeats
+- [x] A law keeps each hit of a lane with a stated chance, and a chance of 0 and of 1 are each a case
+- [x] A law can concern only the hits that a pattern or a level of the meter names, and leaves the others as they were
+- [x] Both evaluators give the same hits for the same seed, using whole numbers alone, and whether a hit sounds is found without playing what comes before it
+- [x] Over many seeds the number of hits kept follows the law, within a stated bound
+- [x] A document with a law and no seed is refused, and the command can take another seed
+- [x] §1 of the design no longer tests laws over many seeds alone
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC17 | A generator that every engine has alike (Step 3) | `docs/language-design.md`, `src/`, `python/groovespec/` | Token `conformance` over stated draws | `open` |
-| VC18 | `keep`: a law says how many of a pattern's hits sound (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `open` |
-| VC19 | A document has a seed, and the command can take another (Step 3) | `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Tokens `conformance` and `unit` | `open` |
-| VC20 | An engine declares the laws it performs | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `open` |
+| VC17 | A generator that every engine has alike (Step 3) | `docs/language-design.md`, `src/`, `python/groovespec/` | Token `conformance` over stated draws | `done` |
+| VC18 | `keep`: a law says how many of a pattern's hits sound (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `done` |
+| VC19 | A document has a seed, and the command can take another (Step 3) | `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Tokens `conformance` and `unit` | `done` |
+| VC20 | An engine declares the laws it performs | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the capability cases | `done` |
 
 ### Slice M009/S02 — Sounds are drawn by weight
 
 **Depends:** M009/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S02.md
-**Status:** open
+**Plan:** M009-S02-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A law draws each hit's voice or step by whole-number weights
-- [ ] Drawing a voice changes no hit, and adding a law to one lane changes no draw of another
-- [ ] Over many seeds the voices follow their weights, within a stated bound
+- [x] A law draws each hit's voice or step by whole-number weights
+- [x] Drawing a voice changes no hit, and adding a law to one lane changes no draw of another
+- [x] Over many seeds the voices follow their weights, within a stated bound
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC21 | Weights over voices and steps (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `open` |
+| VC21 | Weights over voices and steps (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance`; a test over many seeds under token `unit` | `done` |
 
 ### Slice M009/S03 — Repeat or redraw is always written down
 
 **Depends:** M009/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S03.md
-**Status:** open
+**Plan:** M009-S03-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every law in a passage says `repeat` or `redraw`; one that says neither is refused with a sentence that names both
-- [ ] `repeat` gives the same outcome each time the passage plays, and `redraw` a new one that the seed still fixes
-- [ ] Two laws of one lane can differ, and each keeps to its own
-- [ ] Adding an entry of another passage changes no draw, and is a case
-- [ ] `loop` plays a drawn length of bars round, at the root and in a passage
-- [ ] `again` at the root is refused
-- [ ] The README plays one passage twice each way, and a test shows the playings equal in one and different in the other
+- [x] Every law in a passage says `repeat` or `redraw`; one that says neither is refused with a sentence that names both
+- [x] `repeat` gives the same outcome each time the passage plays, and `redraw` a new one that the seed still fixes
+- [x] Two laws of one lane can differ, and each keeps to its own
+- [x] Adding an entry of another passage changes no draw, and is a case
+- [x] `loop` plays a drawn length of bars round, at the root and in a passage
+- [x] `again` at the root is refused
+- [x] The README plays one passage twice each way, and a test shows the playings equal in one and different in the other
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC22 | A repeated passage says whether it repeats or redraws (Step 3, decided by the owner) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC23 | A drawn figure can loop (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC24 | The choice is shown to a first reader | `README.md` | The README's examples as cases, under token `conformance` | `open` |
+| VC22 | A repeated passage says whether it repeats or redraws (Step 3, decided by the owner) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC23 | A drawn figure can loop (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC24 | The choice is shown to a first reader | `README.md` | The README's examples as cases, under token `conformance` | `done` |
 
 ## Milestone M010 — A sieve can be a scale
 

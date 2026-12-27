@@ -1,0 +1,17 @@
+{
+  "case": "capability-law-pitch-missing",
+  "description": "An engine that tunes and does not draw lacks the kind `pitch`.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "pitch": {"0": 5, "3": 1, "-2": 1}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "laws": ["voice"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "law", "name": "pitch", "needs": 0, "limit": 0}]
+  }
+}

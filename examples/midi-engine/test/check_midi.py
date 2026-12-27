@@ -104,21 +104,21 @@ def tick_of(time):
 
 
 def sections_of(result):
-    """[(lanes, start, length, meter)] in whole notes."""
+    """[(lanes, start, length, meter, playing)], the times in whole notes."""
     if "passages" in result:
         return [
             (result["passages"][e["passage"]]["lanes"], Fraction(e["start"]), Fraction(e["length"]),
-             result["passages"][e["passage"]].get("meter"))
+             result["passages"][e["passage"]].get("meter"), e.get("playing", 0))
             for e in result["arrangement"]
         ]
     meter = result.get("meter")
     unit = meter["bar"] * Fraction(meter["pulse"]) if meter else Fraction(1)
-    return [(result["lanes"], Fraction(0), LOOPED * unit, meter)]
+    return [(result["lanes"], Fraction(0), LOOPED * unit, meter, 0)]
 
 
 def beyond(sections):
     """Whether the engine says that it cannot play this, though its declaration does not."""
-    for lanes, start, length, _ in sections:
+    for lanes, start, length, _, _ in sections:
         if start + length > LONGEST:
             return True
         parts = math.lcm(start.denominator, length.denominator)
@@ -129,15 +129,20 @@ def beyond(sections):
     return False
 
 
+def chooses(lane, kind):
+    """Whether something gives the lane's hits a `voice` or a `pitch`: a statement, or a law that draws it."""
+    return kind in lane or any(kind in law for law in lane.get("laws", []))
+
+
 def options_for(document, sections):
     """The options that give every voice and every tuned lane a note, and what they give:
     {(lane, voice, or None where it has none): (note, or None where it is guessed, whether tuned)}"""
     options, given = [], {}
     for name, declared in document["ensemble"]["lanes"].items():
-        played = [lanes[name] for lanes, _, _, _ in sections if name in lanes]
-        tuned = any("pitch" in lane for lane in played)
+        played = [lanes[name] for lanes, _, _, _, _ in sections if name in lanes]
+        tuned = any(chooses(lane, "pitch") for lane in played)
         option = "--tuned" if tuned else "--note"
-        if any("voice" in lane for lane in played):
+        if any(chooses(lane, "voice") for lane in played):
             for i, voice in enumerate(declared["voices"][:16]):
                 given[name, voice] = (50 + i, tuned)
                 options += [option, "%s.%s=%d" % (name, voice, 50 + i)]
@@ -152,12 +157,12 @@ def options_for(document, sections):
 def notes_of(sections, given):
     """{lane: sorted [(tick, velocity, note, whether tuned)]}"""
     notes = {}
-    for lanes, start, length, _ in sections:
+    for lanes, start, length, _, playing in sections:
         for name, lane in lanes.items():
             pulse = Fraction(lane["pulse"])
             found = notes.setdefault(name, [])
             for p in range(math.ceil(length / pulse)):
-                hit = hit_at(lane, p)
+                hit = hit_at(lane, p, playing)
                 if hit is not None:
                     number, tuned = given[name, hit.get("voice")]
                     found.append((tick_of(start + p * pulse), VELOCITY[hit["level"]],
@@ -168,7 +173,7 @@ def notes_of(sections, given):
 def signatures_of(sections):
     """[(tick, beats, unit)] of the meters MIDI can write, where they change."""
     told, last = [], None
-    for _, start, _, meter in sections:
+    for _, start, _, meter, _ in sections:
         if meter is None:
             continue
         pulse = Fraction(meter["pulse"])
@@ -334,13 +339,65 @@ def check_voices(engine, scratch):
         require(ran.returncode == 2 and says in ran.stderr.decode() and not out.exists(), "%s: %s" % (options, ran))
 
 
+def check_seed(engine, scratch):
+    """`--seed` plays the spec as it would be with that seed, ahead and live, and does not stand in for one."""
+    path = ROOT / "examples/specs/chance.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    spec, out = scratch / "seed.json", scratch / "seed.mid"
+
+    def written(*options, **changed):
+        spec.write_text(json.dumps({**document, **changed}))
+        ran = run(engine, spec, out, *options)
+        require(ran.returncode == 0, "%s: %s" % (options, ran))
+        return out.read_bytes()
+
+    require(written("--seed", 8) == written(seed=8) == written("--seed", 8, "--live"), "--seed 8 is not seed 8")
+    require(written("--seed", 8) != written(), "--seed changes nothing")
+    drawn = ROOT / "examples/specs/drawn.json"
+    ran = run(engine, drawn, out, "--tuned", "bass=36", "--bars", 8)
+    require(ran.returncode == 0, "voices and steps that are drawn: %s" % ran)
+    tracks = {t[0]: t[1] for t in read_midi(out.read_bytes())[1:]}
+    lanes = perform(drawn.read_bytes())["lanes"]
+    for name, kind, notes in (("hat", "voice", {"closed": (10, 42), "pedal": (10, 44), "open": (10, 46)}),
+                              ("bass", "pitch", {-2: (1, 34), 0: (1, 36), 3: (1, 39)})):
+        hits = [hit for hit in (hit_at(lanes[name], p) for p in range(8 * 16)) if hit]
+        require([n for _, n, _ in tracks[name]] == [notes[hit[kind]] for hit in hits], "the notes of %s" % name)
+        require({hit[kind] for hit in hits} == set(notes), "%s does not vary" % name)
+
+    del document["seed"]
+    spec.write_text(json.dumps(document))
+    ran = run(engine, spec, out, "--seed", 8)
+    require(ran.returncode == 1 and b"seed" in ran.stderr, "a law without a seed: %s" % ran)
+
+
+def check_again(engine, scratch):
+    """The piece by chance: its groove is drawn anew each time it plays, and with `repeat` it is not, ahead and live alike."""
+    text = (ROOT / "examples/pieces/by-chance.json").read_text(encoding="utf-8")
+    spec, out, live = (scratch / ("again" + end) for end in (".json", ".mid", ".live.mid"))
+    bar = tick_of(Fraction(1))
+    first = {}
+    for word in ("redraw", "repeat"):
+        spec.write_text(text.replace('"redraw"', '"%s"' % word), encoding="utf-8")
+        for path, options in ((out, []), (live, ["--live"])):
+            ran = run(engine, spec, path, "--tuned", "bass=36", *options)
+            require(ran.returncode == 0, "the piece by chance: %s" % ran)
+        require(out.read_bytes() == live.read_bytes(), "ahead and live differ with %s" % word)
+        tracks = read_midi(out.read_bytes())[1:]
+        for name, notes in ((t[0], t[1]) for t in tracks):
+            # The groove is the first seven bars of every eight.
+            times = [[(tick - 8 * n * bar, *rest) for tick, *rest in notes if 8 * n * bar <= tick < (8 * n + 7) * bar] for n in range(4)]
+            require(all(times), "%s is silent" % name)
+            require(all(each == times[0] for each in times) == (word == "repeat"), "%s with %s" % (name, word))
+            require(first.setdefault(name, times[0]) == times[0], "%s: the first time is the same with both words" % name)
+
+
 def check_drums(drums, scratch):
     """The engine for drums alone: it plays the pieces that have one sound to a lane, and refuses the demo."""
     for name in ("club", "phasing", "polymetric"):
         path = ROOT / "examples/pieces" / (name + ".json")
         result = perform(path.read_bytes())
         hits = 0
-        for lanes, _, length, _ in sections_of(result):
+        for lanes, _, length, _, _ in sections_of(result):
             for lane in lanes.values():
                 pulses = length / Fraction(lane["pulse"]) if "passages" in result else 64
                 hits += sum(hit_at(lane, p) is not None for p in range(math.ceil(pulses)))
@@ -384,6 +441,7 @@ def check_options(engine, scratch):
     require((tracks[1][1][0][1], tracks[-1][1][0][1]) == ((10, 35), (10, 60)), "the notes asked for")
 
     check_voices(engine, scratch)
+    check_seed(engine, scratch)
 
     # The place of what is wrong comes straight after the file's name, so that an editor can go to it.
     bad = scratch / "bad.json"
@@ -406,6 +464,8 @@ def check_options(engine, scratch):
         ([spec, out, "--bpm"], "--bpm"),
         ([spec, out, "--bpm", "3"], "--bpm"),
         ([spec, out, "--bpm", "fast"], "--bpm"),
+        ([spec, out, "--seed", "-1"], "--seed"),
+        ([spec, out, "--seed", "9007199254740992"], "--seed"),
         ([spec, out, "--whole-notes", "0"], "--whole-notes"),
         ([spec, out, "--bars", "4"], "no meter"),
         ([piece, out, "--bars", "4"], "its own length"),
@@ -440,6 +500,7 @@ def main():
                     became.setdefault(outcome, []).append(str(scratch / (case["case"] + ".json")))
         try:
             check_options(engine, scratch)
+            check_again(engine, scratch)
             check_drums(drums, scratch)
         except Wrong as error:
             wrong.append("FAIL options: %s" % error)

@@ -1,0 +1,26 @@
+{
+  "case": "capability-law-redraw",
+  "description": "An engine that lists a kind performs it with `redraw` and with a loop.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "1/2", "loop": {"bars": 1}, "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 5, "operators": ["euclid"], "arrangement": true, "laws": ["keep"]},
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "loop": 16, "again": "redraw", "key": "d9a5a5a544d0b67d"}], "sounds": [{"from": 0, "to": 32, "pulses": [1, 2, 3, 10, 11, 13, 14, 15, 17, 18, 19, 26, 27, 29, 30, 31]}, {"playing": 1, "from": 0, "to": 32, "pulses": [2, 3, 4, 11, 14, 18, 19, 20, 27, 30]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1", "playing": 0}, {"passage": "A", "start": "2/1", "length": "2/1", "playing": 1}]
+  }
+}

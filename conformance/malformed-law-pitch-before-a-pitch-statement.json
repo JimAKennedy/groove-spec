@@ -1,0 +1,17 @@
+{
+  "case": "malformed-law-pitch-before-a-pitch-statement",
+  "description": "So it is with steps the other way round.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "hat", "pitch": {"0": 5, "3": 1, "-2": 1}}},
+      {"pitch": {"lane": "hat", "cycle": [1]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2"}]
+  }
+}
