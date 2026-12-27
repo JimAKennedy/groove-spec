@@ -17,12 +17,14 @@ using groovespec::Time;
 
 // region:declare
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 3,
+  return R"({"capabilitiesVersion": 4,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
                "complement", "rotate", "ref"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
+ "maxVoices": 16,
+ "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,
@@ -88,7 +90,10 @@ std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& la
                      " pulses in one entry");
     std::size_t track = 0;
     while (track < song.tracks.size() && song.tracks[track].name != lane.name) ++track;
-    if (track == song.tracks.size()) song.tracks.push_back(Track{lane.name, lane.stratum});
+    if (track == song.tracks.size()) song.tracks.push_back(Track{lane.name, lane.stratum, {}, false});
+    // One entry may choose where another does not.
+    if (!lane.voices.empty()) song.tracks[track].voices = lane.voices;
+    if (lane.unit) song.tracks[track].tuned = true;
     song.lines.push_back(
         Line{&lane, track, start.num * (parts / start.den), step, parts, pulses});
   }
@@ -101,9 +106,11 @@ std::int64_t Line::tickOf(std::int64_t pulse) const {
   return nearestTick(start + pulse * step, parts);
 }
 
-int velocityOf(std::int32_t level) {
+Note noteOf(std::int64_t tick, std::size_t track, std::int32_t level, std::int32_t voice,
+            std::int64_t step) {
   constexpr int kVelocities[] = {72, 120, 104, 88};  // no accent, then the strongest first
-  return kVelocities[level];                         // the declaration says 3 levels
+  // The declaration says 3 levels, and steps from -48 to 48.
+  return Note{tick, track, kVelocities[level], voice, static_cast<int>(step)};
 }
 
 std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length) {
@@ -173,7 +180,8 @@ std::variant<std::vector<Note>, Refused> playAhead(const Song& song) {
     if (const auto* error = std::get_if<groovespec::Error>(&hits))
       return Refused{false, {error->message}};
     for (const groovespec::TimedHit& hit : std::get<std::vector<groovespec::TimedHit>>(hits))
-      notes.push_back(Note{nearestTick(hit.at.num, hit.at.den), line.track, velocityOf(hit.level)});
+      notes.push_back(noteOf(nearestTick(hit.at.num, hit.at.den), line.track, hit.level, hit.voice,
+                             hit.step));
   }
   std::stable_sort(notes.begin(), notes.end(), [](const Note& a, const Note& b) {
     return std::tie(a.tick, a.track) < std::tie(b.tick, b.track);

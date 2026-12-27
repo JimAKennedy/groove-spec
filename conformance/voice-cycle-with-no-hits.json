@@ -1,0 +1,17 @@
+{
+  "case": "voice-cycle-with-no-hits",
+  "description": "A cycle over a pattern with no hits adds nothing to its period, and the lane still gives an empty list of voices.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [0, 7]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 7, "onsets": [], "accented": [], "voice": []}
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "case": "pitch-where-period-as-written",
+  "description": "The period of a place counts as written, though its rhythm repeats sooner.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [1, 4]}}},
+      {"pitch": {"lane": "bass", "where": [{"use": 1, "in": {"euclid": [2, 8]}}], "else": 0}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": [], "pitchUnit": "1/12", "pitch": [1, 1]}
+    }
+  }
+}

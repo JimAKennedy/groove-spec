@@ -1,0 +1,17 @@
+{
+  "case": "pitch-cycle-with-no-hits",
+  "description": "A lane with no hits still gives its unit, and an empty list of steps.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [0, 7]}}},
+      {"pitch": {"lane": "bass", "cycle": [0, 1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 7, "onsets": [], "accented": [], "pitchUnit": "1/12", "pitch": []}
+    }
+  }
+}

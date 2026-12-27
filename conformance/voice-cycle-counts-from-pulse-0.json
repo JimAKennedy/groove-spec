@@ -1,0 +1,17 @@
+{
+  "case": "voice-cycle-counts-from-pulse-0",
+  "description": "A pattern that does not start with a hit gives its first hit the first item.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"residue": [8, [3, 5, 6]]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 16, "onsets": [3, 5, 6, 11, 13, 14], "accented": [], "voice": ["low", "high", "low", "high", "low", "high"]}
+    }
+  }
+}

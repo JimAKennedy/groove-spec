@@ -97,6 +97,12 @@ struct Hits {
     // levels[i] is the accent level of onsets.pulses[i]: 1 for the strongest, higher
     // for weaker, and 0 for a hit that is not accented. Same length as pulses.
     std::vector<std::int32_t> levels;
+    // voices[i] is the voice of onsets.pulses[i], its place in the lane's list from 0 (design
+    // §3.8). Empty when no statement chooses one, and every hit then has the first.
+    std::vector<std::int32_t> voices = {};
+    // steps[i] is how many steps onsets.pulses[i] is from the lane's own sound (design §3.9).
+    // Empty when no statement chooses one, and every hit is then at 0.
+    std::vector<std::int64_t> steps = {};
 };
 
 // The lane of `hits` with an optional `accent`. A hit is accented when its pulse is
@@ -110,7 +116,7 @@ struct Hits {
 Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& accent,
                           const PatternTable& table = {}, Limits limits = {});
 
-// The same lane over the shortest period after which it repeats, hits and accents
+// The same lane over the shortest period after which it repeats, hits, accents, voices and steps
 // together (design §4.1). A lane with no hits reduces to period 1. An engine that
 // fills a fixed number of steps fills them from this, since a lane's own period is
 // the period as written and may be longer than its rhythm.
@@ -147,6 +153,10 @@ public:
     // position, from 1, of the first accent that holds its pulse. The lane's period is
     // the lcm of them all, taken and refused against the limits in that order.
     Result<Hits> lane(const Onsets& hits, const std::vector<Onsets>& accents);
+
+    // The same `lane` over the lcm of its period and all of `periods`, taken and refused
+    // against the limits in that order.
+    Result<Hits> over(const Hits& lane, const std::vector<std::int64_t>& periods);
 
     // The weight of each pulse in the lcm of the periods of a meter's evaluated `levels`.
     Result<std::vector<std::int64_t>> weights(const std::vector<Onsets>& levels);

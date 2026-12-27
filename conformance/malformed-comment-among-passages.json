@@ -1,0 +1,18 @@
+{
+  "case": "malformed-comment-among-passages",
+  "description": "Beside the passages, comment is the name of a passage, and a passage is an object.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]},
+      "comment": "x"
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "kick"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/comment"}]
+  }
+}

@@ -1,0 +1,10 @@
+{"schemaVersion": 4,
+ "ensemble": {"lanes": {"hat":  {"pulse": "1/16", "voices": ["closed", "open"]},
+                       "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+   {"voice": {"lane": "hat",
+              "where": [{"use": "open", "in": {"residue": [16, [14]]}}], "else": "closed"}},
+   {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+   {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}}]}

@@ -1,0 +1,19 @@
+{
+  "case": "pitch-where-level-of-the-meter",
+  "description": "A step may be given by a level of the meter.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [4, 16]}}},
+      {"pitch": {"lane": "bass", "where": [{"use": -3, "in": {"meter": "bar"}}], "else": 0}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [], "pitchUnit": "1/12", "pitch": [-3, 0, 0, 0]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

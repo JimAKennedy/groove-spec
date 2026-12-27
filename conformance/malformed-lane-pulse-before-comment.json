@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lane-pulse-before-comment",
+  "description": "The values of a lane are judged in the order written, a comment among them.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "loud", "comment": 1}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/pulse"}]
+  }
+}

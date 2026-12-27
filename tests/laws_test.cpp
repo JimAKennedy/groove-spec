@@ -2,7 +2,7 @@
 //
 // The algebraic laws of docs/language-design.md §3.1, each held over patterns
 // generated from a fixed seed and compared with sameRhythm, and those of §3.4 over
-// what sounds in each bar.
+// what sounds in each bar, and that of §3.8 over voices.
 #include <groovespec/evaluate.h>
 #include <groovespec/onsets.h>
 #include <groovespec/pattern.h>
@@ -336,6 +336,77 @@ TEST(Laws, AShiftArrivesAtRotate) {
         for (std::int64_t p = 16 * bars; p < 16 * bars + 200; ++p) {
             ASSERT_EQ(heard(lanes[0], p), heard(lanes[1], p))
                 << hits << " accented by " << accents << " to " << offset << ", pulse " << p;
+        }
+    }
+}
+
+// A voice and a step are each chosen for the hits, and change nothing else (design §3.8, §3.9),
+// whatever processes act.
+TEST(Laws, AVoiceAndAStepChangeNothingElse) {
+    Generator g;
+    for (int i = 0; i < kCases; ++i) {
+        const auto written = [&] {
+            const Onsets onsets = onsetsOf(g.leaf());
+            return std::pair(onsets, R"({"fixed": )" + join(onsets.pulses) + R"(, "steps": )" +
+                                         std::to_string(onsets.period) + "}");
+        };
+        const auto [pattern, hits] = written();
+        const auto [accent, accents] = written();
+        const auto [place, in] = written();
+        std::vector<std::int32_t> cycle;
+        std::string names;
+        for (auto n = g.between(1, 7); n > 0; --n) {
+            cycle.push_back(static_cast<std::int32_t>(g.between(0, 2)));
+            names += std::string(names.empty() ? "" : ", ") + "\"v" + std::to_string(cycle.back()) + "\"";
+        }
+        std::vector<std::int64_t> steps;
+        std::string stepList;
+        for (auto n = g.between(1, 5); n > 0; --n) {
+            steps.push_back(g.between(-2, 2));
+            stepList += (stepList.empty() ? "" : ", ") + std::to_string(steps.back());
+        }
+        const bool inTurn = g.between(0, 1) == 0, processed = g.between(0, 1) == 0;
+        const std::string voice =
+            inTurn ? R"("cycle": [)" + names + "]"
+                   : R"("where": [{"use": "v2", "in": )" + in + R"(}], "else": "v1")";
+        std::string statements, processes;
+        for (const char* lane : {"a", "b"}) {
+            statements += std::string(R"({"play": {"lane": ")") + lane + R"(", "pattern": )" + hits +
+                          R"(, "accent": )" + accents + "}}, ";
+            processes += std::string(R"(, {"process": {"type": "phase-shift-lock", "span": [0, 4], "offset": )") +
+                         std::to_string(i % 41 - 20) + R"(, "lane": ")" + lane +
+                         R"("}}, {"process": {"type": "construction", "span": [1, 6], "lane": ")" + lane +
+                         R"("}}, {"process": {"type": "break", "every": {"bars": 3}, "length": {"bars": 1}, "lanes": [")" +
+                         lane + "\"]}}";
+        }
+        const std::string text =
+            R"({"schemaVersion": 4, "meter": "3/4", "ensemble": {"lanes": {
+                "a": {"pulse": "1/16", "voices": ["v0", "v1", "v2"], "pitch": {"unit": "1/12 octave", "range": [-2, 2]}}, "b": {"pulse": "1/16"}}}, "statements": [)" +
+            statements + R"({"voice": {"lane": "a", )" + voice + R"(}}, {"pitch": {"lane": "a", "cycle": [)" + stepList + "]}}" + (processed ? processes : "") + "]}";
+        const auto r = perform(text);
+        ASSERT_TRUE(std::holds_alternative<Performance>(r)) << text;
+        const PerformedLane& a = std::get<Performance>(r).lanes[0];
+        const PerformedLane& b = std::get<Performance>(r).lanes[1];
+        const PerformedLane least = reduce(a);
+        ASSERT_EQ(a.hits.voices.size(), a.hits.onsets.pulses.size()) << text;
+        std::size_t counted = 0;
+        for (std::int64_t p = 0; p < 250; ++p) {
+            ASSERT_EQ(heard(a, p), heard(b, p)) << text << ", pulse " << p;
+            const auto hit = hitAt(a, p), again = hitAt(least, p);
+            ASSERT_EQ(hit.has_value(), again.has_value()) << text << ", pulse " << p;
+            if (hit) {
+                ASSERT_EQ(hit->voice, again->voice) << text << ", pulse " << p;
+                ASSERT_EQ(hit->step, again->step) << text << ", pulse " << p;
+            }
+            const auto holds = [&](const Onsets& o) {
+                return std::binary_search(o.pulses.begin(), o.pulses.end(), p % o.period);
+            };
+            if (processed || !holds(pattern)) continue;
+            ASSERT_TRUE(hit) << text << ", pulse " << p;
+            ASSERT_EQ(hit->voice, inTurn ? cycle[counted % cycle.size()] : holds(place) ? 2 : 1)
+                << text << ", pulse " << p;
+            ASSERT_EQ(hit->step, steps[counted % steps.size()]) << text << ", pulse " << p;
+            ++counted;
         }
     }
 }

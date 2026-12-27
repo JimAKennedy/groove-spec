@@ -55,7 +55,7 @@ The result is a list of lanes, and here it is empty:
 
 ### A lane and its pattern
 
-A lane is one voice of the kit, such as a kick. Each lane has a pulse, the
+A lane is one drum of the kit, such as a kick. Each lane has a pulse, the
 smallest step the lane counts in. `"1/16"` is a sixteenth note.
 
 Every lane needs a `play` statement. A lane with none is refused as
@@ -377,6 +377,7 @@ whole notes. The first comes after two bars, and the last when the span ends:
 
 - The hits arrive in the order they are played, earliest first, spread evenly over the span.
 - Before its span the lane is silent, and after it the lane plays its whole pattern.
+- To hear the whole pattern in the last bar of a passage, end the span a bar before the passage does.
 - A `reduction` is the same backwards: the lane starts whole and loses its last hit first,
   until it is silent. A lane may have several of either, if their spans do not overlap.
 
@@ -417,6 +418,152 @@ The result gives both patterns as written, and beside the second the moment it m
   bars would move it by one pulse after each.
 - A negative `offset` is earlier, and a later shift to 0 brings the lane back.
 - Accents move with their hits.
+
+### A title and comments
+
+JSON has no comments of its own. From version 4 a spec may have a `title`, and a `comment` at its
+root, in a lane and in a passage. They are for whoever reads it, and change nothing that it plays:
+
+<!-- case: readme-12 document -->
+```json
+{"schemaVersion": 4,
+ "title": "Four on the floor",
+ "comment": "The kick alone, to start from.",
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16", "comment": "a short one"}}},
+ "statements": [
+   {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}
+```
+
+<!-- case: readme-12 expect -->
+```json
+{"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
+```
+
+Any spec of version 1, 2 or 3 plays the same when you raise its `schemaVersion` to 4.
+
+### Voices
+
+Everything above is for drums with one sound each, and most specs need no more. This section and the
+next add to it, from `"schemaVersion": 4`.
+
+A drum can have more than one sound. Name them in the lane's `voices`, its ordinary one first, and
+add a `voice` statement to say which each hit takes. Here the hat opens on the last eighth of the
+bar, and every third hit of the toms is the high one:
+
+<!-- case: readme-13 document -->
+```json
+{"schemaVersion": 4,
+ "ensemble": {"lanes": {"hat":  {"pulse": "1/16", "voices": ["closed", "open"]},
+                       "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+   {"voice": {"lane": "hat",
+              "where": [{"use": "open", "in": {"residue": [16, [14]]}}], "else": "closed"}},
+   {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+   {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}}]}
+```
+
+Saved as `voices.json`, `groovespec show` puts the voices below the hits:
+
+<!-- runs: groovespec show voices.json --bars 1-3 -->
+```console
+$ groovespec show voices.json --bars 1-3
+bar 1
+  hat   x.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  l  h  l  l
+bar 2
+  hat   x.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        h  l  l  h  l
+bar 3
+  hat   x.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  h  l  l  h
+
+x hit, . silent
+hat: c closed, o open
+toms: l low, h high
+```
+
+The result has a `voice` for each hit:
+
+<!-- case: readme-13 expect -->
+```json
+{"lanes": {"hat":  {"pulse": "1/16", "period": 16,
+                    "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [],
+                    "voice": ["closed", "closed", "closed", "closed", "closed",
+                              "closed", "closed", "open"]},
+           "toms": {"pulse": "1/16", "period": 48,
+                    "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [],
+                    "voice": ["low", "low", "high", "low", "low", "high", "low", "low",
+                              "high", "low", "low", "high", "low", "low", "high"]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- `where` works as accents do. Its items are tried in order, and `in` may also name a level of the
+  meter. A hit in none of them takes the voice after `else`.
+- `cycle` gives the voices in turn, and goes on counting from one repeat of the pattern to the next.
+  So these toms play the same thing again only after three bars.
+- A hit that a break silences, or that a build has not brought in yet, still takes its turn, and a shift carries each voice with its hit.
+- A lane with `voices` and no `voice` statement plays the first throughout, as it would without
+  them.
+
+### Tuning
+
+Some drums are tuned: an 808's bass drum, congas, a set of rototoms. Say in the lane's `pitch` how
+fine its steps are and how far they go, and add a `pitch` statement to give each hit a step:
+
+<!-- case: readme-14 document -->
+```json
+{"schemaVersion": 4,
+ "ensemble": {"lanes": {"bass": {"pulse": "1/16",
+                                 "pitch": {"unit": "1/12 octave", "range": [-5, 5]}}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "bass", "pattern": {"euclid": [3, 16]}}},
+   {"pitch": {"lane": "bass", "cycle": [0, 0, 3, 0, -2]}}]}
+```
+
+Saved as `tuned.json`:
+
+<!-- runs: groovespec show tuned.json --bars 1-2 -->
+```console
+$ groovespec show tuned.json --bars 1-2
+bar 1
+  bass  x....x....x.....
+        0    0    +3
+bar 2
+  bass  x....x....x.....
+        0    -2   0
+
+x hit, . silent
+bass: steps of 1/12 octave
+```
+
+The result has the unit, and a step for each hit:
+
+<!-- case: readme-14 expect -->
+```json
+{"lanes": {"bass": {"pulse": "1/16", "period": 80,
+                    "onsets": [0, 5, 10, 16, 21, 26, 32, 37, 42, 48, 53, 58, 64, 69, 74],
+                    "accented": [],
+                    "pitchUnit": "1/12",
+                    "pitch": [0, 0, 3, 0, -2, 0, 0, 3, 0, -2, 0, 0, 3, 0, -2]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- `"1/12 octave"` is a semitone, and `"1/24 octave"` half of one.
+- Step 0 is the drum's own sound, whatever that is, and 3 is three units above it. There is no note
+  and no key in a spec: the engine knows what its drum sounds like.
+- `cycle`, or `where` and `else`, work as they do for a voice. Steps may go up to the ends of
+  `range`, which holds 0.
+- A lane can have both `voices` and `pitch`, and each is chosen on its own.
+- An engine says in its declaration which units it can step by, and how far.
 
 ### Checking a spec
 

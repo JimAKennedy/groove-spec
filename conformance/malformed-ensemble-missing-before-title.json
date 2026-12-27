@@ -1,0 +1,12 @@
+{
+  "case": "malformed-ensemble-missing-before-title",
+  "description": "That the ensemble is missing is judged before the title.",
+  "document": {
+    "schemaVersion": 4,
+    "title": 4,
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": ""}]
+  }
+}

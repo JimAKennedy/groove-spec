@@ -1,0 +1,17 @@
+{
+  "case": "capability-voice-period-of-a-level",
+  "description": "The period checked takes in a level that a place names.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "y", "in": {"meter": "beat"}}], "else": "x"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 1},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 4, "limit": 1}]
+  }
+}

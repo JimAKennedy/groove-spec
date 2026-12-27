@@ -1,0 +1,10 @@
+{
+  "case": "text-beyond-ascii",
+  "description": "A title holds any text that JSON can: letters beyond ASCII, an escape, and a line break written as one.",
+  "documentText": "{\"schemaVersion\": 4, \"title\": \"Café \\\"\\u00e9\\ud83e\\udd41\\\"\\n太鼓\", \"ensemble\": {\"lanes\": {\"kick\": {\"pulse\": \"1/16\"}}}, \"statements\": [{\"play\": {\"lane\": \"kick\", \"pattern\": {\"euclid\": [4, 16]}}}]}",
+  "expect": {
+    "lanes": {
+      "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+    }
+  }
+}

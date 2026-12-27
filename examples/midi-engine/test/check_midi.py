@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the example engine against the Python evaluator, which shares no code with it.
 
-    python3 check_midi.py <midi-engine> <ahead_and_live>
+    python3 check_midi.py <midi-engine> <ahead_and_live> <drums>
 
 For every conformance case, and every spec in examples/, the MIDI file is read back, and each note compared with what
 the case's document means. Exit status: 0 when all is right, 1 when it is not.
@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from run_conformance import CASES, README, document_bytes, example_cases  # noqa: E402
 from run_conformance import load_case, readme_cases  # noqa: E402
 
-from groovespec import heard, perform  # noqa: E402  (run_conformance puts it on the path)
+from groovespec import hit_at, perform  # noqa: E402  (run_conformance puts it on the path)
 
 TICKS = 3840  # to a whole note
 LONGEST = 65536  # whole notes the engine plays
@@ -57,7 +57,7 @@ def _length(data, at):
 
 
 def read_midi(data):
-    """[(name, [(tick, number, velocity)], {meta type: [(tick, bytes)]}, end)], a track each."""
+    """[(name, [(tick, (channel, number), velocity)], {meta type: [(tick, bytes)]}, end)], a track each."""
     require(data[:8] == b"MThd\0\0\0\6", "no header")
     form, count, division = (int.from_bytes(data[i : i + 2], "big") for i in (8, 10, 12))
     require((form, division) == (1, TICKS // 4), "format %d, division %d" % (form, division))
@@ -76,11 +76,14 @@ def read_midi(data):
                 size, at = _length(data, at + 2)
                 meta.setdefault(kind, []).append((tick, data[at : at + size]))
                 at += size
+            elif status >> 4 == 0xC:
+                require(tick == 0 and not notes and status != 0xC9, "a program at %d" % tick)
+                at += 2
             else:
-                require(status in (0x99, 0x89), "status %x" % status)
-                number, velocity = data[at + 1], data[at + 2]
+                require(status >> 4 in (8, 9), "status %x" % status)
+                number, velocity = (status % 16 + 1, data[at + 1]), data[at + 2]
                 at += 3
-                if status == 0x99:
+                if status >> 4 == 9:
                     notes.append((tick, number, velocity))
                     sounding[number] += 1
                 else:
@@ -126,17 +129,39 @@ def beyond(sections):
     return False
 
 
-def notes_of(sections):
-    """{lane: sorted [(tick, velocity)]}"""
+def options_for(document, sections):
+    """The options that give every voice and every tuned lane a note, and what they give:
+    {(lane, voice, or None where it has none): (note, or None where it is guessed, whether tuned)}"""
+    options, given = [], {}
+    for name, declared in document["ensemble"]["lanes"].items():
+        played = [lanes[name] for lanes, _, _, _ in sections if name in lanes]
+        tuned = any("pitch" in lane for lane in played)
+        option = "--tuned" if tuned else "--note"
+        if any("voice" in lane for lane in played):
+            for i, voice in enumerate(declared["voices"][:16]):
+                given[name, voice] = (50 + i, tuned)
+                options += [option, "%s.%s=%d" % (name, voice, 50 + i)]
+            # Where a passage does not choose, the lane has its first.
+            given[name, None] = given[name, declared["voices"][0]]
+        else:
+            given[name, None] = (50 if tuned else None, tuned)
+            options += [option, name + "=50"] if tuned else []
+    return options, given
+
+
+def notes_of(sections, given):
+    """{lane: sorted [(tick, velocity, note, whether tuned)]}"""
     notes = {}
     for lanes, start, length, _ in sections:
         for name, lane in lanes.items():
             pulse = Fraction(lane["pulse"])
             found = notes.setdefault(name, [])
             for p in range(math.ceil(length / pulse)):
-                level = heard(lane, p)
-                if level is not None:
-                    found.append((tick_of(start + p * pulse), VELOCITY[level]))
+                hit = hit_at(lane, p)
+                if hit is not None:
+                    number, tuned = given[name, hit.get("voice")]
+                    found.append((tick_of(start + p * pulse), VELOCITY[hit["level"]],
+                                  number and number + hit.get("pitch", 0), tuned))
     return {name: sorted(found) for name, found in notes.items()}
 
 
@@ -172,6 +197,8 @@ def check_case(engine, declaration, case, scratch):
     sections = None if "refused" in result else sections_of(result)
     options = [] if "refused" in result or "passages" in result else (
         ["--bars" if "meter" in result else "--whole-notes", LOOPED])
+    chosen, given = options_for(json.loads(text), sections) if sections and not beyond(sections) else ([], {})
+    options += chosen
     ran = run(engine, spec, out, *options)
     if sections is None or beyond(sections):
         require(ran.returncode == 1 and ran.stderr and not out.exists(), "not refused: %s" % ran)
@@ -182,13 +209,15 @@ def check_case(engine, declaration, case, scratch):
     require(out.read_bytes() == live.read_bytes(), "ahead and live differ")
 
     (_, none, meta, end), *tracks = read_midi(out.read_bytes())
-    want = notes_of(sections)
+    want = notes_of(sections, given)
     require(not none, "notes on the first track")
     require([t[0] for t in tracks] == list(want), "tracks %s" % [t[0] for t in tracks[1:]])
     for name, notes, _, _ in tracks:
-        got = sorted((tick, velocity) for tick, _, velocity in notes)
+        guessed = given[name, None][0] is None
+        got = sorted((tick, velocity, None if guessed else number, channel != 10)
+                     for tick, (channel, number), velocity in notes)
         require(got == want[name], "%s: %s, expected %s" % (name, got[:20], want[name][:20]))
-        require(len({number for _, number, _ in notes}) <= 1, "%s has several notes" % name)
+        require(not guessed or len({number for _, number, _ in notes}) <= 1, "%s has several notes" % name)
     require(meta[0x51] == [(0, (500000).to_bytes(3, "big"))], "tempo %s" % meta[0x51])
     signatures = [(tick, data[0], 2 ** data[1]) for tick, data in meta.get(0x58, [])]
     require(signatures == signatures_of(sections), "signatures %s" % signatures)
@@ -208,6 +237,122 @@ KIT["statements"] = [{"play": {"lane": lane, "pattern": {"euclid": [1, 1]}}}
 NUMBERS = [36, 38, 42, 46, 51, 49, 45, 39, 56, 36, 38, 42, 76]
 
 
+DEMO = json.loads((ROOT / "examples/pieces/two-sounds.json").read_text(encoding="utf-8"))
+SOUNDS = {"schemaVersion": 4,
+          "ensemble": {"lanes": {
+              "hat": {"pulse": "1/4", "voices": ["shut", "open", "half"]},
+              "drum": {"pulse": "1/4", "voices": ["soft", "hard"], "pitch": {"unit": "1/12 octave", "range": [-9, 9]}}}},
+          "statements": [{"play": {"lane": "hat", "pattern": {"residue": [1, [0]]}}},
+                         {"play": {"lane": "drum", "pattern": {"residue": [1, [0]]}}}]}
+
+
+def check_voices(engine, scratch):
+    """The demo and what may be said of voices and tuned lanes."""
+    spec, out = scratch / "voices.json", scratch / "voices.mid"
+
+    def written(document, *options):
+        spec.write_text(json.dumps(document))
+        ran = run(engine, spec, out, *options)
+        require(ran.returncode == 0, "%s: %s" % (options, ran))
+        return ran.stdout.decode(), {t[0]: t[1] for t in read_midi(out.read_bytes())[1:]}
+
+    said, tracks = written(DEMO, "--tuned", "bass=36")
+    numbers = {name: {number for _, number, _ in notes} for name, notes in tracks.items()}
+    require(numbers == {
+        "kick": {(10, 36)}, "snare": {(10, 38)}, "hat": {(10, 42), (10, 44), (10, 46)},
+        "toms": {(10, 45), (10, 47), (10, 50)}, "bass": {(1, 31), (1, 34), (1, 36), (1, 39), (1, 43)}},
+        "the demo's notes: %s" % numbers)
+    for line in ("kick = 36", "hat.closed = 42", "hat.open = 46", "toms.high = 50", "bass = 36 at step 0, on channel 1"):
+        require(line in said.splitlines(), "%s is not told: %s" % (line, said))
+
+    # Drums alone: the same hits.
+    plain = json.loads(json.dumps(DEMO))
+    for passage in plain["passages"].values():
+        passage["statements"] = [s for s in passage["statements"] if "voice" not in s and "pitch" not in s]
+    _, alone = written(plain)
+    hits = [{name: [(tick, velocity) for tick, _, velocity in notes] for name, notes in each.items()}
+            for each in (tracks, alone)]
+    require(hits[0] == hits[1], "the demo without its choosing statements has other hits")
+    require(all(len({number for _, number, _ in notes}) == 1 for notes in alone.values()), "one note a lane")
+
+    def with_(*statements):
+        return {**SOUNDS, "statements": SOUNDS["statements"] + list(statements)}
+
+    hat = {"voice": {"lane": "hat", "cycle": ["shut", "open"]}}
+    half = {"voice": {"lane": "hat", "cycle": ["shut", "half"]}}
+    tuned = {"pitch": {"lane": "drum", "cycle": [0, 9, -9]}}
+    hard = {"voice": {"lane": "drum", "cycle": ["soft", "hard"]}}
+    _, tracks = written(with_(hat), "--note", "hat=60")
+    require([n for _, n, _ in tracks["hat"][:2]] == [(10, 60), (10, 46)], "a lane's note is its first voice's")
+    _, tracks = written(with_(half), "--note", "hat.half=61")
+    require([n for _, n, _ in tracks["hat"][:2]] == [(10, 42), (10, 61)], "a note for one voice")
+    _, tracks = written(with_(tuned, hard), "--tuned", "drum=40", "--tuned", "drum.hard=60")
+    require([n for _, n, _ in tracks["drum"][:4]] == [(1, 40), (2, 69), (1, 31), (2, 60)],
+            "a channel for each voice that is tuned")
+
+    def turns(lane, *voices):
+        return {"schemaVersion": 4,
+                "ensemble": {"lanes": {lane: {"pulse": "1/4", "voices": list(voices)}}},
+                "statements": [{"play": {"lane": lane, "pattern": {"residue": [1, [0]]}}},
+                               {"voice": {"lane": lane, "cycle": list(voices)}}]}
+
+    # A voice has the drum of its own name, wherever it is in the list.
+    for lane, notes in (("toms", {"high": 50, "mid": 47, "low": 45}), ("hat", {"open": 46, "closed": 42, "pedal": 44}),
+                        ("conga", {"low": 64, "mute": 62, "open": 63}), ("bongo", {"low": 61, "high": 60})):
+        for names in (list(notes), list(notes)[::-1]):
+            _, tracks = written(turns(lane, *names))
+            require([n for _, (_, n), _ in tracks[lane][:len(names)]] == [notes[v] for v in names],
+                    "the notes of %s %s" % (lane, names))
+    # The first has the lane's note where its name is no drum, and a note that is given comes before a guess.
+    _, tracks = written(turns("toms", "floor", "high"))
+    require([n for _, (_, n), _ in tracks["toms"][:2]] == [45, 50], "a first voice whose name is no drum")
+    _, tracks = written(turns("toms", "high", "low"), "--note", "toms=60")
+    require([n for _, (_, n), _ in tracks["toms"][:2]] == [60, 45], "a lane's note comes before the voice's name")
+    clash = turns("toms", "floor", "low")
+    for document, options, says in (
+        (with_(half), [], "--note hat.half=N"),
+        (with_(half), ["--note", "hat.half=61", "--note", "hat.none=40"], "hat.none"),
+        (clash, [], "'low' of lane 'toms' would have note 45, which 'floor' has"),
+        (with_(hat), ["--note", "hat.none=40"], "hat.none"),
+        (with_(tuned), [], "--tuned drum=N"),
+        (with_(tuned, hard), ["--tuned", "drum=40"], "--tuned drum.hard=N"),
+        (with_(tuned), ["--note", "drum=40"], "--tuned drum=N"),
+        (with_(hat), ["--tuned", "hat=40"], "--note hat.shut=N"),
+        (with_(tuned), ["--tuned", "drum=128"], "0 to 127"),
+        (with_(tuned), ["--tuned", "drum=8"], "beyond"),
+        (with_(tuned), ["--tuned", "drum=119"], "beyond"),
+        (with_(tuned), ["--tuned", "drum=40", "--tuned", "bass=36"], "bass"),
+    ):
+        spec.write_text(json.dumps(document))
+        out.unlink(missing_ok=True)
+        ran = run(engine, spec, out, *options)
+        require(ran.returncode == 2 and says in ran.stderr.decode() and not out.exists(), "%s: %s" % (options, ran))
+
+
+def check_drums(drums, scratch):
+    """The engine for drums alone: it plays the pieces that have one sound to a lane, and refuses the demo."""
+    for name in ("club", "phasing", "polymetric"):
+        path = ROOT / "examples/pieces" / (name + ".json")
+        result = perform(path.read_bytes())
+        hits = 0
+        for lanes, _, length, _ in sections_of(result):
+            for lane in lanes.values():
+                pulses = length / Fraction(lane["pulse"]) if "passages" in result else 64
+                hits += sum(hit_at(lane, p) is not None for p in range(math.ceil(pulses)))
+        ran = run(drums, path)
+        require(ran.returncode == 0 and ran.stdout.decode().rstrip().endswith(": %d hits" % hits), "%s: %s" % (name, ran))
+    # Entries that start between two samples: 1/7 of a whole note is 13714 and a bit.
+    sevenths = scratch / "sevenths.json"
+    sevenths.write_text(json.dumps({
+        "schemaVersion": 2, "ensemble": {"lanes": {"a": {"pulse": "1/7"}}},
+        "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}},
+        "arrangement": [{"passage": "A", "pulses": n, "of": "a"} for n in (1, 2, 5, 11)]}))
+    ran = run(drums, sevenths)
+    require(ran.returncode == 0 and ran.stdout.decode().rstrip().endswith(": 19 hits"), "sevenths: %s" % ran)
+    ran = run(drums, ROOT / "examples/pieces/two-sounds.json")
+    require(ran.returncode == 1 and "voices" in ran.stdout.decode() and "tuned" in ran.stdout.decode(), "%s" % ran)
+
+
 def check_options(engine, scratch):
     spec, out = scratch / "kit.json", scratch / "kit.mid"
     spec.write_text(json.dumps(KIT))
@@ -218,14 +363,16 @@ def check_options(engine, scratch):
         return ran.stdout.decode(), read_midi(out.read_bytes())
 
     said, tracks = written()
-    require([t[1][0][1] for t in tracks[1:]] == NUMBERS, "notes %s" % [t[1][0][1] for t in tracks[1:]])
+    require([t[1][0][1] for t in tracks[1:]] == [(10, n) for n in NUMBERS], "notes %s" % [t[1][0][1] for t in tracks[1:]])
     require(tracks[0][3] == 16 * TICKS, "16 whole notes by default")
     for name, number in zip(KIT["ensemble"]["lanes"], NUMBERS):
         require("%s = %d" % (name, number) in said, "%s is not told: %s" % (name, said))
     _, tracks = written("--bpm", "90", "--whole-notes", "2", "--note", "d=60", "--note", "kick=35")
     require(tracks[0][2][0x51][0][1] == round(60e6 / 90).to_bytes(3, "big"), "tempo")
     require(tracks[0][3] == 2 * TICKS, "two whole notes")
-    require((tracks[1][1][0][1], tracks[-1][1][0][1]) == (35, 60), "the notes asked for")
+    require((tracks[1][1][0][1], tracks[-1][1][0][1]) == ((10, 35), (10, 60)), "the notes asked for")
+
+    check_voices(engine, scratch)
 
     piece = scratch / "piece.json"
     piece.write_text(json.dumps({
@@ -254,7 +401,7 @@ def check_options(engine, scratch):
 
 
 def main():
-    engine, ahead_and_live = (str(Path(p).resolve()) for p in sys.argv[1:3])
+    engine, ahead_and_live, drums = (str(Path(p).resolve()) for p in sys.argv[1:4])
     declaration = run(engine, "--capabilities").stdout
     cases = [load_case(path.read_bytes(), path.stem) for path in sorted(CASES.glob("*.json"))]
     cases += readme_cases(README.read_text(encoding="utf-8"))[0] + example_cases()
@@ -276,6 +423,7 @@ def main():
                     became.setdefault(outcome, []).append(str(scratch / (case["case"] + ".json")))
         try:
             check_options(engine, scratch)
+            check_drums(drums, scratch)
         except Wrong as error:
             wrong.append("FAIL options: %s" % error)
         played = became.get("played", [])

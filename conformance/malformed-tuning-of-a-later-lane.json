@@ -1,0 +1,12 @@
+{
+  "case": "malformed-tuning-of-a-later-lane",
+  "description": "Lanes are judged whole and in order, so a later one's pitch comes after an earlier one's pulse.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "loud"}, "b": {"pulse": "1/16", "pitch": 4}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/a/pulse"}]
+  }
+}

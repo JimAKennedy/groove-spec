@@ -1,0 +1,17 @@
+{
+  "case": "voice-cycle-period-as-written",
+  "description": "The period of a cycle is worked out from the pattern as written, though its rhythm repeats sooner.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], "accented": [], "voice": ["low", "high", "high", "low", "high", "high", "low", "high", "high", "low", "high", "high"]}
+    }
+  }
+}

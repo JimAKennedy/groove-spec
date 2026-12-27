@@ -1,0 +1,22 @@
+{
+  "case": "text-empty-everywhere",
+  "description": "A comment may be empty wherever it stands.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "comment": ""}}},
+    "passages": {
+      "A": {"comment": "", "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "kick"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+      }}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}]
+  }
+}

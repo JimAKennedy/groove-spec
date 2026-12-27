@@ -1,0 +1,17 @@
+{
+  "case": "voice-where-every-place-counts",
+  "description": "The period takes in every place.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "y", "in": {"residue": [2, [0]]}}, {"use": "y", "in": {"residue": [3, [0]]}}], "else": "x"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 6, "onsets": [0, 1, 2, 3, 4, 5], "accented": [], "voice": ["y", "x", "y", "y", "y", "x"]}
+    }
+  }
+}

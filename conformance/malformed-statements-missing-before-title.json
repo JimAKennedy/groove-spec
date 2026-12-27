@@ -1,0 +1,12 @@
+{
+  "case": "malformed-statements-missing-before-title",
+  "description": "That something required is missing is judged before the title.",
+  "document": {
+    "schemaVersion": 4,
+    "title": 4,
+    "ensemble": {"lanes": {}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": ""}]
+  }
+}

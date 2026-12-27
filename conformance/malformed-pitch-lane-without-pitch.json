@@ -1,0 +1,15 @@
+{
+  "case": "malformed-pitch-lane-without-pitch",
+  "description": "A pitch names a lane that has one, and voices are not enough.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/pitch/lane"}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-cycle-a-number",
+  "description": "A voice is given by its name, and not by its place in the list.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", 1]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/cycle/1"}]
+  }
+}

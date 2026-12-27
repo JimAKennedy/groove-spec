@@ -1,0 +1,17 @@
+{
+  "case": "malformed-passage-comment-an-object",
+  "description": "A comment in a passage is a string.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"comment": {"text": "x"}, "statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "kick"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/comment"}]
+  }
+}

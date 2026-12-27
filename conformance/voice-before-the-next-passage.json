@@ -1,0 +1,18 @@
+{
+  "case": "voice-before-the-next-passage",
+  "description": "A passage is evaluated whole, its voices too, before the next.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"voice": {"lane": "a", "where": [{"use": "y", "in": {"ref": "n"}}], "else": "x"}}]},
+      "B": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [4, [4]]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "a"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/passages/A/statements/1/voice/where/0/in", "name": "n"}]
+  }
+}

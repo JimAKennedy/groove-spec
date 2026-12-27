@@ -1,0 +1,15 @@
+{
+  "case": "malformed-comment-a-list",
+  "description": "A comment is one string, and not a list of them.",
+  "document": {
+    "schemaVersion": 4,
+    "comment": ["a", "b"],
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/comment"}]
+  }
+}

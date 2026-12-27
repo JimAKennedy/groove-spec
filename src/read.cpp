@@ -30,7 +30,7 @@ struct Reserved {
   const char* construct;
 };
 
-constexpr std::int64_t kNewestVersion = 3;
+constexpr std::int64_t kNewestVersion = 4;
 
 // The types of `process` the design reserves (§3.4).
 constexpr const char* kReservedProcesses[] = {"konnakol-transform", "korvai-cadence",
@@ -45,6 +45,9 @@ struct Reader {
   bool failed = false;
   std::vector<Problem> unsupported;  // collected across the whole document
   std::set<std::string> declared;    // lanes
+  std::map<std::string, std::map<std::string, std::int64_t>> voices;  // of each lane that has any, by name, its place
+  std::map<std::string, Tuning> tunings;  // of each lane that has one
+  std::set<std::pair<std::string, bool>> chosen;  // lanes some `voice` or, with true, `pitch` names, in the statements being read
   std::set<std::string> played;      // lanes some play names, whatever its pattern yields
   // The spans of each lane's shifts, and those of its constructions and reductions: `from`
   // and then `to`.
@@ -136,10 +139,60 @@ struct Reader {
     return true;
   }
 
+  // A title or a comment.
+  bool text(const Value& v, const std::string& pointer, std::optional<std::string>& out) {
+    if (v.type != Value::Type::String) return fail(v, pointer, "a title or a comment is a string");
+    out = v.text;
+    return true;
+  }
+
+  bool namesOfVoices(const Value& v, const std::string& pointer, Lane& l) {
+    if (v.type != Value::Type::Array || v.items.empty())
+      return fail(v, pointer, "voices is a list of names, not empty");
+    auto& places = voices[l.name];
+    for (std::size_t i = 0; i < v.items.size(); ++i) {
+      const Value& item = v.items[i];
+      const std::string at = pointer + "/" + std::to_string(i);
+      if (item.type != Value::Type::String || !isName(item.text)) return fail(item, at, "a voice is named by a name");
+      if (!places.emplace(item.text, static_cast<std::int64_t>(i)).second)
+        return fail(item, at, "the lane has this voice already: " + item.text);
+      l.voices.push_back(item.text);
+    }
+    return true;
+  }
+
+  bool tuning(const Value& v, const std::string& pointer, Lane& l) {
+    if (!keys(v, pointer, {"unit", "range"}, "a pitch")) return false;
+    if (!find(v, "unit") || !find(v, "range")) return fail(v, pointer, "a lane's pitch needs a unit and a range");
+    Tuning t;
+    for (const Member& m : v.members) {
+      const std::string at = child(pointer, m.key);
+      if (m.key == "unit") {
+        const auto unit = m.value.type == Value::Type::String ? detail::parseUnit(m.value.text) : std::nullopt;
+        if (!unit) return fail(m.value, at, "a unit is a string \"p/q octave\", with p and q positive integers");
+        t.unit = *unit;
+        continue;
+      }
+      if (m.value.type != Value::Type::Array || m.value.items.size() != 2)
+        return fail(m.value, at, "a range is a list of its lowest step and its highest");
+      for (std::size_t i = 0; i < 2; ++i) {
+        const Value& end = m.value.items[i];
+        if (end.type != Value::Type::Integer)
+          return fail(end, at + "/" + std::to_string(i), "a step is an integer");
+        (i == 0 ? t.low : t.high) = end.integer;
+      }
+      if (t.low > 0 || t.high < 0) return fail(m.value, at, "a range goes from 0 or below to 0 or above");
+    }
+    l.tuning = t;
+    tunings.emplace(l.name, t);
+    return true;
+  }
+
   bool lane(const Member& m, const std::string& pointer, Document& doc) {
     const Value& v = m.value;
-    if (!keys(v, pointer, {"pulse", "stratum"}, "a lane",
-              {{"articulation", "lanes.*.articulation"}}))
+    const std::initializer_list<Reserved> reserved = {{"articulation", "lanes.*.articulation"}};
+    if (!(doc.version >= 4 ? keys(v, pointer, {"pulse", "stratum", "comment", "voices", "pitch"}, "a lane", reserved)
+                           : keys(v, pointer, {"pulse", "stratum"}, "a lane", reserved)))
       return false;
     if (!find(v, "pulse")) return fail(v, pointer, "a lane needs a pulse");
     Lane l;
@@ -150,6 +203,12 @@ struct Reader {
         continue;  // reserved: reported by keys(), not read
       } else if (f.key == "pulse") {
         if (!pulse(f.value, at, l.pulse)) return false;
+      } else if (f.key == "comment") {
+        if (!text(f.value, at, l.comment)) return false;
+      } else if (f.key == "voices") {
+        if (!namesOfVoices(f.value, at, l)) return false;
+      } else if (f.key == "pitch") {
+        if (!tuning(f.value, at, l)) return false;
       } else {
         const std::string* s = f.value.type == Value::Type::String ? &f.value.text : nullptr;
         if (!s || (*s != "low" && *s != "mid" && *s != "high"))
@@ -306,18 +365,91 @@ struct Reader {
     for (std::size_t i = 0; i < count; ++i) {
       const Value& item = p.accentIsList ? v.items[i] : v;
       const std::string at = p.accentIsList ? pointer + "/" + std::to_string(i) : pointer;
-      const Value* level = version >= 2 && item.type == Value::Type::Object ? find(item, "meter") : nullptr;
-      if (level) {
-        if (!keys(item, at, {"meter"}, "a level of the meter")) return false;
-        if (level->type != Value::Type::String || !isName(level->text))
-          return fail(*level, child(at, "meter"), "a level of the meter is named by a name");
-        p.accents.push_back(Accent{std::nullopt, level->text, position(item)});
+      Accent read;
+      if (!accentItem(item, at, version, read)) return false;
+      if (read.pattern || !read.level.empty()) p.accents.push_back(std::move(read));
+    }
+    return true;
+  }
+
+  // One item of an accent, or a place. It is left empty for a reserved construct.
+  bool accentItem(const Value& item, const std::string& at, std::int64_t version, Accent& out) {
+    out.at = position(item);
+    const Value* level = version >= 2 && item.type == Value::Type::Object ? find(item, "meter") : nullptr;
+    if (!level) return expression(item, at, out.pattern);
+    if (!keys(item, at, {"meter"}, "a level of the meter")) return false;
+    if (level->type != Value::Type::String || !isName(level->text))
+      return fail(*level, child(at, "meter"), "a level of the meter is named by a name");
+    out.level = level->text;
+    return true;
+  }
+
+  // A `voice` or a `pitch` statement, which differ only in what they give.
+  bool choice(const Value& statement, std::size_t index, const std::string& at, std::int64_t version,
+              std::vector<Choice>& choices) {
+    const std::string kind = statement.members[0].key, pointer = at + "/" + kind;
+    const bool steps = kind == "pitch";
+    const Value& v = statement.members[0].value;
+    if (!keys(v, pointer, {"lane", "cycle", "where", "else"}, steps ? "a pitch" : "a voice")) return false;
+    const Value* lane = find(v, "lane");
+    const bool inTurn = find(v, "cycle") && !find(v, "where") && !find(v, "else");
+    const bool byPlace = !find(v, "cycle") && find(v, "where") && find(v, "else");
+    if (!lane || (!inTurn && !byPlace))
+      return fail(v, pointer, "a " + kind + " needs a lane, and either a cycle or both where and else");
+    if (!declaredLane(*lane, child(pointer, "lane"))) return false;
+    const auto known = voices.find(lane->text);
+    const auto tuned = tunings.find(lane->text);
+    if (steps && tuned == tunings.end())
+      return fail(*lane, child(pointer, "lane"), "this lane has no pitch: " + lane->text);
+    if (!steps && known == voices.end())
+      return fail(*lane, child(pointer, "lane"), "this lane names no voices: " + lane->text);
+    const auto one = [&](const Value& given, const std::string& where, std::int64_t& out) {
+      if (steps) {
+        const Tuning& range = tuned->second;
+        if (given.type != Value::Type::Integer || given.integer < range.low || given.integer > range.high)
+          return fail(given, where, "a step of lane '" + lane->text + "' is an integer from " +
+                                        std::to_string(range.low) + " to " + std::to_string(range.high));
+        out = given.integer;
+        return true;
+      }
+      const auto found = given.type == Value::Type::String ? known->second.find(given.text) : known->second.end();
+      if (found == known->second.end()) return fail(given, where, "not a voice of lane '" + lane->text + "'");
+      out = found->second;
+      return true;
+    };
+    Choice c;
+    c.of = steps ? Choice::Of::Step : Choice::Of::Voice;
+    c.statement = index;
+    c.lane = lane->text;
+    c.at = position(v);
+    for (const Member& m : v.members) {
+      const std::string where = child(pointer, m.key);
+      if (m.key == "lane") continue;
+      if (m.key == "else") {
+        if (!one(m.value, where, c.otherwise)) return false;
         continue;
       }
-      std::optional<Pattern> pattern;
-      if (!expression(item, at, pattern)) return false;
-      if (pattern) p.accents.push_back(Accent{std::move(pattern), "", position(item)});
+      if (m.value.type != Value::Type::Array || m.value.items.empty())
+        return fail(m.value, where, m.key + " is a list, not empty");
+      for (std::size_t i = 0; i < m.value.items.size(); ++i) {
+        const Value& item = m.value.items[i];
+        const std::string here = where + "/" + std::to_string(i);
+        if (m.key == "cycle") {
+          if (!one(item, here, c.cycle.emplace_back())) return false;
+          continue;
+        }
+        if (!keys(item, here, {"use", "in"}, "a place")) return false;
+        if (!find(item, "use") || !find(item, "in")) return fail(item, here, "a place needs use and in");
+        Choice::Place& place = c.where.emplace_back();
+        for (const Member& part : item.members)
+          if (!(part.key == "use" ? one(part.value, child(here, "use"), place.use)
+                                  : accentItem(part.value, child(here, "in"), version, place.in)))
+            return false;
+      }
     }
+    if (!chosen.emplace(c.lane, steps).second)
+      return fail(statement, at, "a lane has at most one " + kind + " statement: " + c.lane);
+    choices.push_back(std::move(c));
     return true;
   }
 
@@ -453,17 +585,19 @@ struct Reader {
 
   bool statement(const Value& statement, std::size_t index, const std::string& at,
                  std::int64_t version, bool metered, std::vector<Play>& plays,
-                 std::vector<Process>& processes) {
+                 std::vector<Process>& processes, std::vector<Choice>& choices) {
     const std::initializer_list<Reserved> reserved = {
         {"role", "role"},       {"relation", "relation"}, {"section", "section"},
         {"require", "require"}, {"prefer", "prefer"},     {"lock", "lock"},
         {"law", "law"},         {"process", "process"}};
-    if (!(version >= 3 ? keys(statement, at, {"play", "process"}, "a statement", reserved)
+    if (!(version >= 4   ? keys(statement, at, {"play", "process", "voice", "pitch"}, "a statement", reserved)
+          : version >= 3 ? keys(statement, at, {"play", "process"}, "a statement", reserved)
                        : keys(statement, at, {"play"}, "a statement", reserved)))
       return false;
     if (statement.members.size() != 1) return fail(statement, at, "a statement has exactly one key");
     const Member& only = statement.members[0];
     if (only.key == "play") return play(statement, index, at, version, plays);
+    if (only.key == "voice" || only.key == "pitch") return choice(statement, index, at, version, choices);
     if (only.key == "process" && version >= 3)
       return process(statement, index, at, metered, processes);
     return true;  // reserved: reported by keys()
@@ -506,13 +640,15 @@ struct Reader {
 
   // The statements of a document or of one passage, in which a lane has one play.
   bool statements(const Value& v, const std::string& pointer, std::int64_t version, bool metered,
-                  std::vector<Play>& plays, std::vector<Process>& processes) {
+                  std::vector<Play>& plays, std::vector<Process>& processes,
+                  std::vector<Choice>& choices) {
     if (v.type != Value::Type::Array) return fail(v, pointer, "statements is an array");
     played.clear();
+    chosen.clear();
     spans.clear();
     for (std::size_t i = 0; i < v.items.size(); ++i)
       if (!statement(v.items[i], i, pointer + "/" + std::to_string(i), version, metered, plays,
-                     processes))
+                     processes, choices))
         return false;
     return true;
   }
@@ -524,17 +660,20 @@ struct Reader {
         return fail(m.value, child("/passages", m.key), "not a passage name: " + m.key);
     for (const Member& m : v.members) {
       const std::string at = child("/passages", m.key);
-      if (!keys(m.value, at, {"meter", "statements"}, "a passage")) return false;
+      if (!(doc.version >= 4 ? keys(m.value, at, {"meter", "statements", "comment"}, "a passage")
+                             : keys(m.value, at, {"meter", "statements"}, "a passage")))
+        return false;
       if (!find(m.value, "statements")) return fail(m.value, at, "a passage needs statements");
       Passage passage;
       passage.name = m.key;
       passage.at = position(m.value);
       for (const Member& part : m.value.members) {
         const std::string where = child(at, part.key);
-        if (!(part.key == "meter" ? meter(part.value, where, passage.meter)
-                                  : statements(part.value, where, doc.version,
+        if (!(part.key == "meter"     ? meter(part.value, where, passage.meter)
+              : part.key == "comment" ? text(part.value, where, passage.comment)
+                                      : statements(part.value, where, doc.version,
                                                documentMeter || find(m.value, "meter"),
-                                               passage.plays, passage.processes)))
+                                               passage.plays, passage.processes, passage.choices)))
           return false;
       }
       doc.passages.push_back(std::move(passage));
@@ -606,8 +745,12 @@ struct Reader {
     if (!(doc.version == 1
               ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "statements"},
                      "the document", reserved)
-              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements", "passages",
-                      "arrangement"},
+          : doc.version < 4
+              ? keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements",
+                                "passages", "arrangement"},
+                     "the document", reserved)
+              : keys(root, "", {"schemaVersion", "ensemble", "patterns", "meter", "statements",
+                                "passages", "arrangement", "title", "comment"},
                      "the document", reserved)))
       return false;
     const Value* ens = find(root, "ensemble");
@@ -620,6 +763,10 @@ struct Reader {
                   doc.version == 1 ? "statements is required"
                                    : "a document has either statements, or passages and an "
                                      "arrangement");
+    if (const Value* title = find(root, "title"))
+      if (!text(*title, "/title", doc.title)) return false;
+    if (const Value* comment = find(root, "comment"))
+      if (!text(*comment, "/comment", doc.comment)) return false;
     if (!ensemble(*ens, doc)) return false;
     if (const Value* pats = find(root, "patterns"))
       if (!patterns(*pats, doc)) return false;
@@ -630,7 +777,7 @@ struct Reader {
     const bool metered = find(root, "meter") != nullptr;
     if (!stmts)
       return passages(*parts, metered, doc) && arrangement(*order, metered, *parts, doc);
-    if (!statements(*stmts, "/statements", doc.version, metered, doc.plays, doc.processes))
+    if (!statements(*stmts, "/statements", doc.version, metered, doc.plays, doc.processes, doc.choices))
       return false;
     // A lane no play names accepts any performance (§1), and choosing one needs a search.
     for (const Member& m : find(*ens, "lanes")->members)

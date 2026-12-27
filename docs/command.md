@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-24)
+Status: current (2026-12-26)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -174,7 +174,7 @@ groovespec check grooves/verse.json || exit 1
 ## `midi-engine`
 
 An engine small enough to read, in [`examples/midi-engine/`](../examples/midi-engine). It writes a MIDI file with a
-track for each lane, all on channel 10, so that a DAW plays them as drums and can mute one alone.
+track for each lane on channel 10, so that a DAW plays them as drums and can mute one alone.
 
 <!-- runs: midi-engine toms-build.json toms-build.mid --bpm 96 -->
 ```console
@@ -198,3 +198,94 @@ options:
 | `--capabilities` | Prints what this engine can play, for `groovespec check --engine` | |
 
 A hit is as loud as its accent level: 120 for the strongest, then 104 and 88, and 72 for a hit with no accent.
+
+## A drum with more than one sound
+
+Everything above is for drums with one sound each. A spec can also give a lane several voices, such as a hat that opens, or
+tune it. [The README](../README.md#voices) shows how to write that, and `examples/specs/` has the two specs used here.
+
+`show` puts a row under a lane that chooses, with a letter for the voice of each hit, and says below what the letters are:
+<!-- [verified: CommandShow.VoicesHaveARowBelowTheirLane] -->
+
+<!-- runs: groovespec show voices.json --bars 1-1 -->
+```console
+$ groovespec show voices.json --bars 1-1
+bar 1
+  hat   x.x.x.x.x.x.x.x.
+        c c c c c c c o
+  toms  x..x..x..x..x...
+        l  l  h  l  l
+
+x hit, . silent
+hat: c closed, o open
+toms: l low, h high
+```
+
+Under a tuned lane it puts the steps, from the drum's own sound at 0, or a list of them where they would touch:
+<!-- [verified: CommandShow.StepsHaveARowBelowTheirLane] -->
+
+<!-- runs: groovespec show tuned.json --bars 1-2 -->
+```console
+$ groovespec show tuned.json --bars 1-2
+bar 1
+  bass  x....x....x.....
+        0    0    +3
+bar 2
+  bass  x....x....x.....
+        0    -2   0
+
+x hit, . silent
+bass: steps of 1/12 octave
+```
+
+`needs` then asks for an engine that has the voices, or the tuning:
+
+<!-- runs: groovespec needs voices.json -->
+```console
+$ groovespec needs voices.json
+{"capabilitiesVersion": 4,
+ "operators": ["euclid", "residue"],
+ "accent": false,
+ "processes": [],
+ "maxVoices": 2,
+ "maxLanes": 2,
+ "maxPeriod": 48,
+ "pulses": ["1/16"],
+ "arrangement": false}
+```
+
+`midi-engine` writes a note for each voice. It guesses the note from the voice's name where General MIDI has that drum, such as
+an `open` hat or a `low` tom. The first in the lane's list, if its name is no such drum, has the note the lane would have without
+voices. For any other, or where two voices would have the same note, it tells you the option to use:
+
+<!-- runs: midi-engine voices.json voices.mid --bars 4 -->
+```console
+$ midi-engine voices.json voices.mid --bars 4
+hat.closed = 42
+hat.open = 46
+toms.low = 45
+toms.high = 50
+wrote voices.mid: 52 notes
+```
+
+A tuned lane has a channel of its own, since channel 10 cannot be tuned. Only you know which note its own sound is:
+
+<!-- runs: midi-engine tuned.json tuned.mid -->
+```console
+$ midi-engine tuned.json tuned.mid
+midi-engine: lane 'bass' is tuned, so it needs the note of its step 0: use --tuned bass=N
+```
+
+<!-- runs: midi-engine tuned.json tuned.mid --tuned bass=36 -->
+```console
+$ midi-engine tuned.json tuned.mid --tuned bass=36
+bass = 36 at step 0, on channel 1
+wrote tuned.mid: 48 notes
+```
+
+In a DAW, put the instrument you want on that track. Step 0 plays the note you gave, and each step up is the next key.
+
+| Option | What it sets | Unless told |
+|---|---|---|
+| `--note LANE.VOICE=N` | The MIDI note of one of a lane's voices | Guessed, or refused |
+| `--tuned LANE=N` | The MIDI note of a tuned lane's step 0, or of one voice of it with `LANE.VOICE=N` | Refused |

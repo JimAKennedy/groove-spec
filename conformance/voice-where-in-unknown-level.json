@@ -1,0 +1,15 @@
+{
+  "case": "voice-where-in-unknown-level",
+  "description": "A place that names a level where there is no meter is refused as an accent is.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "low", "in": {"euclid": [1, 4]}}, {"use": "high", "in": {"meter": "bar"}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/1/voice/where/1/in", "name": "bar"}]
+  }
+}

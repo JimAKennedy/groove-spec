@@ -10,7 +10,8 @@
       "enum": [
         1,
         2,
-        3
+        3,
+        4
       ]
     },
     "operators": {
@@ -73,6 +74,42 @@
     "maxEntries": {
       "type": "integer",
       "minimum": 1
+    },
+    "maxVoices": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pitch": {
+      "type": "object",
+      "properties": {
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*/[1-9][0-9]* octave$"
+          }
+        },
+        "range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer",
+              "maximum": 0
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        }
+      },
+      "required": [
+        "units",
+        "range"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -114,6 +151,25 @@
           "maxEntries": false
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "maxVoices": false,
+          "pitch": false
+        }
+      }
     }
   ],
   "$defs": {
@@ -145,7 +201,11 @@
             "entries",
             "period",
             "pulse",
-            "process"
+            "process",
+            "voices",
+            "pitch",
+            "pitch-unit",
+            "pitch-range"
           ]
         },
         "name": {

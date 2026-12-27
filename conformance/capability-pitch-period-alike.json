@@ -1,0 +1,18 @@
+{
+  "case": "capability-pitch-period-alike",
+  "description": "Steps that are all one do not lengthen the period checked.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [4, 16]}}},
+      {"pitch": {"lane": "bass", "cycle": [2, 2, 2]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}, "maxPeriod": 4},
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 48, "onsets": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], "accented": [], "pitchUnit": "1/12", "pitch": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]}
+    }
+  }
+}

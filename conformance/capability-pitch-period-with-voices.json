@@ -1,0 +1,17 @@
+{
+  "case": "capability-pitch-period-with-voices",
+  "description": "Voices every two and steps every three repeat together every six.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/24 octave", "range": [-4, 4]}}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high"]}},
+      {"pitch": {"lane": "toms", "cycle": [0, 1, 1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "pitch": {"units": ["1/24 octave"], "range": [-4, 4]}, "maxPeriod": 5},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "toms", "unsupported": "period", "name": "", "needs": 6, "limit": 5}]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "case": "pitch-cycle-before-pulse-0",
+  "description": "Shifted later than a whole pattern, the lane takes the steps at the end of its period.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"residue": [4, [0]]}}},
+      {"pitch": {"lane": "bass", "cycle": [0, 1, 2]}},
+      {"process": {"type": "phase-shift-lock", "lane": "bass", "span": [0, 1], "offset": 20}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 12, "onsets": [0, 4, 8], "accented": [], "pitchUnit": "1/12", "pitch": [0, 1, 2], "shifts": [{"at": "1/1", "offset": 20}], "sounds": {"from": 0, "to": 48, "pulses": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], "pitch": [0, 1, 2, 0, 2, 0, 1, 2, 0, 1, 2, 0]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

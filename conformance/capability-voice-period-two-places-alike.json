@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-period-two-places-alike",
+  "description": "Two places that give one voice are one for the period checked.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "y", "in": {"residue": [4, [0]]}}, {"use": "y", "in": {"residue": [4, [2]]}}], "else": "x"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 2},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 4, "onsets": [0, 1, 2, 3], "accented": [], "voice": ["y", "x", "y", "x"]}
+    }
+  }
+}

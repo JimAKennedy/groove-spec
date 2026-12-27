@@ -1,0 +1,14 @@
+{
+  "case": "malformed-stray-key-before-lane-comment",
+  "description": "A key that a lane does not allow is judged before its comment.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "comment": 1, "colour": "red"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/colour"}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "malformed-title-a-number",
+  "description": "A title is a string.",
+  "document": {
+    "schemaVersion": 4,
+    "title": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/title"}]
+  }
+}

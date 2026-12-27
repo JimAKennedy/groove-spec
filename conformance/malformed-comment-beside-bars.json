@@ -1,0 +1,16 @@
+{
+  "case": "malformed-comment-beside-bars",
+  "description": "A number of bars has no comment.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "break", "lanes": ["kick"], "every": {"bars": 4, "comment": "x"}, "length": {"bars": 1}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/process/every/comment"}]
+  }
+}

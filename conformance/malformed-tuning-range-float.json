@@ -1,0 +1,8 @@
+{
+  "case": "malformed-tuning-range-float",
+  "description": "The ends of a range are integers, written without a fraction.",
+  "documentText": "{\"schemaVersion\": 4, \"ensemble\": {\"lanes\": {\"bass\": {\"pulse\": \"1/16\", \"pitch\": {\"unit\": \"1/12 octave\", \"range\": [-3.0, 3]}}}}, \"statements\": []}",
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch/range/0"}]
+  }
+}

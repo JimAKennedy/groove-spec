@@ -35,11 +35,12 @@ RESERVED_PROCESSES = (
     "transition",
 )
 MAX_EXPRESSION_LEVEL = 4
-NEWEST_VERSION = 3
+NEWEST_VERSION = 4
 MAX_NAME_LENGTH = 128
 _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
 _NAME_REST = _LETTERS + _DIGITS + "_-"
+_OCTAVE = " octave"
 
 
 class Expr:
@@ -134,20 +135,51 @@ class Shift:
         self.offset = offset
 
 
+class Tuning:
+    """What a lane gives as its pitch: unit is (p, q) reduced, a fraction of an octave, and
+    low and high the ends of its range of steps (section 3.9)."""
+
+    __slots__ = ("unit", "low", "high")
+
+    def __init__(self, unit, low, high):
+        self.unit = unit
+        self.low = low
+        self.high = high
+
+
+class Choice:
+    """A voice or a pitch statement, as kind says: which of its lane's voices each hit takes
+    (section 3.8), or which step (section 3.9). An item is a voice's name or a step. cycle
+    is the items taken in turn, or None; otherwise where is [(item, Expr or LevelName)],
+    tried in order, and otherwise the item of a hit in none of them."""
+
+    __slots__ = ("index", "kind", "lane", "cycle", "where", "otherwise")
+
+    def __init__(self, index, kind, lane, cycle, where, otherwise):
+        self.index = index
+        self.kind = kind
+        self.lane = lane
+        self.cycle = cycle
+        self.where = where
+        self.otherwise = otherwise
+
+
 class Passage:
     """name; meter, the passage's own Meter or None; plays: [Play], breaks: [Break],
-    changes: [Change] and shifts: [Shift], each in statement order.
+    changes: [Change], shifts: [Shift] and choices: [Choice], the voices and the pitches
+    together, each in statement order.
     The statements at a document's root are held as a passage whose name is None."""
 
-    __slots__ = ("name", "meter", "plays", "breaks", "changes", "shifts")
+    __slots__ = ("name", "meter", "plays", "breaks", "changes", "shifts", "choices")
 
-    def __init__(self, name, meter, plays, breaks, changes, shifts):
+    def __init__(self, name, meter, plays, breaks, changes, shifts, choices):
         self.name = name
         self.meter = meter
         self.plays = plays
         self.breaks = breaks
         self.changes = changes
         self.shifts = shifts
+        self.choices = choices
 
     @property
     def pointer(self):
@@ -168,8 +200,21 @@ class Entry:
         self.of = of
 
 
+class Lane:
+    """pulse is (p, q) reduced; stratum a string or None; voices the set of the names the
+    lane gives its voices, empty when it gives none; tuning its Tuning or None."""
+
+    __slots__ = ("pulse", "stratum", "voices", "tuning")
+
+    def __init__(self, pulse, stratum, voices, tuning):
+        self.pulse = pulse
+        self.stratum = stratum
+        self.voices = voices
+        self.tuning = tuning
+
+
 class Document:
-    """lanes: [(name, (p, q) reduced, stratum or None)] in the order written;
+    """lanes: {name: Lane} in the order written;
     patterns: {name: Expr} as written; meter: Meter or None; passages: [Passage] in
     the order written, and arrangement: [Entry]. A document with statements has the
     one Passage named None, and its arrangement is None."""
@@ -219,6 +264,13 @@ def read_pulse(text):
     return p // divisor, q // divisor
 
 
+def read_unit(text):
+    """Return (p, q) reduced for a unit of pitch written "p/q octave", or None if it is not
+    one (section 3.9)."""
+    size, octave = text[: -len(_OCTAVE)], text[-len(_OCTAVE) :]
+    return read_pulse(size) if octave == _OCTAVE else None
+
+
 def _every(pulses):
     return Expr("residue", (pulses, [0]))
 
@@ -233,6 +285,18 @@ _METER_STRINGS = {
 
 def _is_integer(value):
     return value.kind == "integer"
+
+
+def range_fault(value):
+    """The value at fault in a range of steps, [low, high] with 0 between them or at an end,
+    or None when it is one (sections 3.9 and 4.2)."""
+    if value.kind != "array" or len(value.value) != 2:
+        return value
+    for end in value.value:
+        if not _is_integer(end):
+            return end
+    low, high = value.value
+    return None if low.value <= 0 <= high.value else value
 
 
 class _DocumentReader:
@@ -274,6 +338,8 @@ class _DocumentReader:
                 continue
             if key in ("meter", "passages", "arrangement") and self.version >= 2:
                 continue
+            if key in ("title", "comment") and self.version >= 4:
+                continue
             if key not in ("schemaVersion", "ensemble", "patterns", "statements"):
                 raise _Malformed(value)
         ensemble = root.member("ensemble")
@@ -287,6 +353,9 @@ class _DocumentReader:
                 raise _Malformed(root)
         elif passages_value is not None or arrangement_value is not None:
             raise _Malformed(root)
+        for key in ("title", "comment"):
+            if root.member(key) is not None:
+                self._text(root.member(key))
         for key, value in root.value:
             if key in ("style", "hints"):
                 self._report(value, key)
@@ -304,16 +373,23 @@ class _DocumentReader:
             passages = {None: Passage(None, None, *found)}
             arrangement = None
             played = {play.lane for play in plays}
-            for name, (_, _, value) in lanes.items():
+            for name, value in ensemble.member("lanes").value:
                 if name not in played:
                     self._report(value, "unconstrained lane")
         return Document(
-            [(name, pulse, stratum) for name, (pulse, stratum, _) in lanes.items()],
+            lanes,
             patterns,
             meter,
             list(passages.values()),
             arrangement,
         )
+
+    @staticmethod
+    def _text(value):
+        """A title or a comment is any string. It is judged and not kept, since it has
+        no part in a performance (section 4)."""
+        if value.kind != "string":
+            raise _Malformed(value)
 
     # -- ensemble --
 
@@ -340,21 +416,20 @@ class _DocumentReader:
         for name, value in lanes_value.value:
             if not is_name(name):
                 raise _Malformed(value)
-        lanes = {}
-        for name, value in lanes_value.value:
-            lanes[name] = (*self._lane(value), value)
-        return lanes
+        return {name: self._lane(value) for name, value in lanes_value.value}
 
     def _lane(self, lane):
-        """The lane's pulse, reduced, and its stratum, None when it states none."""
         if lane.kind != "object":
             raise _Malformed(lane)
         for key, value in lane.value:
+            if key in ("comment", "voices", "pitch") and self.version >= 4:
+                continue
             if key not in ("pulse", "stratum", "articulation"):
                 raise _Malformed(value)
         if lane.member("pulse") is None:
             raise _Malformed(lane)
-        pulse = stratum = None
+        pulse = stratum = tuning = None
+        voices = frozenset()
         for key, value in lane.value:
             if key == "pulse":
                 pulse = self._pulse(value)
@@ -362,9 +437,48 @@ class _DocumentReader:
                 if value.kind != "string" or value.value not in ("low", "mid", "high"):
                     raise _Malformed(value)
                 stratum = value.value
+            elif key == "comment":
+                self._text(value)
+            elif key == "voices":
+                voices = self._voices(value)
+            elif key == "pitch":
+                tuning = self._tuning(value)
             else:
                 self._report(value, "lanes.*.articulation")
-        return pulse, stratum
+        return Lane(pulse, stratum, voices, tuning)
+
+    def _voices(self, value):
+        """The names a lane gives its voices: at least one, each once."""
+        names = set()
+        for item in self._filled(value):
+            name = self._name(item)
+            if name in names:
+                raise _Malformed(item)
+            names.add(name)
+        return frozenset(names)
+
+    @staticmethod
+    def _tuning(value):
+        """A lane's pitch: its unit and its range, both there."""
+        if value.kind != "object":
+            raise _Malformed(value)
+        for key, item in value.value:
+            if key not in ("unit", "range"):
+                raise _Malformed(item)
+        if len(value.value) != 2:
+            raise _Malformed(value)
+        unit = low = high = None
+        for key, item in value.value:
+            if key == "unit":
+                unit = read_unit(item.value) if item.kind == "string" else None
+                if unit is None:
+                    raise _Malformed(item)
+            else:
+                fault = range_fault(item)
+                if fault is not None:
+                    raise _Malformed(fault)
+                low, high = (end.value for end in item.value)
+        return Tuning(unit, low, high)
 
     @staticmethod
     def _pulse(value):
@@ -445,23 +559,30 @@ class _DocumentReader:
     # -- statements --
 
     def _statements(self, statements, lanes, has_meter):
-        """The plays, the breaks, the changes and the shifts. has_meter is whether a meter
-        is in force."""
+        """The plays, the breaks, the changes, the shifts and the choices. has_meter
+        is whether a meter is in force."""
         if statements.kind != "array":
             raise _Malformed(statements)
-        plays, breaks, changes, shifts = [], [], [], []
-        played = set()
+        plays, breaks, changes, shifts, choices = [], [], [], [], []
+        played, chosen = set(), set()
+        allowed = ("play", "process") + (("voice", "pitch") if self.version >= 4 else ())
         for index, statement in enumerate(statements.value):
             if statement.kind != "object":
                 raise _Malformed(statement)
             for key, value in statement.value:
-                if key not in ("play", "process") and key not in RESERVED_STATEMENTS:
+                if key not in allowed and key not in RESERVED_STATEMENTS:
                     raise _Malformed(value)
             if len(statement.value) != 1:
                 raise _Malformed(statement)
             key, value = statement.value[0]
             if key == "play":
                 plays.append(self._play(index, statement, value, lanes, played))
+            elif key in ("voice", "pitch"):
+                choice = self._choice(index, key, value, lanes)
+                if (key, choice.lane) in chosen:
+                    raise _Malformed(statement)
+                chosen.add((key, choice.lane))
+                choices.append(choice)
             elif key != "process":
                 self._report(value, key)
             elif self.version < 3:
@@ -477,7 +598,7 @@ class _DocumentReader:
                     if any(self._overlap(process, earlier) for earlier in alike):
                         raise _Malformed(statement)
                     alike.append(process)
-        return plays, breaks, changes, shifts
+        return plays, breaks, changes, shifts, choices
 
     @staticmethod
     def _overlap(a, b):
@@ -607,8 +728,60 @@ class _DocumentReader:
                 accents = [self._accent(value)]
         return Play(index, lane, pattern, accents, accent_is_list)
 
+    def _choice(self, index, kind, choice, lanes):
+        """A voice or a pitch statement: they differ in what the lane must have and in what
+        an item is."""
+        if choice.kind != "object":
+            raise _Malformed(choice)
+        for key, value in choice.value:
+            if key not in ("lane", "cycle", "where", "else"):
+                raise _Malformed(value)
+        if set(choice.keys()) not in ({"lane", "cycle"}, {"lane", "where", "else"}):
+            raise _Malformed(choice)
+        # The lane is read first, wherever it is written: the rest depends on what it has.
+        lane = self._declared(choice.member("lane"), lanes)
+        if kind == "voice":
+            read, among = self._declared, lanes[lane].voices
+        else:
+            read, among = self._step, lanes[lane].tuning
+        if not among:
+            raise _Malformed(choice.member("lane"))
+        cycle = where = otherwise = None
+        for key, value in choice.value:
+            if key == "cycle":
+                cycle = [read(item, among) for item in self._filled(value)]
+            elif key == "where":
+                where = [self._where(item, read, among) for item in self._filled(value)]
+            elif key == "else":
+                otherwise = read(value, among)
+        return Choice(index, kind, lane, cycle, where, otherwise)
+
+    def _step(self, value, tuning):
+        """An integer in the range of a lane's tuning."""
+        if not tuning.low <= self._integer(value) <= tuning.high:
+            raise _Malformed(value)
+        return value.value
+
+    def _where(self, item, read, among):
+        """A place in a where: (the voice or the step it uses, an Expr or a LevelName)."""
+        if item.kind != "object":
+            raise _Malformed(item)
+        for key, value in item.value:
+            if key not in ("use", "in"):
+                raise _Malformed(value)
+        if len(item.value) != 2:
+            raise _Malformed(item)
+        use = chosen = None
+        for key, value in item.value:
+            if key == "use":
+                use = read(value, among)
+            else:
+                chosen = self._accent(value)
+        return use, chosen
+
     def _accent(self, value):
-        """An accent alone or an item of a list: a LevelName or an Expr."""
+        """An accent alone, an item of a list, or the in of a voice or a pitch: a
+        LevelName or an Expr."""
         if self.version < 2 or value.kind != "object" or value.member("meter") is None:
             return self._expression(value, 1)
         for key, item in value.value:
@@ -635,6 +808,8 @@ class _DocumentReader:
         if passage.kind != "object":
             raise _Malformed(passage)
         for key, value in passage.value:
+            if key == "comment" and self.version >= 4:
+                continue
             if key not in ("meter", "statements"):
                 raise _Malformed(value)
         if passage.member("statements") is None:
@@ -644,6 +819,8 @@ class _DocumentReader:
         for key, value in passage.value:
             if key == "meter":
                 meter = self._meter(value)
+            elif key == "comment":
+                self._text(value)
             else:
                 statements = self._statements(value, lanes, has_meter)
         return Passage(name, meter, *statements)
@@ -740,8 +917,16 @@ class _DocumentReader:
 
     @staticmethod
     def _declared(value, names):
-        """A string that is one of names, the lanes or the passages declared."""
+        """A string that is one of names: the lanes or the passages declared, or a
+        lane's voices."""
         if value.kind != "string" or value.value not in names:
+            raise _Malformed(value)
+        return value.value
+
+    @staticmethod
+    def _filled(value):
+        """The items of an array that is not empty."""
+        if value.kind != "array" or not value.value:
             raise _Malformed(value)
         return value.value
 
@@ -794,15 +979,20 @@ def read_document(text):
 __all__ = [
     "Break",
     "Change",
+    "Choice",
     "Document",
     "Entry",
     "Expr",
+    "Lane",
     "LevelName",
     "Meter",
     "Passage",
     "Play",
     "Shift",
+    "Tuning",
     "is_name",
+    "range_fault",
     "read_document",
     "read_pulse",
+    "read_unit",
 ]

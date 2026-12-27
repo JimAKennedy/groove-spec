@@ -5,7 +5,9 @@
 #include <cstddef>
 #include <limits>
 #include <iterator>
+#include <map>
 #include <numeric>
+#include <tuple>
 #include <unordered_map>
 #include <string>
 #include <utility>
@@ -588,6 +590,38 @@ std::optional<Error> Evaluator::countWork(std::int64_t pulses) {
     return spend(pulses, state_->names);
 }
 
+Result<Hits> Evaluator::over(const Hits& lane, const std::vector<std::int64_t>& periods) {
+    Names& names = state_->names;
+    std::int64_t period = lane.onsets.period;
+    for (const std::int64_t each : periods) {
+        const Result<std::int64_t> l = lcmWithin(period, each, names.limits);
+        if (std::holds_alternative<Error>(l)) {
+            return std::get<Error>(l);
+        }
+        period = std::get<std::int64_t>(l);
+    }
+    if (std::optional<Error> e = spend(period, names)) {
+        return *std::move(e);
+    }
+    Hits out;
+    out.onsets.period = period;
+    out.onsets.pulses = unrolled(lane.onsets, period);
+    const std::size_t hits = lane.onsets.pulses.size();
+    const auto repeated = [&](const auto& values, auto& to) {
+        if (values.empty()) {
+            return;
+        }
+        to.reserve(out.onsets.pulses.size());
+        for (std::size_t i = 0; i < out.onsets.pulses.size(); ++i) {
+            to.push_back(values[i % hits]);
+        }
+    };
+    repeated(lane.levels, out.levels);
+    repeated(lane.voices, out.voices);
+    repeated(lane.steps, out.steps);
+    return out;
+}
+
 Result<std::vector<std::int64_t>> Evaluator::weights(const std::vector<Onsets>& levels) {
     Names& names = state_->names;
     std::int64_t period = 1;
@@ -716,10 +750,22 @@ Result<Hits> evaluateLane(const Pattern& hits, const std::optional<Pattern>& acc
 Hits reduce(const Hits& hits) {
     const std::int64_t period = hits.onsets.period;
     const std::vector<std::int64_t>& pulses = hits.onsets.pulses;
-    // What each pulse holds: -1 for a rest, or a hit's level.
+    // A number for each hit, alike for two that have the same level, voice and step.
+    std::vector<std::int32_t> alike = hits.levels;
+    if (!hits.voices.empty() || !hits.steps.empty()) {
+        std::map<std::tuple<std::int32_t, std::int32_t, std::int64_t>, std::int32_t> numbers;
+        for (std::size_t i = 0; i < alike.size(); ++i) {
+            alike[i] = numbers
+                           .emplace(std::tuple(hits.levels[i], hits.voices.empty() ? 0 : hits.voices[i],
+                                               hits.steps.empty() ? std::int64_t{0} : hits.steps[i]),
+                                    static_cast<std::int32_t>(numbers.size()))
+                           .first->second;
+        }
+    }
+    // What each pulse holds: -1 for a rest, or its hit's number.
     std::vector<std::int32_t> at(static_cast<std::size_t>(period), -1);
     for (std::size_t i = 0; i < pulses.size(); ++i) {
-        at[static_cast<std::size_t>(pulses[i])] = hits.levels[i];
+        at[static_cast<std::size_t>(pulses[i])] = alike[i];
     }
     // Moving the hits onto hits, one to one, leaves the rests on rests.
     const std::int64_t shortest = detail::shortestPeriod(period, [&](std::int64_t d) {
@@ -735,6 +781,12 @@ Hits reduce(const Hits& hits) {
     for (std::size_t i = 0; i < pulses.size() && pulses[i] < shortest; ++i) {
         out.onsets.pulses.push_back(pulses[i]);
         out.levels.push_back(hits.levels[i]);
+        if (!hits.voices.empty()) {
+            out.voices.push_back(hits.voices[i]);
+        }
+        if (!hits.steps.empty()) {
+            out.steps.push_back(hits.steps[i]);
+        }
     }
     return out;
 }

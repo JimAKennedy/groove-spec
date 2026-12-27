@@ -1,0 +1,19 @@
+{
+  "case": "voice-where-level-between-pulses",
+  "description": "A level counts in the pulses of the lane, whatever they are.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/6", "voices": ["closed", "open"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [6, 6]}}},
+      {"voice": {"lane": "hat", "where": [{"use": "open", "in": {"meter": "bar"}}], "else": "closed"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/6", "period": 6, "onsets": [0, 1, 2, 3, 4, 5], "accented": [], "voice": ["open", "closed", "closed", "closed", "closed", "closed"]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

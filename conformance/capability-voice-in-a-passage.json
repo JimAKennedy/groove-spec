@@ -1,0 +1,22 @@
+{
+  "case": "capability-voice-in-a-passage",
+  "description": "A voice for a lane that its passage does not play still asks for its voices, and names the passage.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}, {"voice": {"lane": "toms", "cycle": ["low", "high"]}}]},
+      "B": {"statements": []}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 2},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 1, "lane": "toms", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}]
+  }
+}

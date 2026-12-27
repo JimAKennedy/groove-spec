@@ -1,0 +1,18 @@
+{
+  "case": "capability-voices-not-chosen-beside-pitch",
+  "description": "A lane that chooses only its steps asks for no voices.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [1, 4]}}},
+      {"pitch": {"lane": "bass", "cycle": [1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}},
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 4, "onsets": [0], "accented": [], "pitchUnit": "1/12", "pitch": [1]}
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "case": "pitch-design-example",
+  "description": "A bass drum tuned round four steps, over three hits.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "cycle": [0, 0, 3, -2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 32, "onsets": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30], "accented": [], "pitchUnit": "1/12", "pitch": [0, 0, 3, -2, 0, 0, 3, -2, 0, 0, 3, -2]}
+    }
+  }
+}

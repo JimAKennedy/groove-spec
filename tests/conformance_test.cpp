@@ -41,6 +41,8 @@ using groovespec::testing::member;
 using groovespec::testing::toText;
 using groovespec::testing::writeString;
 
+std::size_t casesRaised = 0;  // how many were performed again at version 4
+
 std::filesystem::path conformanceDir() {
   return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
 }
@@ -227,6 +229,32 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     if (wantLevels != levels) {
       return line(file, base + "levels", showInts(wantLevels), showInts(levels));
     }
+    // The voices of each hit, by name, or "absent" where the lane gives none.
+    const auto listed = [](const json::Value* given) {
+      std::string out = given ? "" : "absent";
+      for (std::size_t i = 0; given && i < given->items.size(); ++i) out += given->items[i].text + " ";
+      return out;
+    };
+    std::string voices = lane->voices.empty() ? "absent" : "";
+    for (std::size_t i = 0; !lane->voices.empty() && i < hits.onsets.pulses.size(); ++i) {
+      voices += lane->voices.at(static_cast<std::size_t>(hits.voices.at(i))) + " ";
+    }
+    if (const std::string wanted = listed(member(*want, "voice")); wanted != voices) {
+      return line(file, base + "voice", wanted, voices);
+    }
+    // The steps of each hit and their unit, or "absent" likewise.
+    const auto stepsOf = [&](const json::Value* given) {
+      return given ? showInts(intsOf(*given)) : std::string("absent");
+    };
+    const json::Value* wantUnit = member(*want, "pitchUnit");
+    const std::string unit = lane->unit ? toString(*lane->unit) : "absent";
+    if ((wantUnit ? wantUnit->text : "absent") != unit) {
+      return line(file, base + "pitchUnit", wantUnit ? wantUnit->text : "absent", unit);
+    }
+    const std::string steps = lane->unit ? showInts(hits.steps) : "absent";
+    if (const std::string wanted = stepsOf(member(*want, "pitch")); wanted != steps) {
+      return line(file, base + "pitch", wanted, steps);
+    }
     std::string wantChanges, changes;
     if (const json::Value* given = member(*want, "changes")) {
       for (const auto& c : given->items) {
@@ -283,7 +311,8 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       return line(file, base + "breaks", showBreaks(wantBreaks), showBreaks(breaks));
     }
     if (const json::Value* window = member(*want, "sounds")) {
-      std::vector<std::int64_t> heard, heardAt;
+      std::vector<std::int64_t> heard, heardAt, heardSteps;
+      std::string heardAs;
       const std::int64_t to = required(*window, "to", json::Value::Type::Integer).integer;
       for (std::int64_t p = required(*window, "from", json::Value::Type::Integer).integer; p < to; ++p) {
         const auto level = groovespec::heard(*lane, p);
@@ -293,6 +322,14 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
         if (level) {
           heard.push_back(p);
           heardAt.push_back(*level);
+          const auto hit = groovespec::hitAt(*lane, p);
+          if (!hit || hit->level != *level) {
+            return line(file, base + "sounds", "hitAt as heard", std::to_string(p));
+          }
+          heardSteps.push_back(hit->step);
+          if (!lane->voices.empty()) {
+            heardAs += lane->voices.at(static_cast<std::size_t>(hit->voice)) + " ";
+          }
         }
       }
       const std::vector<std::int64_t> pulses =
@@ -303,6 +340,14 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
       const json::Value* wantHeardAt = member(*window, "levels");
       if (wantHeardAt && intsOf(*wantHeardAt) != heardAt) {
         return line(file, base + "sounds", showInts(intsOf(*wantHeardAt)), showInts(heardAt));
+      }
+      const json::Value* wantHeardAs = member(*window, "voice");
+      if (wantHeardAs && listed(wantHeardAs) != heardAs) {
+        return line(file, base + "sounds", listed(wantHeardAs), heardAs);
+      }
+      const json::Value* wantSteps = member(*window, "pitch");
+      if (wantSteps && intsOf(*wantSteps) != heardSteps) {
+        return line(file, base + "sounds", stepsOf(wantSteps), showInts(heardSteps));
       }
     }
   }
@@ -490,6 +535,36 @@ std::string compareRefusals(const std::string& file, const json::Value& refused,
   return "";
 }
 
+// The first difference between what a case expects and what performing its document gave.
+std::string compareResult(const std::string& file, const json::Value& expect,
+                          const std::variant<Performance, std::vector<Refusal>>& result) {
+  const json::Value* expectLanes = member(expect, "lanes");
+  const json::Value* expectRefused = member(expect, "refused");
+  const json::Value* expectPassages = member(expect, "passages");
+  const std::string wanted = expectLanes != nullptr      ? "lanes"
+                             : expectPassages != nullptr ? "passages"
+                                                         : "refused";
+  if (const auto* performance = std::get_if<Performance>(&result)) {
+    const std::string got = performance->arrangement.empty() ? "lanes" : "passages";
+    if (wanted != got) {
+      return line(file, "/expect", quoted(wanted), quoted(got));
+    }
+    if (expectPassages != nullptr) {
+      return comparePassages(file, expect, *performance);
+    }
+    const std::string lanes = compareLanes(file, "/expect/", *expectLanes, performance->lanes);
+    return lanes.empty() ? compareMeter(file, "/expect/", member(expect, "meter"), performance->meter)
+                         : lanes;
+  }
+  const auto& refusals = std::get<std::vector<Refusal>>(result);
+  if (expectRefused == nullptr) {
+    return line(file, "/expect", quoted(wanted),
+                refusals.empty() ? std::string("\"refused\", with no refusals")
+                                 : "\"refused\", first kind " + quoted(refusals.front().kind));
+  }
+  return compareRefusals(file, *expectRefused, refusals);
+}
+
 // The first difference as one string, or empty. Throws CaseFileError for a case
 // file that is itself wrong.
 std::string runCase(const std::string& file, const json::Value& c, const std::string& prefix,
@@ -545,29 +620,17 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
     caps = std::get<Capabilities>(read);
   }
 
-  const auto result = groovespec::perform(text, caps);
-  const std::string wanted = expectLanes != nullptr      ? "lanes"
-                             : expectPassages != nullptr ? "passages"
-                                                         : "refused";
-  if (const auto* performance = std::get_if<Performance>(&result)) {
-    const std::string got = performance->arrangement.empty() ? "lanes" : "passages";
-    if (wanted != got) {
-      return line(file, "/expect", quoted(wanted), quoted(got));
-    }
-    if (expectPassages != nullptr) {
-      return comparePassages(file, expect, *performance);
-    }
-    const std::string lanes = compareLanes(file, "/expect/", *expectLanes, performance->lanes);
-    return lanes.empty() ? compareMeter(file, "/expect/", member(expect, "meter"), performance->meter)
-                         : lanes;
+  const std::string difference = compareResult(file, expect, groovespec::perform(text, caps));
+  // What is refused at version 3 is refused at 4, but for the cases named as what 4 allows.
+  const std::string onlyBefore4 = "-in-version-3.json";
+  const bool allowedAt4 = file.size() > onlyBefore4.size() &&
+                          file.compare(file.size() - onlyBefore4.size(), onlyBefore4.size(), onlyBefore4) == 0;
+  const std::string raised = groovespec::testing::raised(text, expectRefused != nullptr ? '3' : '1');
+  if (!difference.empty() || allowedAt4 || raised.empty()) {
+    return difference;
   }
-  const auto& refusals = std::get<std::vector<Refusal>>(result);
-  if (expectRefused == nullptr) {
-    return line(file, "/expect", quoted(wanted),
-                refusals.empty() ? std::string("\"refused\", with no refusals")
-                                 : "\"refused\", first kind " + quoted(refusals.front().kind));
-  }
-  return compareRefusals(file, *expectRefused, refusals);
+  ++casesRaised;
+  return compareResult(file + ", raised to version 4", expect, groovespec::perform(raised, caps));
 }
 
 // A marker line: exactly `<!-- case: <name> document -->` or `... expect -->`, where
@@ -795,4 +858,5 @@ TEST(Conformance, AllCases) {
   ran += runReadmeCases();
   EXPECT_EQ(ran, allEntries().size() - strayFiles().size() - readmeFiles + readmeCases);
   EXPECT_GT(ran, 0u);
+  EXPECT_GT(casesRaised, 240u);
 }

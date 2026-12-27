@@ -1,0 +1,15 @@
+{
+  "case": "malformed-comment-a-boolean",
+  "description": "A comment is a string, and nothing else.",
+  "document": {
+    "schemaVersion": 4,
+    "comment": true,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/comment"}]
+  }
+}

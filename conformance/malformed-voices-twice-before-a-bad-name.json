@@ -1,0 +1,14 @@
+{
+  "case": "malformed-voices-twice-before-a-bad-name",
+  "description": "Each voice is judged whole before the next, so a name given twice comes before a later one that is not a name.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "x", "1"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/a/voices/1"}]
+  }
+}

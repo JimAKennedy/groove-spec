@@ -1,0 +1,17 @@
+{
+  "case": "voice-where-longer-than-the-pattern",
+  "description": "An item longer than the pattern makes the lane as long as both take to meet again.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"residue": [64, [60]]}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 64, "onsets": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60], "accented": [], "voice": ["low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "high"]}
+    }
+  }
+}

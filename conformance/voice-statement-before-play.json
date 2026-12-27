@@ -1,0 +1,17 @@
+{
+  "case": "voice-statement-before-play",
+  "description": "The order of statements means nothing: a voice may come before the play it chooses for.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "voice": ["low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high"]}
+    }
+  }
+}

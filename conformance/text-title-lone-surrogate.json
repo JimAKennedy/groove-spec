@@ -1,0 +1,8 @@
+{
+  "case": "text-title-lone-surrogate",
+  "description": "A title is JSON text like any other string, so half of a surrogate pair is no document.",
+  "documentText": "{\"schemaVersion\": 4, \"title\": \"\\ud83e\"}",
+  "expect": {
+    "refused": [{"kind": "malformed", "line": 1, "column": 32}]
+  }
+}

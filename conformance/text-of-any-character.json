@@ -1,0 +1,18 @@
+{
+  "case": "text-of-any-character",
+  "description": "A title may be blank, and a comment may hold any character that JSON can write.",
+  "document": {
+    "schemaVersion": 4,
+    "title": " ",
+    "comment": "\u0000\t",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+    }
+  }
+}

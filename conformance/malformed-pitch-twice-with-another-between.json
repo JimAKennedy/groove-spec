@@ -1,0 +1,16 @@
+{
+  "case": "malformed-pitch-twice-with-another-between",
+  "description": "A lane has at most one pitch statement, wherever the two stand.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}, "tom": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"pitch": {"lane": "bass", "cycle": [0]}},
+      {"pitch": {"lane": "tom", "cycle": [0]}},
+      {"pitch": {"lane": "bass", "cycle": [1]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2"}]
+  }
+}

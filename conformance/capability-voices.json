@@ -1,0 +1,16 @@
+{
+  "case": "capability-voices",
+  "description": "An engine that holds two voices of a lane is told that this one has four, though two are used.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "half", "open", "splash"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "hat", "cycle": ["closed", "open"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "hat", "unsupported": "voices", "name": "", "needs": 4, "limit": 2}]
+  }
+}

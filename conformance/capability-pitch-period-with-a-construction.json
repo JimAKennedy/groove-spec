@@ -1,0 +1,18 @@
+{
+  "case": "capability-pitch-period-with-a-construction",
+  "description": "A construction lengthens the period checked of a lane whose steps are all one.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [2, 2]}}},
+      {"pitch": {"lane": "bass", "cycle": [1]}},
+      {"process": {"type": "construction", "lane": "bass", "span": [0, 2]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}, "maxPeriod": 1, "processes": ["construction"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "bass", "unsupported": "period", "name": "", "needs": 2, "limit": 1}]
+  }
+}

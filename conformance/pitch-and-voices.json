@@ -1,0 +1,18 @@
+{
+  "case": "pitch-and-voices",
+  "description": "A lane with voices and steps keeps a count for each, over a period that takes in both.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/24 octave", "range": [-4, 4]}}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high"]}},
+      {"pitch": {"lane": "toms", "cycle": [0, 1, -4]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 96, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60, 64, 67, 70, 73, 76, 80, 83, 86, 89, 92], "accented": [], "voice": ["low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high"], "pitchUnit": "1/24", "pitch": [0, 1, -4, 0, 1, -4, 0, 1, -4, 0, 1, -4, 0, 1, -4, 0, 1, -4, 0, 1, -4, 0, 1, -4, 0, 1, -4, 0, 1, -4]}
+    }
+  }
+}

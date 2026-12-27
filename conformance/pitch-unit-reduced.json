@@ -1,0 +1,17 @@
+{
+  "case": "pitch-unit-reduced",
+  "description": "A unit is read reduced, so two twenty-fourths of an octave are one twelfth.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "2/24 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "cycle": [1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "pitchUnit": "1/12", "pitch": [1, 1, 1]}
+    }
+  }
+}

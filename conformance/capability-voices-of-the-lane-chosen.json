@@ -1,0 +1,20 @@
+{
+  "case": "capability-voices-of-the-lane-chosen",
+  "description": "The voices that count are those of the lane a statement names, and not of the others.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x"]}, "b": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "cycle": ["x"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 1},
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 1, "onsets": [0], "accented": [], "voice": ["x"]},
+      "b": {"pulse": "1/16", "period": 1, "onsets": [0], "accented": []}
+    }
+  }
+}

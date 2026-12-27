@@ -1,0 +1,20 @@
+{
+  "case": "pitch-under-a-reduction",
+  "description": "A hit that a reduction leaves out still takes its turn.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [2, 8]}}},
+      {"pitch": {"lane": "bass", "cycle": [0, 1, 2]}},
+      {"process": {"type": "reduction", "lane": "bass", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 24, "onsets": [0, 4, 8, 12, 16, 20], "accented": [], "pitchUnit": "1/12", "pitch": [0, 1, 2, 0, 1, 2], "changes": [{"type": "reduction", "start": "0/1", "at": ["2/1", "1/1", "2/1", "1/1", "2/1", "1/1"]}], "sounds": {"from": 0, "to": 48, "pulses": [0, 4, 8, 12, 16, 24], "pitch": [0, 1, 2, 0, 1, 0]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

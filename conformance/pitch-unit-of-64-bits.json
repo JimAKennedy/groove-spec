@@ -1,0 +1,17 @@
+{
+  "case": "pitch-unit-of-64-bits",
+  "description": "A unit's parts may be as large as 64 bits hold.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "9223372036854775807/9223372036854775806 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [1, 4]}}},
+      {"pitch": {"lane": "bass", "cycle": [1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 4, "onsets": [0], "accented": [], "pitchUnit": "9223372036854775807/9223372036854775806", "pitch": [1]}
+    }
+  }
+}

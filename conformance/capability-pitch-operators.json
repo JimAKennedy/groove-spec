@@ -1,0 +1,16 @@
+{
+  "case": "capability-pitch-operators",
+  "description": "The operators of each place are told before the pitch.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "where": [{"use": 1, "in": {"union": [{"residue": [4, [0]]}, {"residue": [8, [2]]}]}}], "else": 0}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "bass", "unsupported": "operator", "name": "union", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "bass", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "bass", "unsupported": "pitch", "name": "", "needs": 0, "limit": 0}]
+  }
+}

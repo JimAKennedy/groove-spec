@@ -1,0 +1,16 @@
+{
+  "case": "capability-voice-period-with-accents",
+  "description": "Accents every two and voices every three repeat together every six.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}, "accent": {"residue": [2, [0]]}}},
+      {"voice": {"lane": "a", "cycle": ["x", "x", "y"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 5},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "period", "name": "", "needs": 6, "limit": 5}]
+  }
+}

@@ -118,14 +118,79 @@ char mark(const std::optional<std::int32_t>& level) {
   return *level < 10 ? static_cast<char>('0' + *level) : '+';
 }
 
+// A letter for each of a lane's voices: the first of its name that no voice before it took, or
+// else the first capital that none has. '?' stands for all those that are left.
+std::string lettersOf(const std::vector<std::string>& voices) {
+  std::string letters;
+  const auto free = [&](char c) { return letters.find(c) == std::string::npos; };
+  const std::string capitals = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  for (const std::string& name : voices) {
+    auto letter = std::find_if(name.begin(), name.end(),
+                               [&](char c) { return c != '-' && c != '_' && free(c); });
+    if (letter == name.end())
+      letters += [&] {
+        const auto capital = std::find_if(capitals.begin(), capitals.end(), free);
+        return capital == capitals.end() ? '?' : *capital;
+      }();
+    else
+      letters += *letter;
+  }
+  return letters;
+}
+
+// What has been drawn, for the lines that explain it.
+struct Seen {
+  struct Voices {
+    std::string lane, letters;
+    std::vector<std::string> names;
+    std::vector<bool> drawn;
+    std::string unit;  // of its steps, once one is drawn
+  };
+  std::string marks;
+  std::vector<Voices> lanes;  // of the lanes that choose, in the order first drawn
+
+  // The lane's entry. Its voices are the same in every passage.
+  Voices& of(const PerformedLane& lane) {
+    const auto found = std::find_if(lanes.begin(), lanes.end(),
+                                    [&](const Voices& each) { return each.lane == lane.name; });
+    Voices& its = found != lanes.end() ? *found : lanes.emplace_back(Voices{lane.name, "", {}, {}, ""});
+    if (its.names.empty() && !lane.voices.empty()) {  // another passage may have chosen steps alone
+      its.letters = lettersOf(lane.voices);
+      its.names = lane.voices;
+      its.drawn.resize(its.names.size());
+    }
+    return its;
+  }
+};
+
+// The row of a lane's steps: each from its hit's column on, or where one would then touch the
+// next, all of them in a list.
+std::string stepRow(const std::vector<std::pair<std::size_t, std::int64_t>>& steps, std::size_t start) {
+  std::string row, list;
+  bool fits = true;
+  for (const auto& [column, step] : steps) {
+    const std::string text = (step > 0 ? "+" : "") + std::to_string(step);
+    list += (list.empty() ? "(" : ", ") + text;
+    fits = fits && (row.empty() || row.size() < column);
+    if (!fits) continue;
+    row.resize(column, ' ');
+    row += text;
+  }
+  return fits ? row : std::string(start, ' ') + list + ")";
+}
+
 // The rows of unit `unit`, counted from 0.
 std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_t width,
-                                 std::string& seen) {
+                                 Seen& seen) {
   if (s.rows.empty()) return "  (no lanes)\n";
   std::string out;
   for (const Row& row : s.rows) {
     std::string line = "  " + row.lane->name;
     line.resize(width + 4, ' ');
+    std::string below(line.size(), ' ');  // the voices, each under its hit
+    Seen::Voices* voices = row.lane->voices.empty() ? nullptr : &seen.of(*row.lane);
+    const std::size_t indent = line.size();
+    std::vector<std::pair<std::size_t, std::int64_t>> steps;  // each with the column of its hit
     const auto first = row.firstIn(unit), last = row.firstIn(unit + 1);
     if (!first || !last) return std::nullopt;
     std::int64_t gap = 0;
@@ -136,12 +201,28 @@ std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_
     }
     for (std::int64_t p = *first; p < *last; ++p) {
       line.append(static_cast<std::size_t>(gap), ' ');
-      line += mark(heard(*row.lane, p));
-      if (seen.find(line.back()) == std::string::npos) seen += line.back();
+      below.append(static_cast<std::size_t>(gap), ' ');
+      const auto hit = hitAt(*row.lane, p);
+      if (hit && row.lane->unit) steps.emplace_back(line.size(), hit->step);
+      line += mark(hit ? std::optional(hit->level) : std::nullopt);
+      if (seen.marks.find(line.back()) == std::string::npos) seen.marks += line.back();
+      if (hit && voices) {
+        const auto voice = static_cast<std::size_t>(hit->voice);
+        below += voices->letters[voice];
+        voices->drawn[voice] = true;
+      } else {
+        below += ' ';
+      }
       gap = s.columns != 0 ? row.columns - 1 : 0;
     }
     line.erase(line.find_last_not_of(' ') + 1);
     out += line + "\n";
+    below.erase(below.find_last_not_of(' ') + 1);
+    if (!below.empty()) out += below + "\n";
+    if (!steps.empty()) {
+      out += stepRow(steps, indent) + "\n";
+      seen.of(*row.lane).unit = toString(*row.lane->unit);
+    }
   }
   return out;
 }
@@ -157,7 +238,8 @@ std::string heading(const Section& s, std::int64_t from, std::int64_t to) {
   return out + "\n";
 }
 
-std::string legend(const std::string& seen) {
+std::string legend(const Seen& all) {
+  const std::string& seen = all.marks;
   std::string out;
   const auto add = [&](char c, const std::string& meaning) {
     if (seen.find(c) == std::string::npos) return;
@@ -168,7 +250,17 @@ std::string legend(const std::string& seen) {
   add('+', "still weaker accent");
   add('x', "hit");
   add('.', "silent");
-  return out.empty() ? out : out + "\n";
+  if (out.empty()) return out;
+  out += "\n";
+  for (const Seen::Voices& voices : all.lanes) {
+    std::string line;
+    for (std::size_t i = 0; i < voices.names.size(); ++i)
+      if (voices.drawn[i])
+        line += (line.empty() ? ": " : ", ") + std::string(1, voices.letters[i]) + " " + voices.names[i];
+    if (!line.empty()) out += voices.lane + line + "\n";
+    if (!voices.unit.empty()) out += voices.lane + ": steps of " + voices.unit + " octave\n";
+  }
+  return out;
 }
 
 }  // namespace
@@ -232,7 +324,8 @@ std::variant<std::string, NoGrid> grid(const Performance& p, const std::optional
     return NoGrid{"there is no " + unit + " " + std::to_string(asked.from) + ": the piece has " +
                   std::to_string(before) + " " + unit + (before == 1 ? "" : "s")};
 
-  std::string out, seen;
+  std::string out;
+  Seen seen;
   for (const Shown& part : shown) {
     const Section& s = *part.section;
     std::optional<std::string> last;

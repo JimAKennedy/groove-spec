@@ -1,0 +1,17 @@
+{
+  "case": "capability-pitch-and-voices",
+  "description": "A lane with both is told of each at its own statement.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"], "pitch": {"unit": "1/24 octave", "range": [-4, 4]}}}},
+    "statements": [
+      {"pitch": {"lane": "toms", "cycle": [0]}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [1, 4]}}},
+      {"voice": {"lane": "toms", "cycle": ["low"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "toms", "unsupported": "pitch", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 2, "lane": "toms", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-tuning-in-version-3",
+  "description": "Version 3 has no tuning.",
+  "document": {
+    "schemaVersion": 3,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch"}]
+  }
+}

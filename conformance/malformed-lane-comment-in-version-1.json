@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lane-comment-in-version-1",
+  "description": "Version 1 has no comment in a lane.",
+  "document": {
+    "schemaVersion": 1,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "comment": "x"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/comment"}]
+  }
+}

@@ -12,11 +12,16 @@ namespace midi_engine {
 struct MidiNote {
   std::int64_t start, end;  // in ticks
   int number, velocity;
+  int channel = 10;  // from 1 to 16; 10 is for drums
 };
 
 struct MidiTrack {
   std::string name;
   std::vector<MidiNote> notes;  // by start
+  struct Program {
+    int channel, number;
+  };
+  std::vector<Program> programs = {};  // the sound each channel starts with, from 0 to 127
 };
 
 struct TimeSignature {
@@ -33,7 +38,7 @@ struct MidiSong {
 };
 
 // The bytes of the file: a track for the tempo and the time signatures, and then one for each
-// of `tracks`, all on channel 10, which is for drums.
+// of `tracks`.
 std::string midiFile(const MidiSong& song);
 
 }  // namespace midi_engine

@@ -1,0 +1,12 @@
+{
+  "case": "malformed-tuning-unit-whole-number",
+  "description": "A unit is a fraction, though it be whole.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1 octave", "range": [-3, 3]}}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch/unit"}]
+  }
+}

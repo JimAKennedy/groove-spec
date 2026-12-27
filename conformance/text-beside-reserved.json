@@ -1,0 +1,16 @@
+{
+  "case": "text-beside-reserved",
+  "description": "A title does not stop a reserved construct from being reported.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"role": {}}
+    ],
+    "title": "x"
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/role", "construct": "role"}]
+  }
+}

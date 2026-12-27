@@ -1,0 +1,29 @@
+{
+  "case": "voice-for-a-lane-not-played",
+  "description": "In a passage that does not play the lane, a voice has no effect.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}, {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}}]},
+      "B": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 2},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+      "B": {"lanes": {
+        "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}, {"passage": "B", "start": "1/1", "length": "2/1"}, {"passage": "A", "start": "3/1", "length": "1/1"}]
+  }
+}

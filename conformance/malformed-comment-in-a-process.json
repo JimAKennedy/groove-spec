@@ -1,0 +1,16 @@
+{
+  "case": "malformed-comment-in-a-process",
+  "description": "A process has no comment.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "break", "lanes": ["kick"], "every": {"bars": 4}, "length": {"bars": 1}, "comment": "x"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/process/comment"}]
+  }
+}

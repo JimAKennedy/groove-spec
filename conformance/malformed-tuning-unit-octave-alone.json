@@ -1,0 +1,14 @@
+{
+  "case": "malformed-tuning-unit-octave-alone",
+  "description": "A unit is a fraction of an octave, one whole one being 1/1.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch/unit"}]
+  }
+}

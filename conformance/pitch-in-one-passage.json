@@ -1,0 +1,26 @@
+{
+  "case": "pitch-in-one-passage",
+  "description": "A step given in one passage says nothing of another.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}}, {"pitch": {"lane": "bass", "cycle": [0, 0, 3, -2]}}]},
+      "B": {"statements": [{"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "bass"}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "bass": {"pulse": "1/16", "period": 32, "onsets": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30], "accented": [], "pitchUnit": "1/12", "pitch": [0, 0, 3, -2, 0, 0, 3, -2, 0, 0, 3, -2]}
+      }},
+      "B": {"lanes": {
+        "bass": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": []}
+      }}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}]
+  }
+}

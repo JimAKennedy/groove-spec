@@ -1,0 +1,15 @@
+{
+  "case": "malformed-comment-in-a-meter-level",
+  "description": "A level of a meter has no comment.",
+  "document": {
+    "schemaVersion": 4,
+    "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}, "comment": "x"}]},
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/meter/levels/0/comment"}]
+  }
+}

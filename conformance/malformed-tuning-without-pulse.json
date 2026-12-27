@@ -1,0 +1,12 @@
+{
+  "case": "malformed-tuning-without-pulse",
+  "description": "That a lane lacks its pulse is judged before its pitch.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pitch": 4}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass"}]
+  }
+}

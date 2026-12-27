@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-where-use-unknown",
+  "description": "The voice a place gives is one of the lane's.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "low", "in": {"euclid": [1, 4]}}, {"use": "mid", "in": {"euclid": [1, 4]}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/where/1/use"}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-chooses-nothing-before-lane",
+  "description": "That a voice chooses nothing is judged before the lane it names.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "b"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice"}]
+  }
+}

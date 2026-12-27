@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-operator-of-a-lane-not-played",
+  "description": "The operators of a voice count though its passage does not play the lane.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "passages": {
+      "A": {"statements": [{"voice": {"lane": "a", "where": [{"use": "y", "in": {"residue": [2, [0]]}}], "else": "x"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "a"}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid"], "maxVoices": 2, "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "a", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

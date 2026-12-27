@@ -1,0 +1,16 @@
+{
+  "case": "capability-voice-period-longer-than-the-hits",
+  "description": "Hits every four pulses need sixteen when their voices repeat only then.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"residue": [16, [12]]}}], "else": "low"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 8},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "toms", "unsupported": "period", "name": "", "needs": 16, "limit": 8}]
+  }
+}

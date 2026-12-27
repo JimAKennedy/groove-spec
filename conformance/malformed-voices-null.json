@@ -1,0 +1,14 @@
+{
+  "case": "malformed-voices-null",
+  "description": "Voices are a list, and left out where there are none.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": null}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/toms/voices"}]
+  }
+}

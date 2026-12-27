@@ -1,0 +1,12 @@
+{
+  "case": "malformed-tuning-range-type-before-order",
+  "description": "Both ends of a range are integers before the range is judged as a whole.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [1, "3"]}}}},
+    "statements": []
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch/range/1"}]
+  }
+}

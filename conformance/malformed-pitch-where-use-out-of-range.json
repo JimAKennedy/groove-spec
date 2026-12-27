@@ -1,0 +1,15 @@
+{
+  "case": "malformed-pitch-where-use-out-of-range",
+  "description": "The step a place gives is in its lane's range.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "where": [{"use": 9, "in": {"euclid": [1, 4]}}], "else": 0}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/pitch/where/0/use"}]
+  }
+}

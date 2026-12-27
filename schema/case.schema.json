@@ -222,6 +222,18 @@
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "voice": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "pitch": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
             }
           },
           "required": [
@@ -283,6 +295,22 @@
             ],
             "additionalProperties": false
           }
+        },
+        "voice": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pitchUnit": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+        },
+        "pitch": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
         }
       },
       "required": [
@@ -291,7 +319,15 @@
         "onsets",
         "accented"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "dependentRequired": {
+        "pitch": [
+          "pitchUnit"
+        ],
+        "pitchUnit": [
+          "pitch"
+        ]
+      }
     },
     "refusal": {
       "oneOf": [
@@ -477,19 +513,21 @@
                 "entries",
                 "period",
                 "pulse",
-                "process"
+                "process",
+                "voices",
+                "pitch",
+                "pitch-unit",
+                "pitch-range"
               ]
             },
             "name": {
               "type": "string"
             },
             "needs": {
-              "type": "integer",
-              "minimum": 0
+              "type": "integer"
             },
             "limit": {
-              "type": "integer",
-              "minimum": 0
+              "type": "integer"
             }
           },
           "required": [
@@ -558,7 +596,29 @@
                 "lane"
               ]
             }
-          }
+          },
+          "allOf": [
+            {
+              "$comment": "Only an end of a range may be below 0.",
+              "if": {
+                "properties": {
+                  "unsupported": {
+                    "const": "pitch-range"
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "needs": {
+                    "minimum": 0
+                  },
+                  "limit": {
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     },

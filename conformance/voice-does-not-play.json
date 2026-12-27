@@ -1,0 +1,14 @@
+{
+  "case": "voice-does-not-play",
+  "description": "A lane with a voice and no play is still unconstrained.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"voice": {"lane": "toms", "cycle": ["low"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/ensemble/lanes/toms", "construct": "unconstrained lane"}]
+  }
+}

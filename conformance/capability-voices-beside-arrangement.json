@@ -1,0 +1,18 @@
+{
+  "case": "capability-voices-beside-arrangement",
+  "description": "An engine with no arrangements is told of the voices too.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "passages": {
+      "A": {"statements": [{"voice": {"lane": "a", "cycle": ["x"]}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 16, "of": "a"}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "unsupported": "arrangement", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "a", "unsupported": "voices", "name": "", "needs": 2, "limit": 1}]
+  }
+}

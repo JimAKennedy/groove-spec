@@ -1,0 +1,14 @@
+{
+  "case": "malformed-pitch-else-before-where",
+  "description": "The values of a pitch are judged in the order written.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"pitch": {"lane": "bass", "else": 9, "where": []}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/pitch/else"}]
+  }
+}

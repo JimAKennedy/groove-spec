@@ -1,0 +1,14 @@
+{
+  "case": "malformed-pitch-cycle-and-where",
+  "description": "A pitch has a cycle or places, and not both.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"pitch": {"lane": "bass", "cycle": [0], "where": [{"use": 1, "in": {"euclid": [4, 8]}}], "else": 0}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/pitch"}]
+  }
+}

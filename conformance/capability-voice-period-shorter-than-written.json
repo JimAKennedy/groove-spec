@@ -1,0 +1,18 @@
+{
+  "case": "capability-voice-period-shorter-than-written",
+  "description": "It is the shortest that repeats, so a cycle that gives every hit one voice does not lengthen it.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "low", "low"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "maxVoices": 2, "maxPeriod": 4},
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], "accented": [], "voice": ["low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low"]}
+    }
+  }
+}

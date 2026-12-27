@@ -1,0 +1,18 @@
+{
+  "case": "reserved-version-4",
+  "description": "What is reserved stays reserved in version 4, and each is reported by name.",
+  "document": {
+    "schemaVersion": 4,
+    "style": {},
+    "hints": {},
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "articulation": {}}, "snare": {"pulse": "1/16"}}, "template": {}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"process": {"type": "transition"}}
+    ],
+    "patterns": {"p": {"archetype": "x"}}
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/style", "construct": "style"}, {"kind": "unsupported", "pointer": "/hints", "construct": "hints"}, {"kind": "unsupported", "pointer": "/ensemble/lanes/kick/articulation", "construct": "lanes.*.articulation"}, {"kind": "unsupported", "pointer": "/ensemble/lanes/snare", "construct": "unconstrained lane"}, {"kind": "unsupported", "pointer": "/ensemble/template", "construct": "ensemble.template"}, {"kind": "unsupported", "pointer": "/statements/1/process", "construct": "transition"}, {"kind": "unsupported", "pointer": "/patterns/p/archetype", "construct": "archetype"}]
+  }
+}

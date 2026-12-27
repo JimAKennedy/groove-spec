@@ -9,7 +9,7 @@
 // Reading stops at the first malformed fault, so a refused document holds that
 // one problem. The first fault is the first in this order: the text as JSON; the
 // root is an object; `schemaVersion`; the root's keys; the presence of
-// `ensemble`, and of `statements` or of `passages` and `arrangement`; then `ensemble`,
+// `ensemble`, and of `statements` or of `passages` and `arrangement`; then `title`, `comment`, `ensemble`,
 // `patterns`, `meter`, and `statements` or `passages` and `arrangement`, whatever order
 // they are written in. Within every other object: its keys in the
 // order written, each allowed there; then the keys it requires; then its values
@@ -39,10 +39,20 @@ struct Position {
   std::size_t line = 0, column = 0;
 };
 
+// How a lane is tuned (design §3.9): the steps from `low` to `high`, each `unit` of an octave
+// from the next, round the drum's own sound at 0.
+struct Tuning {
+  Pulse unit;  // a fraction of an octave, reduced
+  std::int64_t low = 0, high = 0;
+};
+
 struct Lane {
   std::string name;
   Pulse pulse;
   std::optional<std::string> stratum;  // "low", "mid" or "high"
+  std::optional<std::string> comment = {};  // for whoever reads it; it changes nothing
+  std::vector<std::string> voices = {};     // all different; the first is its ordinary sound
+  std::optional<Tuning> tuning = {};
 };
 
 // One item of a play's `accent`: a pattern, or the name of a level of the meter.
@@ -78,6 +88,25 @@ struct Process {
   Position at = {};
 };
 
+// One `voice` or `pitch` statement (design §3.8, §3.9): what each hit of its lane takes. A voice
+// is its place in the lane's `voices`, from 0, and a step is itself.
+struct Choice {
+  enum class Of { Voice, Step };
+  struct Place {  // one item of `where`
+    std::int64_t use = 0;
+    Accent in = {};
+  };
+  Of of = Of::Voice;
+  std::size_t statement = 0;  // index in "statements"
+  std::string lane = {};
+  // One of the two is empty: hits take `cycle` in turn, or the first of `where` that holds
+  // them, and `otherwise` when none does.
+  std::vector<std::int64_t> cycle = {};
+  std::vector<Place> where = {};
+  std::int64_t otherwise = 0;
+  Position at = {};
+};
+
 struct MeterLevel {
   std::string name;
   Pattern pattern;  // counted in the meter's pulse
@@ -100,6 +129,8 @@ struct Passage {
   std::vector<Play> plays;     // in statement order, at most one for each lane
   std::vector<Process> processes = {};  // in statement order
   Position at = {};
+  std::optional<std::string> comment = {};  // as a lane's
+  std::vector<Choice> choices = {};  // in statement order, at most one of each kind for each lane
 };
 
 // One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of
@@ -113,7 +144,8 @@ struct Entry {
 
 // A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1, 2 or 3
+  std::int64_t version = 1;                 // `schemaVersion`: 1 to 4
+  std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
   std::optional<Meter> meter;
   std::vector<Lane> lanes;                  // in the order written
   PatternTable patterns;                    // sorted by name
@@ -123,6 +155,7 @@ struct Document {
   std::vector<Position> patternsAt;         // of each name's pattern, as patternOrder
   std::vector<Play> plays;                  // in the order written
   std::vector<Process> processes;           // in the order written
+  std::vector<Choice> choices;              // in the order written
   std::vector<Passage> passages;   // in the order written
   std::vector<Entry> arrangement;  // empty for a document with statements
 };

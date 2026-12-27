@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-both-ways",
+  "description": "A voice has a cycle, or where and else, and not both.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low"], "where": [{"use": "low", "in": {"euclid": [1, 4]}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice"}]
+  }
+}

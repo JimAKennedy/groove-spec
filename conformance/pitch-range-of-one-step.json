@@ -1,0 +1,20 @@
+{
+  "case": "pitch-range-of-one-step",
+  "description": "A range may hold 0 alone, or lie all on one side of it.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [0, 0]}}, "tom": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [0, 7]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [3, 8]}}},
+      {"pitch": {"lane": "bass", "cycle": [0]}},
+      {"play": {"lane": "tom", "pattern": {"euclid": [1, 4]}}},
+      {"pitch": {"lane": "tom", "cycle": [7, 0]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "bass": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "pitchUnit": "1/12", "pitch": [0, 0, 0]},
+      "tom": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": [], "pitchUnit": "1/12", "pitch": [7, 0]}
+    }
+  }
+}

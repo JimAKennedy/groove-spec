@@ -6,7 +6,10 @@
 #include <groovespec/capabilities.h>
 #include <groovespec/document.h>
 
+#include <algorithm>
+#include <fstream>
 #include <functional>
+#include <map>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -51,6 +54,16 @@ std::vector<std::pair<std::string, Capabilities>> withLess(const Capabilities& e
     add("maxPassages", [](Capabilities& c) { --*c.maxPassages; });
   if (engine.maxEntries && *engine.maxEntries > 1)
     add("maxEntries", [](Capabilities& c) { --*c.maxEntries; });
+  if (engine.maxVoices > 1) add("maxVoices", [](Capabilities& c) { --c.maxVoices; });
+  if (engine.pitch) {
+    add("pitch", [](Capabilities& c) { c.pitch.reset(); });
+    for (std::size_t i = 0; i < engine.pitch->units.size(); ++i)
+      add("a unit", [&](Capabilities& c) {
+        c.pitch->units.erase(c.pitch->units.begin() + static_cast<std::ptrdiff_t>(i));
+      });
+    if (engine.pitch->low < 0) add("a low step", [](Capabilities& c) { ++c.pitch->low; });
+    if (engine.pitch->high > 0) add("a high step", [](Capabilities& c) { --c.pitch->high; });
+  }
   return less;
 }
 
@@ -74,6 +87,32 @@ TEST(CommandNeeds, IsEnoughAndNoMoreThanEnough) {
     }
   }
   EXPECT_GT(tried, 1000u);
+}
+
+// tests/fixtures/needs.txt holds what the command wrote for every case that performed before
+// version 4 of the language: a name, a tab, and the declaration on one line.
+TEST(CommandNeeds, AsksOfADrumSpecWhatItAlwaysDid) {
+  std::map<std::string, std::string> texts;
+  for (const auto& c : groovespec::testing::performingCases()) texts.emplace(c.name, c.text);
+  std::ifstream recorded(std::string(GROOVESPEC_SOURCE_DIR) + "/tests/fixtures/needs.txt");
+  std::size_t compared = 0;
+  for (std::string line; std::getline(recorded, line);) {
+    if (line.empty() || line[0] == '#') continue;
+    const std::string name = line.substr(0, line.find('\t'));
+    const auto text = texts.find(name);
+    if (text == texts.end()) {
+      ADD_FAILURE() << name << " no longer performs, or is gone";
+      continue;
+    }
+    std::istringstream in(text->second);
+    std::ostringstream out, err;
+    ASSERT_EQ(groovespec::command::run({"needs", "-"}, in, out, err), 0) << name << err.str();
+    std::string declaration = out.str();
+    declaration.erase(std::remove(declaration.begin(), declaration.end(), '\n'), declaration.end());
+    EXPECT_EQ(declaration, line.substr(name.size() + 1)) << name;
+    ++compared;
+  }
+  EXPECT_GT(compared, 300u);
 }
 
 TEST(CommandNeeds, WritesADeclaration) {

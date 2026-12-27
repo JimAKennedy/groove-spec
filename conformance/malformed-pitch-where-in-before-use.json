@@ -1,0 +1,14 @@
+{
+  "case": "malformed-pitch-where-in-before-use",
+  "description": "The values of a place are judged in the order written.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"pitch": {"lane": "bass", "where": [{"in": [], "use": 9}], "else": 0}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/pitch/where/0/in"}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "capability-voice-operator-again",
+  "description": "An operator that a play lacks is told again for the voice that uses it.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [2, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "y", "in": {"residue": [4, [0]]}}], "else": "x"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid"], "maxVoices": 2},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "a", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "a", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-comment-in-an-expression",
+  "description": "An expression has no comment.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16], "comment": "x"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/comment"}]
+  }
+}

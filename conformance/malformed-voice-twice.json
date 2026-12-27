@@ -1,0 +1,16 @@
+{
+  "case": "malformed-voice-twice",
+  "description": "A lane has at most one voice statement, and the second is the fault.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low"]}},
+      {"voice": {"lane": "toms", "cycle": ["high"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2"}]
+  }
+}

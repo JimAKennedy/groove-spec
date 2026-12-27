@@ -1,0 +1,15 @@
+{
+  "case": "malformed-comment-in-version-3",
+  "description": "Version 3 has no comment at the root.",
+  "document": {
+    "schemaVersion": 3,
+    "comment": "x",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/comment"}]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-tuning-key-not-allowed",
+  "description": "A key that a lane's pitch does not have is judged before one that it lacks.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": 3, "base": "C2"}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/bass/pitch/base"}]
+  }
+}

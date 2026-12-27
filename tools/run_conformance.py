@@ -32,13 +32,13 @@ sys.path.insert(0, str(ROOT / "python"))
 # as an edited source would run the old code.
 sys.dont_write_bytecode = True
 
-from groovespec import heard, perform  # noqa: E402
+from groovespec import hit_at, perform  # noqa: E402
 import guide_specs  # noqa: E402
 from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
 LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required
-OPTIONAL_LANE_FIELDS = {"levels", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
+OPTIONAL_LANE_FIELDS = {"levels", "voice", "pitchUnit", "pitch", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
 INT64_MAX = 2**63 - 1
 ENTRY_FIELDS = ("passage", "start", "length")
 
@@ -311,6 +311,8 @@ def _same(a, b):
 
 def compare(expect, result):
     """Return (path, expected, got) for the first difference, or None."""
+    for field in sorted(set(result) - {"lanes", "meter", "passages", "arrangement", "refused"}):
+        return "/expect/" + field, ABSENT, result[field]  # a title, say, is no part of a result
     for performed in ("lanes", "passages"):
         if (performed in expect) != (performed in result):
             return "/expect", _outcome(expect), _outcome(result)
@@ -343,19 +345,25 @@ def _compare_part(base, expect, result):
         b = got[lane].get("levels", ABSENT)
         if a != b:
             return "%slanes/%s/levels" % (base, lane), a, b
-        for field in ("changes", "shifts", "breaks"):  # left out where there are none
-            a, b = want[lane].get(field, []), got[lane].get(field, [])
+        for field in ("voice", "pitchUnit", "pitch", "changes", "shifts", "breaks"):  # left out where there are none
+            # A lane with no hits may have a voice or a pitch, which is then empty and not absent.
+            none = [] if field in ("changes", "shifts", "breaks") else ABSENT
+            a, b = want[lane].get(field, none), got[lane].get(field, none)
             if a != b:
                 return "%slanes/%s/%s" % (base, lane, field), a, b
         window = want[lane].get("sounds")
         if window:
-            asked = [(p, heard(got[lane], p)) for p in range(window["from"], window["to"])]
-            pulses = [p for p, level in asked if level is not None]
+            asked = [(p, hit_at(got[lane], p)) for p in range(window["from"], window["to"])]
+            pulses = [p for p, hit in asked if hit is not None]
             if window["pulses"] != pulses:
                 return "%slanes/%s/sounds" % (base, lane), window["pulses"], pulses
-            levels = [level for _, level in asked if level is not None]
+            levels = [hit["level"] for _, hit in asked if hit is not None]
             if window.get("levels", levels) != levels:
                 return "%slanes/%s/sounds" % (base, lane), window["levels"], levels
+            for field in ("voice", "pitch"):
+                taken = [hit.get(field, ABSENT) for _, hit in asked if hit is not None]
+                if window.get(field, taken) != taken:
+                    return "%slanes/%s/sounds" % (base, lane), window[field], [str(v) for v in taken]
     want, got = expect.get("meter", ABSENT), result.get("meter", ABSENT)
     if want is ABSENT or got is ABSENT:
         return None if want is got else (base + "meter", want, got)
@@ -452,6 +460,13 @@ def example_cases():
 # --- Running -------------------------------------------------------------
 
 
+def raised(text, oldest=1):
+    """The bytes of a document of version `oldest` to 3 with its version raised to 4, which must
+    change nothing that it plays (section 4); None for one of any other version."""
+    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-3](?![0-9])' % oldest, rb"\g<1>4", text, count=1)
+    return changed if count else None
+
+
 def run_case(label, case, failures):
     try:
         text = document_bytes(case)
@@ -475,7 +490,14 @@ def run_case(label, case, failures):
             "FAIL %s: %s: expected %s, got %s" % (label, path, _show(want), _show(got))
         )
         return False
-    return True
+    # What is refused at version 3 is refused at 4, but for the cases named as what 4 allows.
+    again = raised(text, 3 if "refused" in case["expect"] else 1)
+    if again is None or case["case"].endswith("-in-version-3"):
+        return True
+    at_4 = dict(case, documentHex=again.hex())
+    at_4.pop("document", None)
+    at_4.pop("documentText", None)
+    return run_case(label + ", raised to version 4", at_4, failures)
 
 
 def coverage(cases):
@@ -514,6 +536,11 @@ def _expressions(part):
         if isinstance(play, dict):
             accent = play.get("accent")
             found += [play.get("pattern")] + (accent if isinstance(accent, list) else [accent])
+        for key in ("voice", "pitch"):
+            chosen = statement.get(key) if isinstance(statement, dict) else None
+            where = chosen.get("where") if isinstance(chosen, dict) else None
+            for place in where if isinstance(where, list) else []:
+                found += [place.get("in")] if isinstance(place, dict) else []
     return found
 
 

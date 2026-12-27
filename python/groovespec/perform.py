@@ -3,12 +3,20 @@
 it, and, when a declaration is given, check it. Each stage runs only when the one
 before refused nothing."""
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from fractions import Fraction
 
 from .capabilities import check, read_declaration
 from .meter import EvaluatedMeter, bar_length
-from .patterns import EvaluationFault, Evaluator, accent_levels, change_bars, lcm, shift_moments
+from .patterns import (
+    EvaluationFault,
+    Evaluator,
+    accent_levels,
+    change_bars,
+    cycle_period,
+    lcm,
+    shift_moments,
+)
 from .reading import LevelName, read_document
 
 
@@ -35,17 +43,26 @@ def _evaluate_meter(meter, at, evaluator):
     return EvaluatedMeter(meter.pulse, bar, levels), None
 
 
-def _evaluate_plays(plays, at, pulses, meter, evaluator):
-    """Return ({play index: (pattern, accents)}, None) or (None, refusal), accents a
-    list of Patterns in the lane's pulse, empty when the play has none.
+def _evaluate_statements(passage, pulses, meter, evaluator):
+    """Return ({statement index: Patterns}, None) or (None, refusal): for a play (pattern,
+    accents), accents a list of Patterns in the lane's pulse, empty when the play has
+    none, and for a voice or a pitch the list of its where's Patterns, likewise.
 
     pulses maps each lane to its pulse; meter is the EvaluatedMeter whose levels the
-    accents may name, or None; at is the pointer of the passage the plays are in,
-    empty at the document's root. Each play is evaluated in statement order, its
-    pattern and then its accents in the order written."""
+    accents and the choices may name, or None. Each play is evaluated in statement
+    order, its pattern and then its accents in the order written, and then each voice and
+    pitch together, in statement order."""
+
+    def pattern_of(expr, lane):
+        if not isinstance(expr, LevelName):
+            return evaluator.evaluate(expr)
+        if meter is None:
+            raise EvaluationFault("unknown-name", expr.name)
+        return meter.accent(expr.name, pulses[lane])
+
     performed = {}
-    for play in plays:
-        base = "%s/statements/%d/play/" % (at, play.index)
+    for play in passage.plays:
+        base = "%s/statements/%d/play/" % (passage.pointer, play.index)
         try:
             pattern = evaluator.evaluate(play.pattern)
         except EvaluationFault as fault:
@@ -53,16 +70,22 @@ def _evaluate_plays(plays, at, pulses, meter, evaluator):
         accents = []
         for position, accent in enumerate(play.accents):
             try:
-                if not isinstance(accent, LevelName):
-                    accents.append(evaluator.evaluate(accent))
-                elif meter is None:
-                    raise EvaluationFault("unknown-name", accent.name)
-                else:
-                    accents.append(meter.accent(accent.name, pulses[play.lane]))
+                accents.append(pattern_of(accent, play.lane))
             except EvaluationFault as fault:
                 item = "/%d" % position if play.accent_is_list else ""
                 return None, _evaluation_refusal(fault, base + "accent" + item)
         performed[play.index] = (pattern, accents)
+    for choice in passage.choices:
+        performed[choice.index] = []
+        for position, (_, chosen) in enumerate(choice.where or []):
+            try:
+                performed[choice.index].append(pattern_of(chosen, choice.lane))
+            except EvaluationFault as fault:
+                return None, _evaluation_refusal(
+                    fault,
+                    "%s/statements/%d/%s/where/%d/in"
+                    % (passage.pointer, choice.index, choice.kind, position),
+                )
     return performed, None
 
 
@@ -70,20 +93,20 @@ def _evaluate(document, evaluator):
     """Return (meters, performed, entries, None) or (None, None, None, refusal).
 
     meters maps each passage's name to the EvaluatedMeter in force in it, or None;
-    performed maps it to what _evaluate_plays gives; entries is what
+    performed maps it to what _evaluate_statements gives; entries is what
     _evaluate_arrangement gives, or None for a document with statements, whose one
     passage is named None.
 
     Order (section 4): the document's meter, each passage's own meter and then its
-    plays, each named pattern that none of them reaches, in the order written, and
-    then the entries of the arrangement. A refusal is located where its evaluation
-    started (section 4.3)."""
+    plays and then its voices and pitches, each named pattern that none of them reaches, in
+    the order written, and then the entries of the arrangement. A refusal is located where
+    its evaluation started (section 4.3)."""
     document_meter = None
     if document.meter is not None:
         document_meter, refusal = _evaluate_meter(document.meter, "", evaluator)
         if refusal is not None:
             return None, None, None, refusal
-    pulses = {name: pulse for name, pulse, _ in document.lanes}
+    pulses = {name: lane.pulse for name, lane in document.lanes.items()}
     meters, performed = {}, {}
     for passage in document.passages:
         meter = document_meter
@@ -92,9 +115,7 @@ def _evaluate(document, evaluator):
             if refusal is not None:
                 return None, None, None, refusal
         meters[passage.name] = meter
-        performed[passage.name], refusal = _evaluate_plays(
-            passage.plays, passage.pointer, pulses, meter, evaluator
-        )
+        performed[passage.name], refusal = _evaluate_statements(passage, pulses, meter, evaluator)
         if refusal is not None:
             return None, None, None, refusal
     reached = set()
@@ -103,11 +124,14 @@ def _evaluate(document, evaluator):
             for _, expr in meter.levels:
                 evaluator.names_reached(expr, reached)
     for passage in document.passages:
+        exprs = []
         for play in passage.plays:
-            evaluator.names_reached(play.pattern, reached)
-            for accent in play.accents:
-                if not isinstance(accent, LevelName):
-                    evaluator.names_reached(accent, reached)
+            exprs += [play.pattern] + play.accents
+        for choice in passage.choices:
+            exprs += [chosen for _, chosen in choice.where or []]
+        for expr in exprs:
+            if not isinstance(expr, LevelName):
+                evaluator.names_reached(expr, reached)
     for name, expr in document.patterns.items():
         if name in reached:
             continue
@@ -185,25 +209,47 @@ def _shifts(shifts, bar):
     return told
 
 
-def _lane(pulse, stratum, pattern, accents, breaks, changes, shifts, bar):
-    """breaks, changes and shifts are the Breaks, the Changes and the Shifts that name the
-    lane; bar is the length of a bar as a Fraction of a whole note, None where no meter is
-    in force and there are none of them."""
+def _taken(onsets, choice, chosen):
+    """The voice or the step each of a lane's hits takes, onsets being all of them in order
+    from pulse 0; chosen holds the Patterns of the choice's where (sections 3.8 and 3.9)."""
+    if choice.cycle is not None:
+        return [choice.cycle[k % len(choice.cycle)] for k in range(len(onsets))]
+    # As with accents, the first that contains the hit is the one that counts.
+    first = accent_levels(set(onsets), chosen)
+    uses = [choice.otherwise] + [use for use, _ in choice.where]
+    return [uses[first.get(onset, 0)] for onset in onsets]
+
+
+def _lane(declared, pattern, accents, choices, breaks, changes, shifts, bar):
+    """declared is the document's Lane; choices maps the kind of each Choice that names it
+    to (the Choice, the Patterns of its where); breaks, changes and shifts are the Breaks, the
+    Changes and the Shifts that name it; bar is the length of a bar as a Fraction of a whole
+    note, None where no meter is in force and there are none of them."""
     period = pattern.period
     for accent in accents:
         period = lcm(period, accent.period)
+    for choice, chosen in choices.values():
+        for part in chosen:
+            period = lcm(period, part.period)
+        if choice.cycle is not None:
+            period = lcm(period, cycle_period(pattern, len(choice.cycle)))
     onsets = pattern.over(period)
     levels = accent_levels(onsets, accents)
     accented = sorted(levels)
-    lane = {"pulse": "%d/%d" % pulse}
-    if stratum is not None:
-        lane["stratum"] = stratum
+    lane = {"pulse": "%d/%d" % declared.pulse}
+    if declared.stratum is not None:
+        lane["stratum"] = declared.stratum
     lane.update(
         period=period,
         onsets=sorted(onsets),
         accented=accented,
         levels=[levels[hit] for hit in accented],
     )
+    if "voice" in choices:
+        lane["voice"] = _taken(lane["onsets"], *choices["voice"])
+    if "pitch" in choices:
+        lane["pitchUnit"] = "%d/%d" % declared.tuning.unit
+        lane["pitch"] = _taken(lane["onsets"], *choices["pitch"])
     if changes:
         lane["changes"] = _changes(lane["onsets"], pattern, changes, bar)
     moments = _shifts(shifts, bar)
@@ -224,15 +270,15 @@ def _passage(document, passage, meter, performed):
     result = {
         "lanes": {
             name: _lane(
-                pulse,
-                stratum,
+                lane,
                 *played[name],
+                {c.kind: (c, performed[c.index]) for c in passage.choices if c.lane == name},
                 [b for b in passage.breaks if name in b.lanes],
                 [c for c in passage.changes if c.lane == name],
                 [s for s in passage.shifts if s.lane == name],
                 bar,
             )
-            for name, pulse, stratum in document.lanes
+            for name, lane in document.lanes.items()
             if name in played
         }
     }
@@ -264,13 +310,18 @@ def perform(text, capabilities=None):
     one is in force in it; then each entry in order, start and length in whole notes
     as a reduced "p/q".
 
+    A lane that a voice statement names has beside those "voice": the voice of each of its
+    onsets, by name, an empty list when it has none. One that a pitch statement names has
+    "pitch", the step of each, an int, likewise, and "pitchUnit", the unit they count, as a
+    reduced "p/q" of an octave.
+
     A lane that breaks name has beside those "breaks": [{"every", "length"}], one for
     each in statement order, in whole notes as a reduced "p/q". One with constructions
     or reductions has "changes": [{"type", "start", "at"}], in the order their spans
     begin, at holding for each of the lane's onsets when it comes or goes. One that
     phase-shift-locks move has "shifts": [{"at", "offset"}], each moment at which it
     moves and where it is from then on. Its hits are given as if there were none of
-    these; heard and sounds take them into account.
+    these; hit_at, heard and sounds take them into account.
 
     A refused document gives {"refused": [refusal, ...]}, each refusal holding its
     kind and the fields its kind carries in section 4.3. capabilities, when given, is
@@ -311,9 +362,17 @@ def _offset(shifts, time):
     return shifts[begun - 1]["offset"] if begun else 0
 
 
-def heard(lane, pulse):
-    """The accent level at which a pulse of a lane sounds (sections 3.4 and 4.3): 1 the
-    strongest, 0 for a hit that is not accented, and None when the pulse does not sound.
+def _place(ordered, item):
+    """Where item stands in a list in ascending order, or None when it is not there."""
+    place = bisect_left(ordered, item)
+    return place if place < len(ordered) and ordered[place] == item else None
+
+
+def hit_at(lane, pulse):
+    """What a pulse of a lane sounds as (sections 3.4, 3.8, 3.9 and 4.3), or None when it does
+    not sound: {"level"}, the accent level, 1 the strongest and 0 for a hit that is not
+    accented, with "voice", a name, where the lane gives voices, and "pitch", a step, where it
+    gives steps.
 
     lane is a lane of a result of perform, at its root or in a passage; pulse is an
     int of 0 or more, counted from where the lane's pulses do."""
@@ -323,20 +382,31 @@ def heard(lane, pulse):
         if time % every >= every - length:
             return None
     onset = (pulse - _offset(lane.get("shifts", []), time)) % lane["period"]
-    if onset not in lane["onsets"]:
+    hit = _place(lane["onsets"], onset)
+    if hit is None:
         return None
     if "changes" in lane:
         # The change whose span began last decides, or the first before any has begun.
         begun = [c for c in lane["changes"] if Fraction(c["start"]) <= time]
         change = begun[-1] if begun else lane["changes"][0]
-        came_or_went = time >= Fraction(change["at"][lane["onsets"].index(onset)])
+        came_or_went = time >= Fraction(change["at"][hit])
         if came_or_went != (change["type"] == "construction"):
             return None
-    if onset not in lane["accented"]:
-        return 0
-    return lane["levels"][lane["accented"].index(onset)]
+    accent = _place(lane["accented"], onset)
+    sounding = {"level": 0 if accent is None else lane["levels"][accent]}
+    for field in ("voice", "pitch"):
+        if field in lane:
+            sounding[field] = lane[field][hit]
+    return sounding
+
+
+def heard(lane, pulse):
+    """The accent level at which a pulse of a lane sounds, 0 for a hit that is not
+    accented, or None when it does not sound: see hit_at."""
+    hit = hit_at(lane, pulse)
+    return None if hit is None else hit["level"]
 
 
 def sounds(lane, pulse):
     """Whether a pulse of a lane sounds, at any level: see heard."""
-    return heard(lane, pulse) is not None
+    return hit_at(lane, pulse) is not None

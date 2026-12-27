@@ -1,0 +1,20 @@
+{
+  "case": "voice-design-example",
+  "description": "A hat that opens on the last eighth, and toms whose cycle of three does not divide their five hits.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "open"]}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "hat", "pattern": {"euclid": [8, 16]}}},
+      {"voice": {"lane": "hat", "where": [{"use": "open", "in": {"residue": [16, [14]]}}], "else": "closed"}},
+      {"play": {"lane": "toms", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "low", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "hat": {"pulse": "1/16", "period": 16, "onsets": [0, 2, 4, 6, 8, 10, 12, 14], "accented": [], "voice": ["closed", "closed", "closed", "closed", "closed", "closed", "closed", "open"]},
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "voice": ["low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high", "low", "low", "high"]}
+    }
+  }
+}

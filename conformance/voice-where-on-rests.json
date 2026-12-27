@@ -1,0 +1,17 @@
+{
+  "case": "voice-where-on-rests",
+  "description": "An item that holds only rests chooses for no hit, and its period counts all the same.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"residue": [6, [1]]}}], "else": "low"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], "accented": [], "voice": ["low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low", "low"]}
+    }
+  }
+}

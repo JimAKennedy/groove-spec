@@ -3,7 +3,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/JimAKennedy/groove-spec/schema/groove-spec.schema.json",
   "title": "Groove spec document",
-  "description": "Versions 1, 2 and 3 of the groove spec language (docs/language-design.md section 4). Written by hand from the kernel.",
+  "description": "Versions 1 to 4 of the groove spec language (docs/language-design.md section 4). Written by hand from the kernel.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -101,6 +101,18 @@
       },
       "then": {
         "$ref": "#/$defs/document3"
+      },
+      "else": {
+        "if": {
+          "properties": {
+            "schemaVersion": {
+              "const": 4
+            }
+          }
+        },
+        "then": {
+          "$ref": "#/$defs/document4"
+        }
       }
     }
   },
@@ -1211,6 +1223,409 @@
         "lane",
         "span",
         "offset"
+      ],
+      "additionalProperties": false
+    },
+    "text": {
+      "$comment": "For whoever reads the document. It has no part in what is played.",
+      "type": "string"
+    },
+    "lane4": {
+      "type": "object",
+      "properties": {
+        "pulse": {
+          "$ref": "#/$defs/pulse"
+        },
+        "stratum": {
+          "enum": [
+            "low",
+            "mid",
+            "high"
+          ]
+        },
+        "articulation": {
+          "$ref": "#/$defs/reserved"
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        },
+        "voices": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "pitch": {
+          "$ref": "#/$defs/tuning"
+        }
+      },
+      "required": [
+        "pulse"
+      ],
+      "additionalProperties": false
+    },
+    "passage4": {
+      "type": "object",
+      "properties": {
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/statement4"
+          }
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "statements"
+      ],
+      "additionalProperties": false
+    },
+    "statement4": {
+      "type": "object",
+      "properties": {
+        "play": {
+          "$ref": "#/$defs/play2"
+        },
+        "voice": {
+          "$ref": "#/$defs/voice"
+        },
+        "pitch": {
+          "$ref": "#/$defs/pitch"
+        },
+        "role": {
+          "$ref": "#/$defs/reserved"
+        },
+        "relation": {
+          "$ref": "#/$defs/reserved"
+        },
+        "process": {
+          "$ref": "#/$defs/process"
+        },
+        "section": {
+          "$ref": "#/$defs/reserved"
+        },
+        "require": {
+          "$ref": "#/$defs/reserved"
+        },
+        "prefer": {
+          "$ref": "#/$defs/reserved"
+        },
+        "lock": {
+          "$ref": "#/$defs/reserved"
+        },
+        "law": {
+          "$ref": "#/$defs/reserved"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "document4": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": true,
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        },
+        "ensemble": {
+          "type": "object",
+          "properties": {
+            "lanes": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/name"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/lane4"
+              }
+            },
+            "template": {
+              "$ref": "#/$defs/reserved"
+            }
+          },
+          "required": [
+            "lanes"
+          ],
+          "additionalProperties": false
+        },
+        "patterns": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/pattern4"
+          }
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/statement4"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/reserved"
+        },
+        "hints": {
+          "$ref": "#/$defs/reserved"
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "passages": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/passage4"
+          }
+        },
+        "arrangement": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        }
+      },
+      "required": [
+        "ensemble"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "statements"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "passages"
+                ]
+              },
+              {
+                "required": [
+                  "arrangement"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "passages",
+            "arrangement"
+          ],
+          "not": {
+            "required": [
+              "statements"
+            ]
+          }
+        }
+      ]
+    },
+    "voice": {
+      "$comment": "Section 3.8. That the lane has voices, and that each voice given is one of them, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "cycle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "where": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "use": {
+                "$ref": "#/$defs/name"
+              },
+              "in": {
+                "$ref": "#/$defs/accentItem"
+              }
+            },
+            "required": [
+              "use",
+              "in"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "else": {
+          "$ref": "#/$defs/name"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "cycle"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "where"
+                ]
+              },
+              {
+                "required": [
+                  "else"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "where",
+            "else"
+          ],
+          "not": {
+            "required": [
+              "cycle"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "unit": {
+      "$comment": "A fraction of an octave.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]*/[1-9][0-9]* octave$"
+    },
+    "tuning": {
+      "$comment": "Section 3.9. Step 0 is the drum's own sound.",
+      "type": "object",
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/unit"
+        },
+        "range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/int64"
+                }
+              ],
+              "maximum": 0
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/int64"
+                }
+              ],
+              "minimum": 0
+            }
+          ]
+        }
+      },
+      "required": [
+        "unit",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "pitch": {
+      "$comment": "Section 3.9. That the lane has pitch, and that each step is in its range, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "cycle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/int64"
+          }
+        },
+        "where": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "use": {
+                "$ref": "#/$defs/int64"
+              },
+              "in": {
+                "$ref": "#/$defs/accentItem"
+              }
+            },
+            "required": [
+              "use",
+              "in"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "else": {
+          "$ref": "#/$defs/int64"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "cycle"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "where"
+                ]
+              },
+              {
+                "required": [
+                  "else"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "where",
+            "else"
+          ],
+          "not": {
+            "required": [
+              "cycle"
+            ]
+          }
+        }
       ],
       "additionalProperties": false
     }

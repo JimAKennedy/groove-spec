@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lane-title",
+  "description": "Only the document has a title, and not a lane.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"kick": {"pulse": "1/16", "title": "x"}}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/kick/title"}]
+  }
+}

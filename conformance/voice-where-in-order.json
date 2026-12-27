@@ -1,0 +1,15 @@
+{
+  "case": "voice-where-in-order",
+  "description": "The places of a voice are evaluated in the order written.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "y"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "where": [{"use": "y", "in": {"residue": [4, [4]]}}, {"use": "y", "in": {"ref": "n"}}], "else": "x"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/voice/where/0/in"}]
+  }
+}

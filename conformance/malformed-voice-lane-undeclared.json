@@ -1,0 +1,15 @@
+{
+  "case": "malformed-voice-lane-undeclared",
+  "description": "A voice names a declared lane.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "tom", "cycle": ["low"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/voice/lane"}]
+  }
+}

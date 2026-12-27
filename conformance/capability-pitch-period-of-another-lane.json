@@ -1,0 +1,17 @@
+{
+  "case": "capability-pitch-period-of-another-lane",
+  "description": "The steps of one lane do not lengthen another.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}, "tom": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+    "statements": [
+      {"play": {"lane": "bass", "pattern": {"residue": [1, [0]]}}},
+      {"play": {"lane": "tom", "pattern": {"residue": [1, [0]]}}},
+      {"pitch": {"lane": "tom", "cycle": [0, 1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 4, "operators": ["euclid", "residue"], "pitch": {"units": ["1/12 octave"], "range": [-3, 3]}, "maxPeriod": 1},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "tom", "unsupported": "period", "name": "", "needs": 2, "limit": 1}]
+  }
+}

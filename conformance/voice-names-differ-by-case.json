@@ -1,0 +1,17 @@
+{
+  "case": "voice-names-differ-by-case",
+  "description": "Two voices may differ only in their capitals.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"a": {"pulse": "1/16", "voices": ["x", "X"]}}},
+    "statements": [
+      {"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}},
+      {"voice": {"lane": "a", "cycle": ["x", "X"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "a": {"pulse": "1/16", "period": 2, "onsets": [0, 1], "accented": [], "voice": ["x", "X"]}
+    }
+  }
+}

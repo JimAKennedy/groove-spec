@@ -1,0 +1,14 @@
+{
+  "case": "malformed-voices-not-a-name",
+  "description": "A voice's name is formed as a lane's is.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "hi.gh"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/toms/voices/1"}]
+  }
+}

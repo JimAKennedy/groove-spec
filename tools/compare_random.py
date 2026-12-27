@@ -1,0 +1,365 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Compare `groovespec json` with the Python evaluator over random specs, most of them good
+and the rest broken by a change or a few.
+
+    python3 tools/compare_random.py <path to groovespec> [--seed N] [--count N] [--only I]
+
+The two share no code. The seed is printed first and comes from the clock unless given, so each
+run looks at new specs, and a difference is printed with what makes its spec again. A period or an
+amount of work that is beyond the library's own limit is not a difference (section 4.3 of the
+language design), and such specs are counted and passed over.
+
+Exit status: 0 when every spec agrees, 1 when one does not or the specs were not varied enough
+to mean anything, 2 for wrong use.
+"""
+
+import argparse
+import collections
+import json
+import multiprocessing
+import os
+import random
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from compare_command import compare  # which puts the evaluator on the path
+from groovespec import perform
+
+COUNT = 12000
+SECONDS = 20  # for one spec, which takes a few hundredths of one
+OWN_LIMITS = ("period-too-long", "too-much-work")  # an evaluator's, and not the language's
+KINDS = ("malformed", "unsupported", "invalid-argument", "unknown-name", "circular-name",
+         "passage-length", "missing-capability")
+NEWEST = 4
+PULSES = ("1/16", "1/16", "1/8", "1/12", "2/32", "3/16", "1/4")
+OPERATORS = ("euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref")
+PROCESSES = ("break", "construction", "reduction", "phase-shift-lock")
+RESERVED = ("role", "relation", "section", "require", "prefer", "lock", "law")
+# What a value is changed to when a spec is broken. None is large: Python has no limits of its own.
+ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], [1, 1], {}, {"bars": 1},
+       {"ref": "p0"}, {"euclid": [3, 8]}, {"meter": "bar"})
+KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
+        "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
+        "voices", "voice", "cycle", "where", "use", "in", "else", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid")
+
+
+class Writer:
+    """Writes one spec, and perhaps an engine's declaration, from a random.Random."""
+
+    def __init__(self, r):
+        self.r = r
+        self.version = r.choice((1, 2, 3, 3, 4, 4, 4))
+        self.names = ["p%d" % i for i in range(r.randrange(4))]
+        self.lanes = r.sample(["kick", "snare", "hat", "toms"], r.randint(1, 4))
+        self.voices = {lane: r.sample(("low", "mid", "high", "open", "p0"), r.randint(1, 4))
+                       for lane in self.lanes if self.version >= 4 and self.chance(50)}
+        self.tunings = {lane: (r.choice(("1/12", "2/24", "1/24", "3/2")), -r.randint(0, 4), r.randint(0, 4))
+                        for lane in self.lanes if self.version >= 4 and self.chance(50)}
+
+    def chance(self, percent):
+        return self.r.random() * 100 < percent
+
+    def odd(self):
+        """A value of its own, since a later change may alter it."""
+        return json.loads(json.dumps(self.r.choice(ODD)))
+
+    def leaf(self):
+        r = self.r
+        kind = r.choice(("euclid", "euclid", "residue", "residue", "cells", "fixed", "ref"))
+        n = r.choice((1, 2, 3, 4, 5, 6, 7, 8, 8, 12, 16, 16, 16, 24))
+        if kind == "ref" and self.names:
+            return {"ref": r.choice(self.names) if self.chance(98) else "nowhere"}
+        if kind == "residue":
+            return {"residue": [n, r.sample(range(n + self.chance(1)), r.randint(1, min(n, 4)))]}
+        if kind == "cells":
+            return {"cells": [r.randint(1, 5) for _ in range(r.randint(1, 5))]}
+        if kind == "fixed":
+            return {"fixed": r.sample(range(n), r.randint(0, min(n, 6))), "steps": n}
+        return {"euclid": [r.randint(0, n + self.chance(1)), n]}
+
+    def pattern(self, level=1):
+        """An expression; one in a hundred of the deepest is a level too deep."""
+        r = self.r
+        if level > 4 or (level == 4 and not self.chance(1)) or self.chance(35 + 15 * level):
+            return self.leaf()
+        op = r.choice(("union", "intersect", "complement", "rotate"))
+        if op == "complement":
+            return {op: self.pattern(level + 1)}
+        if op == "rotate":
+            return {op: [self.pattern(level + 1), r.randint(-20, 20)]}
+        return {op: [self.pattern(level + 1) for _ in range(r.randint(1, 3))]}
+
+    def meter(self):
+        r = self.r
+        form = r.randrange(3)
+        if form == 0:
+            return r.choice(("4/4", "3/4", "6/8"))
+        if form == 1:
+            return {"groups": [r.randint(1, 4) for _ in range(r.randint(1, 4))], "pulse": r.choice(PULSES)}
+        levels = [{"name": "bar", "pattern": {"residue": [r.choice((2, 3, 4, 8, 16)), [0]]}}]
+        for name in r.sample(("half", "beat", "phrase"), r.randint(0, 2)):
+            levels.insert(r.randint(0, len(levels)), {"name": name, "pattern": self.leaf()})
+        return {"pulse": r.choice(PULSES), "levels": levels}
+
+    def accent_item(self, metered):
+        if self.version >= 2 and self.chance(30 if metered else 1):
+            return {"meter": self.r.choice(("bar", "bar", "bar", "beat", "beat", "half"))}
+        return self.pattern(2)
+
+    def play(self, lane, metered):
+        play = {"lane": lane, "pattern": self.pattern()}
+        if self.chance(40):
+            play["accent"] = self.accent_item(metered)
+            if self.version >= 2 and self.chance(50):
+                play["accent"] = [self.accent_item(metered) for _ in range(self.r.randint(1, 3))]
+        return {"play": self.shuffled(play)}
+
+    def voice(self, lane, metered):
+        names = self.voices[lane]
+        return self.choice("voice", lane, metered, lambda: self.r.choice(names) if self.chance(99.7) else "nobody")
+
+    def pitch(self, lane, metered):
+        _, low, high = self.tunings[lane]
+        return self.choice("pitch", lane, metered, lambda: self.r.randint(low, high) if self.chance(99.7) else high + 1)
+
+    def choice(self, key, lane, metered, one):
+        r = self.r
+        if self.chance(50):
+            return {key: self.shuffled({"lane": lane, "cycle": [one() for _ in range(r.randint(1, 7))]})}
+        places = [self.shuffled({"use": one(), "in": self.accent_item(metered)}) for _ in range(r.randint(1, 3))]
+        return {key: self.shuffled({"lane": lane, "where": places, "else": one()})}
+
+    def shuffled(self, members):
+        """The same object with its keys in another order, now and then."""
+        if self.chance(80):
+            return members
+        return dict(self.r.sample(list(members.items()), len(members)))
+
+    def processes(self):
+        r = self.r
+        found, free = [], collections.defaultdict(int)  # where each lane's next span may start
+        for _ in range(r.randint(0, 4)):
+            kind = r.choice(PROCESSES)
+            if kind == "break":
+                every = r.randint(2, 8)
+                found.append({"type": kind, "lanes": r.sample(self.lanes, r.randint(1, len(self.lanes))),
+                              "every": {"bars": every}, "length": {"bars": r.randint(1, every - 1)}})
+                continue
+            lane = r.choice(self.lanes)
+            key = lane, kind == "phase-shift-lock"
+            start = free[key] + r.randint(0, 4) - self.chance(2)
+            end = start + r.randint(1, 12)
+            free[key] = end
+            process = {"type": kind, "lane": lane, "span": [max(start, 0), end]}
+            if kind == "phase-shift-lock":
+                process["offset"] = r.randint(-20, 20)
+            found.append(process)
+        return [{"process": self.shuffled(process)} for process in found]
+
+    def statements(self, metered, every_lane):
+        r = self.r
+        lanes = self.lanes if every_lane and self.chance(98) else r.sample(self.lanes, r.randint(0, len(self.lanes)))
+        statements = [self.play(lane, metered) for lane in lanes]
+        if self.version >= 3 and metered:
+            statements += self.processes()
+        # Whether or not the lane is played.
+        choices = [self.voice(lane, metered) for lane in self.voices if self.chance(60)]
+        choices += [self.pitch(lane, metered) for lane in self.tunings if self.chance(60)]
+        r.shuffle(choices)
+        statements += choices
+        if self.chance(2):
+            statements.append({r.choice(RESERVED): self.odd()})
+        return r.sample(statements, len(statements))
+
+    def comment(self, to):
+        if self.chance(10 if self.version >= 4 else 0.3):
+            to["comment"] = self.r.choice(("", "a comment", "caf\u00e9 \"quoted\"\n"))
+        return to
+
+    def spec(self):
+        r = self.r
+        metered = self.version >= 2 and self.chance(75)
+        spec = {"schemaVersion": self.version}
+        if self.version >= 4 and self.chance(20):
+            spec["title"] = "a title"
+        self.comment(spec)
+        lanes = {}
+        for lane in self.lanes:
+            lanes[lane] = self.comment({"pulse": r.choice(PULSES)})
+            if self.chance(20):
+                lanes[lane]["stratum"] = r.choice(("low", "mid", "high"))
+            if lane in self.voices:
+                lanes[lane]["voices"] = self.voices[lane]
+            if lane in self.tunings:
+                unit, low, high = self.tunings[lane]
+                lanes[lane]["pitch"] = self.shuffled({"unit": unit + " octave", "range": [low, high]})
+        spec["ensemble"] = {"lanes": lanes}
+        if self.names:
+            spec["patterns"] = {name: self.pattern() for name in self.names}
+        if metered:
+            spec["meter"] = self.meter()
+        if self.version == 1 or self.chance(50):
+            spec["statements"] = self.statements(metered, True)
+            return self.shuffled(spec)
+        passages, in_bars = {}, {}
+        for name in r.sample("ABC", r.randint(1, 3)):
+            own = self.chance(25)
+            passages[name] = self.comment({"meter": self.meter()} if own else {})
+            passages[name]["statements"] = self.statements(metered or own, False)
+            in_bars[name] = metered or own
+        spec["passages"] = passages
+        spec["arrangement"] = []
+        for _ in range(r.randint(1, 5)):
+            name = r.choice(list(passages))
+            if in_bars[name] and self.chance(70):
+                spec["arrangement"].append({"passage": name, "bars": r.randint(1, 16)})
+            else:
+                spec["arrangement"].append(
+                    {"passage": name, "pulses": 48 * r.randint(1, 4) + self.chance(5), "of": r.choice(self.lanes)})
+        return self.shuffled(spec)
+
+    def declaration(self):
+        r = self.r
+        version = r.randint(1, 4)
+        made = {"capabilitiesVersion": version,
+                "operators": [op for op in OPERATORS if self.chance(90)]}
+        optional = {"accent": self.chance(80), "maxLanes": r.randint(1, 4), "maxPeriod": r.choice((4, 16, 64, 256)),
+                    "pulses": sorted(set(r.choices(PULSES, k=5)))}
+        if version >= 2:
+            optional.update(accentLevels=r.randint(1, 3), arrangement=self.chance(85))
+        if version >= 3:
+            optional.update(processes=[p for p in PROCESSES if self.chance(80)],
+                            maxPassages=r.randint(1, 3), maxEntries=r.randint(1, 5))
+        if version >= 4:
+            optional.update(maxVoices=r.randint(1, 4),
+                            pitch={"units": [unit + " octave" for unit in r.sample(("1/12", "1/24", "3/2"), r.randint(0, 3))],
+                                   "range": [-r.randint(0, 4), r.randint(0, 4)]})
+        made.update({key: value for key, value in optional.items() if self.chance(50)})
+        return made
+
+    def broken(self, spec):
+        """`spec` with one change somewhere in it."""
+        r = self.r
+        odd = self.odd()
+        if self.version >= 4 and self.chance(10):  # both at once, to see which is judged first
+            spec.update(r.sample([("title", odd), ("comment", 4)], 2))
+            return spec
+        places, pending = [], [spec]
+        while pending:
+            holder = pending.pop()
+            keys = list(holder) if isinstance(holder, dict) else range(len(holder))
+            places += [(holder, key) for key in keys]
+            pending += [holder[key] for key in keys if isinstance(holder[key], (dict, list))]
+        holder, key = r.choice(places)
+        change = r.randrange(5)
+        if change == 0:
+            del holder[key]
+        elif change == 1:
+            holder[key] = odd
+        elif change == 2 and type(holder[key]) is int:
+            holder[key] += r.choice((-1, 1))
+        elif change == 3:  # what stands somewhere else in the spec
+            other, there = r.choice(places)
+            holder[key] = json.loads(json.dumps(other[there]))
+        elif isinstance(holder, dict):
+            # A key renamed, or another added.
+            holder[r.choice(KEYS)] = holder.pop(key) if self.chance(50) else odd
+        else:
+            holder.append(odd)
+        return spec
+
+
+def question(seed, index):
+    """(the text of spec `index` from `seed`, and of a declaration or None), as bytes"""
+    writer = Writer(random.Random("%d:%d" % (seed, index)))
+    spec = writer.spec()
+    if writer.chance(25):
+        for _ in range(writer.r.choice((1, 1, 1, 2, 3))):  # with two faults, the first is reported
+            spec = writer.broken(spec)
+    declaration = writer.declaration() if writer.chance(30) else None
+    text = lambda value: json.dumps(value, ensure_ascii=False).encode("utf-8")  # noqa: E731
+    return text(spec), None if declaration is None else text(declaration)
+
+
+def too_long(signum, frame):
+    raise TimeoutError
+
+
+def answer(asked):
+    """(what became of the spec, how the two differ or None)"""
+    signal.signal(signal.SIGALRM, too_long)
+    signal.alarm(SECONDS)
+    try:
+        return compared(*asked)
+    except TimeoutError:
+        return "failed", "no answer in %d seconds" % SECONDS
+    finally:
+        signal.alarm(0)
+
+
+def compared(command, seed, index):
+    spec, declaration = question(seed, index)
+    arguments = [command, "json", "-"]
+    with tempfile.TemporaryDirectory() if declaration else open(os.devnull) as scratch:
+        if declaration:
+            engine = Path(scratch) / "engine.json"
+            engine.write_bytes(declaration)
+            arguments += ["--engine", str(engine)]
+        ran = subprocess.run(arguments, input=spec, capture_output=True)
+    if ran.returncode not in (0, 1) or ran.stderr:
+        return "failed", "exit status %d: %s" % (ran.returncode, ran.stderr.decode("utf-8", "replace"))
+    # The library is asked first, so what is beyond its limits is never given to Python.
+    if ran.returncode == 1:
+        kind = json.loads(ran.stdout)["refused"][0]["kind"]
+        if kind in OWN_LIMITS:
+            return kind, None
+    want = perform(spec, declaration)
+    kind = want["refused"][0]["kind"] if "refused" in want else "performs"
+    if ran.returncode != (0 if kind == "performs" else 1):
+        return kind, "expected %s, got %s" % (json.dumps(want), ran.stdout.decode("utf-8"))
+    return kind, compare(want, ran.stdout)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Compare the two evaluators over random specs.")
+    parser.add_argument("command", help="the built groovespec")
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--count", type=int, default=COUNT)
+    parser.add_argument("--only", type=int, help="the one spec of this number")
+    options = parser.parse_args()
+    if not os.path.isfile(options.command):
+        parser.error("there is no %s" % options.command)
+    command = os.path.abspath(options.command)
+    seed = time.time_ns() // 10**6 % 10**9 if options.seed is None else options.seed
+    print("compare_random: seed %d" % seed, flush=True)
+
+    indices = range(options.count) if options.only is None else [options.only]
+    with multiprocessing.Pool() as pool:
+        answers = pool.map(answer, [(command, seed, i) for i in indices], chunksize=50)
+    became = collections.Counter(kind for kind, _ in answers)
+    wrong = [(i, difference) for i, (_, difference) in zip(indices, answers) if difference]
+    for index, difference in wrong[:5]:
+        spec, declaration = question(seed, index)
+        print("FAIL spec %d: %s" % (index, difference[:1000]))
+        print("  %s" % spec.decode("utf-8"))
+        if declaration:
+            print("  for the engine %s" % declaration.decode("utf-8"))
+        print("  again: python3 tools/compare_random.py %s --seed %d --only %d" % (options.command, seed, index))
+    print("compare_random: %d specs, %d differ; %s" % (
+        len(answers), len(wrong), ", ".join("%d %s" % (n, kind) for kind, n in became.most_common())))
+    if wrong:
+        return 1
+    if options.only is None and options.count >= COUNT:
+        few = [kind for kind in KINDS if became[kind] < options.count // 1000]
+        if few or became["performs"] < options.count // 3:
+            print("FAIL: too few of these to mean anything: %s" % ", ".join(few or ["performs"]))
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

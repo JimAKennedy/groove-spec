@@ -1,0 +1,17 @@
+{
+  "case": "voice-cycle-and-accents",
+  "description": "The accents and the cycle each lengthen the lane, and each keeps its own count.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [3, 8]}, "accent": {"residue": [3, [0]]}}},
+      {"voice": {"lane": "toms", "cycle": ["low", "high"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "toms": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30, 32, 35, 38, 40, 43, 46], "accented": [0, 3, 6, 24, 27, 30], "voice": ["low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high", "low", "high"]}
+    }
+  }
+}

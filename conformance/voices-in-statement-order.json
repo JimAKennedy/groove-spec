@@ -1,0 +1,17 @@
+{
+  "case": "voices-in-statement-order",
+  "description": "Voices are evaluated in the order of their statements, and not of their lanes.",
+  "document": {
+    "schemaVersion": 4,
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16", "voices": ["closed", "open"]}, "toms": {"pulse": "1/16", "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "toms", "pattern": {"euclid": [4, 16]}}},
+      {"play": {"lane": "hat", "pattern": {"euclid": [4, 16]}}},
+      {"voice": {"lane": "toms", "where": [{"use": "high", "in": {"euclid": [5, 4]}}], "else": "low"}},
+      {"voice": {"lane": "hat", "where": [{"use": "open", "in": {"ref": "nowhere"}}], "else": "closed"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/2/voice/where/0/in"}]
+  }
+}
