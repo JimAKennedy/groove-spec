@@ -225,7 +225,7 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Vision:** A person can write a scale as a sieve, let a law or a cycle choose from it, and hear the
 harmony turn when the next passage has other moduli.
 **Branch:** milestone/M010-pitch
-**Status:** in-progress
+**Status:** done
 **Demo:** A lane of notes a quarter tone apart, drawn from a sieve on 8 and 5 and then from one on 11 and 13 with the same
 seed, in a MIDI file that sounds at the right pitches.
 
