@@ -225,7 +225,7 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Vision:** A person can write a scale as a sieve, let a law or a cycle choose from it, and hear the
 harmony turn when the next passage has other moduli.
 **Branch:** milestone/M010-pitch
-**Status:** planned
+**Status:** in-progress
 **Demo:** A lane of notes a quarter tone apart, drawn from a sieve on 8 and 5 and then from one on 11 and 13 with the same
 seed, in a MIDI file that sounds at the right pitches.
 
@@ -239,7 +239,8 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Depends:** M009/S03
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M010-S01.md
-**Status:** open
+**Plan:** M010-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -247,6 +248,7 @@ pitch. S03 depends on S02 because the example engine plays all three.
 - [ ] A law or a cycle chooses from the members of a pattern within the lane's range
 - [ ] Two ways of writing one sieve give the same notes
 - [ ] A sieve on 11, 13, 17, 19 and 23 can be chosen from, without listing its period
+- [ ] A law in a passage can draw as it would in another passage, so one line can be heard in two sieves
 - [ ] What is said of Xenakis's practice has been checked against a published source, or is not a case
 
 | ID | Item | Lands in | Verification | Status |
@@ -254,6 +256,7 @@ pitch. S03 depends on S02 because the example engine plays all three.
 | VC25 | A lane's pitch has an origin and a range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `open` |
 | VC26 | A pitch is chosen from a sieve, by a law or in turn (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
 | VC27 | Moduli change from one passage to the next (Step 4). Partly there: patterns do already | `conformance/`, `README.md` | The milestone's demo as a case, under token `conformance` | `open` |
+| VC39 | `like`: a law draws as if it stood in another passage (added by the owner, 2026-12-27) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
 | VC28 | Whether a number is in a sieve is found without its period (Step 4) | `src/`, `include/groovespec/` | Token `unit` over sieves beyond the limit | `open` |
 
 ### Slice M010/S02 — Notes have length and loudness
@@ -261,6 +264,7 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Depends:** M010/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M010-S02.md
+**Plan:** M010-S02-plan.md
 **Status:** open
 
 **Definition of Done**
@@ -279,17 +283,20 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Depends:** M010/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples
 **Evidence:** evidence/M010-S03.md
+**Plan:** M010-S03-plan.md
 **Status:** open
 
 **Definition of Done**
 
 - [ ] Pitches, lengths and dynamics are written to MIDI, and one finer than a semitone sounds at its pitch
 - [ ] What the engine cannot write is refused
+- [ ] A hit in the JavaScript module says its voice, step, length and dynamic, drawn or not
 - [ ] The owner has heard the demo
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | VC31 | Melodic MIDI (Proposed milestones) | `examples/midi-engine/` | Token `examples`, the file read back | `open` |
+| VC40 | The JavaScript module says what each hit takes (added by the owner, 2026-12-27) | `web/` | Token `wasm`, its hits compared with `hitAt` | `open` |
 
 ## Milestone M011 — A field can change as it plays
 
