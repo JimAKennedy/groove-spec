@@ -22,6 +22,7 @@
 #include "grid.h"
 #include "json_writer.h"
 #include "needs.h"
+#include "page.h"
 #include "place.h"
 
 namespace groovespec::command {
@@ -31,11 +32,13 @@ constexpr const char* kUsage =
     "usage: groovespec check SPEC [--engine DECLARATION] [--seed N]\n"
     "       groovespec json  SPEC [--engine DECLARATION] [--seed N]\n"
     "       groovespec needs SPEC\n"
+    "       groovespec page  SPEC [--seed N]\n"
     "       groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]\n"
     "\n"
     "  check   say whether a spec is valid, or what is wrong and where\n"
     "  json    print what a spec plays, or why it is refused, as JSON\n"
     "  needs   print what an engine must have to play a spec, as its declaration\n"
+    "  page    print a web page that lays a spec out, to read, print or send\n"
     "  show    print what sounds, bar by bar\n"
     "\n"
     "SPEC is a file, or - for standard input.\n"
@@ -87,7 +90,8 @@ std::variant<Request, Misuse> parse(const std::vector<std::string>& arguments) {
   request.command = arguments[0];
   const bool takesEngine = request.command == "check" || request.command == "json";
   const bool takesRange = request.command == "show";
-  if (!takesEngine && !takesRange && request.command != "needs")
+  const bool takesSeed = takesEngine || takesRange || request.command == "page";
+  if (!takesSeed && request.command != "needs")
     return Misuse{"there is no command '" + request.command + "'"};
   std::optional<std::string> spec;
   for (std::size_t i = 1; i < arguments.size(); ++i) {
@@ -101,7 +105,7 @@ std::variant<Request, Misuse> parse(const std::vector<std::string>& arguments) {
       request.range = ++i < arguments.size() ? rangeOf(arguments[i]) : std::nullopt;
       if (!request.range) return Misuse{a + " needs a range such as 1-16"};
       request.counted = a;
-    } else if (a == "--seed" && (takesEngine || takesRange)) {
+    } else if (a == "--seed" && takesSeed) {
       if (request.seed) return Misuse{a + " is given twice"};
       request.seed = ++i < arguments.size() ? number(arguments[i], 0, kGreatestSeed) : std::nullopt;
       if (!request.seed)
@@ -199,6 +203,12 @@ int run(const std::vector<std::string>& arguments, std::istream& in, std::ostrea
     return kValid;
   }
   const Performance& performance = std::get<Performance>(result);
+  if (request.command == "page") {
+    Document document = std::get<Document>(read(*text));
+    if (document.seed && request.seed) document.seed = request.seed;
+    out << page(document, performance, request.spec == "-" ? "Groove spec" : std::filesystem::path(request.spec).stem().string());
+    return kValid;
+  }
   if (request.command == "show") {
     if (request.range && hasMeter(performance) != (request.counted == "--bars"))
       return misuse(hasMeter(performance)

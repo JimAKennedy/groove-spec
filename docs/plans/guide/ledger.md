@@ -359,11 +359,11 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG50 | A command writes a spec as a web page (the owner's request) | `tools/groovespec/` | Token `unit` over every case that performs and each kind of refusal | `open` |
+| GG50 | A command writes a spec as a web page (the owner's request) | `tools/groovespec/` | Token `unit` over every case that performs and each kind of refusal | `done` |
 | GG51 | The page stands alone and is safe to open: no script, nothing fetched, and no text of a spec taken for markup | `tools/groovespec/` | Token `unit` with markup in every text and name a spec may hold; token `guide`, the page opened in the browser with the network shut off | `open` |
-| GG52 | A section for the parts (the owner's request) | `tools/groovespec/` | Token `unit`, every key a lane may have found on the page | `open` |
-| GG53 | A section for the arrangement (the owner's request) | `tools/groovespec/` | Token `unit` over the cases with an arrangement, with meters that differ and an entry cut short | `open` |
-| GG54 | A section for the density table (the owner's request) | `tools/groovespec/` | Token `unit`, every cell of every case with a grid read back from the page | `open` |
+| GG52 | A section for the parts (the owner's request) | `tools/groovespec/` | Token `unit`, every key a lane may have found on the page | `done` |
+| GG53 | A section for the arrangement (the owner's request) | `tools/groovespec/` | Token `unit` over the cases with an arrangement, with meters that differ and an entry cut short | `done` |
+| GG54 | A section for the density table (the owner's request) | `tools/groovespec/` | Token `unit`, every cell of every case with a grid read back from the page | `done` |
 
 ### Slice M013/S02 — The passages, and a page worth printing
 

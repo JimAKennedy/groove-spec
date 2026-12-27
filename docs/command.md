@@ -32,11 +32,13 @@ $ groovespec --help
 usage: groovespec check SPEC [--engine DECLARATION] [--seed N]
        groovespec json  SPEC [--engine DECLARATION] [--seed N]
        groovespec needs SPEC
+       groovespec page  SPEC [--seed N]
        groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]
 
   check   say whether a spec is valid, or what is wrong and where
   json    print what a spec plays, or why it is refused, as JSON
   needs   print what an engine must have to play a spec, as its declaration
+  page    print a web page that lays a spec out, to read, print or send
   show    print what sounds, bar by bar
 
 SPEC is a file, or - for standard input.
@@ -150,6 +152,20 @@ X strongest accent, x hit, . silent
 - A spec without an arrangement loops for ever, so you see 16 bars unless you ask for others.
 - A spec with no meter has no bars. It is counted in whole notes, and `--whole-notes` takes the place of `--bars`.
   <!-- [verified: CommandShow.WithoutAMeterCountsWholeNotes] -->
+
+### `page`: how is it laid out?
+
+`page` prints a web page that lays a spec out: its parts, its arrangement and its densities. Put it in a file and open that in a browser:
+
+```bash
+groovespec page density.json > density.html
+```
+
+- The file needs nothing else. It runs no script and fetches nothing, so you can send it to someone who has none of these tools. <!-- [verified: CommandPage.StandsAlone] -->
+- **Parts** has a row for each lane, with its pulse and whatever else the spec says of it.
+- **Arrangement** has the entries in order. Their bars are counted through the whole piece, as `--bars` of `show` counts them. <!-- [verified: CommandPage.TheArrangementIsInOrder] -->
+- **Density** is there where the spec has a `grid`. Each cell has its chance in figures, with `none` for `"0/1"` and `all` for `"1/1"`. The shading is as high as the chance, and slopes where it moves. <!-- [verified: CommandPage.TheDensityTableIsTheGrid] -->
+- The title of the spec heads the page. Without one, the name of the file does.
 
 ### `json`: the result, for a program
 

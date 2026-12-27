@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — The command, and every section but the passages
+- [x] Task 1 — The command, and every section but the passages
 - [ ] Task 2 — The page in a browser, the documents, and the slice closed
 
 ## Definition of Done

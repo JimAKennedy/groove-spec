@@ -144,6 +144,12 @@ X strongest accent, x hit, . silent
 
 It is the grid of these pages as text. Bars that repeat are written once, so a long piece reads as the places where it changes.
 
+`page` lays the whole piece out as a web page, with its lanes and the order of its passages. Put it in a file, and open that in a browser or send it to someone: <!-- [verified: CommandPage.StandsAlone] -->
+
+```bash
+groovespec page toms-build.json > toms-build.html
+```
+
 And you can listen. The example engine writes a MIDI file, with a track for each lane, to drop into a DAW:
 
 <!-- runs: midi-engine toms-build.json toms-build.mid --bpm 96 -->

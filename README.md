@@ -1181,6 +1181,12 @@ entry 2, B, bar 4 of 4
 X strongest accent, x hit, . silent
 ```
 
+To see how a whole piece is laid out, or to send it to someone, write it as a web page and open that in a browser:
+
+```bash
+groovespec page toms-build.json > toms-build.html
+```
+
 [The programs](docs/command.md) covers the rest: what an engine needs to play a spec, checking
 one against an engine, and hearing it as MIDI. With no compiler, the Python evaluator in
 `python/groovespec/` performs a spec too; [Using the library](docs/library.md) says how.
