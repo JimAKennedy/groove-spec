@@ -7,7 +7,7 @@ class: gated
 **Slices:** `M008/S01` to `M008/S04` in `docs/plans/voices-and-chance/ledger.md`
 **Classification:** architectural. It adds a schema version, two statements that are neither `play` nor `process`,
 and something new to say of a hit.
-**Review:** approved 2026-12-25. See `M008-decisions.md`.
+**Review:** approved 2026-12-25, and how the first voice is guessed changed by the owner 2026-12-26. See `M008-decisions.md`.
 
 One design covers the four slices, since how a voice is chosen, how a drum is tuned and how an engine plays both are one
 question.
@@ -138,8 +138,9 @@ This puts the check where a drum machine needs it: four hat sounds sent to an in
 ## The example engine
 
 - `--note hat.open=46` gives a voice its note. A lane's name cannot hold a dot, so this cannot be taken for a lane.
-- With no `--note`, the first voice takes the note the lane would have had. Another is guessed only where
-  General MIDI has it, an `open` hat or a `low` tom. For any other the program stops and says which `--note` it needs.
+- With no `--note`, a voice is guessed by its name where General MIDI has it, an `open` hat or a `low` tom. The first voice takes
+  the note the lane would have had where its name is no such drum. For any other the program stops and says which `--note`
+  it needs.
 - `--tuned bass=36` puts a tuned lane on a channel of its own, where step 0 is note 36 and each semitone is the next note. The
   drum channel cannot tune, so a tuned lane without it is refused with that option named. The engine declares the unit
   `1/12 octave` alone.

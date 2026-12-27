@@ -11,15 +11,15 @@ class: gated
 
 - [x] Task 1 — The example engine plays voices and steps
 - [x] Task 2 — The pages put drums alone first
-- [ ] Task 3 — The owner hears the demo and reads the pages, and the slice closed
+- [x] Task 3 — The owner hears the demo and reads the pages, and the slice closed
 
 ## Definition of Done
 
-- [ ] `midi-engine` writes each voice as its own note, given by `--note hat.open=46`, or guessed only where General MIDI has that drum
-- [ ] A voice it cannot guess, and a tuned lane it was not told where to play, are refused with the option to use
-- [ ] Ahead and live still give the same hits, with their voices and steps, and live still allocates nothing
-- [ ] The command and library pages say how to write drums alone first, and then how to add voices, and every output on them is generated
-- [ ] The owner has heard the demo
+- [x] `midi-engine` writes each voice as its own note, given by `--note hat.open=46`, or guessed only where General MIDI has that drum
+- [x] A voice it cannot guess, and a tuned lane it was not told where to play, are refused with the option to use
+- [x] Ahead and live still give the same hits, with their voices and steps, and live still allocates nothing
+- [x] The command and library pages say how to write drums alone first, and then how to add voices, and every output on them is generated
+- [x] The owner has heard the demo
 
 ## Validation
 

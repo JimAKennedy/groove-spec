@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-25)
+Status: current (2026-12-26)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -254,8 +254,9 @@ $ groovespec needs voices.json
  "arrangement": false}
 ```
 
-`midi-engine` writes a note for each voice. The first in the lane's list has the note the lane would have without voices, whatever the voice is called. Another is
-guessed only where General MIDI has that drum and no voice before it took it. For the rest it tells you the option to use:
+`midi-engine` writes a note for each voice. It guesses the note from the voice's name where General MIDI has that drum, such as
+an `open` hat or a `low` tom. The first in the lane's list, if its name is no such drum, has the note the lane would have without
+voices. For any other, or where two voices would have the same note, it tells you the option to use:
 
 <!-- runs: midi-engine voices.json voices.mid --bars 4 -->
 ```console

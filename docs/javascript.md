@@ -4,7 +4,7 @@ class: gated
 
 # Using the library from JavaScript
 
-Status: current (2026-12-25)
+Status: current (2026-12-26)
 
 The library runs in a web page and under Node, as a module of two files with nothing to install. It performs a spec, says
 what is wrong with one, and tells your player which hits sound between two times. It is the same C++ library, compiled to WebAssembly,

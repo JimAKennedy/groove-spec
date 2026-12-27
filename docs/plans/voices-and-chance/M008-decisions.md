@@ -76,3 +76,16 @@ Nothing was asked: the design is approved, and the code raised no question that 
 - **Decision:** the first voice in a lane's list keeps the lane's note whatever it is called, as the design says, and a voice that would then
   have the same note is refused with both options named — **Why:** guessing the first by its name would change the approved design. A
   reader who listed `high` first found it surprising, so the owner is asked at the pause.
+
+## 2026-12-26 — the pause at M008/S04 task 3
+
+- **Q:** How should the demo, `two-sounds.mid`, be recorded? — **A:** Heard it, sounds right.
+- **Q:** Are the pages all right: `docs/command.md`, `docs/library.md`, and Voices and Tuning in the README? — **A:** Pages are fine.
+- **Q:** Should `midi-engine` choose the note of the first voice in a lane's list by the voice's name? — **A:** By name. This replaces
+  the decision of S04 task 2 to keep the lane's note, and the design is changed to say so.
+- **Decision:** the first voice still takes the lane's note where its name is no drum of General MIDI, and a `--note` for the lane still
+  comes before the name — **Why:** a hat whose first voice is `shut` plays as it did, and what a person gives is not overridden.
+- **Decision:** `closed` hat, `high` bongo and `open` conga are now known by name — **Why:** they were left out because the first voice
+  had the lane's note, and without them `["open", "closed"]` would be refused.
+- **Decision:** after the owner read the pages, one paragraph of `docs/command.md` was changed to give the new rule — **Why:** the answer
+  above makes the old one wrong.

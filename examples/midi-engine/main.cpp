@@ -72,12 +72,12 @@ int guessNote(const Track& track) {
   return 76;
 }
 
-// The drum of General MIDI for another voice of a lane than its first, where it has one.
+// The drum of General MIDI for a voice by its name, where it has one. `lane` is the lane's own note.
 std::optional<int> guessVoice(int lane, const std::string& voice) {
   static const std::map<std::pair<int, std::string>, int> kVoices = {
-      {{42, "pedal"}, 44}, {{42, "open"}, 46}, {{45, "low"}, 45},   {{45, "mid"}, 47},
-      {{45, "high"}, 50},  {{51, "bell"}, 53}, {{60, "low"}, 61},   {{63, "low"}, 64},
-      {{63, "mute"}, 62}};
+      {{42, "closed"}, 42}, {{42, "pedal"}, 44}, {{42, "open"}, 46}, {{45, "low"}, 45},
+      {{45, "mid"}, 47},    {{45, "high"}, 50},  {{51, "bell"}, 53}, {{60, "low"}, 61},
+      {{60, "high"}, 60},   {{63, "low"}, 64},   {{63, "mute"}, 62}, {{63, "open"}, 63}};
   const auto found = kVoices.find({lane, voice});
   return found == kVoices.end() ? std::nullopt : std::optional(found->second);
 }
@@ -121,7 +121,8 @@ std::variant<std::vector<std::vector<Sound>>, std::string> soundsOf(
       std::optional<int> number = track.voices.empty() ? ofLane : take(name);
       if (!number && v == 0) number = ofLane;
       if (!number && !track.tuned) {
-        number = v == 0 ? guessed : guessVoice(guessed, track.voices[v]);
+        if (!track.voices.empty()) number = guessVoice(guessed, track.voices[v]);
+        if (!number && v == 0) number = guessed;
         // Two voices on one note would sound alike.
         for (std::size_t earlier = 0; earlier < v && number; ++earlier)
           if (sounds[earlier].number == *number) {

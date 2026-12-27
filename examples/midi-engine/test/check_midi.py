@@ -290,14 +290,29 @@ def check_voices(engine, scratch):
     require([n for _, n, _ in tracks["drum"][:4]] == [(1, 40), (2, 69), (1, 31), (2, 60)],
             "a channel for each voice that is tuned")
 
-    backwards = {"schemaVersion": 4,
-                 "ensemble": {"lanes": {"toms": {"pulse": "1/4", "voices": ["high", "low"]}}},
-                 "statements": [{"play": {"lane": "toms", "pattern": {"residue": [1, [0]]}}},
-                                {"voice": {"lane": "toms", "cycle": ["high", "low"]}}]}
+    def turns(lane, *voices):
+        return {"schemaVersion": 4,
+                "ensemble": {"lanes": {lane: {"pulse": "1/4", "voices": list(voices)}}},
+                "statements": [{"play": {"lane": lane, "pattern": {"residue": [1, [0]]}}},
+                               {"voice": {"lane": lane, "cycle": list(voices)}}]}
+
+    # A voice has the drum of its own name, wherever it is in the list.
+    for lane, notes in (("toms", {"high": 50, "mid": 47, "low": 45}), ("hat", {"open": 46, "closed": 42, "pedal": 44}),
+                        ("conga", {"low": 64, "mute": 62, "open": 63}), ("bongo", {"low": 61, "high": 60})):
+        for names in (list(notes), list(notes)[::-1]):
+            _, tracks = written(turns(lane, *names))
+            require([n for _, (_, n), _ in tracks[lane][:len(names)]] == [notes[v] for v in names],
+                    "the notes of %s %s" % (lane, names))
+    # The first has the lane's note where its name is no drum, and a note that is given comes before a guess.
+    _, tracks = written(turns("toms", "floor", "high"))
+    require([n for _, (_, n), _ in tracks["toms"][:2]] == [45, 50], "a first voice whose name is no drum")
+    _, tracks = written(turns("toms", "high", "low"), "--note", "toms=60")
+    require([n for _, (_, n), _ in tracks["toms"][:2]] == [60, 45], "a lane's note comes before the voice's name")
+    clash = turns("toms", "floor", "low")
     for document, options, says in (
         (with_(half), [], "--note hat.half=N"),
         (with_(half), ["--note", "hat.half=61", "--note", "hat.none=40"], "hat.none"),
-        (backwards, [], "'low' of lane 'toms' would have note 45, which 'high' has"),
+        (clash, [], "'low' of lane 'toms' would have note 45, which 'floor' has"),
         (with_(hat), ["--note", "hat.none=40"], "hat.none"),
         (with_(tuned), [], "--tuned drum=N"),
         (with_(tuned, hard), ["--tuned", "drum=40"], "--tuned drum.hard=N"),

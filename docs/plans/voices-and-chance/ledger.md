@@ -4,7 +4,7 @@ class: gated
 
 # Voices, chance and pitch — delivery ledger
 
-Status: current (2026-12-25)
+Status: current (2026-12-26)
 
 **Source:** docs/plans/voices-and-chance/vision.md
 
@@ -123,15 +123,15 @@ S04 depends on both because the example engine plays both.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples
 **Evidence:** evidence/M008-S04.md
 **Plan:** M008-S04-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `midi-engine` writes each voice as its own note, given by `--note hat.open=46`, or guessed only where General MIDI has that drum
-- [ ] A voice it cannot guess, and a tuned lane it was not told where to play, are refused with the option to use
-- [ ] Ahead and live still give the same hits, with their voices and steps, and live still allocates nothing
-- [ ] The command and library pages say how to write drums alone first, and then how to add voices, and every output on them is generated
-- [ ] The owner has heard the demo
+- [x] `midi-engine` writes each voice as its own note, given by `--note hat.open=46`, or guessed only where General MIDI has that drum
+- [x] A voice it cannot guess, and a tuned lane it was not told where to play, are refused with the option to use
+- [x] Ahead and live still give the same hits, with their voices and steps, and live still allocates nothing
+- [x] The command and library pages say how to write drums alone first, and then how to add voices, and every output on them is generated
+- [x] The owner has heard the demo
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
