@@ -165,9 +165,9 @@ TEST(Expression, SharedSyntax) {
     EXPECT_FALSE(parsePulse(bad).has_value()) << bad;
 
   const char* expected[] = {"euclid", "residue",   "cells",  "fixed", "union",
-                            "intersect", "complement", "rotate", "ref"};
-  ASSERT_EQ(kOperatorNames.size(), 9u);
-  for (std::size_t i = 0; i < 9; ++i) EXPECT_STREQ(kOperatorNames[i], expected[i]);
+                            "intersect", "complement", "rotate", "ref", "moduli"};
+  ASSERT_EQ(kOperatorNames.size(), 10u);
+  for (std::size_t i = 0; i < 10; ++i) EXPECT_STREQ(kOperatorNames[i], expected[i]);
 }
 
 TEST(Expression, ProblemCarriesLineAndColumn) {

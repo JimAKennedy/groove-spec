@@ -1,0 +1,16 @@
+{
+  "case": "capability-moduli-behind-a-name",
+  "description": "A name is read as its pattern.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"a": {"moduli": [{"ref": "b"}, {"8": 7}]}, "b": {"residue": [8, [1]]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"ref": "a"}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "ref", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "moduli", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

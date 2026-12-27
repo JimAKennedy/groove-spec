@@ -1,0 +1,18 @@
+{
+  "case": "then-to-the-same",
+  "description": "A change to the same pattern is given all the same.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [3, 8]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": []}}], "sounds": {"from": 0, "to": 40, "pulses": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30, 32, 35, 38]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

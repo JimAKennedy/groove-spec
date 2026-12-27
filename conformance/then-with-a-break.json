@@ -1,0 +1,19 @@
+{
+  "case": "then-with-a-break",
+  "description": "A break stays on its bars.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 3, "pattern": {"euclid": [7, 8]}}, {"at": 5, "pattern": {"euclid": [5, 8]}}]}},
+      {"process": {"type": "break", "lanes": ["rim"], "every": {"bars": 4}, "length": {"bars": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "breaks": [{"every": "4/1", "length": "1/1"}], "then": [{"at": "3/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 1, 2, 3, 4, 5, 6], "accented": [], "breaks": [{"every": "4/1", "length": "1/1"}]}}, {"at": "5/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": [], "breaks": [{"every": "4/1", "length": "1/1"}]}}], "sounds": {"from": 0, "to": 140, "pulses": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30, 32, 35, 38, 40, 43, 46, 64, 65, 66, 67, 68, 69, 70, 72, 73, 74, 75, 76, 77, 78, 80, 82, 83, 85, 86, 88, 90, 91, 93, 94, 96, 98, 99, 101, 102, 104, 106, 107, 109, 110, 128, 130, 131, 133, 134, 136, 138, 139]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

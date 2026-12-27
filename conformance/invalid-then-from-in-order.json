@@ -1,0 +1,16 @@
+{
+  "case": "invalid-then-from-in-order",
+  "description": "Each change is judged whole before the next.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [0, 7], "then": [{"at": 1, "from": {"residue": [8, [0]]}}, {"at": 2, "from": {"residue": [100, [50]]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/pitch/cycle/1"}]
+  }
+}

@@ -39,6 +39,8 @@ struct Part {
 };
 std::vector<Part> partsOf(const Document& doc);
 
+struct Later;
+
 struct EvaluatedPart {
   std::optional<EvaluatedMeter> meter;  // the one in force
   std::vector<Hits> lanes;              // every play's lane, in the order of its plays
@@ -48,6 +50,14 @@ struct EvaluatedPart {
   std::vector<const Lane*> chosen;           // of each of `lanes`, itself where a choice of voices names it, or null
   std::vector<const Lane*> tuned;            // the same for a choice of steps
   std::vector<std::vector<PerformedLaw>> laws;  // of each of `lanes`, in statement order
+  std::vector<std::vector<Later>> then;         // of each of `lanes`: what it changes to, by time
+};
+
+// A lane from one of its changes to the next (design §3.5).
+struct Later {
+  Time at;
+  std::int64_t atPulse = 0;  // the lane's first pulse at or after it
+  EvaluatedPart part;        // of the lane alone, as if it had been so from the start; without a meter
 };
 
 struct EvaluatedDocument {
@@ -94,8 +104,10 @@ std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes
 
 // The document, or the first error in §4's order: the document's meter; each part, its
 // own meter, then each play's pattern, its accents and its lane's period, then its
-// choices and laws together, and then its processes; each named
-// pattern in the order written; then each entry's length.
+// choices and laws together, then its processes, and then each lane that changes, as it is from each
+// change on; each named
+// pattern in the order written; then each entry's length, and then
+// the laws a grid gives the entries.
 std::variant<EvaluatedDocument, LocatedError> evaluateDocument(const Document& doc,
                                                                Evaluator& evaluator);
 

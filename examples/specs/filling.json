@@ -1,0 +1,7 @@
+{"schemaVersion": 7,
+ "seed": 7,
+ "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+   {"law": {"lane": "rim", "keep": "1/16", "to": "1/1", "span": [0, 6]}}]}

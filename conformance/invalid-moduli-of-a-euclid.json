@@ -1,0 +1,14 @@
+{
+  "case": "invalid-moduli-of-a-euclid",
+  "description": "The length of a `euclid` is no modulus.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"euclid": [3, 8]}, {"8": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

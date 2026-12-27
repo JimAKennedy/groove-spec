@@ -102,8 +102,11 @@ The last four are there only where the lane gives them, whether a statement chos
 `pitchUnit` in `piece.performance`, as a fraction of an octave, and `origin`, if there is one, is the note that step 0 is. So this is the frequency of a hit of a lane that plays
 notes, with the pitch of `origin` in hertz as `base` and the unit's two numbers as `p` and `q`: `base * 2 ** (hit.step * p / q)`.
 
+Where a lane changes as it plays, each hit is of the lane as it is then. In `piece.performance` the lane is as it starts, and `then` has the whole of it after each change.
+
 Where a `law` keeps hits by chance, you get those it keeps, the same ones as every engine. In `piece.performance` a lane has all
-its hits in one period, as if there were no law, and `laws` beside them. To hear another draw, change the `seed` in the text of the spec and perform it again.
+its hits in one period, as if there were no law, and `laws` beside them. A chance that moves is followed pulse by pulse, and so are the chances that a `grid` gives
+each section, which are in the `laws` of the entries of `arrangement`. To hear another draw, change the `seed` in the text of the spec and perform it again.
 
 It throws a `RangeError` for a time below 0 or not finite, for more than 2^20 pulses at once, silent ones included, and for a time past
 pulse 2^53 of a lane, which a JavaScript number cannot count.

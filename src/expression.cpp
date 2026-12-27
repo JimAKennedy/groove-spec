@@ -4,16 +4,18 @@
 #include "chance.h"
 
 #include <array>
+#include <charconv>
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <system_error>
 #include <utility>
 
 namespace groovespec::detail {
 
-const std::array<const char*, 9> kOperatorNames = {"euclid", "residue",   "cells",
-                                                   "fixed",  "union",     "intersect",
-                                                   "complement", "rotate", "ref"};
+const std::array<const char*, 10> kOperatorNames = {"euclid", "residue",   "cells",
+                                                    "fixed",  "union",     "intersect",
+                                                    "complement", "rotate", "ref", "moduli"};
 
 bool isName(std::string_view s) {
   constexpr std::size_t kLongestName = 128;  // the language's limit, not an engine's (§4.2)
@@ -128,6 +130,29 @@ bool readInts(const Value& v, const std::string& pointer, Reading& r,
   return true;
 }
 
+// An object at `pointer` whose keys are integers, each written in the one shortest way, and whose
+// values are integers.
+bool readModuli(const Value& v, const std::string& pointer, Reading& r,
+                std::vector<std::pair<std::int64_t, std::int64_t>>& out) {
+  if (v.type != Value::Type::Object) {
+    fail(r, v, pointer, "the moduli to change are an object, such as {\"8\": 7}");
+    return false;
+  }
+  for (const auto& m : v.members) {
+    const std::string at = child(pointer, m.key);
+    std::int64_t from = 0, to = 0;
+    const char* const end = m.key.data() + m.key.size();
+    const auto read = std::from_chars(m.key.data(), end, from);
+    if (read.ec != std::errc() || std::to_string(from) != m.key) {
+      fail(r, m.value, at, "a modulus to change is an integer, written without + or leading zeros");
+      return false;
+    }
+    if (!readInt(m.value, at, r, to)) return false;
+    out.emplace_back(from, to);
+  }
+  return true;
+}
+
 bool isOperator(const std::string& key) {
   for (const char* name : kOperatorNames)
     if (key == name) return true;
@@ -158,6 +183,8 @@ std::optional<Pattern> readExpression(const Value& value, const std::string& poi
       unsupported(reading, m.value, child(pointer, m.key), "archetype");
       if (!op) op = &m;
       ++operators;
+    } else if (m.key == "moduli" && reading.version < 7) {
+      return fail(reading, m.value, child(pointer, m.key), "moduli needs schemaVersion 7");
     } else if (isOperator(m.key)) {
       if (!op) op = &m;
       ++operators;
@@ -237,6 +264,18 @@ std::optional<Pattern> readExpression(const Value& value, const std::string& poi
       if (!readInt(a.items[1], child(at, std::size_t{1}), reading, by)) return std::nullopt;
       if (!p) dropped = true;
       else result = Pattern::rotate(std::move(*p), by);
+    } else if (k == "moduli") {
+      if (a.type != Value::Type::Array || a.items.size() < 2 || a.items.size() > 3)
+        return fail(reading, a, at, "moduli takes an expression, an object such as {\"8\": 7}, and \"wrap\" or \"drop\" if it is to say");
+      auto p = readExpression(a.items[0], child(at, std::size_t{0}), level + 1, reading);
+      if (!p && reading.malformed) return std::nullopt;
+      std::vector<std::pair<std::int64_t, std::int64_t>> changes;
+      if (!readModuli(a.items[1], child(at, std::size_t{1}), reading, changes)) return std::nullopt;
+      const bool drop = a.items.size() == 3 && a.items[2].type == Value::Type::String && a.items[2].text == "drop";
+      if (a.items.size() == 3 && !drop && (a.items[2].type != Value::Type::String || a.items[2].text != "wrap"))
+        return fail(reading, a.items[2], child(at, std::size_t{2}), "a remainder with no room is to \"wrap\" or to \"drop\"");
+      if (!p) dropped = true;
+      else result = Pattern::moduli(std::move(*p), changes, drop ? Pattern::Room::Drop : Pattern::Room::Wrap);
     } else if (k == "ref") {
       if (a.type != Value::Type::String || !isName(a.text))
         return fail(reading, a, at,

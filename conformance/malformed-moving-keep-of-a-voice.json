@@ -1,0 +1,17 @@
+{
+  "case": "malformed-moving-keep-of-a-voice",
+  "description": "A weight does not move.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "voice": {"open": 1}, "to": "1/1", "span": [0, 4]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law"}]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-key-beyond-64-bits",
+  "description": "A modulus fits in 64 bits.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [1]]}, {"9223372036854775808": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/1/9223372036854775808"}]
+  }
+}

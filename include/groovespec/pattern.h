@@ -19,6 +19,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace groovespec {
@@ -26,7 +27,10 @@ namespace groovespec {
 // A moved-from Pattern may only be assigned to or destroyed.
 class Pattern {
 public:
-    enum class Op { Euclid, Residue, Cells, Fixed, Union, Intersect, Complement, Rotate, Ref };
+    enum class Op { Euclid, Residue, Cells, Fixed, Union, Intersect, Complement, Rotate, Ref, Moduli };
+
+    // What becomes of a remainder that a smaller modulus leaves no room for.
+    enum class Room { Wrap, Drop };
 
     // euclid(k, n): ints() = {k, n}.
     static Pattern euclid(std::int64_t k, std::int64_t n);
@@ -46,14 +50,19 @@ public:
     static Pattern rotate(Pattern operand, std::int64_t by);
     // ref(name): name() = the referenced pattern's name.
     static Pattern ref(std::string name);
+    // moduli(p, changes, room): p with each modulus `first` of its `residue`s made `second`, all at once
+    // (design §3.1). operands() = {p}, list() = the changes, first and second by turns, ints() = {0 to
+    // wrap, 1 to drop}.
+    static Pattern moduli(Pattern operand, const std::vector<std::pair<std::int64_t, std::int64_t>>& changes,
+                          Room room = Room::Wrap);
 
     Op op() const;
     // Integer arguments; their meaning per operator is documented on the factories.
     // Empty for operators that take none.
     const std::vector<std::int64_t>& ints() const;
-    // List argument: residues, cell lengths or fixed pulses. Empty otherwise.
+    // List argument: residues, cell lengths, fixed pulses or changes of moduli. Empty otherwise.
     const std::vector<std::int64_t>& list() const;
-    // Sub-patterns of union, intersect, complement and rotate. Empty otherwise.
+    // Sub-patterns of union, intersect, complement, rotate and moduli. Empty otherwise.
     const std::vector<Pattern>& operands() const;
     // The referenced name for Ref. Empty otherwise.
     const std::string& name() const;

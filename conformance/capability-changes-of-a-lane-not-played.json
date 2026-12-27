@@ -1,0 +1,24 @@
+{
+  "case": "capability-changes-of-a-lane-not-played",
+  "description": "A lane its passage does not play does not change there.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [4, 16]}}}, {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [0], "then": [{"at": 1, "from": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]}}]}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"]},
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [], "sounds": {"from": 0, "to": 16, "pulses": [0, 4, 8, 12]}}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "invalid-moduli-in-an-unused-name",
+  "description": "A named pattern that nothing reaches is judged at its name.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"bad": {"moduli": [{"residue": [8, [1]]}, {"5": 4}]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/patterns/bad"}]
+  }
+}

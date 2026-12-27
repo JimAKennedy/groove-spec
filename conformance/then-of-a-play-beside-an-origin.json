@@ -1,0 +1,18 @@
+{
+  "case": "then-of-a-play-beside-an-origin",
+  "description": "A lane with an origin is at step 0 in each stretch where nothing chooses.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}, "then": [{"at": 1, "pattern": {"euclid": [7, 16]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [0, 0, 0, 0, 0], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 5, 7, 10, 12, 14], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [0, 0, 0, 0, 0, 0, 0]}}], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 9, 12, 16, 19, 21, 23, 26, 28, 30], "pitch": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

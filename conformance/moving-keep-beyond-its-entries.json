@@ -1,0 +1,24 @@
+{
+  "case": "moving-keep-beyond-its-entries",
+  "description": "A span may be longer than any entry.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "rim", "keep": "0/1", "to": "1/1", "span": [0, 16], "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 4}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "0/1", "to": "1/1", "span": ["0/1", "16/1"], "again": "repeat", "key": "b2b059944d5edee4"}], "sounds": {"from": 0, "to": 64, "pulses": [34, 35, 36, 38, 42, 51, 60, 63]}}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "4/1"}]
+  }
+}

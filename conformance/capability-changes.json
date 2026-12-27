@@ -1,0 +1,16 @@
+{
+  "case": "capability-changes",
+  "description": "An engine that says nothing of it can change no lane.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [5, 8]}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "changes", "name": "", "needs": 1, "limit": 0}]
+  }
+}

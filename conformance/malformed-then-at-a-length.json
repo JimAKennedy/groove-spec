@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-at-a-length",
+  "description": "`at` is a number of bars, and not a length.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": {"bars": 1}, "pattern": {"euclid": [5, 8]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/0/at"}]
+  }
+}

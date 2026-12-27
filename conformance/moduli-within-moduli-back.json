@@ -1,0 +1,16 @@
+{
+  "case": "moduli-within-moduli-back",
+  "description": "So a change of the new modulus back to the old does not bring back a remainder that wrapped.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"moduli": [{"residue": [8, [2, 7]]}, {"8": 7}]}, {"7": 8}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 2], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 2, 8, 10, 16, 18, 24, 26, 32, 34, 40, 42]}}
+    }
+  }
+}

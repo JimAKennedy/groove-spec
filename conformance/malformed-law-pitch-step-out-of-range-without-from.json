@@ -1,5 +1,5 @@
 {
-  "case": "malformed-law-pitch-step-out-of-range-in-version-6",
+  "case": "malformed-law-pitch-step-out-of-range-without-from",
   "description": "Without a `from` a key is a step, in the range.",
   "document": {
     "schemaVersion": 6,

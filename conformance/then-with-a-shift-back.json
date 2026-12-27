@@ -1,0 +1,19 @@
+{
+  "case": "then-with-a-shift-back",
+  "description": "Moved earlier, it is in the new stretch at the same time as ever, and not a pulse sooner.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 2, "pattern": {"fixed": [0, 1], "steps": 16}}]}},
+      {"process": {"type": "phase-shift-lock", "lane": "rim", "span": [0, 1], "offset": -3}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "shifts": [{"at": "1/1", "offset": -3}], "then": [{"at": "2/1", "lane": {"pulse": "1/16", "period": 16, "onsets": [0, 1], "accented": [], "shifts": [{"at": "1/1", "offset": -3}]}}], "sounds": {"from": 0, "to": 64, "pulses": [0, 3, 6, 8, 11, 14, 16, 19, 21, 24, 27, 29, 45, 46, 61, 62]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

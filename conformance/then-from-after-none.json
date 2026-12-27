@@ -1,0 +1,19 @@
+{
+  "case": "then-from-after-none",
+  "description": "Without a `from` at first the numbers are steps, and then they count members.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "cycle": [0, 2, 1, -1], "then": [{"at": 2, "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 64, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [0, 2, 1, -1, 0, 2, 1, -1, 0, 2, 1, -1, 0, 2, 1, -1, 0, 2, 1, -1], "then": [{"at": "2/1", "lane": {"pulse": "1/16", "period": 64, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [1, 4, 3, -4, 1, 4, 3, -4, 1, 4, 3, -4, 1, 4, 3, -4, 1, 4, 3, -4]}}], "sounds": {"from": 0, "to": 64, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60], "pitch": [0, 2, 1, -1, 0, 2, 1, -1, 0, 2, 3, -4, 1, 4, 3, -4, 1, 4, 3, -4]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

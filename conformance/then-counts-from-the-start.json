@@ -1,0 +1,18 @@
+{
+  "case": "then-counts-from-the-start",
+  "description": "A pattern of seven pulses that takes over at pulse 32 plays its own pulse 4 there.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}, "then": [{"at": 2, "pattern": {"fixed": [0, 1], "steps": 7}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "then": [{"at": "2/1", "lane": {"pulse": "1/16", "period": 7, "onsets": [0, 1], "accented": []}}], "sounds": {"from": 24, "to": 72, "pulses": [24, 25, 26, 27, 28, 29, 30, 31, 35, 36, 42, 43, 49, 50, 56, 57, 63, 64, 70, 71]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

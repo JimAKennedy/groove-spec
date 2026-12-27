@@ -35,7 +35,7 @@ OWN_LIMITS = ("period-too-long", "too-much-work")  # an evaluator's, and not the
 KINDS = ("malformed", "unsupported", "invalid-argument", "unknown-name", "circular-name",
          "passage-length", "missing-capability")
 PULSES = ("1/16", "1/16", "1/8", "1/12", "2/32", "3/16", "1/4")
-OPERATORS = ("euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref")
+OPERATORS = ("euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref", "moduli")
 PROCESSES = ("break", "construction", "reduction", "phase-shift-lock")
 LENGTHS = ("1/16", "1/8", "3/16", "1/4", "1/2", "1/1", "2/1")  # reduced, as a law's keys are
 MARKS = ("ppp", "pp", "p", "mp", "mf", "f", "ff", "fff")
@@ -46,7 +46,26 @@ ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], 
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
         "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "again", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid",
-        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic")
+        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic", "moduli", "then", "at", "maxChanges", "to", "grid", "movingKeep")
+
+
+def moduli_of(pattern, patterns, depth=0):
+    """The moduli of the formula `pattern` gives, or fewer where names go round."""
+    found = set()
+    if not isinstance(pattern, dict) or depth > 20:
+        return found
+    for op, given in pattern.items():
+        if op == "residue":
+            found.add(given[0])
+        elif op == "ref":
+            found |= moduli_of(patterns.get(given), patterns, depth + 1)
+        elif op == "moduli":
+            changes = {int(key): value for key, value in given[1].items()}
+            found |= {changes.get(n, n) for n in moduli_of(given[0], patterns, depth + 1)}
+        elif op in ("union", "intersect", "complement", "rotate"):
+            for part in given if isinstance(given, list) else [given]:
+                found |= moduli_of(part, patterns, depth + 1)
+    return found
 
 
 class Writer:
@@ -54,8 +73,10 @@ class Writer:
 
     def __init__(self, r):
         self.r = r
-        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 5, 6, 6, 6, 6))
+        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 7, 7))
         self.passages = []
+        self.patterns = {}  # those written so far
+        self.known = None  # the names written so far, while they are being written
         self.names = ["p%d" % i for i in range(r.randrange(4))]
         self.lanes = r.sample(["kick", "snare", "hat", "toms"], r.randint(1, 4))
         self.voices = {lane: r.sample(("low", "mid", "high", "open", "p0"), r.randint(1, 4))
@@ -82,7 +103,10 @@ class Writer:
         kind = r.choice(("euclid", "euclid", "residue", "residue", "cells", "fixed", "ref"))
         n = r.choice((1, 2, 3, 4, 5, 6, 7, 8, 8, 12, 16, 16, 16, 24))
         if kind == "ref" and self.names:
-            return {"ref": r.choice(self.names) if self.chance(98) else "nowhere"}
+            known = self.names if self.known is None or self.chance(15) else self.known  # so that few go round
+            if known:
+                return {"ref": r.choice(known) if self.chance(99) else "nowhere"}
+            kind = "euclid"
         if kind == "residue":
             return {"residue": [n, r.sample(range(n + self.chance(1)), r.randint(1, min(n, 4)))]}
         if kind == "cells":
@@ -96,12 +120,35 @@ class Writer:
         r = self.r
         if level > 4 or (level == 4 and not self.chance(1)) or self.chance(35 + 15 * level):
             return self.leaf()
+        if self.version >= 7 and self.chance(30) or self.chance(0.2):
+            return self.changed(self.pattern(level + 1))
         op = r.choice(("union", "intersect", "complement", "rotate"))
         if op == "complement":
             return {op: self.pattern(level + 1)}
         if op == "rotate":
             return {op: [self.pattern(level + 1), r.randint(-20, 20)]}
         return {op: [self.pattern(level + 1) for _ in range(r.randint(1, 3))]}
+
+    def changed(self, pattern):
+        """`pattern` with some of its moduli made others."""
+        r = self.r
+        there = sorted(moduli_of(pattern, self.patterns))
+        if not there and self.chance(98):
+            return pattern
+        some = r.sample(there, r.randint(1, len(there))) if there else [8]
+        changes = {str(n if self.chance(99.5) else n + 1): r.choice((1, 2, 3, 4, 5, 6, 7, 9, 11, 13)) if self.chance(99.5) else 0
+                   for n in some}
+        return {"moduli": [pattern, changes] + r.choice(([], [], ["wrap"], ["drop"], ["drop"]))}
+
+    def then(self, key, one, metered):
+        """What a statement changes to: a `key` from each of a few bars on."""
+        r = self.r
+        if not self.chance(35 if self.version >= 7 and metered else 0.2):
+            return {}
+        bars = sorted(r.sample(range(1, 13), r.randint(1, 3)))
+        if self.chance(1):
+            r.shuffle(bars)
+        return {"then": [self.shuffled({"at": bar, key: one()}) for bar in bars]}
 
     def meter(self):
         r = self.r
@@ -126,6 +173,8 @@ class Writer:
             play["accent"] = self.accent_item(metered)
             if self.version >= 2 and self.chance(50):
                 play["accent"] = [self.accent_item(metered) for _ in range(self.r.randint(1, 3))]
+        again = play["pattern"]  # which it may turn, as a piece would
+        play.update(self.then("pattern", lambda: self.changed(again) if self.chance(50) else self.pattern(), metered))
         return {"play": self.shuffled(play)}
 
     def voice(self, lane, metered):
@@ -137,6 +186,7 @@ class Writer:
         if self.scaled():
             made = self.choice("pitch", lane, metered, lambda: self.member(lane))
             made["pitch"]["from"] = self.scale()
+            made["pitch"].update(self.then("from", self.scale, metered))
             made["pitch"] = self.shuffled(made["pitch"])
             return made
         return self.choice("pitch", lane, metered, lambda: self.r.randint(low, high) if self.chance(99.7) else high + 1)
@@ -153,6 +203,8 @@ class Writer:
         r = self.r
         if self.chance(30):
             return self.pattern()
+        if self.version >= 7 and self.chance(25):
+            return self.changed(self.scale())
         moduli = [r.choice((2, 3, 5, 7, 8, 11, 13)) for _ in range(r.randint(1, 3))]
         parts = [{"residue": [n, r.sample(range(n), r.randint(1, max(1, n // 3)))]} for n in moduli]
         return parts[0] if len(parts) == 1 else {r.choice(("union", "union", "union", "intersect")): parts}
@@ -175,7 +227,36 @@ class Writer:
         law = {"lane": lane, "keep": "%d/%d" % (r.randint(0, q), q)}
         if self.chance(50):
             law["in"] = self.accent_item(metered)
+        if self.chance(35 if self.version >= 7 and metered else 0.2):
+            start = r.choice((0, 0, 1, 2, 5, 2**40 if self.chance(5) else 3))
+            law.update(to=self.a_chance(), span=[start, start + r.choice((1, 2, 3, 8, 100)) - self.chance(0.5)])
         return self.rest_of_law(law, metered, in_passage)
+
+    def a_chance(self):
+        q = self.r.choice((1, 2, 3, 4, 7, 8, 100, 2147483647))
+        return "%d/%d" % (self.r.randint(0, q), q)
+
+    def grid(self, spec):
+        """A row for some of the lanes, most of which lose the laws of their passages that would stand beside a cell."""
+        r = self.r
+
+        def keeps(statement):
+            law = statement.get("law")
+            return isinstance(law, dict) and "keep" in law
+
+        kept = set()
+        for name, passage in spec["passages"].items():
+            passage["statements"] = [s for s in passage["statements"] if not keeps(s) or self.chance(20)]
+            kept |= {(name, s["law"].get("lane")) for s in passage["statements"] if keeps(s)}
+
+        def cell(name, lane):
+            if self.chance(25) or ((name, lane) in kept and self.chance(99)):
+                return None
+            return self.a_chance() if self.chance(50) else [self.a_chance(), self.a_chance()]
+
+        rows = {lane: [cell(entry["passage"], lane) for entry in spec["arrangement"]]
+                for lane in r.sample(self.lanes, r.randint(self.chance(95), len(self.lanes)))}
+        return self.shuffled({"again": r.choice(("repeat", "redraw")), "keep": rows})
 
     def rest_of_law(self, law, metered, in_passage):
         r = self.r
@@ -201,6 +282,7 @@ class Writer:
         rest = {}
         if kind == "pitch" and self.scaled():
             rest["from"] = self.scale()
+            rest.update(self.then("from", self.scale, metered))
             known = sorted({str(self.member(lane)) for _ in range(6)})
         if kind == "pitch" and self.chance(30 if self.version >= 6 else 0.2):
             return self.rest_of_law({"lane": lane, "pitch": "any", **rest}, metered, in_passage)
@@ -299,7 +381,11 @@ class Writer:
                         for each in lists[lane]]
         spec["ensemble"] = {"lanes": lanes}
         if self.names:
-            spec["patterns"] = {name: self.pattern() for name in self.names}
+            for name in self.names:
+                self.known = list(self.patterns)
+                self.patterns[name] = self.pattern()
+            self.known = None
+            spec["patterns"] = dict(self.patterns)
         if metered:
             spec["meter"] = self.meter()
         if self.version == 1 or self.chance(50):
@@ -321,13 +407,15 @@ class Writer:
             else:
                 spec["arrangement"].append(
                     {"passage": name, "pulses": 48 * r.randint(1, 4) + self.chance(5), "of": r.choice(self.lanes)})
+        if self.chance(60 if self.version >= 7 else 0.2):
+            spec["grid"] = self.grid(spec)
         return self.shuffled(spec)
 
     def declaration(self):
         r = self.r
-        version = r.choice((1, 2, 3, 4, 5, 6, 6, 6))
+        version = r.choice((1, 2, 3, 4, 5, 6, 6, 7, 7, 7))
         made = {"capabilitiesVersion": version,
-                "operators": [op for op in OPERATORS if self.chance(90)]}
+                "operators": [op for op in OPERATORS if self.chance(90) and (op != "moduli" or version >= 7)]}
         optional = {"accent": self.chance(80), "maxLanes": r.randint(1, 4), "maxPeriod": r.choice((4, 16, 64, 256)),
                     "pulses": sorted(set(r.choices(PULSES, k=5)))}
         if version >= 2:
@@ -344,6 +432,8 @@ class Writer:
                       "notes": r.choice((["C0", "G9"], ["C2", "Bb4"], ["F#2", "F#2"], ["B8", "B#8"]))}
             optional.update(pitch={key: limits[key] for key in limits if self.chance(70)})
             optional.update(lengths=self.chance(85), dynamics=self.chance(85))
+        if version >= 7:
+            optional.update(maxChanges=r.randint(0, 5), movingKeep=self.chance(85), grid=self.chance(85))
         if version >= 5:
             kinds = ("keep", "voice", "pitch") + (("length", "dynamic") if version >= 6 else ())
             optional.update(laws=[kind for kind in kinds if self.chance(85)])
@@ -386,7 +476,7 @@ def question(seed, index):
     """(the text of spec `index` from `seed`, and of a declaration or None), as bytes"""
     writer = Writer(random.Random("%d:%d" % (seed, index)))
     spec = writer.spec()
-    if writer.chance(20):
+    if writer.chance(12):  # which leaves well over a third to perform
         for _ in range(writer.r.choice((1, 1, 1, 2, 3))):  # with two faults, the first is reported
             spec = writer.broken(spec)
     declaration = writer.declaration() if writer.chance(30) else None

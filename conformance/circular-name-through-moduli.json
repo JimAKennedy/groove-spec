@@ -1,0 +1,15 @@
+{
+  "case": "circular-name-through-moduli",
+  "description": "A name that is itself with its moduli changed goes round.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"a": {"moduli": [{"ref": "a"}, {"8": 7}]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"ref": "a"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/0/play/pattern", "name": "a"}]
+  }
+}

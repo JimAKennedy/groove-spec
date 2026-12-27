@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-key-minus-zero",
+  "description": "And 0 without a sign.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [1]]}, {"-0": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/1/-0"}]
+  }
+}

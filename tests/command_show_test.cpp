@@ -91,8 +91,8 @@ std::map<std::size_t, Read> readBack(const std::string& grid) {
   return entries;
 }
 
-char mark(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing) {
-  const auto level = groovespec::heard(lane, pulse, playing);
+char mark(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing, const groovespec::PerformedLaw* law) {
+  const auto level = groovespec::heard(lane, pulse, playing, law);
   if (!level) return '.';
   if (*level == 0) return 'x';
   return *level == 1 ? 'X' : *level < 10 ? static_cast<char>('0' + *level) : '+';
@@ -100,9 +100,9 @@ char mark(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing) {
 
 // Whether `cells` are the lane's pulses from its first, as `heard` gives them.
 void expectHeard(const std::string& where, const PerformedLane& lane, const std::string& cells,
-                 std::int64_t playing) {
+                 std::int64_t playing, const groovespec::PerformedLaw* law = nullptr) {
   std::string heard;
-  for (std::size_t p = 0; p < cells.size(); ++p) heard += mark(lane, static_cast<std::int64_t>(p), playing);
+  for (std::size_t p = 0; p < cells.size(); ++p) heard += mark(lane, static_cast<std::int64_t>(p), playing, law);
   EXPECT_EQ(cells, heard) << where << ", " << lane.name;
 }
 
@@ -119,6 +119,7 @@ Keys keysOf(const std::string& grid) {
   std::istringstream lines(grid.substr(grid.find("\n\n") + 2));
   std::string line;
   for (std::getline(lines, line); std::getline(lines, line);) {
+    if (line.compare(0, 12, "grid, entry ") == 0) continue;
     const std::size_t colon = line.find(": ");
     if (line.substr(colon) == ": lengths in whole notes") {
       EXPECT_TRUE(all.lengths.insert(line.substr(0, colon)).second) << line;
@@ -140,7 +141,7 @@ Keys keysOf(const std::string& grid) {
 
 // Whether the rows below the lane say what each hit among its first `pulses` pulses takes.
 void expectChosen(const std::string& where, const PerformedLane& lane, std::size_t pulses,
-                  const Read& entry, const std::string& grid, std::int64_t playing) {
+                  const Read& entry, const std::string& grid, std::int64_t playing, const groovespec::PerformedLaw* law = nullptr) {
   const auto found = entry.below.find(lane.name);
   std::array<std::string, 4> rows;
   if (found != entry.below.end()) rows = found->second;
@@ -161,7 +162,7 @@ void expectChosen(const std::string& where, const PerformedLane& lane, std::size
   if (!lane.dynamics.empty()) take(dynamics);
   for (; next < rows.size(); ++next) EXPECT_EQ(rows[next], "") << where << ", " << lane.name;
   for (std::size_t p = 0; p < pulses; ++p) {
-    const auto hit = groovespec::hitAt(lane, static_cast<std::int64_t>(p), playing);
+    const auto hit = groovespec::hitAt(lane, static_cast<std::int64_t>(p), playing, law);
     if (!hit) continue;
     if (!lane.voices.empty()) wantVoices += lane.voices.at(static_cast<std::size_t>(hit->voice)) + " ";
     if (lane.unit) wantSteps += (hit->step > 0 ? "+" : "") + std::to_string(hit->step) + " ";
@@ -179,8 +180,28 @@ void expectChosen(const std::string& where, const PerformedLane& lane, std::size
   }
 }
 
+// The chances that a grid gives, for each entry shown and in the order of the spec's lanes.
+TEST(CommandShow, AGridIsToldByEntry) {
+  const std::string spec = R"({"schemaVersion": 7, "seed": 7, "meter": "4/4",
+ "ensemble": {"lanes": {"rim": {"pulse": "1/4"}, "cello": {"pulse": "1/8"}}},
+ "passages": {"A": {"statements": [{"play": {"lane": "cello", "pattern": {"euclid": [8, 8]}}},
+                                   {"play": {"lane": "rim", "pattern": {"euclid": [4, 4]}}}]}},
+ "arrangement": [{"passage": "A", "bars": 1}, {"passage": "A", "bars": 1}, {"passage": "A", "bars": 1}],
+ "grid": {"again": "repeat", "keep": {"cello": ["2/2", null, ["1/1", "0/3"]], "rim": ["0/1", null, "1/1"]}}})";
+  const auto told = [&](const std::vector<std::string>& options) {
+    const std::string out = show(spec, options).out;
+    return out.substr(out.find("\n\n") + 2);
+  };
+  EXPECT_EQ(told({}),
+            "x hit, . silent\n"
+            "grid, entry 1, A: rim 0/1, cello 1/1\n"
+            "grid, entry 3, A: rim 1/1, cello 1/1 to 0/1\n");
+  EXPECT_EQ(told({"--bars", "1-1"}), "x hit, . silent\ngrid, entry 1, A: rim 0/1, cello 1/1\n");
+  EXPECT_EQ(told({"--bars", "2-2"}), "x hit\n");
+}
+
 TEST(CommandShow, AgreesWithHeardOverEveryCase) {
-  std::size_t shown = 0, tooLong = 0, chosen = 0, tuned = 0, timed = 0;
+  std::size_t shown = 0, tooLong = 0, chosen = 0, tuned = 0, timed = 0, changed = 0, thinned = 0;
   for (const auto& c : groovespec::testing::performingCases()) {
     const Performance p = std::get<Performance>(groovespec::perform(c.text));
     Ran ran = show(c.text);
@@ -205,6 +226,7 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         chosen += lane.voices.empty() ? 0 : 1;
         tuned += lane.unit ? 1 : 0;
         timed += lane.lengths.empty() ? 0 : 1;
+        changed += !lane.then.empty() && lane.then[0].atPulse < static_cast<std::int64_t>(cells->second.size()) ? 1 : 0;
       }
       continue;
     }
@@ -215,8 +237,11 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
         EXPECT_EQ(entry.lanes.size(), passage.lanes.size()) << c.name;
         for (const PerformedLane& lane : passage.lanes) {
           const std::string& cells = entry.lanes.at(lane.name);
-          expectHeard(c.name, lane, cells, placed.playing);
-          expectChosen(c.name, lane, cells.size(), entry, ran.out, placed.playing);
+          const groovespec::PerformedLaw* law = groovespec::lawOf(placed, lane.name);
+          expectHeard(c.name, lane, cells, placed.playing, law);
+          thinned += law ? 1 : 0;
+          expectChosen(c.name, lane, cells.size(), entry, ran.out, placed.playing, law);
+          changed += !lane.then.empty() && lane.then[0].atPulse < static_cast<std::int64_t>(cells.size()) ? 1 : 0;
           // All of it: as many pulses as the entry lasts.
           if (ran.out.find("--") == std::string::npos && show(c.text).code == 0) {
             const double pulses = double(placed.length.num) / double(placed.length.den) /
@@ -227,11 +252,49 @@ TEST(CommandShow, AgreesWithHeardOverEveryCase) {
       }
     }
   }
+  EXPECT_GT(thinned, 50u);
   EXPECT_GT(shown, 100u);
   EXPECT_LT(tooLong, 20u);
   EXPECT_GT(chosen, 20u);
   EXPECT_GT(tuned, 10u);
   EXPECT_GT(timed, 10u);
+  EXPECT_GT(changed, 30u);
+}
+
+// Bars that sound the same are drawn once, whichever stretch they are in.
+TEST(CommandShow, ALaneIsDrawnAsItIsInEachBar) {
+  EXPECT_EQ(show(R"({"schemaVersion": 7, "meter": "4/4",
+    "ensemble": {"lanes": {"kick": {"pulse": "1/8"},
+                           "cello": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [0, 24]}}}},
+    "patterns": {"field": {"residue": [5, [0, 3]]}},
+    "statements": [
+      {"play": {"lane": "kick", "pattern": {"residue": [4, [0]]},
+                "then": [{"at": 1, "pattern": {"moduli": [{"residue": [4, [0]]}, {"4": 2}]}},
+                         {"at": 4, "pattern": {"residue": [4, [0]]}}]}},
+      {"play": {"lane": "cello", "pattern": {"euclid": [2, 8]}}},
+      {"pitch": {"lane": "cello", "cycle": [1, 2], "from": {"ref": "field"},
+                 "then": [{"at": 2, "from": {"moduli": [{"ref": "field"}, {"5": 7}]}}]}}]})",
+                 {"--bars", "1-5"}).out,
+            R"(bar 1
+  kick   x...x...
+  cello  x...x...
+         +3  +5
+bar 2
+  kick   x.x.x.x.
+  cello  x...x...
+         +3  +5
+bars 3-4 (2 times)
+  kick   x.x.x.x.
+  cello  x...x...
+         +3  +7
+bar 5
+  kick   x...x...
+  cello  x...x...
+         +3  +7
+
+x hit, . silent
+cello: steps of 1/12 octave from C3
+)");
 }
 
 TEST(CommandShow, VoicesHaveARowBelowTheirLane) {

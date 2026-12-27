@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-pattern-a-level",
+  "description": "It is not a level of the meter.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [4, [0]]}, "then": [{"at": 1, "pattern": {"meter": "bar"}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/0/pattern/meter"}]
+  }
+}

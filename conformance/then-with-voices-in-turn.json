@@ -1,0 +1,19 @@
+{
+  "case": "then-with-voices-in-turn",
+  "description": "Voices taken in turn are counted from the start of the new pattern, and not on from the old.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [5, 8]}}, {"at": 2, "pattern": {"euclid": [7, 16]}}]}},
+      {"voice": {"lane": "rim", "cycle": ["closed", "open", "pedal", "pedal"]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 32, "onsets": [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30], "accented": [], "voice": ["closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal"], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 32, "onsets": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14, 16, 18, 19, 21, 22, 24, 26, 27, 29, 30], "accented": [], "voice": ["closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal"]}}, {"at": "2/1", "lane": {"pulse": "1/16", "period": 64, "onsets": [0, 3, 5, 7, 10, 12, 14, 16, 19, 21, 23, 26, 28, 30, 32, 35, 37, 39, 42, 44, 46, 48, 51, 53, 55, 58, 60, 62], "accented": [], "voice": ["closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal"]}}], "sounds": {"from": 0, "to": 64, "pulses": [0, 3, 6, 8, 11, 14, 16, 18, 19, 21, 22, 24, 26, 27, 29, 30, 32, 35, 37, 39, 42, 44, 46, 48, 51, 53, 55, 58, 60, 62], "voice": ["closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal", "closed", "open", "pedal", "pedal"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

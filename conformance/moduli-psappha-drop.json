@@ -1,0 +1,17 @@
+{
+  "case": "moduli-psappha-drop",
+  "description": "With `drop` the same 27 onsets come of the sieve of Psappha, for the old 7 stood beside a 0.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"sieve": {"union": [{"intersect": [{"residue": [8, [0, 1, 7]]}, {"residue": [5, [1, 3]]}]}, {"intersect": [{"residue": [8, [0, 1, 2]]}, {"residue": [5, [0]]}]}, {"residue": [8, [3, 4]]}, {"intersect": [{"residue": [8, [5, 6]]}, {"residue": [5, [2, 3, 4]]}]}, {"intersect": [{"residue": [8, [1]]}, {"residue": [5, [2]]}]}, {"intersect": [{"residue": [8, [6]]}, {"residue": [5, [1]]}]}]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"ref": "sieve"}, {"8": 7, "5": 6}, "drop"]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 42, "onsets": [0, 1, 3, 4, 7, 8, 10, 11, 13, 15, 17, 18, 20, 21, 24, 25, 26, 27, 30, 31, 32, 33, 34, 36, 38, 39, 40], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 1, 3, 4, 7, 8, 10, 11, 13, 15, 17, 18, 20, 21, 24, 25, 26, 27, 30, 31, 32, 33, 34, 36, 38, 39, 40, 42, 43, 45, 46]}}
+    }
+  }
+}

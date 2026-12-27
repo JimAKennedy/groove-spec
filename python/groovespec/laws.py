@@ -36,22 +36,31 @@ def law_key(seed, passage, lane, kind):
     )
 
 
-def _choice(key, playing, pulse, w):
-    """The choice among w at a pulse of the lane, before any shift of it and within any loop:
-    from 0 to w - 1. playing is that of the law's passage, 0 for a law that never redraws."""
-    upper = split_mix(split_mix(key, playing), pulse) >> 32
-    return upper * w >> 32
+def _upper(key, playing, pulse):
+    """The upper 32 bits of the draw of a pulse of the lane, before any shift of it and within any
+    loop. playing is that of the law's passage, 0 for a law that never redraws."""
+    return split_mix(split_mix(key, playing), pulse) >> 32
 
 
-def kept(key, playing, pulse, p, q):
-    """Whether the hit at a pulse is kept by a law that keeps p in q."""
-    return _choice(key, playing, pulse, q) < p
+def chance_at(keep, to, begin, end, time):
+    """The chance, exact, at a time of a law whose chance moves from keep to to from begin to end,
+    all of them Fractions."""
+    if time <= begin:
+        return keep
+    if time >= end:
+        return to
+    return keep + (to - keep) * (time - begin) / (end - begin)
+
+
+def kept(key, playing, pulse, chance):
+    """Whether the hit at a pulse is kept by a law that keeps it with that chance, a Fraction."""
+    return _upper(key, playing, pulse) < chance * 2**32
 
 
 def drawn(key, playing, pulse, weights):
     """The item the hit at a pulse takes by a law with weights, [(item, weight)] in the order
     in which the items are counted."""
-    left = _choice(key, playing, pulse, sum(weight for _, weight in weights))
+    left = _upper(key, playing, pulse) * sum(weight for _, weight in weights) >> 32
     for item, weight in weights:
         if left < weight:
             return item

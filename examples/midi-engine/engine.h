@@ -44,6 +44,7 @@ struct Line {
   std::int64_t start, step, parts;
   std::int64_t pulses;  // how many it lasts
   std::int64_t playing;  // how many entries before this one play the same passage
+  const groovespec::PerformedLaw* law;  // that a grid gives the lane in this entry, or null
 
   std::int64_t tickOf(std::int64_t pulse) const;
 };
@@ -140,7 +141,7 @@ void Player::next(std::int64_t ticks, Play play) {
       const std::int64_t tick = p.line->tickOf(p.pulse);
       if (tick >= end) break;
       // region:hit
-      if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
+      if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing, p.line->law))
         play(noteOf(tick, *p.line, *hit));
       // endregion:hit
     }

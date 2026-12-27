@@ -301,7 +301,7 @@ TEST(CommandSeed, DoesNotStandInForTheDocuments) {
 
 TEST(CommandSeed, ChangesNothingWithoutALaw) {
   for (const auto& c : groovespec::testing::performingCases()) {
-    if (c.text.find("\"law\"") != std::string::npos) continue;
+    if (c.text.find("\"law\"") != std::string::npos || c.text.find("\"grid\"") != std::string::npos) continue;
     EXPECT_EQ(run({"json", "-", "--seed", "12345"}, c.text).out, run({"json", "-"}, c.text).out) << c.name;
   }
 }

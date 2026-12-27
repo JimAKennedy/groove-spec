@@ -1,0 +1,17 @@
+{
+  "case": "malformed-then-of-a-law-is-no-from",
+  "description": "A weight's step is judged by the law's own `from`, and there is none here.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}}},
+      {"law": {"lane": "cello", "pitch": {"30": 1}, "then": [{"at": 1, "from": {"residue": [1, [0]]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/pitch/30"}]
+  }
+}

@@ -51,6 +51,8 @@ std::vector<std::pair<std::string, Capabilities>> withLess(const Capabilities& e
   if (engine.arrangement) add("arrangement", [](Capabilities& c) { c.arrangement = false; });
   if (engine.lengths) add("lengths", [](Capabilities& c) { c.lengths = false; });
   if (engine.dynamics) add("dynamics", [](Capabilities& c) { c.dynamics = false; });
+  if (engine.movingKeep) add("movingKeep", [](Capabilities& c) { c.movingKeep = false; });
+  if (engine.grid) add("grid", [](Capabilities& c) { c.grid = false; });
   if (engine.accentLevels > 1) add("accentLevels", [](Capabilities& c) { --c.accentLevels; });
   if (*engine.maxLanes > 1) add("maxLanes", [](Capabilities& c) { --*c.maxLanes; });
   if (*engine.maxPeriod > 1) add("maxPeriod", [](Capabilities& c) { --*c.maxPeriod; });

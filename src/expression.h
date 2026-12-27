@@ -7,6 +7,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -21,12 +22,13 @@ namespace groovespec::detail {
 struct Reading {
   std::optional<Problem> malformed;  // the first, which stops reading
   std::vector<Problem> unsupported;  // collected; sorted by the document reader
+  std::int64_t version = 7;          // of the document it stands in
 };
 
 bool isName(std::string_view s);                     // ^[A-Za-z][A-Za-z0-9_-]{0,127}$, ASCII
 std::optional<Pulse> parsePulse(std::string_view s);  // "p/q", reduced; empty if not
 std::optional<Chance> parseChance(std::string_view s);  // "p/q" from 0/1 to 1/1, reduced; empty if not
-extern const std::array<const char*, 9> kOperatorNames;  // the §3.1 operators
+extern const std::array<const char*, 10> kOperatorNames;  // the §3.1 operators
 
 // The expression `value`, at `pointer`, nesting level `level` (1 for the top of a
 // definition, a `pattern` or an `accent`). Empty when it recorded a problem.

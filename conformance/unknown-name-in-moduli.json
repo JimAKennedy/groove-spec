@@ -1,0 +1,14 @@
+{
+  "case": "unknown-name-in-moduli",
+  "description": "The pattern is read before its changes, so an unknown name in it is told, and not that nothing is changed.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"ref": "nowhere"}, {}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/0/play/pattern", "name": "nowhere"}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-item-with-from",
+  "description": "A `play` changes its pattern, and has no scale.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/0/from"}]
+  }
+}

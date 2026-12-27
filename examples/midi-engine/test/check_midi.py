@@ -127,21 +127,21 @@ def tick_of(time):
 
 
 def sections_of(result):
-    """[(lanes, start, length, meter, playing)], the times in whole notes."""
+    """[(lanes, start, length, meter, playing, laws)], where a grid gives the lanes `laws`; the times in whole notes."""
     if "passages" in result:
         return [
             (result["passages"][e["passage"]]["lanes"], Fraction(e["start"]), Fraction(e["length"]),
-             result["passages"][e["passage"]].get("meter"), e.get("playing", 0))
+             result["passages"][e["passage"]].get("meter"), e.get("playing", 0), e.get("laws", {}))
             for e in result["arrangement"]
         ]
     meter = result.get("meter")
     unit = meter["bar"] * Fraction(meter["pulse"]) if meter else Fraction(1)
-    return [(result["lanes"], Fraction(0), LOOPED * unit, meter, 0)]
+    return [(result["lanes"], Fraction(0), LOOPED * unit, meter, 0, {})]
 
 
 def beyond(sections):
     """Whether the engine says that it cannot play this, though its declaration does not."""
-    for lanes, start, length, _, _ in sections:
+    for lanes, start, length, *_ in sections:
         if start + length > LONGEST:
             return True
         parts = math.lcm(start.denominator, length.denominator)
@@ -172,7 +172,7 @@ def options_for(document, sections):
     {(lane, voice, or None where it has none): (note, or None where it is guessed, whether tuned)}"""
     options, given = [], {}
     for name, declared in document["ensemble"]["lanes"].items():
-        played = [lanes[name] for lanes, _, _, _, _ in sections if name in lanes]
+        played = [lanes[name] for lanes, *_ in sections if name in lanes]
         tuned = any(chooses(lane, "pitch") for lane in played)
         if "origin" in declared.get("pitch", {}):  # the spec says which notes it plays
             voices = declared["voices"][:16] if any(chooses(lane, "voice") for lane in played) else []
@@ -195,12 +195,12 @@ def options_for(document, sections):
 def notes_of(sections, given):
     """{lane: [(tick, velocity, pitch in semitones, whether tuned, ticks to hold it if no other comes)]} in order"""
     notes = {}
-    for lanes, start, length, _, playing in sections:
+    for lanes, start, length, _, playing, laws in sections:
         for name, lane in lanes.items():
             pulse = Fraction(lane["pulse"])
             found = notes.setdefault(name, [])
             for p in range(math.ceil(length / pulse)):
-                hit = hit_at(lane, p, playing)
+                hit = hit_at(lane, p, playing, laws.get(name))
                 if hit is not None:
                     number, tuned = given[name, hit.get("voice")]
                     pitch = number and number + 12 * hit.get("pitch", 0) * Fraction(lane.get("pitchUnit", 1))
@@ -214,7 +214,7 @@ def notes_of(sections, given):
 def signatures_of(sections):
     """[(tick, beats, unit)] of the meters MIDI can write, where they change."""
     told, last = [], None
-    for _, start, _, meter, _ in sections:
+    for _, start, _, meter, *_ in sections:
         if meter is None:
             continue
         pulse = Fraction(meter["pulse"])
@@ -235,7 +235,8 @@ def run(command, *arguments):
 
 
 def check_case(engine, declaration, case, scratch):
-    """What became of the case: "played", "refused" or "beyond"."""
+    """What became of the case: "played", "changed" where a lane changed as it played, "thinned" where a grid gave an entry
+    a law, "refused" or "beyond"."""
     spec, out, live = (scratch / (case["case"] + end) for end in (".json", ".mid", ".live.mid"))
     text = document_bytes(case)
     spec.write_bytes(text)
@@ -278,7 +279,9 @@ def check_case(engine, declaration, case, scratch):
     signatures = [(tick, data[0], 2 ** data[1]) for tick, data in meta.get(0x58, [])]
     require(signatures == signatures_of(sections), "signatures %s" % signatures)
     require(end == tick_of(sections[-1][1] + sections[-1][2]), "ends at %d" % end)
-    return "played"
+    changes = any(Fraction(change["at"]) < length for lanes, _, length, *_ in sections
+                  for lane in lanes.values() for change in lane.get("then", []))
+    return "thinned" if any(laws for *_, laws in sections) else "changed" if changes else "played"
 
 
 KIT = {
@@ -500,7 +503,7 @@ def check_drums(drums, scratch):
         path = ROOT / "examples/pieces" / (name + ".json")
         result = perform(path.read_bytes())
         hits = 0
-        for lanes, _, length, _, _ in sections_of(result):
+        for lanes, _, length, *_ in sections_of(result):
             for lane in lanes.values():
                 pulses = length / Fraction(lane["pulse"]) if "passages" in result else 64
                 hits += sum(hit_at(lane, p) is not None for p in range(math.ceil(pulses)))
@@ -608,13 +611,13 @@ def main():
             check_drums(drums, scratch)
         except Wrong as error:
             wrong.append("FAIL options: %s" % error)
-        played = became.get("played", [])
+        played = became.get("played", []) + became.get("changed", []) + became.get("thinned", [])
         for i in range(0, len(played), 50):  # a command line has a greatest length on Windows
             ran = run(ahead_and_live, *played[i : i + 50])
             if ran.returncode != 0:
                 wrong.append("FAIL ahead_and_live: %s" % ran.stdout.decode())
     counts = {outcome: len(names) for outcome, names in sorted(became.items())}
-    if min(counts.get(outcome, 0) for outcome in ("played", "refused", "beyond")) == 0:
+    if min(counts.get(outcome, 0) for outcome in ("played", "changed", "thinned", "refused", "beyond")) == 0:
         wrong.append("FAIL: a check that nothing reached: %s" % counts)
     print("\n".join(wrong[:20]))
     print("check_midi: %s, %d wrong" % (counts, len(wrong)))

@@ -1,0 +1,20 @@
+{
+  "case": "then-with-a-keep-in",
+  "description": "What a law concerns is found among the hits of each stretch.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [5, 8]}}]}},
+      {"law": {"lane": "rim", "keep": "1/2", "in": {"residue": [3, [0]]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 24, "onsets": [0, 3, 6, 8, 11, 14, 16, 19, 22], "accented": [], "laws": [{"keep": "1/2", "in": [0, 3, 6], "key": "bf86cd341b68c407"}], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 24, "onsets": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14, 16, 18, 19, 21, 22], "accented": [], "laws": [{"keep": "1/2", "in": [0, 3, 6, 18, 21], "key": "bf86cd341b68c407"}]}}], "sounds": {"from": 0, "to": 96, "pulses": [0, 3, 6, 8, 11, 14, 16, 18, 19, 22, 24, 26, 29, 30, 32, 34, 35, 37, 38, 40, 43, 45, 46, 50, 51, 53, 54, 56, 58, 59, 61, 62, 64, 67, 70, 74, 77, 80, 82, 83, 85, 86, 88, 90, 91, 93, 94]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

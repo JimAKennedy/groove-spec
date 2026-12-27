@@ -1,0 +1,17 @@
+{
+  "case": "moduli-through-a-name",
+  "description": "A change reaches the formula behind a `ref`.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"sieve": {"union": [{"residue": [8, [0, 3]]}, {"residue": [5, [1]]}]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"ref": "sieve"}, {"8": 7, "5": 6}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 42, "onsets": [0, 1, 3, 7, 10, 13, 14, 17, 19, 21, 24, 25, 28, 31, 35, 37, 38], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 1, 3, 7, 10, 13, 14, 17, 19, 21, 24, 25, 28, 31, 35, 37, 38, 42, 43, 45]}}
+    }
+  }
+}

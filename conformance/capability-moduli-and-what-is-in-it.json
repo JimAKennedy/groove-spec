@@ -1,0 +1,15 @@
+{
+  "case": "capability-moduli-and-what-is-in-it",
+  "description": "It counts before the operators of its pattern.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"rotate": [{"residue": [8, [1]]}, 1]}, {"8": 7}]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "moduli", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "rotate", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

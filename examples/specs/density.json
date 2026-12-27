@@ -1,0 +1,12 @@
+{"schemaVersion": 7,
+ "seed": 24,
+ "ensemble": {"lanes": {"block": {"pulse": "1/8"}, "rim": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "block", "pattern": {"euclid": [5, 8]}}},
+     {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}]}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}],
+ "grid": {"again": "redraw", "keep": {
+   "block": [null,   "1/2",           "1/4"],
+   "rim":   ["1/16", ["1/16", "1/1"], "1/2"]}}}

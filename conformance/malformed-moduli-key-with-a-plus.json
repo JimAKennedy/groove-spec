@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-key-with-a-plus",
+  "description": "And with no plus.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [1]]}, {"+8": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/1/+8"}]
+  }
+}

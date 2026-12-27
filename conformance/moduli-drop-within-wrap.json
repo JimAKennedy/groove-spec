@@ -1,0 +1,16 @@
+{
+  "case": "moduli-drop-within-wrap",
+  "description": "Each change deals with remainders in its own way.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"moduli": [{"residue": [16, [3, 9, 15]]}, {"16": 12}, "drop"]}, {"12": 8}, "wrap"]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [1, 3], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [1, 3, 9, 11, 17, 19, 25, 27, 33, 35, 41, 43]}}
+    }
+  }
+}

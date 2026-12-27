@@ -1,0 +1,16 @@
+{
+  "case": "moduli-drop-then-changed",
+  "description": "A `residue` with no remainders left still has a modulus, which can be changed.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"moduli": [{"residue": [8, [6, 7]]}, {"8": 5}, "drop"]}, {"5": 3}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 3, "onsets": [], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": []}}
+    }
+  }
+}

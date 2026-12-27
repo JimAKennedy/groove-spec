@@ -17,9 +17,9 @@ using groovespec::Time;
 
 // region:declare
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 6,
+  return R"({"capabilitiesVersion": 7,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
-               "complement", "rotate", "ref"],
+               "complement", "rotate", "ref", "moduli"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
@@ -28,6 +28,9 @@ std::string_view declaration() {
  "pitch": {"range": [-48, 48], "notes": ["C0", "G9"]},
  "lengths": true,
  "dynamics": true,
+ "maxChanges": 64,
+ "movingKeep": true,
+ "grid": true,
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,
@@ -66,9 +69,10 @@ std::optional<std::int64_t> partsOf(std::int64_t a, std::int64_t b) {
   return std::lcm(a, b);
 }
 
-// Lays the lanes of one entry out in time.
-std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& lanes, Time start,
-                                Time length, std::int64_t playing) {
+// Lays the lanes of one entry out in time. What `entry` holds is in `song` already, and stays there.
+std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& lanes,
+                                const PlacedPassage& entry) {
+  const Time start = entry.start, length = entry.length;
   const Refused tooLong =
       tooMuch("it is longer than " + std::to_string(kLongest) + " whole notes");
   if (longerThan(start, kLongest) || longerThan(length, kLongest)) return tooLong;
@@ -99,7 +103,7 @@ std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& la
     if (lane.unit) song.tracks[track].unit = lane.unit;
     if (lane.origin) song.tracks[track].origin = lane.origin;
     song.lines.push_back(
-        Line{&lane, track, start.num * (parts / start.den), step, parts, pulses, playing});
+        Line{&lane, track, start.num * (parts / start.den), step, parts, pulses, entry.playing, groovespec::lawOf(entry, lane.name)});
   }
   return std::nullopt;
 }
@@ -170,7 +174,7 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
       const std::int64_t g = std::gcd(end.num, end.den);
       end = Time{end.num / g, end.den / g};
     }
-    if (auto refused = addLines(song, p.lanes, Time{0, 1}, end, 0)) return std::move(*refused);
+    if (auto refused = addLines(song, p.lanes, PlacedPassage{"", Time{0, 1}, end})) return std::move(*refused);
     if (p.meter) song.meters.push_back(Meter{0, *p.meter});
     return song;
   }
@@ -178,7 +182,7 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
   for (const PlacedPassage& entry : p.arrangement) {
     const auto passage = std::find_if(p.passages.begin(), p.passages.end(),
                                       [&](const auto& each) { return each.name == entry.passage; });
-    if (auto refused = addLines(song, passage->lanes, entry.start, entry.length, entry.playing))
+    if (auto refused = addLines(song, passage->lanes, entry))
       return std::move(*refused);
     if (passage->meter)
       song.meters.push_back(Meter{nearestTick(entry.start.num, entry.start.den), *passage->meter});
@@ -196,7 +200,8 @@ std::variant<std::vector<Note>, Refused> playAhead(const Song& song) {
       const std::int64_t g = std::gcd(num, line.parts);
       return Time{num / g, line.parts / g};
     };
-    const PlacedPassage entry{"", time(line.start), time(line.pulses * line.step), line.playing};
+    PlacedPassage entry{"", time(line.start), time(line.pulses * line.step), line.playing};
+    if (line.law) entry.laws.push_back({line.lane->name, *line.law});
     const auto hits = groovespec::hitsOf(entry, *line.lane);
     if (const auto* error = std::get_if<groovespec::Error>(&hits))
       return Refused{false, {{error->message}}};

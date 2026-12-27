@@ -1,0 +1,19 @@
+{
+  "case": "then-with-dynamics-by-place",
+  "description": "So are dynamics.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16", "dynamics": ["mf", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [4, [0]]}, "then": [{"at": 1, "pattern": {"residue": [3, [0]]}}]}},
+      {"dynamic": {"lane": "rim", "where": [{"use": "ff", "in": {"residue": [8, [0]]}}], "else": "mf"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": [], "dynamic": ["ff", "mf"], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 24, "onsets": [0, 3, 6, 9, 12, 15, 18, 21], "accented": [], "dynamic": ["ff", "mf", "mf", "mf", "mf", "mf", "mf", "mf"]}}], "sounds": {"from": 0, "to": 48, "pulses": [0, 4, 8, 12, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45], "dynamic": ["ff", "mf", "ff", "mf", "mf", "mf", "ff", "mf", "mf", "mf", "mf", "mf", "mf", "mf"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

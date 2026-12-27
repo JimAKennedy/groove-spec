@@ -1,0 +1,22 @@
+{
+  "case": "capability-grid-and-its-kind",
+  "description": "With it, a cell needs `keep` among the laws, told once.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["1/2", "1/2"]}}
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["pitch"], "grid": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "unsupported": "law", "name": "keep", "needs": 0, "limit": 0}]
+  }
+}

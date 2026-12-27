@@ -1,0 +1,17 @@
+{
+  "case": "malformed-then-of-a-pitch-is-no-from",
+  "description": "A step is judged by the statement's own `from`, and there is none here.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "cycle": [0, 40], "then": [{"at": 1, "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/pitch/cycle/1"}]
+  }
+}

@@ -34,7 +34,23 @@ std::string numbers(const std::vector<std::int64_t>& values) {
   return list('[', values, ']', number);
 }
 
-std::string lane(const PerformedLane& l) {
+// The members of a law, of which `draws` are those that say what it draws.
+std::string lawOfMembers(const PerformedLaw& law, const std::string& draws) {
+  return "{" + draws + (law.in ? ", \"in\": " + numbers(*law.in) : "") + (law.loop ? ", \"loop\": " + number(*law.loop) : "") +
+         (law.again ? std::string(", \"again\": ") + (law.again == Law::Again::Redraw ? "\"redraw\"" : "\"repeat\"") : "") +
+         ", \"key\": " + quoted(keyText(law.key)) + "}";
+}
+
+// A law of `Keep`.
+std::string keepLaw(const PerformedLaw& law) {
+  std::string draws = "\"keep\": " + fraction(law.keep.num, law.keep.den);
+  if (law.moving)
+    draws += ", \"to\": " + fraction(law.moving->to.num, law.moving->to.den) + ", \"span\": [" + fraction(law.moving->from) + ", " + fraction(law.moving->until) + "]";
+  return lawOfMembers(law, draws);
+}
+
+// All of `l` but its name.
+std::string facts(const PerformedLane& l) {
   const std::vector<std::int64_t>& onsets = l.hits.onsets.pulses;
   std::vector<std::int64_t> accented, levels;
   for (std::size_t i = 0; i < onsets.size(); ++i) {
@@ -42,7 +58,7 @@ std::string lane(const PerformedLane& l) {
     accented.push_back(onsets[i]);
     levels.push_back(l.hits.levels[i]);
   }
-  std::string out = quoted(l.name) + ": {\"pulse\": " + fraction(l.pulse.num, l.pulse.den);
+  std::string out = "{\"pulse\": " + fraction(l.pulse.num, l.pulse.den);
   if (l.stratum) out += ", \"stratum\": " + quoted(*l.stratum);
   out += ", \"period\": " + number(l.hits.onsets.period) + ", \"onsets\": " + numbers(onsets) +
          ", \"accented\": " + numbers(accented) + ", \"levels\": " + numbers(levels);
@@ -65,18 +81,16 @@ std::string lane(const PerformedLane& l) {
     out += ", \"dynamic\": " + list('[', l.hits.dynamics, ']', [&](std::int32_t place) { return quoted(dynamicOf(place)); });
   if (!l.laws.empty())
     out += ", \"laws\": " + list('[', l.laws, ']', [&](const PerformedLaw& law) {
+             if (law.kind == Law::Kind::Keep) return keepLaw(law);
              const auto weights = [&](const char* kind, const auto& nameOf) {
-               return std::string("{\"") + kind + "\": " + list('{', law.weights, '}', [&](const Weight& each) {
+               return std::string("\"") + kind + "\": " + list('{', law.weights, '}', [&](const Weight& each) {
                         return quoted(nameOf(each.of)) + ": " + number(each.weight);
                       });
              };
-             return (law.kind == Law::Kind::Voice   ? weights("voice", [&](std::int64_t of) { return l.voices[static_cast<std::size_t>(of)]; })
+             return lawOfMembers(law, law.kind == Law::Kind::Voice   ? weights("voice", [&](std::int64_t of) { return l.voices[static_cast<std::size_t>(of)]; })
                      : law.kind == Law::Kind::Pitch   ? weights("pitch", number)
                      : law.kind == Law::Kind::Length  ? weights("length", lengthOf)
-                     : law.kind == Law::Kind::Dynamic ? weights("dynamic", dynamicOf)
-                                                      : "{\"keep\": " + fraction(law.keep.num, law.keep.den)) +
-                    (law.in ? ", \"in\": " + numbers(*law.in) : "") + (law.loop ? ", \"loop\": " + number(*law.loop) : "") +
-                    (law.again ? std::string(", \"again\": ") + (law.again == Law::Again::Redraw ? "\"redraw\"" : "\"repeat\"") : "") + ", \"key\": " + quoted(keyText(law.key)) + "}";
+                                                      : weights("dynamic", dynamicOf));
            });
   if (!l.changes.empty())
     out += ", \"changes\": " + list('[', l.changes, ']', [](const Change& c) {
@@ -94,8 +108,14 @@ std::string lane(const PerformedLane& l) {
     out += ", \"breaks\": " + list('[', l.breaks, ']', [](const Break& b) {
              return "{\"every\": " + fraction(b.every) + ", \"length\": " + fraction(b.length) + "}";
            });
+  if (!l.then.empty())
+    out += ", \"then\": " + list('[', l.then, ']', [](const ChangedLane& each) {
+             return "{\"at\": " + fraction(each.at) + ", \"lane\": " + facts(each.lane) + "}";
+           });
   return out + "}";
 }
+
+std::string lane(const PerformedLane& l) { return quoted(l.name) + ": " + facts(l); }
 
 // The members "lanes" and "meter", without braces.
 std::string part(const std::vector<PerformedLane>& lanes, const std::optional<EvaluatedMeter>& meter) {
@@ -158,9 +178,11 @@ std::string toJson(const Performance& p) {
   return "{\"passages\": " + list('{', p.passages, '}', [](const PerformedPassage& passage) {
            return quoted(passage.name) + ": {" + part(passage.lanes, passage.meter) + "}";
          }) + ", \"arrangement\": " + list('[', p.arrangement, ']', [&](const PlacedPassage& e) {
+           const bool redraws = std::any_of(e.laws.begin(), e.laws.end(), [](const GivenLaw& given) { return given.law.again == Law::Again::Redraw; });
            return "{\"passage\": " + quoted(e.passage) + ", \"start\": " + fraction(e.start) +
                   ", \"length\": " + fraction(e.length) +
-                  (redrawn.count(e.passage) ? ", \"playing\": " + number(e.playing) : "") + "}";
+                  (redraws || redrawn.count(e.passage) ? ", \"playing\": " + number(e.playing) : "") +
+                  (e.laws.empty() ? "" : ", \"laws\": " + list('{', e.laws, '}', [](const GivenLaw& given) { return quoted(given.lane) + ": " + keepLaw(given.law); })) + "}";
          }) + "}";
 }
 
@@ -170,9 +192,10 @@ std::string toJson(const std::vector<Refusal>& refusals) {
 
 std::string toJson(const Capabilities& c) {
   // A later version only where it is needed, so an engine that reads version 3 can read this.
-  const bool newest = c.lengths || c.dynamics || c.laws.count("length") || c.laws.count("dynamic") || (c.pitch && (c.pitch->notes || c.pitch->anyUnit || (c.pitch->low == INT64_MIN && c.pitch->high == INT64_MAX)));
+  const bool changes = c.maxChanges > 0 || c.operators.count("moduli") || c.movingKeep || c.grid;
+  const bool notes = c.lengths || c.dynamics || c.laws.count("length") || c.laws.count("dynamic") || (c.pitch && (c.pitch->notes || c.pitch->anyUnit || (c.pitch->low == INT64_MIN && c.pitch->high == INT64_MAX)));
   std::string out = std::string("{\"capabilitiesVersion\": ") +
-                    (newest ? "6" : !c.laws.empty() ? "5" : c.maxVoices > 1 || c.pitch ? "4" : "3");
+                    (changes ? "7" : notes ? "6" : !c.laws.empty() ? "5" : c.maxVoices > 1 || c.pitch ? "4" : "3");
   const auto member = [&](const char* key, const std::string& value) {
     out += std::string(",\n \"") + key + "\": " + value;
   };
@@ -198,6 +221,9 @@ std::string toJson(const Capabilities& c) {
   }
   if (c.lengths) flag("lengths", true);
   if (c.dynamics) flag("dynamics", true);
+  if (c.maxChanges > 0) member("maxChanges", number(c.maxChanges));
+  if (c.movingKeep) flag("movingKeep", true);
+  if (c.grid) flag("grid", true);
   limit("maxLanes", c.maxLanes);
   limit("maxPeriod", c.maxPeriod);
   if (c.pulses)

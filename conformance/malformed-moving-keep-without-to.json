@@ -1,0 +1,17 @@
+{
+  "case": "malformed-moving-keep-without-to",
+  "description": "A `span` needs a `to`.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "keep": "0/1", "span": [0, 4]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law"}]
+  }
+}

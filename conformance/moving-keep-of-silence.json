@@ -1,0 +1,20 @@
+{
+  "case": "moving-keep-of-silence",
+  "description": "A lane with no hits has the law all the same.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [0, 8]}}},
+      {"law": {"lane": "rim", "keep": "0/1", "to": "1/1", "span": [0, 2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [], "accented": [], "laws": [{"keep": "0/1", "to": "1/1", "span": ["0/1", "2/1"], "key": "bf86cd341b68c407"}], "sounds": {"from": 0, "to": 16, "pulses": []}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

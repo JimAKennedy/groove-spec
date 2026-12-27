@@ -1,0 +1,17 @@
+{
+  "case": "invalid-then-from-weight",
+  "description": "And for a weight, though it be 0.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": {"0": 1, "7": 0}, "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "then": [{"at": 1, "from": {"residue": [8, [0]]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/law/pitch/7"}]
+  }
+}

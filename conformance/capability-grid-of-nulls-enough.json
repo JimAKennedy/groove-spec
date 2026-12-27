@@ -1,0 +1,28 @@
+{
+  "case": "capability-grid-of-nulls-enough",
+  "description": "A grid with no chance in it needs neither.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": [null, null]}}
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": [], "grid": true},
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": []},
+        "kick": {"pulse": "1/8", "period": 8, "onsets": [0, 1, 2, 3, 4, 5, 6, 7], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1"}, {"passage": "A", "start": "1/1", "length": "1/1"}]
+  }
+}

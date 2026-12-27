@@ -1,0 +1,20 @@
+{
+  "case": "then-from-of-a-long-name",
+  "description": "A name that only a change of scale reaches is not evaluated over its period.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "patterns": {"long": {"union": [{"residue": [1000003, [0]]}, {"residue": [1000033, [1]]}, {"residue": [1000037, [2]]}]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}}},
+      {"pitch": {"lane": "cello", "from": {"residue": [1, [0]]}, "cycle": [0, 1], "then": [{"at": 1, "from": {"union": [{"ref": "long"}, {"residue": [1, [0]]}]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": [], "pitchUnit": "1/12", "pitch": [0, 1], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": [], "pitchUnit": "1/12", "pitch": [0, 1]}}], "sounds": {"from": 0, "to": 48, "pulses": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44], "pitch": [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

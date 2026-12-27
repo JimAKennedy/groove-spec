@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-at-zero",
+  "description": "The first pattern is in force from bar 0, so a change comes later.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 0, "pattern": {"euclid": [5, 8]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/0/at"}]
+  }
+}

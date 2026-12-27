@@ -1,0 +1,14 @@
+{
+  "case": "invalid-moduli-of-a-bad-pattern",
+  "description": "The pattern is judged with the arguments it is written with, though the change would give a remainder room.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [9]]}, {"8": 12}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "case": "grid-moving-as-a-law",
+  "description": "So a cell of two is a law with a span that is the whole entry,",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 4}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": [["1/8", "7/8"]]}}
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "4/1", "laws": {"rim": {"keep": "1/8", "to": "7/8", "span": ["0/1", "4/1"], "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 64, "pulses": [2, 3, 19, 20, 21, 24, 33, 34, 35, 36, 38, 39, 40, 42, 46, 48, 50, 51, 53, 54, 55, 57, 58, 59, 60, 61, 62, 63]}}}]
+  }
+}

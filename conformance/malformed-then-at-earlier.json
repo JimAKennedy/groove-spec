@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-at-earlier",
+  "description": "And never before it.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 4, "pattern": {"euclid": [5, 8]}}, {"at": 5, "pattern": {"euclid": [5, 8]}}, {"at": 2, "pattern": {"euclid": [5, 8]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/2/at"}]
+  }
+}

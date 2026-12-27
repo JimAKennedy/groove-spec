@@ -1,0 +1,17 @@
+{
+  "case": "malformed-then-of-a-law-out-of-order",
+  "description": "Nor out of order.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": "any", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "then": [{"at": 2, "from": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]}}, {"at": 1, "from": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/then/1/at"}]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "case": "then-with-a-loop",
+  "description": "A loop plays its draws round across a change.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}, "then": [{"at": 3, "pattern": {"residue": [3, [0, 1]]}}]}},
+      {"law": {"lane": "rim", "keep": "1/2", "loop": {"bars": 2}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "loop": 32, "key": "bf86cd341b68c407"}], "then": [{"at": "3/1", "lane": {"pulse": "1/16", "period": 3, "onsets": [0, 1], "accented": [], "laws": [{"keep": "1/2", "loop": 32, "key": "bf86cd341b68c407"}]}}], "sounds": {"from": 0, "to": 96, "pulses": [0, 3, 4, 5, 6, 7, 8, 9, 12, 15, 18, 20, 23, 24, 26, 28, 30, 31, 32, 35, 36, 37, 38, 39, 40, 41, 44, 47, 52, 55, 58, 60, 63, 64, 67, 69, 70, 72, 73, 76, 79, 82, 84, 87, 88, 90, 94]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

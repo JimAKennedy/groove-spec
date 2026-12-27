@@ -1,0 +1,25 @@
+{
+  "case": "grid-in-pulses",
+  "description": "A cell of two moves over the pulses of an entry that is no whole number of bars.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "pulses": 21, "of": "rim"}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": [["0/1", "1/1"]]}}
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "21/16", "laws": {"rim": {"keep": "0/1", "to": "1/1", "span": ["0/1", "21/16"], "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 21, "pulses": [3, 7, 12, 18, 19, 20]}}}]
+  }
+}

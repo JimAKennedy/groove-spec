@@ -1,0 +1,21 @@
+{
+  "case": "capability-moving-keep-not-needed",
+  "description": "A law that does not move needs none.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "keep": "1/2"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"]},
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "key": "bf86cd341b68c407"}], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 4, 5, 6, 7, 8, 9, 12, 15, 18, 20, 23, 24, 26, 28, 30, 31]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

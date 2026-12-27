@@ -1,0 +1,20 @@
+{
+  "case": "malformed-grid-without-a-seed-or-cells",
+  "description": "Whatever its cells.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid"}]
+  }
+}

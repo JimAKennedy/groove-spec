@@ -303,7 +303,7 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Vision:** A person can make a scale or a density move while a passage plays, and lay out a whole piece as a grid of
 densities.
 **Branch:** milestone/M011-moving-fields
-**Status:** planned
+**Status:** done
 **Demo:** A grid of lanes and sections, each cell with its own density, over a sieve whose moduli change on the way.
 
 Everything here is version 7.
@@ -316,35 +316,37 @@ changes the same files.
 **Depends:** M010/S03
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M011-S01.md
-**Status:** open
+**Plan:** M011-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: how new moduli are given, and what becomes of a remainder the new modulus has no room for: dropped, wrapped or refused, as the document says
-- [ ] A change of moduli keeps the formula, and never replaces it with its members
-- [ ] The language design's open question on changing moduli is answered, with examples from published sources
+- [x] The design settles, and the owner approves before code: how new moduli are given, and what becomes of a remainder the new modulus has no room for: dropped, wrapped or refused, as the document says
+- [x] A change of moduli keeps the formula, and never replaces it with its members
+- [x] The language design's open question on changing moduli is answered, with examples from published sources
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC32 | An operator for changing moduli (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC32 | An operator for changing moduli (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 
 ### Slice M011/S02 — Density moves, and is laid out as a grid
 
 **Depends:** M011/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M011-S02.md
-**Status:** open
+**Plan:** M011-S02-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The chance of a hit can move from one value to another over a span of bars
-- [ ] A piece can be written as densities by lane and section, and each cell is a law that can be read back
-- [ ] The owner has heard a piece made this way
+- [x] The chance of a hit can move from one value to another over a span of bars
+- [x] A piece can be written as densities by lane and section, and each cell is a law that can be read back
+- [x] The owner has heard a piece made this way
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC33 | Density over a span (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC34 | A grid of densities by lane and section (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC33 | Density over a span (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC34 | A grid of densities by lane and section (Proposed milestones) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 | VC35 | Random walks and Markov movement between passages. **Accepted:** both need memory of what came before | — | Reserved name `transition` | `accepted` |
 | VC36 | Glissandi, and several hits of a lane on one pulse. **Accepted:** out of scope | — | Vision, Out of scope | `accepted` |
 | VC37 | Sounds themselves. **Accepted:** an engine maps voices and pitches | — | Vision, Out of scope | `accepted` |

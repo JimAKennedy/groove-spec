@@ -1,0 +1,16 @@
+{
+  "case": "moduli-drop-every-remainder",
+  "description": "A `residue` that loses every remainder is silent.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [6, 7]]}, {"8": 5}, "drop"]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 5, "onsets": [], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": []}}
+    }
+  }
+}

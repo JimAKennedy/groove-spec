@@ -1,0 +1,14 @@
+{
+  "case": "invalid-moduli-not-there-within",
+  "description": "A change within is judged by what it stands on, and not by what is outside.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"union": [{"residue": [8, [1]]}, {"moduli": [{"residue": [5, [1]]}, {"8": 7}]}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "capability-changes-period-of-an-accent",
+  "description": "And the accents.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [4, [0]]}, "accent": {"residue": [5, [0]]}, "then": [{"at": 1, "pattern": {"residue": [6, [0]]}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["residue"], "accentLevels": 2, "processes": ["construction"], "arrangement": true, "pitch": {"units": ["1/12 octave"], "range": [-24, 24]}, "laws": ["keep", "pitch"], "maxChanges": 9, "maxPeriod": 20},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "period", "name": "", "needs": 30, "limit": 20}]
+  }
+}

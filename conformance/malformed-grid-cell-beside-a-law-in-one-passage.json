@@ -1,0 +1,23 @@
+{
+  "case": "malformed-grid-cell-beside-a-law-in-one-passage",
+  "description": "The cell at fault is the one whose entry plays that passage.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}, {"law": {"lane": "rim", "keep": "1/2", "again": "repeat"}}]},
+      "B": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "B", "bars": 1},
+      {"passage": "B", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["1/2", "1/2", ["0/1", "1/1"]]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid/keep/rim/2"}]
+  }
+}

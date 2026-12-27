@@ -1,0 +1,16 @@
+{
+  "case": "capability-changes-operator-in-both",
+  "description": "An operator that both patterns use is told once.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"cells": [4]}, "then": [{"at": 1, "pattern": {"cells": [3]}}]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["residue"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"units": ["1/12 octave"], "range": [-24, 24]}, "laws": ["keep", "pitch"], "maxChanges": 9},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "rim", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0}]
+  }
+}

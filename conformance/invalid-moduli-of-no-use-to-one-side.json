@@ -1,0 +1,15 @@
+{
+  "case": "invalid-moduli-of-no-use-to-one-side",
+  "description": "The modulus is there when any part of the formula has it, and this one is in none.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"a": {"residue": [5, [1]]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"intersect": [{"ref": "a"}, {"complement": {"ref": "a"}}]}, {"4": 3}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/0/play/pattern"}]
+  }
+}

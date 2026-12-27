@@ -74,6 +74,14 @@ struct Accent {
   Position at = {};
 };
 
+// What a statement changes to as it plays (design §3.5, §3.9): from the start of bar `bar`, its pattern or its scale is
+// this one, as if it had been so from the start.
+struct Then {
+  std::int64_t bar = 1;  // from 1, and above that of the one before
+  Pattern pattern;
+  Position at = {};  // of the pattern
+};
+
 // One `play` statement. A lane is played when a `play` names it.
 struct Play {
   std::size_t statement;  // index in "statements"
@@ -84,6 +92,7 @@ struct Play {
   std::vector<Accent> accents;
   bool accentIsList = false;
   Position at = {}, patternAt = {};  // of the play and its pattern
+  std::vector<Then> then = {};       // the patterns it changes to
 };
 
 // One `process` statement (design §3.4). Its bars count from the start of what holds the
@@ -121,6 +130,7 @@ struct Choice {
   // lowest at step 0 or above it.
   std::optional<Pattern> from = {};
   Position fromAt = {};
+  std::vector<Then> then = {};  // the scales it changes to, whose members the numbers count from then on
 };
 
 // How likely something is: `num` times in `den`, reduced, from 0/1 to 1/1.
@@ -135,6 +145,11 @@ struct Weight {
 };
 
 // One `law` statement (design §3.10): what is drawn for its lane.
+// Bars `from` to `to` after the start, with `from` at least 0 and below `to`.
+struct Span {
+  std::int64_t from = 0, to = 1;
+};
+
 struct Law {
   enum class Kind { Keep, Voice, Pitch, Length, Dynamic };
   enum class Again { Repeat, Redraw };
@@ -155,6 +170,25 @@ struct Law {
   Position fromAt = {};
   bool any = false;  // every member of `from`, or every step without one, alike; `weights` is then empty
   std::string like = {};  // the passage whose name goes into the draws; empty for its own
+  std::vector<Then> then = {};  // of `Pitch` alone, as a Choice's
+  // Of `Keep` alone, both or neither: what the chance moves to, and the bars it moves over.
+  std::optional<Chance> to = {};
+  std::optional<Span> span = {};
+};
+
+// Chances by lane and by entry of the arrangement (design §3.10), each a law with `Keep`.
+struct Grid {
+  struct Cell {
+    Chance keep = {};
+    std::optional<Chance> to = {};  // what it moves to over the whole entry, if it moves
+  };
+  struct Row {
+    std::string lane;
+    std::vector<std::optional<Cell>> cells;  // of each entry; empty where the lane is as its passage has it
+  };
+  std::vector<Row> rows;  // in the order written, one at most for each lane
+  Law::Again again = Law::Again::Repeat;
+  Position at = {};
 };
 
 struct MeterLevel {
@@ -195,7 +229,7 @@ struct Entry {
 
 // A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1 to 6
+  std::int64_t version = 1;                 // `schemaVersion`: 1 to 7
   std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
   std::optional<std::int64_t> seed;         // of its laws, 0 to 9007199254740991; there when it has any
   std::optional<Meter> meter;
@@ -211,6 +245,7 @@ struct Document {
   std::vector<Law> laws;                    // in the order written, at most one of each kind for each lane
   std::vector<Passage> passages;   // in the order written
   std::vector<Entry> arrangement;  // empty for a document with statements
+  std::optional<Grid> grid;        // only beside an arrangement
 };
 
 struct Problem {

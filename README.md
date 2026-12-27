@@ -441,7 +441,7 @@ root, in a lane and in a passage. They are for whoever reads it, and change noth
 {"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
 ```
 
-Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 5 at most.
+Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 7 at most.
 
 ### Voices
 
@@ -859,6 +859,209 @@ cello: steps of 1/24 octave from C3
 - An engine says in its declaration the lowest and the highest note it plays.
 
 [Section 3.9 of the language design](docs/language-design.md) has every rule.
+
+### Lanes that change
+
+A passage need not play one scale, or one rhythm, from beginning to end. From version 7 a statement can have a `then`, a list of what it changes to and when. The operator
+`moduli` makes something new to change to: it gives a pattern again, with some of its moduli made others. This is one written line, whose scale turns twice:
+
+<!-- case: readme-22 document -->
+```json
+{"schemaVersion": 7,
+ "ensemble": {"lanes": {"cello": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+ "meter": "4/4",
+ "patterns": {"field": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}},
+ "statements": [
+   {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+   {"pitch": {"lane": "cello", "cycle": [0, 3, 5, 2, -2], "from": {"ref": "field"},
+              "then": [{"at": 2, "from": {"moduli": [{"ref": "field"}, {"8": 7}]}},
+                       {"at": 4, "from": {"moduli": [{"ref": "field"}, {"8": 7, "5": 4}]}}]}}]}
+```
+
+`{"moduli": [{"ref": "field"}, {"8": 7}]}` is `field` with 7 in place of each 8, and its 5 as it was. `at` counts whole bars from the start of the passage, so `"at": 2` is
+from the third bar on. Saved as `turning.json`:
+
+<!-- runs: groovespec show turning.json --bars 1-6 -->
+```console
+$ groovespec show turning.json --bars 1-6
+bars 1-2 (2 times)
+  cello  x.xx.xx.
+         (+1, +6, +12, +4, -5)
+bars 3-4 (2 times)
+  cello  x.xx.xx.
+         (+1, +6, +11, +4, -4)
+bars 5-6 (2 times)
+  cello  x.xx.xx.
+         (+1, +5, +10, +4, -4)
+
+x hit, . silent
+cello: steps of 1/24 octave from C3
+```
+
+The result gives the lane as it starts, and then the whole of it as it is after each change, with the time in whole notes:
+
+<!-- case: readme-22 expect -->
+```json
+{"lanes": {"cello": {"pulse": "1/8", "period": 8,
+    "onsets": [0, 2, 3, 5, 6],
+    "accented": [],
+    "pitchUnit": "1/24", "origin": "C3",
+    "pitch": [1, 6, 12, 4, -5],
+    "then": [
+      {"at": "2/1", "lane": {"pulse": "1/8", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": [],
+                             "pitchUnit": "1/24", "origin": "C3", "pitch": [1, 6, 11, 4, -4]}},
+      {"at": "4/1", "lane": {"pulse": "1/8", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": [],
+                             "pitchUnit": "1/24", "origin": "C3", "pitch": [1, 5, 10, 4, -4]}}]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- A rhythm changes in the same way, with a `pattern` in each item: `{"play": {"lane": "hat", "pattern": {"ref": "sieve"}, "then": [{"at": 4, "pattern": {"moduli": [{"ref": "sieve"}, {"8": 7}]}}]}}`. An
+  item can have any pattern, not only a `moduli`.
+- A law for `pitch` can have a `then` too. Its draws stay as they were, so the line keeps its shape as the scale turns under it.
+- Pulses go on being counted from the start of the passage. After a change the lane is what it would have been with the new pattern from the start.
+- Each modulus is changed from what was written, so `{"8": 5, "5": 8}` exchanges the two.
+- A remainder that the new modulus has no room for wraps: 7 of 8 becomes 0 of 7. With `"drop"` as a third argument, `{"moduli": [{"ref": "field"}, {"8": 7}, "drop"]}`, it is left out instead.
+- A `then` needs a meter, since it counts bars. An `at` past the end of an entry never comes in that entry, and that is no fault.
+- An engine says in its declaration how many times one lane may change.
+
+Sections [3.1 and 3.5 of the language design](docs/language-design.md) have every rule.
+
+### Densities
+
+A `law` with `keep` thins a lane out by chance ([above](#chance)), and how much of it is left is the lane's density. From version 7 that can move. Give the law a `to`, the chance it arrives at, and
+a `span`, the bars it takes from the start to the end of the move:
+
+<!-- case: readme-23 document -->
+```json
+{"schemaVersion": 7,
+ "seed": 7,
+ "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+   {"law": {"lane": "rim", "keep": "1/16", "to": "1/1", "span": [0, 6]}}]}
+```
+
+The rim starts at one hit in sixteen and is full after six bars. Saved as `filling.json`:
+
+<!-- runs: groovespec show filling.json --bars 1-7 -->
+```console
+$ groovespec show filling.json --bars 1-7
+bar 1
+  rim  ...x........x...
+bar 2
+  rim  ....x..xx.x.x.x.
+bar 3
+  rim  .xx.x......x.xx.
+bar 4
+  rim  .xxx..xxxxx.xx.x
+bar 5
+  rim  xxxxx.xx.xxx.xx.
+bar 6
+  rim  x.xxxxxxxxxxxxxx
+bar 7
+  rim  xxxxxxxxxxxxxxxx
+
+x hit, . silent
+```
+
+The chance moves a little with every pulse, in a straight line. Before the span it is `keep`, and after it `to`. In a passage the bars count from the start of each entry, and an entry shorter than the span ends on the way. The result has both, with the times of the span in whole notes:
+
+<!-- case: readme-23 expect -->
+```json
+{"lanes": {"rim": {"pulse": "1/16", "period": 16,
+    "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "accented": [],
+    "laws": [{"keep": "1/16", "to": "1/1", "span": ["0/1", "6/1"], "key": "bf86cd341b68c407"}],
+    "sounds": [{"from": 0, "to": 16, "pulses": [3, 12]},
+               {"from": 96, "to": 112, "pulses": [96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111]}]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+You can also write a whole piece as densities, with a row for each lane and a cell for each section. A spec with an `arrangement` can have a `grid` at its root, and its sections are the entries of the
+arrangement, in order:
+
+<!-- case: readme-24 document -->
+```json
+{"schemaVersion": 7,
+ "seed": 24,
+ "ensemble": {"lanes": {"block": {"pulse": "1/8"}, "rim": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "block", "pattern": {"euclid": [5, 8]}}},
+     {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}]}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}],
+ "grid": {"again": "redraw", "keep": {
+   "block": [null,   "1/2",           "1/4"],
+   "rim":   ["1/16", ["1/16", "1/1"], "1/2"]}}}
+```
+
+- A chance alone, such as `"1/4"`, holds for the whole section. It may be anything from `"0/1"`, no hits, to `"1/1"`, all of them.
+- Two in a list, such as `["1/16", "1/1"]`, move from the first to the second over the section, however long it is.
+- `null` leaves the lane as its passage has it. If the passage draws nothing for it, it is the same every time, whatever `again` says.
+
+Saved as `density.json`:
+
+<!-- runs: groovespec show density.json -->
+```console
+$ groovespec show density.json
+entry 1, A, bar 1 of 2
+  block  x . x x . x x .
+  rim    ................
+entry 1, A, bar 2 of 2
+  block  x . x x . x x .
+  rim    ...........x....
+entry 2, A, bar 1 of 2
+  block  . . . . . x x .
+  rim    ..x.........x..x
+entry 2, A, bar 2 of 2
+  block  . . x . . x x .
+  rim    x..xxxxxxxxxxxxx
+entry 3, A, bar 1 of 2
+  block  . . x . . . . .
+  rim    xxx.x.x.x...xx.x
+entry 3, A, bar 2 of 2
+  block  . . . . . . x .
+  rim    .x...x...x.x..x.
+
+x hit, . silent
+grid, entry 1, A: rim 1/16
+grid, entry 2, A: block 1/2, rim 1/16 to 1/1
+grid, entry 3, A: block 1/4, rim 1/2
+```
+
+The result gives each entry its own `laws`, and the lanes of the passage as they are without the grid. In `sounds` here is what an engine must find for the rim in the second entry:
+
+<!-- case: readme-24 expect -->
+```json
+{"passages": {"A": {"lanes": {
+     "block": {"pulse": "1/8", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []},
+     "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": []}},
+   "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+ "arrangement": [
+   {"passage": "A", "start": "0/1", "length": "2/1", "playing": 0,
+    "laws": {"rim": {"keep": "1/16", "again": "redraw", "key": "c4ce333bc3f28c95"}}},
+   {"passage": "A", "start": "2/1", "length": "2/1", "playing": 1,
+    "laws": {"block": {"keep": "1/2", "again": "redraw", "key": "cdde4dbe0f6b6a6e"},
+             "rim": {"keep": "1/16", "to": "1/1", "span": ["0/1", "2/1"], "again": "redraw", "key": "c4ce333bc3f28c95"}},
+    "sounds": {"rim": {"from": 0, "to": 32, "pulses": [2, 12, 15, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}},
+   {"passage": "A", "start": "4/1", "length": "2/1", "playing": 2,
+    "laws": {"block": {"keep": "1/4", "again": "redraw", "key": "cdde4dbe0f6b6a6e"},
+             "rim": {"keep": "1/2", "again": "redraw", "key": "c4ce333bc3f28c95"}}}]}
+```
+
+- Each cell is a law. The second entry sounds as if its passage held `{"law": {"lane": "rim", "keep": "1/16", "to": "1/1", "span": [0, 2], "again": "redraw"}}`.
+- `again` is said once, for every cell. With `"repeat"`, two entries of one passage with the same cell play the same hits.
+- A grid never adds a hit. Write each lane as full as it ever gets, and let the grid thin it. A hit left out still takes its turn in a `cycle`, so those that are left keep their notes.
+- Every row has as many cells as the arrangement has entries. A lane you leave out plays as its passages have it.
+- A lane has either a cell or a `keep` law of its own in a passage, not both. So if a passage has such a law, the lane's cell is `null` in every entry of that passage. Laws for its voices or its notes, and everything else, go on as they are.
+- The entries can name different passages, so each section can have its own rhythms and scales as well as its own densities.
+- A `span` needs a meter, and a grid does not. Both need a `seed`.
+- An engine says in its declaration whether it performs chances that move, and whether it performs a grid.
+
+[Section 3.10 of the language design](docs/language-design.md) has every rule.
 
 ### Length and loudness
 

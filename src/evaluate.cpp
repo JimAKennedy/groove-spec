@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "moduli.h"
 #include "reduce.h"
 #include "sieve.h"
 #include "steps.h"
@@ -64,28 +65,46 @@ Result<std::int64_t> lcmWithin(std::int64_t a, std::int64_t b, const Limits& lim
     return q * b;
 }
 
+using Under = detail::Moduli::Id;  // the changes of moduli something stands under
+
+// A name under changes of moduli, as one text. No name holds a NUL.
+std::string keyOf(const std::string& name, Under under) {
+    return under == 0 ? name : name + '\0' + std::to_string(under);
+}
+
 // The names met so far by one Evaluator. Names are resolved by an explicit stack
-// (see periodOf), never by recursion, and each is resolved once.
+// (see periodOf), never by recursion, and each is resolved once for each list of changes of
+// moduli it is met under.
 struct Names {
     struct Entry {
-        bool done = false;  // false while the name is being resolved
         std::int64_t period = 0;
-        std::size_t place = 0;  // in `order`, once done
+        std::size_t place = 0;  // in `order`
     };
+    struct Met {
+        std::string name;
+        Under under;
+    };
+    Names(const PatternTable& t, Limits l, detail::Moduli& m, Names* b, bool lists)
+        : table(t), limits(l), moduli(m), budget(b ? *b : *this), listing(lists) {}
     const PatternTable& table;
     const Limits limits;
-    std::unordered_map<std::string, Entry> entries;
-    std::vector<std::string> order;  // names in the order they finished: dependencies first
-    // A name whose own check failed, and why. checkedPeriod reports that error where
+    detail::Moduli& moduli;
+    Names& budget;  // whose work what stands under changes of moduli is counted in
+    std::unordered_map<std::string, Entry> entries;  // those resolved, by keyOf
+    std::unordered_set<std::string> open;  // names being resolved, whatever they are under
+    std::vector<Met> order;  // names in the order they finished: dependencies first
+    // The moduli of each name's own formula, sorted, for those a `moduli` has asked about.
+    std::unordered_map<std::string, std::vector<std::int64_t>> written;
+    // A name whose own check failed, by keyOf, and why. checkedPeriod reports that error where
     // the name is referred to, so the first problem in reading order wins.
-    std::string failedName;
+    std::string failed;
     Error failure;
-    // Pass two: the onsets of each finished name, one bit per pulse.
+    // Pass two: the onsets of each finished name, one bit per pulse, by keyOf.
     std::unordered_map<std::string, std::vector<bool>> bits;
     std::int64_t work = 0;  // counted so far, never above limits.maxWork
     // Whether periods are worked out. When not, pass one finds the same faults in the same
     // order, and every pattern that is right has a period, whatever it says.
-    bool listing = true;
+    const bool listing;
 };
 
 // Counts `pulses` of work, or returns the Error of having none left.
@@ -105,13 +124,125 @@ std::optional<Error> spend(std::int64_t pulses, Names& names) {
     return e;
 }
 
-Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names);
+Result<std::int64_t> uncountedPeriod(const Pattern& p, Under under, Names& names);
+
+// The names an expression refers to, in the order they are read: depth first, left
+// to right, the order checkedPeriod meets them.
+void collectRefs(const Pattern& p, std::vector<const std::string*>& out) {
+    if (p.op() == Pattern::Op::Ref) {
+        out.push_back(&p.name());
+        return;
+    }
+    for (const Pattern& part : p.operands()) {
+        collectRefs(part, out);
+    }
+}
+
+// The moduli of the formula `p` gives, sorted, where `names.written` has those of every name it
+// refers to. What it reads is counted.
+Result<std::vector<std::int64_t>> moduliOf(const Pattern& p, Names& names) {
+    std::vector<std::int64_t> out;
+    if (p.op() == Pattern::Op::Residue) {
+        out.push_back(p.ints()[0]);
+    } else if (p.op() == Pattern::Op::Ref) {
+        out = names.written.at(p.name());
+    }
+    for (const Pattern& part : p.operands()) {
+        auto of = moduliOf(part, names);
+        if (std::holds_alternative<Error>(of)) {
+            return of;
+        }
+        const auto& more = std::get<std::vector<std::int64_t>>(of);
+        out.insert(out.end(), more.begin(), more.end());
+    }
+    if (p.op() == Pattern::Op::Moduli) {
+        for (std::int64_t& modulus : out) {
+            modulus = detail::Moduli::changed(p, modulus);
+        }
+    }
+    if (std::optional<Error> e = spend(static_cast<std::int64_t>(out.size() + p.list().size()) + 1, names.budget)) {
+        return *std::move(e);
+    }
+    std::sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+// The same for any `p` whose names have all been resolved, so that none goes round.
+Result<std::vector<std::int64_t>> writtenModuli(const Pattern& p, Names& names) {
+    std::vector<const std::string*> stack;
+    collectRefs(p, stack);
+    while (!stack.empty()) {
+        const std::string& name = *stack.back();
+        if (names.written.count(name) != 0) {
+            stack.pop_back();
+            continue;
+        }
+        const Pattern& expr = names.table.at(name);
+        std::vector<const std::string*> refs;
+        collectRefs(expr, refs);
+        const std::size_t before = stack.size();
+        for (const std::string* ref : refs) {
+            if (names.written.count(*ref) == 0) {
+                stack.push_back(ref);
+            }
+        }
+        if (stack.size() != before) {
+            continue;
+        }
+        auto of = moduliOf(expr, names);
+        if (std::holds_alternative<Error>(of)) {
+            return of;
+        }
+        names.written.emplace(name, std::get<std::vector<std::int64_t>>(std::move(of)));
+        stack.pop_back();
+    }
+    return moduliOf(p, names);
+}
+
+// What is wrong with the changes of `p`, a `moduli` whose own pattern is right.
+std::optional<Error> checkChanges(const Pattern& p, Names& names) {
+    const std::vector<std::int64_t>& changes = p.list();
+    if (changes.empty()) {
+        return invalid("moduli: no modulus is changed");
+    }
+    std::vector<std::int64_t> from;
+    for (std::size_t i = 0; i < changes.size(); i += 2) {
+        if (changes[i + 1] < 1) {
+            return invalid("moduli: " + std::to_string(changes[i + 1]) + " cannot be a modulus, which is at least 1");
+        }
+        from.push_back(changes[i]);
+    }
+    std::sort(from.begin(), from.end());
+    if (std::adjacent_find(from.begin(), from.end()) != from.end()) {
+        return invalid("moduli: a modulus is changed twice");
+    }
+    const auto known = writtenModuli(p.operands()[0], names);
+    if (const auto* e = std::get_if<Error>(&known)) {
+        return *e;
+    }
+    const auto& there = std::get<std::vector<std::int64_t>>(known);
+    for (std::size_t i = 0; i < changes.size(); i += 2) {
+        if (!std::binary_search(there.begin(), there.end(), changes[i])) {
+            return invalid("moduli: no residue of the pattern has the modulus " + std::to_string(changes[i]));
+        }
+    }
+    return std::nullopt;
+}
 
 // Pass one. Checks the arguments and returns the period, allocating nothing
 // proportional to it. Returns an Error when the pattern is illegal, too long, or
 // more work than is left; pass two does the work counted here.
-Result<std::int64_t> checkedPeriod(const Pattern& p, Names& names) {
-    Result<std::int64_t> r = uncountedPeriod(p, names);
+Result<std::int64_t> checkedPeriod(const Pattern& p, Under under, Names& names) {
+    if (under != 0) {
+        // A name costs more than its period to keep, and there may be one for each way to change it.
+        constexpr std::int64_t kKept = 64;
+        const auto reads = static_cast<std::int64_t>((p.list().size() + 1) * names.moduli.depth(under));
+        if (std::optional<Error> e = spend(kKept + reads, names.budget)) {
+            return *std::move(e);
+        }
+    }
+    Result<std::int64_t> r = uncountedPeriod(p, under, names);
     if (const auto* period = std::get_if<std::int64_t>(&r)) {
         if (std::optional<Error> e = spend(*period, names)) {
             return *std::move(e);
@@ -121,7 +252,7 @@ Result<std::int64_t> checkedPeriod(const Pattern& p, Names& names) {
 }
 
 // checkedPeriod without this expression's own work; its parts' work is counted.
-Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names) {
+Result<std::int64_t> uncountedPeriod(const Pattern& p, Under under, Names& names) {
     const Limits& limits = names.limits;
     switch (p.op()) {
     case Pattern::Op::Euclid: {
@@ -142,7 +273,7 @@ Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names) {
         return n;
     }
     case Pattern::Op::Residue: {
-        const std::int64_t m = p.ints()[0];
+        std::int64_t m = p.ints()[0];
         if (m <= 0) {
             return invalid("residue: the modulus must be positive");
         }
@@ -159,6 +290,7 @@ Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names) {
         if (std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end()) {
             return invalid("residue: a remainder is repeated");
         }
+        m = names.moduli.modulus(m, under);
         if (m > limits.maxPeriod) {
             return tooLong(m, limits);
         }
@@ -216,7 +348,7 @@ Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names) {
         // running lcm is too, and the product is refused before it is computed.
         std::int64_t a = 1;
         for (const Pattern& part : p.operands()) {
-            const Result<std::int64_t> r = checkedPeriod(part, names);
+            const Result<std::int64_t> r = checkedPeriod(part, under, names);
             if (std::holds_alternative<Error>(r)) {
                 return r;
             }
@@ -237,19 +369,30 @@ Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names) {
     }
     case Pattern::Op::Complement:
     case Pattern::Op::Rotate:
-        return checkedPeriod(p.operands()[0], names);
+        return checkedPeriod(p.operands()[0], under, names);
+    case Pattern::Op::Moduli: {
+        const Result<std::int64_t> r = checkedPeriod(p.operands()[0], names.moduli.under(p, under), names);
+        if (std::holds_alternative<Error>(r)) {
+            return r;
+        }
+        if (std::optional<Error> e = checkChanges(p, names)) {
+            return *std::move(e);
+        }
+        return r;
+    }
     case Pattern::Op::Ref: {
         // periodOf has resolved every name this expression refers to before it
         // checks the expression, except one that is unknown, in progress or failed.
         const std::string& name = p.name();
-        const auto seen = names.entries.find(name);
+        const std::string key = keyOf(name, under);
+        const auto seen = names.entries.find(key);
         if (seen != names.entries.end()) {
-            if (seen->second.done) {
-                return seen->second.period;
-            }
-            if (name == names.failedName) {
-                return names.failure;
-            }
+            return seen->second.period;
+        }
+        if (key == names.failed) {
+            return names.failure;
+        }
+        if (names.open.count(name) != 0) {
             Error e;
             e.kind = Error::Kind::CircularName;
             e.message = "the pattern \"" + name + "\" refers to itself";
@@ -323,21 +466,29 @@ std::vector<std::int64_t> euclidOnsets(std::int64_t k, std::int64_t n) {
     return onsets;
 }
 
-// The names an expression refers to, in the order they are read: depth first, left
-// to right, the order checkedPeriod meets them.
-void collectRefs(const Pattern& p, std::vector<const std::string*>& out) {
+// A name an expression refers to, and the changes of moduli it does so under.
+struct Reference {
+    const std::string* name;
+    Under under;
+};
+
+// Those of `p`, in the order collectRefs gives them.
+void collectReferences(const Pattern& p, Under under, detail::Moduli& moduli, std::vector<Reference>& out) {
     if (p.op() == Pattern::Op::Ref) {
-        out.push_back(&p.name());
+        out.push_back(Reference{&p.name(), under});
         return;
     }
+    if (p.op() == Pattern::Op::Moduli) {
+        under = moduli.under(p, under);
+    }
     for (const Pattern& part : p.operands()) {
-        collectRefs(part, out);
+        collectReferences(part, under, moduli, out);
     }
 }
 
 // Pass one, over everything `root` reaches. Resolves the names reachable from `root`
 // with an explicit stack, so the depth of a chain of names cannot overflow the
-// call stack, and each name is checked once however often it is referred to.
+// call stack, and each name is checked once however often it is referred to under the same changes.
 // A name on the stack is in progress; meeting it again is a cycle, and the name
 // is the first one met twice.
 //
@@ -349,79 +500,72 @@ void collectRefs(const Pattern& p, std::vector<const std::string*>& out) {
 Result<std::int64_t> periodOf(const Pattern& root, Names& names) {
     struct Frame {
         const Pattern* expr;
+        Under under;
         std::string name;  // empty for the root
-        std::vector<const std::string*> refs;
+        std::vector<Reference> refs;
         std::size_t next = 0;
     };
-    const auto open = [](const Pattern& expr, std::string name) {
-        Frame f{&expr, std::move(name), {}, 0};
-        collectRefs(expr, f.refs);
+    const auto open = [&names](const Pattern& expr, Under under, std::string name) {
+        Frame f{&expr, under, std::move(name), {}, 0};
+        collectReferences(expr, under, names.moduli, f.refs);
         return f;
     };
     std::vector<Frame> stack;
     // On an error, the names in progress are forgotten: they have no value, and a
     // later evaluation must not take them for a cycle.
-    const auto forget = [&names](const std::vector<std::string>& unfinished) {
-        for (const std::string& name : unfinished) {
-            names.entries.erase(name);
-        }
-        names.failedName.clear();
+    const auto forget = [&names] {
+        names.open.clear();
+        names.failed.clear();
     };
-    stack.push_back(open(root, std::string()));
+    stack.push_back(open(root, 0, std::string()));
     for (;;) {
         Frame& top = stack.back();
         // Resolve the next name that is unresolved and can be.
         bool pushed = false;
         while (top.next < top.refs.size()) {
-            const std::string& name = *top.refs[top.next];
-            const auto seen = names.entries.find(name);
-            if (seen != names.entries.end()) {
-                if (!seen->second.done) {
-                    break;  // in progress: checkedPeriod reports the cycle
-                }
+            const std::string& name = *top.refs[top.next].name;
+            const Under under = top.refs[top.next].under;
+            if (names.entries.count(keyOf(name, under)) != 0) {
                 ++top.next;
                 continue;
+            }
+            if (names.open.count(name) != 0) {
+                break;  // in progress: checkedPeriod reports the cycle
             }
             const auto target = names.table.find(name);
             if (target == names.table.end()) {
                 break;  // unknown: checkedPeriod reports it
             }
-            names.entries.emplace(name, Names::Entry{});
+            names.open.insert(name);
             ++top.next;
-            stack.push_back(open(target->second, name));
+            stack.push_back(open(target->second, under, name));
             pushed = true;
             break;
         }
         if (pushed) {
             continue;
         }
-        Result<std::int64_t> r = checkedPeriod(*top.expr, names);
+        Result<std::int64_t> r = checkedPeriod(*top.expr, top.under, names);
         if (std::holds_alternative<Error>(r)) {
             // This name failed; each frame below reports it where it is referred to.
-            std::vector<std::string> unfinished;
-            for (const Frame& frame : stack) {
-                unfinished.push_back(frame.name);
-            }
             while (stack.back().name.size() != 0) {
-                names.failedName = stack.back().name;
+                names.failed = keyOf(stack.back().name, stack.back().under);
                 names.failure = std::get<Error>(r);
                 stack.pop_back();
-                r = checkedPeriod(*stack.back().expr, names);
+                r = checkedPeriod(*stack.back().expr, stack.back().under, names);
                 if (!std::holds_alternative<Error>(r)) {
                     break;  // unreachable: the failed name is in this expression
                 }
             }
-            forget(unfinished);
+            forget();
             return r;
         }
         if (top.name.empty()) {
             return r;
         }
-        Names::Entry& entry = names.entries.at(top.name);
-        entry.done = true;
-        entry.period = std::get<std::int64_t>(r);
-        entry.place = names.order.size();
-        names.order.push_back(top.name);
+        names.entries.emplace(keyOf(top.name, top.under), Names::Entry{std::get<std::int64_t>(r), names.order.size()});
+        names.open.erase(top.name);
+        names.order.push_back(Names::Met{top.name, top.under});
         stack.pop_back();
     }
 }
@@ -439,13 +583,11 @@ std::vector<std::int64_t> unrolled(const Onsets& o, std::int64_t period) {
     return out;  // sorted: each copy is sorted and the copies ascend
 }
 
-Onsets build(const Pattern& p, const Names& names);
-
 // Pass two. The arguments are valid and every period is within the limit, so this
 // allocates no more than the checked periods. It does not check again: each
 // part's period comes with its onsets. Recursion is over one expression only;
 // names were resolved, once each, before this runs.
-Onsets build(const Pattern& p, const Names& names) {
+Onsets build(const Pattern& p, Under under, Names& names) {
     Onsets out{0, {}};
     switch (p.op()) {
     case Pattern::Op::Union:
@@ -453,9 +595,9 @@ Onsets build(const Pattern& p, const Names& names) {
         // Fold the operands in one at a time, so memory is the result and one
         // operand. Pass one checked that the running lcm stays within the limit.
         const bool isUnion = p.op() == Pattern::Op::Union;
-        out = build(p.operands()[0], names);
+        out = build(p.operands()[0], under, names);
         for (std::size_t i = 1; i < p.operands().size(); ++i) {
-            const Onsets o = build(p.operands()[i], names);
+            const Onsets o = build(p.operands()[i], under, names);
             const std::int64_t period = out.period / std::gcd(out.period, o.period) * o.period;
             const std::vector<std::int64_t> a = unrolled(out, period);
             const std::vector<std::int64_t> b = unrolled(o, period);
@@ -470,8 +612,10 @@ Onsets build(const Pattern& p, const Names& names) {
         }
         break;
     }
+    case Pattern::Op::Moduli:
+        return build(p.operands()[0], names.moduli.under(p, under), names);
     case Pattern::Op::Complement: {
-        const Onsets o = build(p.operands()[0], names);
+        const Onsets o = build(p.operands()[0], under, names);
         out.period = o.period;
         std::size_t next = 0;
         for (std::int64_t pulse = 0; pulse < out.period; ++pulse) {
@@ -484,7 +628,7 @@ Onsets build(const Pattern& p, const Names& names) {
         break;
     }
     case Pattern::Op::Rotate: {
-        const Onsets o = build(p.operands()[0], names);
+        const Onsets o = build(p.operands()[0], under, names);
         const std::int64_t period = o.period;
         out.period = period;
         // r % period is in (-period, period). Adding period only when it is
@@ -506,10 +650,8 @@ Onsets build(const Pattern& p, const Names& names) {
         out.pulses = euclidOnsets(p.ints()[0], p.ints()[1]);
         break;
     case Pattern::Op::Residue:
-        out.period = p.ints()[0];
-        out.pulses = p.list();
-        std::sort(out.pulses.begin(), out.pulses.end());
-        out.pulses.erase(std::unique(out.pulses.begin(), out.pulses.end()), out.pulses.end());
+        out.period = names.moduli.modulus(p.ints()[0], under);
+        out.pulses = names.moduli.remainders(p.ints()[0], p.list(), under);
         break;
     case Pattern::Op::Cells: {
         std::int64_t start = 0;
@@ -526,7 +668,7 @@ Onsets build(const Pattern& p, const Names& names) {
         std::sort(out.pulses.begin(), out.pulses.end());
         break;
     case Pattern::Op::Ref: {
-        const std::vector<bool>& b = names.bits.at(p.name());
+        const std::vector<bool>& b = names.bits.at(keyOf(p.name(), under));
         out.period = static_cast<std::int64_t>(b.size());
         for (std::size_t i = 0; i < b.size(); ++i) {
             if (b[i]) {
@@ -550,27 +692,28 @@ std::vector<bool> bitsOf(const Onsets& o) {
 }  // namespace
 
 struct Evaluator::State {
+    State(const PatternTable& table, const Limits& limits)
+        : names(table, limits, moduli, nullptr, true),
+          asked(table, Limits{std::numeric_limits<std::int64_t>::max(), std::numeric_limits<std::int64_t>::max()}, moduli,
+                &names, false) {}
+    detail::Moduli moduli = {};
     Names names;
     std::size_t built = 0;  // how many of names.order have their bits
     Names asked;  // those reached by `within`, whose periods are not worked out
     std::vector<std::string> met = {};  // the names of both, each after every name it refers to
     std::unordered_set<std::string> isMet = {};
 
-    void meet(const std::vector<std::string>& order, std::size_t from) {
+    void meet(const std::vector<Names::Met>& order, std::size_t from) {
         for (std::size_t i = from; i < order.size(); ++i) {
-            if (isMet.insert(order[i]).second) {
-                met.push_back(order[i]);
+            if (isMet.insert(order[i].name).second) {
+                met.push_back(order[i].name);
             }
         }
     }
 };
 
 Evaluator::Evaluator(const PatternTable& table, Limits limits)
-    : state_(new State{Names{table, limits, {}, {}, {}, {}, {}}, 0,
-                       Names{table,
-                             Limits{std::numeric_limits<std::int64_t>::max(),
-                                    std::numeric_limits<std::int64_t>::max()},
-                             {}, {}, {}, {}, {}, 0, false}}) {}
+    : state_(new State(table, limits)) {}
 
 Evaluator::~Evaluator() = default;
 
@@ -581,13 +724,13 @@ Result<Onsets> Evaluator::evaluate(const Pattern& pattern) {
     // Pass two, names first: each is built once, from the names it refers to. The
     // names that finished before an error are built too, since they are kept.
     for (; state_->built < names.order.size(); ++state_->built) {
-        const std::string& name = names.order[state_->built];
-        names.bits.emplace(name, bitsOf(build(names.table.at(name), names)));
+        const Names::Met& met = names.order[state_->built];
+        names.bits.emplace(keyOf(met.name, met.under), bitsOf(build(names.table.at(met.name), met.under, names)));
     }
     if (std::holds_alternative<Error>(period)) {
         return std::get<Error>(period);
     }
-    return build(pattern, names);
+    return build(pattern, 0, names);
 }
 
 std::optional<Error> Evaluator::evaluateName(const std::string& name) {
@@ -600,13 +743,9 @@ std::optional<Error> Evaluator::evaluateName(const std::string& name) {
         return std::get<Error>(std::move(r));
     }
     const Onsets& onsets = std::get<Onsets>(r);
-    Names::Entry entry;
-    entry.done = true;
-    entry.period = onsets.period;
-    entry.place = names.order.size();
-    names.entries.emplace(name, entry);
+    names.entries.emplace(name, Names::Entry{onsets.period, names.order.size()});
     names.bits.emplace(name, bitsOf(onsets));
-    names.order.push_back(name);
+    names.order.push_back(Names::Met{name, 0});
     ++state_->built;
     state_->meet(names.order, names.order.size() - 1);
     return std::nullopt;
@@ -622,8 +761,8 @@ Result<std::vector<std::int64_t>> Evaluator::within(const Pattern& pattern, std:
     }
     return detail::numbersWithin(
         pattern, low, high,
-        detail::Asking{asked.table, state_->names.limits,
-                       [&](const std::string& name) { return asked.entries.at(name).place; },
+        detail::Asking{asked.table, state_->names.limits, state_->moduli,
+                       [&](const std::string& name, Under under) { return asked.entries.at(keyOf(name, under)).place; },
                        [&](std::int64_t work) { return spend(work, state_->names); }});
 }
 

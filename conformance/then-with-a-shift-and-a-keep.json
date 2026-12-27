@@ -1,0 +1,21 @@
+{
+  "case": "then-with-a-shift-and-a-keep",
+  "description": "The draws move with the hits of a lane that shifts and changes.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}, "then": [{"at": 2, "pattern": {"residue": [3, [0, 1]]}}]}},
+      {"process": {"type": "phase-shift-lock", "lane": "rim", "span": [1, 3], "offset": 4}},
+      {"law": {"lane": "rim", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "key": "bf86cd341b68c407"}], "shifts": [{"at": "2/1", "offset": 2}, {"at": "3/1", "offset": 4}], "then": [{"at": "2/1", "lane": {"pulse": "1/16", "period": 3, "onsets": [0, 1], "accented": [], "laws": [{"keep": "1/2", "key": "bf86cd341b68c407"}], "shifts": [{"at": "2/1", "offset": 2}, {"at": "3/1", "offset": 4}]}}], "sounds": {"from": 0, "to": 96, "pulses": [0, 3, 4, 5, 6, 7, 8, 9, 12, 15, 18, 20, 23, 24, 26, 28, 30, 31, 32, 33, 35, 36, 38, 45, 47, 49, 50, 53, 55, 58, 59, 62, 64, 65, 67, 68, 74, 86, 88, 89, 94, 95]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

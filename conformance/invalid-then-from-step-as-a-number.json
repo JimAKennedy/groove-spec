@@ -1,0 +1,16 @@
+{
+  "case": "invalid-then-from-step-as-a-number",
+  "description": "A step of the lane that was right without a `from` may count no member after.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "cycle": [0, 20], "then": [{"at": 1, "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/pitch/cycle/1"}]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "case": "malformed-moving-keep-span-empty",
+  "description": "The second is above the first.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "keep": "0/1", "to": "1/1", "span": [4, 4]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/span"}]
+  }
+}

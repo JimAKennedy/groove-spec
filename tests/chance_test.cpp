@@ -46,4 +46,50 @@ TEST(Chance, AChoiceReachesBothEndsAndNeverBeyond) {
   EXPECT_EQ(chance::choose(0x8000000000000000u, 2), 1);
 }
 
+// Each pair is one step of the way either side of where the chance meets the draw, as exact fractions
+// in a separate script say.
+TEST(Chance, AMovingChanceIsComparedExactly) {
+  constexpr std::int64_t kMost = std::numeric_limits<std::int64_t>::max();
+  struct Row {
+    std::uint64_t upper;
+    groovespec::Chance from, to;
+    std::int64_t passed, length;
+    bool kept;
+  };
+  const Row rows[] = {
+      {2147483648u, {0, 1}, {1, 1}, 1, 2, false},
+      {2147483647u, {0, 1}, {1, 1}, 1, 2, true},
+      {2147483648u, {0, 1}, {1, 1}, 4611686018427387903, kMost, false},
+      {2147483648u, {0, 1}, {1, 1}, 4611686018427387904, kMost, true},
+      {2147483648u, {1, 1}, {0, 1}, 4611686018427387903, kMost, true},
+      {2147483648u, {1, 1}, {0, 1}, 4611686018427387904, kMost, false},
+      {2724953954u, {202128585, 1352662845}, {1918102982, 2147483647}, 6014799647911743654, kMost, false},
+      {2724953954u, {202128585, 1352662845}, {1918102982, 2147483647}, 6014799647911743655, kMost, true},
+      {1158677336u, {156848650, 2105304789}, {1215994887, 2147483645}, 727004904450976633, 1830748358292272386, false},
+      {1158677336u, {156848650, 2105304789}, {1215994887, 2147483645}, 727004904450976634, 1830748358292272386, true},
+      {1043732568u, {12957713, 20562661}, {157622200, 2147483645}, 6413508403184418177, kMost, true},
+      {1043732568u, {12957713, 20562661}, {157622200, 2147483645}, 6413508403184418178, kMost, false},
+      {1095983971u, {905072499, 2147483646}, {203588198, 2147483647}, 4695025138394018664, kMost, true},
+      {1095983971u, {905072499, 2147483646}, {203588198, 2147483647}, 4695025138394018665, kMost, false},
+  };
+  for (const Row& row : rows) {
+    // The lower half of a draw does not count.
+    for (const std::uint64_t lower : {std::uint64_t{0}, std::uint64_t{0xffffffff}})
+      EXPECT_EQ(chance::keeps(row.upper << 32 | lower, row.from, row.to, row.passed, row.length), row.kept) << row.upper << " at " << row.passed;
+  }
+}
+
+TEST(Chance, AMovingChanceIsAtItsEndsAsOneThatStays) {
+  for (std::int64_t den = 1; den < 12; ++den)
+    for (std::int64_t num = 0; num <= den; ++num)
+      for (std::uint64_t i = 0; i < 200; ++i) {
+        const std::uint64_t drawn = chance::output(static_cast<std::uint64_t>(num * 12 + den), i);
+        const bool kept = chance::choose(drawn, den) < num;
+        const groovespec::Chance here{num, den}, there{1, 3};
+        ASSERT_EQ(chance::keeps(drawn, here, there, 0, 7), kept);
+        ASSERT_EQ(chance::keeps(drawn, there, here, 7, 7), kept);
+        ASSERT_EQ(chance::keeps(drawn, here, here, 3, 7), kept);
+      }
+}
+
 }  // namespace

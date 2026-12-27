@@ -1,0 +1,26 @@
+{
+  "case": "grid-beside-other-laws",
+  "description": "A lane keeps the laws of other kinds that its passage has, and the entry gives the grid's alone.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "rim", "voice": {"closed": 3, "open": 1}, "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ],
+    "grid": {"again": "redraw", "keep": {"rim": ["1/2", "1/2"]}}
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"voice": {"closed": 3, "open": 1}, "again": "repeat", "key": "be3377ef936ba185"}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1", "laws": {"rim": {"keep": "1/2", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 0, "sounds": {"rim": {"from": 0, "to": 32, "pulses": [2, 3, 4, 5, 7, 8, 12, 19, 20, 21, 22, 24], "voice": ["closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed", "closed"]}}}, {"passage": "A", "start": "2/1", "length": "2/1", "laws": {"rim": {"keep": "1/2", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 1, "sounds": {"rim": {"from": 0, "to": 32, "pulses": [2, 3, 4, 7, 8, 10, 12, 15, 17, 18, 21, 22, 23, 27, 28, 30], "voice": ["closed", "closed", "closed", "closed", "closed", "closed", "closed", "open", "closed", "open", "closed", "closed", "closed", "closed", "closed", "closed"]}}}]
+  }
+}

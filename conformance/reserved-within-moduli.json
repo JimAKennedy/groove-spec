@@ -1,0 +1,14 @@
+{
+  "case": "reserved-within-moduli",
+  "description": "A reserved pattern within it is told by its name.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"archetype": "x"}, {"8": 7}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/0/play/pattern/moduli/0/archetype", "construct": "archetype"}]
+  }
+}

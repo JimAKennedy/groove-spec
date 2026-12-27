@@ -1,0 +1,15 @@
+{
+  "case": "malformed-then-at-between-earlier-ones",
+  "description": "A change after the first of several must be after the last of them.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [4, [0]]}, "then": [{"at": 4, "pattern": {"residue": [3, [0]]}}, {"at": 8, "pattern": {"residue": [5, [0]]}}, {"at": 6, "pattern": {"residue": [2, [0]]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/then/2/at"}]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "case": "circular-name-through-two-moduli",
+  "description": "So do two that are each the other, changed.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "patterns": {"a": {"moduli": [{"ref": "b"}, {"8": 7}]}, "b": {"union": [{"residue": [8, [1]]}, {"moduli": [{"ref": "a"}, {"8": 6}]}]}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"ref": "a"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/0/play/pattern", "name": "a"}]
+  }
+}

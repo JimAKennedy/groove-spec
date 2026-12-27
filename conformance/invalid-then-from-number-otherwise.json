@@ -1,0 +1,16 @@
+{
+  "case": "invalid-then-from-number-otherwise",
+  "description": "And for the `else`.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "where": [{"use": 0, "in": {"residue": [2, [0]]}}], "else": 7, "then": [{"at": 1, "from": {"residue": [8, [0]]}}]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/pitch/else"}]
+  }
+}

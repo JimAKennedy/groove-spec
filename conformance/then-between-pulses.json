@@ -1,0 +1,18 @@
+{
+  "case": "then-between-pulses",
+  "description": "A change that falls between two pulses of the lane is in force from the next.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "3/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [2, [0]]}, "then": [{"at": 1, "pattern": {"residue": [2, [1]]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "3/16", "period": 2, "onsets": [0], "accented": [], "then": [{"at": "1/1", "lane": {"pulse": "3/16", "period": 2, "onsets": [1], "accented": []}}], "sounds": {"from": 0, "to": 24, "pulses": [0, 2, 4, 7, 9, 11, 13, 15, 17, 19, 21, 23]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

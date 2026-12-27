@@ -276,7 +276,7 @@ def _children(expr):
         return expr.args
     if expr.op == "complement":
         return [expr.args]
-    if expr.op == "rotate":
+    if expr.op in ("rotate", "moduli"):
         return [expr.args[0]]
     return []
 
@@ -349,13 +349,15 @@ def _word_steps(word, by, low, high):
     return steps
 
 
-def _leaf_steps(expr, by, low, high):
-    """The steps from low to high that a leaf contains when it is moved by by, found without
-    listing its period, which may be of any length (section 3.9)."""
-    if expr.op == "euclid":
-        _check_euclid(*expr.args)
-        return _word_steps(_euclid_word(*expr.args), by, low, high)
-    pattern = _apply(expr, [])
+def _euclid_steps(k, n, by, low, high):
+    """The steps from low to high that euclid [k, n] contains when it is moved by by, found
+    without listing its period, which may be of any length (section 3.9)."""
+    _check_euclid(k, n)
+    return _word_steps(_euclid_word(k, n), by, low, high)
+
+
+def _pattern_steps(pattern, by, low, high):
+    """The steps from low to high that a pattern contains when it is moved by by, found likewise."""
     return {
         step
         for onset in pattern.onsets
@@ -363,22 +365,32 @@ def _leaf_steps(expr, by, low, high):
     }
 
 
-# This evaluator's own limit on what finding the scales of one document may take (section 4.3), in
-# steps looked at, one for each step of a range and each part of an expression.
+def _change_of(expr):
+    """What a moduli does to a formula, to be compared and kept: ({old modulus: new}, as a
+    frozenset of pairs, whether a remainder without room is dropped)."""
+    return frozenset(expr.args[1].items()), expr.args[2]
+
+
+# This evaluator's own limit on what finding the scales of one document and changing its moduli may
+# take (section 4.3), in steps looked at, one for each step of a range and each part of an
+# expression, and in expressions read again with other moduli.
 MOST_WORK = 2**22
 
 
 class _Frame:
-    """by is how far the rotations round an expression move it, 0 where that is not followed."""
+    """by is how far the rotations round an expression move it, 0 where that is not followed, and
+    within the number of the changes of moduli round it, 0 where there are none. parts holds for
+    each part read its value and its moduli, None where within is 0."""
 
-    __slots__ = ("expr", "parts", "next", "name", "by")
+    __slots__ = ("expr", "parts", "next", "name", "by", "within")
 
-    def __init__(self, expr, by):
+    def __init__(self, expr, by, within):
         self.expr = expr
         self.parts = []
         self.next = 0
         self.name = None
         self.by = by
+        self.within = within
 
 
 class Evaluator:
@@ -392,17 +404,32 @@ class Evaluator:
     stack rather than recursion, and each name's value is kept once it is read. A
     name whose pattern was read whole met no cycle and no fault, so reading it
     again would give the same value and could meet neither.
+
+    A moduli acts on the formula (section 3.1), so what is inside one is read with the changes
+    round it, and a name has a value for each such changes. A residue takes them from the
+    innermost out. The moduli a formula has once its own changes are made do not depend on
+    those round it: they go up beside the value, to be judged by the moduli that they are in.
     """
 
     def __init__(self, patterns):
         self.patterns = patterns
-        self.values = {}  # {(name, 0): Pattern}
-        self.scales = {}  # {(low, high): {(name, by): set of steps}}
+        self.values = {}  # {(name, 0, within): (Pattern, moduli)}
+        self.scales = {}  # {(low, high): {(name, by, within): (set of steps, moduli)}}
         self.work = 0
+        # Each changes of moduli has a number, so that a long chain of them is compared at once:
+        # numbers maps (a change, the number of those round it) to it, and changes is the list of
+        # those pairs by number. 0 is for none.
+        self.numbers = {}
+        self.changes = [None]
+        self.residues = {}  # {(modulus, remainders, within): the same once changed}
 
     def evaluate(self, expr):
         """The Pattern of an expression."""
-        return self._read(expr, self.values, False, lambda e, parts, by: _apply(e, parts))
+
+        def pattern_of(e, parts, by, within):
+            return self._residue(e, within) if e.op == "residue" else _apply(e, parts)
+
+        return self._read(expr, self.values, False, pattern_of)
 
     def members(self, expr, low, high):
         """The steps from low to high that an expression contains, ascending (section 3.9).
@@ -411,7 +438,7 @@ class Evaluator:
         it has an onset once the rotations round it have moved it, so the same name may be read
         once for each way it is moved, which spend keeps within bounds."""
 
-        def steps_of(e, parts, by):
+        def steps_of(e, parts, by, within):
             if e.op in ("union", "intersect"):
                 if not parts:
                     raise _invalid()
@@ -422,7 +449,10 @@ class Evaluator:
             self.spend(high - low + 1 + (0 if e.op == "complement" else len(e.args)))
             if e.op == "complement":
                 return set(range(low, high + 1)) - parts[0]
-            return _leaf_steps(e, by, low, high)
+            if e.op == "euclid":
+                return _euclid_steps(*e.args, by, low, high)
+            leaf = self._residue(e, within) if e.op == "residue" else _apply(e, [])
+            return _pattern_steps(leaf, by, low, high)
 
         kept = self.scales.setdefault((low, high), {})
         return sorted(self._read(expr, kept, True, steps_of))
@@ -433,12 +463,60 @@ class Evaluator:
         if self.work > MOST_WORK:
             raise EvaluationFault("too-much-work", limit=MOST_WORK)
 
+    def _number(self, change, within):
+        """The number of a change of moduli and then those that within is the number of."""
+        if (change, within) not in self.numbers:
+            self.numbers[change, within] = len(self.changes)
+            self.changes.append((change, within))
+        return self.numbers[change, within]
+
+    def _residue(self, expr, within):
+        """The Pattern of a residue once the changes round it are made, the innermost first."""
+        written = _residue(*expr.args)
+        modulus, remainders = written.period, written.onsets
+        met = []
+        while within and (modulus, remainders, within) not in self.residues:
+            met.append((modulus, remainders, within))
+            self.spend(1 + len(remainders))
+            (moduli, drop), within = self.changes[within]
+            new = dict(moduli).get(modulus, modulus)
+            if new != modulus and new >= 1:  # one below 1 is refused once this is read
+                if drop:
+                    remainders = frozenset(r for r in remainders if r < new)
+                else:
+                    remainders = frozenset(r % new for r in remainders)
+                modulus = new
+        if within:
+            modulus, remainders = self.residues[modulus, remainders, within]
+        for one in met:
+            self.residues[one] = modulus, remainders
+        return Pattern(modulus, remainders)
+
+    def _moduli(self, expr, parts, within):
+        """The moduli that the residues of an expression have, once the changes in it are made and
+        none of those round it; parts are those of its parts. A moduli is judged by those of its
+        pattern, which has been read by now. None where nothing round it asks."""
+        if expr.op == "moduli":
+            to = expr.args[1]
+            if not to or any(new < 1 or old not in parts[0] for old, new in to.items()):
+                raise _invalid()
+            return frozenset(to.get(m, m) for m in parts[0]) if within else None
+        if not within:
+            return None
+        if expr.op == "residue":
+            return frozenset(expr.args[:1])
+        moduli = max(parts, key=len, default=frozenset())
+        if all(part <= moduli for part in parts):
+            return moduli  # the same set, so that a chain of names does not copy it at each
+        self.spend(sum(map(len, parts)))
+        return moduli.union(*parts)
+
     def _read(self, expr, values, moving, value_of):
-        """The value of an expression, value_of(expression, its parts' values, by) giving that of
-        each but a ref. values keeps those of names. moving is whether to follow in by how far
-        rotations move a part; if not it is 0."""
+        """The value of an expression, value_of(expression, its parts' values, by, within) giving
+        that of each but a ref and a moduli. values keeps those of names. moving is whether to
+        follow in by how far rotations move a part; if not it is 0."""
         path = set()
-        stack = [_Frame(expr, 0)]
+        stack = [_Frame(expr, 0, 0)]
         while True:
             frame = stack[-1]
             value = None
@@ -447,31 +525,42 @@ class Evaluator:
                 if frame.name is None:
                     if name not in self.patterns:
                         raise EvaluationFault("unknown-name", name)
-                    if (name, frame.by) in values:
-                        value = values[name, frame.by]
+                    if (name, frame.by, frame.within) in values:
+                        value = values[name, frame.by, frame.within]
                     elif name in path:
                         raise EvaluationFault("circular-name", name)
                     else:
                         path.add(name)
                         frame.name = name
-                        stack.append(_Frame(self.patterns[name], frame.by))
+                        stack.append(_Frame(self.patterns[name], frame.by, frame.within))
                         continue
                 else:
                     value = frame.parts[0]
                     path.discard(name)
-                    values[name, frame.by] = value
+                    values[name, frame.by, frame.within] = value
             else:
                 children = _children(frame.expr)
                 if frame.next < len(children):
                     frame.next += 1
                     turned = moving and frame.expr.op == "rotate"
                     by = frame.by + (frame.expr.args[1] if turned else 0)
-                    stack.append(_Frame(children[frame.next - 1], by))
+                    within = frame.within
+                    if frame.expr.op == "moduli":
+                        within = self._number(_change_of(frame.expr), within)
+                    stack.append(_Frame(children[frame.next - 1], by, within))
                     continue
-                value = value_of(frame.expr, frame.parts, frame.by)
+                parts = [part for part, _ in frame.parts]
+                if frame.within:
+                    self.spend(1)
+                if frame.expr.op == "moduli":
+                    of_parts = parts[0]
+                else:
+                    of_parts = value_of(frame.expr, parts, frame.by, frame.within)
+                moduli = [moduli for _, moduli in frame.parts]
+                value = of_parts, self._moduli(frame.expr, moduli, frame.within)
             stack.pop()
             if not stack:
-                return value
+                return value[0]
             stack[-1].parts.append(value)
 
     def _walk(self, expr, visit):

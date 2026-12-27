@@ -13,7 +13,8 @@
         3,
         4,
         5,
-        6
+        6,
+        7
       ]
     },
     "operators": {
@@ -29,7 +30,8 @@
           "intersect",
           "complement",
           "rotate",
-          "ref"
+          "ref",
+          "moduli"
         ]
       }
     },
@@ -136,6 +138,16 @@
       "type": "boolean"
     },
     "dynamics": {
+      "type": "boolean"
+    },
+    "maxChanges": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "movingKeep": {
+      "type": "boolean"
+    },
+    "grid": {
       "type": "boolean"
     }
   },
@@ -255,6 +267,44 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "maxChanges": false,
+          "operators": {
+            "items": {
+              "enum": [
+                "euclid",
+                "residue",
+                "cells",
+                "fixed",
+                "union",
+                "intersect",
+                "complement",
+                "rotate",
+                "ref"
+              ]
+            }
+          },
+          "movingKeep": false,
+          "grid": false
+        }
+      }
     }
   ],
   "$defs": {
@@ -294,7 +344,10 @@
             "pitch-range",
             "lengths",
             "dynamics",
-            "law"
+            "law",
+            "changes",
+            "moving-keep",
+            "grid"
           ]
         },
         "name": {

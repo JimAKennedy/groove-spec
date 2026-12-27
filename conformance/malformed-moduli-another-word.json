@@ -1,0 +1,14 @@
+{
+  "case": "malformed-moduli-another-word",
+  "description": "There is no third thing to do with a remainder.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [8, [0, 7]]}, {"8": 7}, "keep"]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/0/play/pattern/moduli/2"}]
+  }
+}

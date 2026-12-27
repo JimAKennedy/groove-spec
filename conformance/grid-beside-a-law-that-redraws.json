@@ -1,0 +1,26 @@
+{
+  "case": "grid-beside-a-law-that-redraws",
+  "description": "An entry has a playing for the law of its passage though its own repeat.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "rim", "voice": {"closed": 3, "open": 1}, "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["1/2", "1/2"]}}
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"voice": {"closed": 3, "open": 1}, "again": "redraw", "key": "be3377ef936ba185"}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1", "playing": 0, "laws": {"rim": {"keep": "1/2", "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [2, 3, 4, 5, 7, 8, 12], "voice": ["closed", "closed", "closed", "closed", "closed", "closed", "closed"]}}}, {"passage": "A", "start": "1/1", "length": "1/1", "playing": 1, "laws": {"rim": {"keep": "1/2", "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [2, 3, 4, 5, 7, 8, 12], "voice": ["closed", "closed", "closed", "closed", "open", "closed", "open"]}}}]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "case": "malformed-grid-after-the-arrangement",
+  "description": "A fault in the arrangement is told before one in the grid.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}, {"play": {"lane": "kick", "pattern": {"euclid": [8, 8]}}}]}
+    },
+    "arrangement": [
+      {"passage": "C", "bars": 1}
+    ],
+    "grid": {"again": "never"}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/arrangement/0/passage"}]
+  }
+}

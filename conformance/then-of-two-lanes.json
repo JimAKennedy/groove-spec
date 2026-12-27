@@ -1,0 +1,22 @@
+{
+  "case": "then-of-two-lanes",
+  "description": "Each lane changes by itself, and one that does not gives no `then`.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/16"}, "hat": {"pulse": "1/8"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [3, 8]}, "then": [{"at": 1, "pattern": {"euclid": [5, 8]}}]}},
+      {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+      {"play": {"lane": "hat", "pattern": {"residue": [3, [0]]}, "then": [{"at": 2, "pattern": {"residue": [4, [0]]}}]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": [], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []}}], "sounds": {"from": 0, "to": 48, "pulses": [0, 3, 6, 8, 11, 14, 16, 18, 19, 21, 22, 24, 26, 27, 29, 30, 32, 34, 35, 37, 38, 40, 42, 43, 45, 46]}},
+      "kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44]}},
+      "hat": {"pulse": "1/8", "period": 3, "onsets": [0], "accented": [], "then": [{"at": "2/1", "lane": {"pulse": "1/8", "period": 4, "onsets": [0], "accented": []}}], "sounds": {"from": 0, "to": 48, "pulses": [0, 3, 6, 9, 12, 15, 16, 20, 24, 28, 32, 36, 40, 44]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,11 +1,11 @@
 {
   "case": "newer-version-before-stray-key",
-  "description": "A schemaVersion above 6 is judged before the root's keys, so a stray key written first is not reported.",
+  "description": "A schemaVersion above 7 is judged before the root's keys, so a stray key written first is not reported.",
   "document": {
     "colour": "red",
-    "schemaVersion": 7
+    "schemaVersion": 8
   },
   "expect": {
-    "refused": [{"kind": "unsupported", "pointer": "/schemaVersion", "construct": "schemaVersion 7"}]
+    "refused": [{"kind": "unsupported", "pointer": "/schemaVersion", "construct": "schemaVersion 8"}]
   }
 }

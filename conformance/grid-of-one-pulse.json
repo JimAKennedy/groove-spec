@@ -1,0 +1,25 @@
+{
+  "case": "grid-of-one-pulse",
+  "description": "In an entry of one pulse of the lane the chance is the first.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/1"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "rim", "pattern": {"residue": [1, [0]]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": [["1/1", "0/1"]]}}
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "rim": {"pulse": "1/1", "period": 1, "onsets": [0], "accented": []}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1", "laws": {"rim": {"keep": "1/1", "to": "0/1", "span": ["0/1", "1/1"], "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 1, "pulses": [0]}}}]
+  }
+}

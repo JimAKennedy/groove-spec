@@ -263,7 +263,23 @@ x hit, . silent
 cello: steps of 1/12 octave from C3
 ```
 
-`needs` then asks for the lowest and the highest note it could be given, in `"notes"`. The `range` is about drums that are tuned, and this lane needs none: <!-- [verified: CommandNeeds.AsksForTheNotesOfALaneThatPlaysThem] -->
+A lane that changes as it plays is drawn as it is in each bar: <!-- [verified: CommandShow.ALaneIsDrawnAsItIsInEachBar] -->
+
+<!-- runs: groovespec show turning.json --bars 2-3 -->
+```console
+$ groovespec show turning.json --bars 2-3
+bar 2
+  cello  x.xx.xx.
+         (+1, +6, +12, +4, -5)
+bar 3
+  cello  x.xx.xx.
+         (+1, +6, +11, +4, -4)
+
+x hit, . silent
+cello: steps of 1/24 octave from C3
+```
+
+`needs` counts the changes of the lane that has the most, in `"maxChanges"`. For any lane that plays notes it asks for the lowest and the highest note the lane could be given, in `"notes"`. The `range` is about drums that are tuned, and the cello of `scale.json` needs none: <!-- [verified: CommandNeeds.AsksForTheNotesOfALaneThatPlaysThem] -->
 
 <!-- runs: groovespec needs scale.json -->
 ```console
@@ -361,6 +377,7 @@ wrote line.mid: 12 notes
 - MIDI has 16 channels and drums take one, so tuned drums and lanes of notes can be 15 together. A tuned lane that has several voices takes one for each.
 
 `examples/pieces/two-fields.json` has all of this: a cello in quarter tones over a drum, whose line moves from one scale to another.
+`examples/pieces/gathering.json` is written as densities: four lanes over four sections, with sieves whose moduli change on the way.
 
 | Option | What it sets | Unless told |
 |---|---|---|
@@ -427,6 +444,42 @@ $ midi-engine chance.json chance.mid --bars 4 --seed 8
 hat = 42
 kick = 36
 wrote chance.mid: 57 notes
+```
+
+Where a `grid` gives the lanes a chance in each section ([the README](../README.md#densities) shows how), `show` lists the grid's chances last, for the entries it shows. A law of a passage's own is not among them: <!-- [verified: CommandShow.AGridIsToldByEntry] -->
+
+<!-- runs: groovespec show density.json --bars 3-4 -->
+```console
+$ groovespec show density.json --bars 3-4
+entry 2, A, bar 1 of 2
+  block  . . . . . x x .
+  rim    ..x.........x..x
+entry 2, A, bar 2 of 2
+  block  . . x . . x x .
+  rim    x..xxxxxxxxxxxxx
+
+x hit, . silent
+grid, entry 2, A: block 1/2, rim 1/16 to 1/1
+```
+
+`json` has them in the `laws` of each entry. `needs` asks for `"grid"`, and for `"movingKeep"` where a chance moves: <!-- [verified: CommandNeeds.IsEnoughAndNoMoreThanEnough] -->
+
+<!-- runs: groovespec needs density.json -->
+```console
+$ groovespec needs density.json
+{"capabilitiesVersion": 7,
+ "operators": ["euclid"],
+ "accent": false,
+ "processes": [],
+ "laws": ["keep"],
+ "movingKeep": true,
+ "grid": true,
+ "maxLanes": 2,
+ "maxPeriod": 8,
+ "pulses": ["1/8", "1/16"],
+ "arrangement": true,
+ "maxPassages": 1,
+ "maxEntries": 3}
 ```
 
 A law can also draw which voice, or which step, each hit takes, by weight. Here the hat is closed five times in eight, and the bass drum is seldom far from its own sound:

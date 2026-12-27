@@ -1,0 +1,20 @@
+{
+  "case": "moving-keep-with-an-accent",
+  "description": "Accents fall where they did.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}, "accent": [{"residue": [8, [0]]}, {"residue": [4, [0]]}]}},
+      {"law": {"lane": "rim", "keep": "1/4", "to": "3/4", "span": [0, 4]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [0, 4, 8, 12], "levels": [1, 2, 1, 2], "laws": [{"keep": "1/4", "to": "3/4", "span": ["0/1", "4/1"], "key": "bf86cd341b68c407"}], "sounds": {"from": 0, "to": 80, "pulses": [0, 3, 4, 7, 12, 18, 20, 23, 24, 26, 28, 30, 31, 33, 34, 36, 38, 43, 45, 46, 49, 50, 51, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 73, 74, 75, 77, 78], "levels": [1, 0, 2, 0, 2, 0, 2, 0, 1, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

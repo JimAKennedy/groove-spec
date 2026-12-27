@@ -1,0 +1,16 @@
+{
+  "case": "moduli-wrap-more-than-once-round",
+  "description": "A remainder may be more than twice the new modulus.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"moduli": [{"residue": [16, [3, 15]]}, {"16": 6}]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 6, "onsets": [3], "accented": [], "sounds": {"from": 0, "to": 48, "pulses": [3, 9, 15, 21, 27, 33, 39, 45]}}
+    }
+  }
+}

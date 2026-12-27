@@ -1,0 +1,18 @@
+{
+  "case": "capability-moving-keep-without-its-kind",
+  "description": "One that performs moving chances and no `keep` lacks the kind.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "keep": "1/8", "to": "1/2", "span": [0, 4]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": [], "movingKeep": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "rim", "unsupported": "law", "name": "keep", "needs": 0, "limit": 0}]
+  }
+}

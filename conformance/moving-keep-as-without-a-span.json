@@ -1,0 +1,20 @@
+{
+  "case": "moving-keep-as-without-a-span",
+  "description": "So the same hits sound as under this law, which has no span.",
+  "document": {
+    "schemaVersion": 7,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+      {"law": {"lane": "rim", "keep": "1/2"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": [], "laws": [{"keep": "1/2", "key": "bf86cd341b68c407"}], "sounds": {"from": 0, "to": 80, "pulses": [0, 3, 4, 5, 6, 7, 8, 9, 12, 15, 18, 20, 23, 24, 26, 28, 30, 31, 33, 34, 36, 38, 43, 45, 46, 49, 50, 51, 54, 55, 56, 58, 60, 61, 63, 64, 68, 70, 71, 74, 77]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "capability-moduli-in-a-from",
+  "description": "So in a scale.",
+  "document": {
+    "schemaVersion": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"moduli": [{"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, {"8": 7}]}, "cycle": [0]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["euclid", "residue", "union", "ref"], "accentLevels": 2, "processes": ["break", "construction", "reduction", "phase-shift-lock"], "arrangement": true, "pitch": {"notes": ["C0", "G9"]}, "laws": ["keep", "pitch"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "moduli", "needs": 0, "limit": 0}]
+  }
+}

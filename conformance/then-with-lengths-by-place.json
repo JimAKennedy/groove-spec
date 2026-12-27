@@ -1,0 +1,19 @@
+{
+  "case": "then-with-lengths-by-place",
+  "description": "Lengths given by place are those of the new hits.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16", "lengths": ["1/16", "1/4"]}}},
+    "statements": [
+      {"play": {"lane": "rim", "pattern": {"residue": [4, [0]]}, "then": [{"at": 1, "pattern": {"residue": [3, [0]]}}]}},
+      {"length": {"lane": "rim", "where": [{"use": "1/4", "in": {"residue": [8, [0]]}}], "else": "1/16"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "rim": {"pulse": "1/16", "period": 8, "onsets": [0, 4], "accented": [], "length": ["1/4", "1/16"], "then": [{"at": "1/1", "lane": {"pulse": "1/16", "period": 24, "onsets": [0, 3, 6, 9, 12, 15, 18, 21], "accented": [], "length": ["1/4", "1/16", "1/16", "1/16", "1/16", "1/16", "1/16", "1/16"]}}], "sounds": {"from": 0, "to": 48, "pulses": [0, 4, 8, 12, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45], "length": ["1/4", "1/16", "1/4", "1/16", "1/16", "1/16", "1/4", "1/16", "1/16", "1/16", "1/16", "1/16", "1/16", "1/16"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}
