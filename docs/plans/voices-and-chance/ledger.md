@@ -144,7 +144,7 @@ S04 depends on both because the example engine plays both.
 **Vision:** A person can say how likely a hit or a sound is, and whether a passage repeats what was drawn or
 draws again, and every engine gives the same result from the same seed.
 **Branch:** milestone/M009-chance
-**Status:** in-progress
+**Status:** done
 **Demo:** A hat pattern with hits left out by chance, its passage played twice: the same both times with
 `repeat`, different with `redraw`, and the same in both evaluators each time.
 
