@@ -8,6 +8,9 @@ Written at the review gate of `/jk:auto`, from the ledger, git and the decisions
 `milestone/M011-moving-fields` at `10b4551`. The next step is a person reading it and choosing whether
 to run `/jk:ship`.
 
+The branch was then rebased onto `main`, which gave every commit named here another name. The pull request lists them as they became, and what
+every gate returned on them.
+
 ## M011 — A field can change as it plays
 
 A person can make a scale or a density move while a passage plays, and lay out a whole piece as a grid of
