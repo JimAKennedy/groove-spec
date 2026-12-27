@@ -10,7 +10,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A chance that moves, and the grid, in both evaluators
-- [ ] Task 2 — The engines, programs and pages show both
+- [x] Task 2 — The engines, programs and pages show both
 - [ ] Task 3 — A reader, the owner hears a piece, and the slice closed
 
 ## Definition of Done

@@ -46,7 +46,7 @@ ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], 
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
         "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "again", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid",
-        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic", "moduli", "then", "at", "maxChanges")
+        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic", "moduli", "then", "at", "maxChanges", "to", "grid", "movingKeep")
 
 
 def moduli_of(pattern, patterns, depth=0):
@@ -227,7 +227,36 @@ class Writer:
         law = {"lane": lane, "keep": "%d/%d" % (r.randint(0, q), q)}
         if self.chance(50):
             law["in"] = self.accent_item(metered)
+        if self.chance(35 if self.version >= 7 and metered else 0.2):
+            start = r.choice((0, 0, 1, 2, 5, 2**40 if self.chance(5) else 3))
+            law.update(to=self.a_chance(), span=[start, start + r.choice((1, 2, 3, 8, 100)) - self.chance(0.5)])
         return self.rest_of_law(law, metered, in_passage)
+
+    def a_chance(self):
+        q = self.r.choice((1, 2, 3, 4, 7, 8, 100, 2147483647))
+        return "%d/%d" % (self.r.randint(0, q), q)
+
+    def grid(self, spec):
+        """A row for some of the lanes, most of which lose the laws of their passages that would stand beside a cell."""
+        r = self.r
+
+        def keeps(statement):
+            law = statement.get("law")
+            return isinstance(law, dict) and "keep" in law
+
+        kept = set()
+        for name, passage in spec["passages"].items():
+            passage["statements"] = [s for s in passage["statements"] if not keeps(s) or self.chance(20)]
+            kept |= {(name, s["law"].get("lane")) for s in passage["statements"] if keeps(s)}
+
+        def cell(name, lane):
+            if self.chance(25) or ((name, lane) in kept and self.chance(99)):
+                return None
+            return self.a_chance() if self.chance(50) else [self.a_chance(), self.a_chance()]
+
+        rows = {lane: [cell(entry["passage"], lane) for entry in spec["arrangement"]]
+                for lane in r.sample(self.lanes, r.randint(self.chance(95), len(self.lanes)))}
+        return self.shuffled({"again": r.choice(("repeat", "redraw")), "keep": rows})
 
     def rest_of_law(self, law, metered, in_passage):
         r = self.r
@@ -378,6 +407,8 @@ class Writer:
             else:
                 spec["arrangement"].append(
                     {"passage": name, "pulses": 48 * r.randint(1, 4) + self.chance(5), "of": r.choice(self.lanes)})
+        if self.chance(60 if self.version >= 7 else 0.2):
+            spec["grid"] = self.grid(spec)
         return self.shuffled(spec)
 
     def declaration(self):
@@ -402,7 +433,7 @@ class Writer:
             optional.update(pitch={key: limits[key] for key in limits if self.chance(70)})
             optional.update(lengths=self.chance(85), dynamics=self.chance(85))
         if version >= 7:
-            optional.update(maxChanges=r.randint(0, 5))
+            optional.update(maxChanges=r.randint(0, 5), movingKeep=self.chance(85), grid=self.chance(85))
         if version >= 5:
             kinds = ("keep", "voice", "pitch") + (("length", "dynamic") if version >= 6 else ())
             optional.update(laws=[kind for kind in kinds if self.chance(85)])

@@ -45,13 +45,13 @@ class Song:
     def __init__(self, result):
         self.loops = "lanes" in result
         if self.loops:
-            self.entries = [(Fraction(0), None, result["lanes"], 0)]
+            self.entries = [(Fraction(0), None, result["lanes"], 0, {})]
         else:
             self.entries = [(Fraction(e["start"]), Fraction(e["length"]),
-                             result["passages"][e["passage"]]["lanes"], e.get("playing", 0))
+                             result["passages"][e["passage"]]["lanes"], e.get("playing", 0), e.get("laws", {}))
                             for e in result["arrangement"]]
-        self.parts = [(start, length, name, lane, Fraction(lane["pulse"]), playing)
-                      for start, length, lanes, playing in self.entries for name, lane in lanes.items()]
+        self.parts = [(start, length, name, lane, Fraction(lane["pulse"]), playing, laws.get(name))
+                      for start, length, lanes, playing, laws in self.entries for name, lane in lanes.items()]
 
     def groups(self):
         """Lists of times, around the start, each change of entry or of a lane and the end; and how many
@@ -61,7 +61,7 @@ class Song:
         else:
             last = self.entries[-1]
             anchors = [start for start, *_ in self.entries[:20]] + [last[0] + last[1]]
-        turns = {start + Fraction(change["at"]) for start, length, _, lane, _, _ in self.parts
+        turns = {start + Fraction(change["at"]) for start, length, _, lane, *_ in self.parts
                  for change in lane.get("then", []) if length is None or Fraction(change["at"]) < length}
         anchors += sorted(turns - set(anchors))[:20]
         shortest = min((part[4] for part in self.parts), default=Fraction(1))
@@ -69,7 +69,7 @@ class Song:
         groups, left_out = [], 0
         for anchor in anchors:
             edges = [anchor - width, anchor - width / 7, anchor, anchor + width / 3, anchor + width]
-            if any((edges[-1] - start) / pulse > 2**52 for start, _, _, _, pulse, _ in self.parts):
+            if any((edges[-1] - start) / pulse > 2**52 for start, _, _, _, pulse, *_ in self.parts):
                 left_out += 1
             else:
                 groups.append(sorted({float(edge) for edge in edges if edge >= 0}))
@@ -79,7 +79,7 @@ class Song:
         """[[lane, at, level, pulse, voice, step, length, dynamic]] by time, and then by the lanes' order in the spec, with
         None for what the lane does not give."""
         found = []
-        for start, length, name, lane, pulse, playing in self.parts:
+        for start, length, name, lane, pulse, playing, law in self.parts:
             # A pulse more on either side, since the time compared is the rounded one.
             first = max(0, math.floor((Fraction(since) - start) / pulse) - 1)
             end = math.ceil((Fraction(until) - start) / pulse) + 1
@@ -87,7 +87,7 @@ class Song:
                 end = min(end, math.ceil(length / pulse))
             for p in range(first, end):
                 at = float(start + p * pulse)
-                hit = hit_at(lane, p, playing) if since <= at < until else None
+                hit = hit_at(lane, p, playing, law) if since <= at < until else None
                 if hit is not None:
                     length = float(Fraction(hit["length"])) if "length" in hit else None
                     step = float(hit["pitch"]) if "pitch" in hit else None  # as JavaScript counts

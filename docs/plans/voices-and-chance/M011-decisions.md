@@ -37,3 +37,8 @@ and every choice made on the owner's behalf.
 - **Decision:** the result gives a grid's laws with each entry, and the lanes of a passage without them — **Why:** a passage is given once, however many sections play it with different cells.
 - **Decision:** an engine that has no arrangements is told only of those, and one with no grid only of the grid — **Why:** what lies inside a thing it cannot play is no use to it.
 - **Decision:** `hitAt`, `heard` and `sounds` take the grid's law as a last argument that may be left out — **Why:** no program written for version 6 has to change, and none of them allocates.
+
+## 2026-12-27 — executing M011/S02, task 2
+
+- **Decision:** `show` lists a grid's chances last, one line for each entry it shows, and not as a table — **Why:** a table grows wider with every section, and `--bars` already chooses which sections are shown.
+- **Decision:** `drums.cpp` refuses a grid, as it refuses a lane that changes — **Why:** it stays the least that an engine needs.

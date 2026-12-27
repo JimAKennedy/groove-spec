@@ -927,6 +927,142 @@ The result gives the lane as it starts, and then the whole of it as it is after 
 
 Sections [3.1 and 3.5 of the language design](docs/language-design.md) have every rule.
 
+### Densities
+
+A `law` with `keep` thins a lane out by chance ([above](#chance)), and how much of it is left is the lane's density. From version 7 that can move. Give the law a `to`, the chance it arrives at, and
+a `span`, the bars it takes from the start to the end of the move:
+
+<!-- case: readme-23 document -->
+```json
+{"schemaVersion": 7,
+ "seed": 7,
+ "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}},
+   {"law": {"lane": "rim", "keep": "1/16", "to": "1/1", "span": [0, 6]}}]}
+```
+
+The rim starts at one hit in sixteen and is full after six bars. Saved as `filling.json`:
+
+<!-- runs: groovespec show filling.json --bars 1-7 -->
+```console
+$ groovespec show filling.json --bars 1-7
+bar 1
+  rim  ...x........x...
+bar 2
+  rim  ....x..xx.x.x.x.
+bar 3
+  rim  .xx.x......x.xx.
+bar 4
+  rim  .xxx..xxxxx.xx.x
+bar 5
+  rim  xxxxx.xx.xxx.xx.
+bar 6
+  rim  x.xxxxxxxxxxxxxx
+bar 7
+  rim  xxxxxxxxxxxxxxxx
+
+x hit, . silent
+```
+
+The chance moves a little with every pulse, in a straight line. Before the span it is `keep`, and after it `to`. The result has both, with the times of the span in whole notes:
+
+<!-- case: readme-23 expect -->
+```json
+{"lanes": {"rim": {"pulse": "1/16", "period": 16,
+    "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "accented": [],
+    "laws": [{"keep": "1/16", "to": "1/1", "span": ["0/1", "6/1"], "key": "bf86cd341b68c407"}],
+    "sounds": [{"from": 0, "to": 16, "pulses": [3, 12]},
+               {"from": 96, "to": 112, "pulses": [96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111]}]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+You can also write a whole piece as densities, with a row for each lane and a cell for each section. A spec with an `arrangement` can have a `grid` at its root, and its sections are the entries of the
+arrangement, in order:
+
+<!-- case: readme-24 document -->
+```json
+{"schemaVersion": 7,
+ "seed": 24,
+ "ensemble": {"lanes": {"block": {"pulse": "1/8"}, "rim": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "block", "pattern": {"euclid": [5, 8]}}},
+     {"play": {"lane": "rim", "pattern": {"euclid": [16, 16]}}}]}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}],
+ "grid": {"again": "redraw", "keep": {
+   "block": [null,   "1/2",           "1/4"],
+   "rim":   ["1/16", ["1/16", "1/1"], "1/2"]}}}
+```
+
+- A chance alone, such as `"1/4"`, holds for the whole section. It may be anything from `"0/1"`, no hits, to `"1/1"`, all of them.
+- Two in a list, such as `["1/16", "1/1"]`, move from the first to the second over the section, however long it is.
+- `null` leaves the lane as its passage has it.
+
+Saved as `density.json`:
+
+<!-- runs: groovespec show density.json -->
+```console
+$ groovespec show density.json
+entry 1, A, bar 1 of 2
+  block  x . x x . x x .
+  rim    ................
+entry 1, A, bar 2 of 2
+  block  x . x x . x x .
+  rim    ...........x....
+entry 2, A, bar 1 of 2
+  block  . . . . . x x .
+  rim    ..x.........x..x
+entry 2, A, bar 2 of 2
+  block  . . x . . x x .
+  rim    x..xxxxxxxxxxxxx
+entry 3, A, bar 1 of 2
+  block  . . x . . . . .
+  rim    xxx.x.x.x...xx.x
+entry 3, A, bar 2 of 2
+  block  . . . . . . x .
+  rim    .x...x...x.x..x.
+
+x hit, . silent
+chance in entry 1, A: rim 1/16
+chance in entry 2, A: block 1/2, rim 1/16 to 1/1
+chance in entry 3, A: block 1/4, rim 1/2
+```
+
+The result gives each entry its own `laws`, and the lanes of the passage as they are without the grid. In `sounds` here is what an engine must find for the rim in the second entry:
+
+<!-- case: readme-24 expect -->
+```json
+{"passages": {"A": {"lanes": {
+     "block": {"pulse": "1/8", "period": 8, "onsets": [0, 2, 3, 5, 6], "accented": []},
+     "rim": {"pulse": "1/16", "period": 16, "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "accented": []}},
+   "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+ "arrangement": [
+   {"passage": "A", "start": "0/1", "length": "2/1", "playing": 0,
+    "laws": {"rim": {"keep": "1/16", "again": "redraw", "key": "c4ce333bc3f28c95"}}},
+   {"passage": "A", "start": "2/1", "length": "2/1", "playing": 1,
+    "laws": {"block": {"keep": "1/2", "again": "redraw", "key": "cdde4dbe0f6b6a6e"},
+             "rim": {"keep": "1/16", "to": "1/1", "span": ["0/1", "2/1"], "again": "redraw", "key": "c4ce333bc3f28c95"}},
+    "sounds": {"rim": {"from": 0, "to": 32, "pulses": [2, 12, 15, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}},
+   {"passage": "A", "start": "4/1", "length": "2/1", "playing": 2,
+    "laws": {"block": {"keep": "1/4", "again": "redraw", "key": "cdde4dbe0f6b6a6e"},
+             "rim": {"keep": "1/2", "again": "redraw", "key": "c4ce333bc3f28c95"}}}]}
+```
+
+- Each cell is a law. The second entry sounds as if its passage held `{"law": {"lane": "rim", "keep": "1/16", "to": "1/1", "span": [0, 2], "again": "redraw"}}`.
+- `again` is said once, for every cell. With `"repeat"`, two entries of one passage with the same cell play the same hits.
+- A grid never adds a hit. Write each lane as full as it ever gets, and let the grid thin it.
+- Every row has as many cells as the arrangement has entries. A lane you leave out plays as its passages have it.
+- A lane has either a cell or a `keep` law of its own in a passage, not both. Laws for its voices or its notes, and everything else, go on as they are.
+- The entries can name different passages, so each section can have its own rhythms and scales as well as its own densities.
+- A `span` needs a meter, and a grid does not. Both need a `seed`.
+- An engine says in its declaration whether it performs chances that move, and whether it performs a grid.
+
+[Section 3.10 of the language design](docs/language-design.md) has every rule.
+
 ### Length and loudness
 
 A lane can say how long each of its notes lasts, and how loud it is. A melody mostly needs both, and a drum can have either. From version 6 the lane lists the `lengths` and the

@@ -42,6 +42,7 @@ std::int64_t divideUp(std::int64_t a, std::int64_t b) { return a / b + (a % b !=
 // A lane of a section, with its pulse measured against the section's unit.
 struct Row {
   const PerformedLane* lane;
+  const PerformedLaw* law;              // that a grid gives it, or null
   Time perUnit;                         // how many of its pulses last a unit
   std::int64_t end = kForEver;          // how many of its pulses the section lasts
   std::int64_t columns = 0;             // from one pulse to the next, where lanes line up
@@ -68,7 +69,8 @@ struct Section {
 
 std::optional<Section> sectionOf(const std::vector<PerformedLane>& lanes,
                                  const std::optional<EvaluatedMeter>& meter,
-                                 const std::optional<Time>& length) {
+                                 const PlacedPassage* entry) {
+  const std::optional<Time> length = entry ? std::optional(entry->length) : std::nullopt;
   Section s;
   Time unit{1, 1};
   if (meter) {
@@ -88,7 +90,7 @@ std::optional<Section> sectionOf(const std::vector<PerformedLane>& lanes,
     const Time pulse{lane.pulse.num, lane.pulse.den};
     const auto perUnit = ratio(unit, pulse);
     if (!perUnit) return std::nullopt;
-    Row row{&lane, *perUnit};
+    Row row{&lane, entry ? lawOf(*entry, lane.name) : nullptr, *perUnit};
     if (length) {
       // A whole number: §3.7. Where it takes more than 64 bits, so do the pulses near it,
       // and `firstIn` says so.
@@ -206,7 +208,7 @@ std::optional<std::string> block(const Section& s, std::int64_t unit, std::size_
     for (std::int64_t p = *first; p < *last; ++p) {
       line.append(static_cast<std::size_t>(gap), ' ');
       below.append(static_cast<std::size_t>(gap), ' ');
-      const auto hit = hitAt(*row.lane, p, s.playing);
+      const auto hit = hitAt(*row.lane, p, s.playing, row.law);
       if (hit && row.lane->unit) steps.emplace_back(line.size(), (hit->step > 0 ? "+" : "") + std::to_string(hit->step));
       if (hit && hit->length) lengths.emplace_back(line.size(), toString(*hit->length));
       if (hit && hit->dynamic) dynamics.emplace_back(line.size(), toString(*hit->dynamic));
@@ -247,6 +249,18 @@ std::string heading(const Section& s, std::int64_t from, std::int64_t to) {
   if (s.cutShort && to == s.units - 1) out += ", cut short";
   if (s.columns == 0) out += ", columns do not line up";
   return out + "\n";
+}
+
+// The chances that a grid gives in a section, or nothing.
+std::string chances(const Section& s) {
+  std::string out;
+  for (const Row& row : s.rows) {
+    if (!row.law) continue;
+    const auto text = [](const Chance& chance) { return std::to_string(chance.num) + "/" + std::to_string(chance.den); };
+    out += (out.empty() ? "chance in " + s.name.substr(0, s.name.size() - 2) + ": " : ", ") + row.lane->name + " " + text(row.law->keep);
+    if (row.law->moving) out += " to " + text(row.law->moving->to);
+  }
+  return out.empty() ? out : out + "\n";
 }
 
 std::string legend(const Seen& all) {
@@ -291,7 +305,7 @@ std::variant<std::string, NoGrid> grid(const Performance& p, const std::optional
 
   std::vector<Section> sections;
   if (p.arrangement.empty()) {
-    auto s = sectionOf(p.lanes, p.meter, std::nullopt);
+    auto s = sectionOf(p.lanes, p.meter, nullptr);
     if (!s) return tooFar;
     sections.push_back(std::move(*s));
   }
@@ -300,7 +314,7 @@ std::variant<std::string, NoGrid> grid(const Performance& p, const std::optional
     const auto passage =
         std::find_if(p.passages.begin(), p.passages.end(),
                      [&](const PerformedPassage& each) { return each.name == entry.passage; });
-    auto s = sectionOf(passage->lanes, passage->meter, entry.length);
+    auto s = sectionOf(passage->lanes, passage->meter, &entry);
     if (!s) return tooFar;
     s->name = "entry " + std::to_string(i + 1) + ", " + entry.passage + ", ";
     s->playing = entry.playing;
@@ -356,7 +370,9 @@ std::variant<std::string, NoGrid> grid(const Performance& p, const std::optional
     }
     out += heading(s, since, part.to - 1) + *last;
   }
-  return out + legend(seen);
+  out += legend(seen);
+  for (const Shown& part : shown) out += chances(*part.section);
+  return out;
 }
 
 }  // namespace groovespec::command

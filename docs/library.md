@@ -217,6 +217,8 @@ std::string_view declaration() {
  "lengths": true,
  "dynamics": true,
  "maxChanges": 64,
+ "movingKeep": true,
+ "grid": true,
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,
@@ -231,7 +233,7 @@ nothing. The loop is otherwise the one above. This is the line in `engine.h`, wh
 
 <!-- from: examples/midi-engine/engine.h region:hit -->
 ```cpp
-if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
+if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing, p.line->law))
   play(noteOf(tick, *p.line, *hit));
 ```
 
@@ -271,7 +273,7 @@ every other engine does, so there is little to do:
 
 1. Add `"laws": ["keep", "voice", "pitch"]` to your declaration, or those of the three you want, with `capabilitiesVersion` 5. Until then a spec with a law is refused, by the name of the kind.
    <!-- [verified: Capabilities.ReadsAndDescribesTheKindsOfLaw] -->
-2. Where the spec has an arrangement, give `hitAt`, `heard` or `sounds` the `playing` of the entry as the last argument. A law may draw anew each time its
+2. Where the spec has an arrangement, give `hitAt`, `heard` or `sounds` the `playing` of the entry after the pulse. A law may draw anew each time its
    passage plays, and this says which time it is. Without it every entry sounds as the first. `hitsOf` takes it from the entry. <!-- [verified: Law.HitsOfAnEntryAreThoseOfItsPlaying] -->
 3. Ask as before in every other way. A hit that is not kept is not there. The answer for one pulse needs nothing of those before it, and
    allocates nothing. <!-- [verified: Law.HitsOfAnEntryAreAsHitAt] -->
@@ -283,9 +285,10 @@ engine has `--seed` for that. A spec that has a law and no seed is refused even 
 
 If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has its `kind`, the chance to `keep` a hit and the onsets it concerns in `in`, or a list of `weights`,
 after how many pulses its draws come round in `loop`, what it does `again`, and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.
-Where the chance moves, the law has a `Moving`: the chance it moves `to`, the times `from` and `until` which it moves, and the same in whole numbers for finding it at a pulse without rounding.
+Where the chance moves, the law has a `Moving`: the chance it moves `to`, the times `from` and `until`, between which it moves, and the same in whole numbers for finding it at a pulse without rounding.
 
-A `grid` gives chances by lane and by section. `PlacedPassage::laws` holds a `GivenLaw` for each lane it concerns in that entry. `hitsOf` takes them from the entry itself. To ask about single pulses, find the
+A `grid` gives chances by lane and by section. Say that you perform it with `"grid": true` in your declaration, and that you perform a chance that moves with `"movingKeep": true`, both with
+`capabilitiesVersion` 7. Until then a spec that needs them is refused. `PlacedPassage::laws` holds a `GivenLaw` for each lane it concerns in that entry. `hitsOf` takes them from the entry itself. To ask about single pulses, find the
 lane's law with `lawOf` once, when the entry starts, and give the pointer to `hitAt`, `heard` or `sounds` after the `playing`; it is null where the grid says nothing of the lane.
 
 ## Check your engine

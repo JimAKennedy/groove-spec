@@ -46,6 +46,7 @@ struct Part {
   std::int64_t pulses;
   bool cut;  // whether there are more than that
   std::int64_t playing = 0;  // of the entry
+  const PerformedLaw* law = nullptr;  // that a grid gives the lane in the entry
 };
 
 struct Piece {
@@ -114,7 +115,7 @@ std::vector<Part> partsOf(const Performance& performance, const Document& docume
                               (static_cast<__int128>(entry.length.den) * lane.pulse.num);
       const bool cut = pulses > kMostCounted;
       parts.push_back({&lane, placeOf(lane.name), entry.start,
-                       cut ? kMostCounted : static_cast<std::int64_t>(pulses), cut, entry.playing});
+                       cut ? kMostCounted : static_cast<std::int64_t>(pulses), cut, entry.playing, lawOf(entry, lane.name)});
     }
   }
   return parts;
@@ -185,7 +186,7 @@ EMSCRIPTEN_KEEPALIVE int gs_hits(Piece* piece, double from, double to) {
   piece->hits.clear();
   for (const Stretch& s : stretches)
     for (std::int64_t p = s.from; p < s.to; ++p)
-      if (const auto hit = hitAt(*s.part->lane, p, s.part->playing)) {
+      if (const auto hit = hitAt(*s.part->lane, p, s.part->playing, s.part->law)) {
         constexpr double kNone = std::numeric_limits<double>::quiet_NaN();
         const PerformedLane& lane = *s.part->lane;
         piece->hits.push_back({timeOf(*s.part, p), static_cast<double>(p), lane.unit ? static_cast<double>(hit->step) : kNone,

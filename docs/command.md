@@ -445,6 +445,42 @@ kick = 36
 wrote chance.mid: 57 notes
 ```
 
+Where a `grid` gives the lanes a chance in each section ([the README](../README.md#densities) shows how), `show` lists the chances last, for the entries it shows: <!-- [verified: CommandShow.AGridIsToldByEntry] -->
+
+<!-- runs: groovespec show density.json --bars 3-4 -->
+```console
+$ groovespec show density.json --bars 3-4
+entry 2, A, bar 1 of 2
+  block  . . . . . x x .
+  rim    ..x.........x..x
+entry 2, A, bar 2 of 2
+  block  . . x . . x x .
+  rim    x..xxxxxxxxxxxxx
+
+x hit, . silent
+chance in entry 2, A: block 1/2, rim 1/16 to 1/1
+```
+
+`json` has them in the `laws` of each entry. `needs` asks for `"grid"`, and for `"movingKeep"` where a chance moves: <!-- [verified: CommandNeeds.IsEnoughAndNoMoreThanEnough] -->
+
+<!-- runs: groovespec needs density.json -->
+```console
+$ groovespec needs density.json
+{"capabilitiesVersion": 7,
+ "operators": ["euclid"],
+ "accent": false,
+ "processes": [],
+ "laws": ["keep"],
+ "movingKeep": true,
+ "grid": true,
+ "maxLanes": 2,
+ "maxPeriod": 8,
+ "pulses": ["1/8", "1/16"],
+ "arrangement": true,
+ "maxPassages": 1,
+ "maxEntries": 3}
+```
+
 A law can also draw which voice, or which step, each hit takes, by weight. Here the hat is closed five times in eight, and the bass drum is seldom far from its own sound:
 
 <!-- file: examples/specs/drawn.json -->
