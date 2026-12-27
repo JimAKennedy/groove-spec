@@ -205,15 +205,17 @@ declaration:
 <!-- from: examples/midi-engine/engine.cpp region:declare -->
 ```cpp
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 5,
+  return R"({"capabilitiesVersion": 6,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
                "complement", "rotate", "ref"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
- "laws": ["keep", "voice", "pitch"],
+ "laws": ["keep", "voice", "pitch", "length", "dynamic"],
  "maxVoices": 16,
- "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
+ "pitch": {"range": [-48, 48], "notes": ["C0", "G9"]},
+ "lengths": true,
+ "dynamics": true,
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,
@@ -229,7 +231,7 @@ nothing. The loop is otherwise the one above. This is the line in `engine.h`, wh
 <!-- from: examples/midi-engine/engine.h region:hit -->
 ```cpp
 if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
-  play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
+  play(noteOf(tick, *p.line, *hit));
 ```
 
 - **`voice`** counts in `PerformedLane::voices`, the names the lane gives its sounds, so `lane.voices[hit->voice]` is `"open"`. Match

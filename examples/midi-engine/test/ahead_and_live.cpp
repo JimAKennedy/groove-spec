@@ -32,8 +32,8 @@ using namespace midi_engine;
 namespace {
 
 bool before(const Note& a, const Note& b) {
-  return std::tie(a.tick, a.track, a.velocity, a.voice, a.step) <
-         std::tie(b.tick, b.track, b.velocity, b.voice, b.step);
+  return std::tie(a.tick, a.track, a.velocity, a.voice, a.step, a.ticks) <
+         std::tie(b.tick, b.track, b.velocity, b.voice, b.step, b.ticks);
 }
 
 int check(const std::string& name) {

@@ -30,7 +30,10 @@ struct Note {
   std::size_t track;
   int velocity;
   std::int32_t voice;  // an index into Track::voices, and 0 for a lane without any
-  int step;            // semitones from the drum's own sound, and 0 for a lane that is not tuned
+  std::int64_t step;   // each Track::unit of an octave, and 0 for a lane without one
+  // How long it lasts, unless the track's next note sounds sooner, which ends it. 0 for a drum whose lane
+  // does not say, which sounds as long as it likes.
+  std::int64_t ticks;
 };
 
 // A lane for as long as one entry of the piece plays it, with its times in whole numbers:
@@ -49,7 +52,8 @@ struct Track {
   std::string name;
   std::optional<std::string> stratum;
   std::vector<std::string> voices;  // those it chooses among; empty when it chooses none
-  bool tuned = false;               // whether a statement gives it steps
+  std::optional<groovespec::Pulse> unit = {};     // how far apart its steps are, if it has any
+  std::optional<std::int32_t> origin = {};        // the note at step 0, in semitones from middle C, if it plays notes
 };
 
 struct Meter {
@@ -112,10 +116,20 @@ private:
   std::int64_t now_ = 0;
 };
 
-// A hit of the library's as this engine's. An accent level is how hard to hit: 1 is the
-// strongest, and 0 is no accent.
-Note noteOf(std::int64_t tick, std::size_t track, std::int32_t level, std::int32_t voice,
-            std::int64_t step);
+// A hit of the library's as this engine's: a `Sounding` or a `TimedHit` of `line`'s lane.
+template <class Hit>
+Note noteOf(std::int64_t tick, const Line& line, const Hit& hit);
+
+// How hard to hit. An accent level of 1 is the strongest, and 0 is no accent.
+int velocityOf(std::int32_t level, std::optional<groovespec::Dynamic> dynamic);
+
+// How long a note lasts, from its length, if the lane has any.
+std::int64_t ticksOf(const groovespec::PerformedLane& lane, std::optional<groovespec::Pulse> length);
+
+template <class Hit>
+Note noteOf(std::int64_t tick, const Line& line, const Hit& hit) {
+  return Note{tick, line.track, velocityOf(hit.level, hit.dynamic), hit.voice, hit.step, ticksOf(*line.lane, hit.length)};
+}
 
 template <class Play>
 void Player::next(std::int64_t ticks, Play play) {
@@ -127,7 +141,7 @@ void Player::next(std::int64_t ticks, Play play) {
       if (tick >= end) break;
       // region:hit
       if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
-        play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
+        play(noteOf(tick, *p.line, *hit));
       // endregion:hit
     }
   }

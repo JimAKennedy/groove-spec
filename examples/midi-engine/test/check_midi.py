@@ -31,6 +31,10 @@ LONGEST = 65536  # whole notes the engine plays
 FINEST = 2**31  # and the parts of one it can count
 MOST = 2**20  # pulses of a lane in one entry
 VELOCITY = {0: 72, 1: 120, 2: 104, 3: 88}
+MARKS = ("ppp", "pp", "p", "mp", "mf", "f", "ff", "fff")
+DRUM = TICKS // 32  # how long a drum is held
+WHEEL = Fraction(2, 8192)  # semitones to each step of the pitch wheel
+SETUP = [(101, 0), (100, 0), (6, 2), (38, 0), (101, 127), (100, 127)]  # that it bends by 2 semitones
 LOOPED = 4  # bars, or whole notes, to write of a piece that loops
 
 
@@ -57,7 +61,8 @@ def _length(data, at):
 
 
 def read_midi(data):
-    """[(name, [(tick, (channel, number), velocity)], {meta type: [(tick, bytes)]}, end)], a track each."""
+    """[(name, [(tick, (channel, number), velocity)], {meta type: [(tick, bytes)]}, end)], a track each. Under
+    "sounds" the metas have [(tick, end, channel, pitch in semitones, velocity)], and under "programs" {channel: number}."""
     require(data[:8] == b"MThd\0\0\0\6", "no header")
     form, count, division = (int.from_bytes(data[i : i + 2], "big") for i in (8, 10, 12))
     require((form, division) == (1, TICKS // 4), "format %d, division %d" % (form, division))
@@ -66,7 +71,8 @@ def read_midi(data):
         require(data[at : at + 4] == b"MTrk", "no track")
         end = at + 8 + int.from_bytes(data[at + 4 : at + 8], "big")
         at += 8
-        tick, notes, meta, sounding = 0, [], {}, Counter()
+        tick, notes, meta, sounding = 0, [], {"sounds": [], "programs": {}}, Counter()
+        wheel, controls, open_ = {}, {}, {}
         while at < end:
             wait, at = _length(data, at)
             tick += wait
@@ -78,7 +84,18 @@ def read_midi(data):
                 at += size
             elif status >> 4 == 0xC:
                 require(tick == 0 and not notes and status != 0xC9, "a program at %d" % tick)
+                meta["programs"][status % 16 + 1] = data[at + 1]
                 at += 2
+            elif status >> 4 == 0xB:
+                require(tick == 0 and not notes and status != 0xB9, "a control at %d" % tick)
+                controls.setdefault(status % 16 + 1, []).append((data[at + 1], data[at + 2]))
+                at += 3
+            elif status >> 4 == 0xE:
+                channel = status % 16 + 1
+                require(channel != 10 and not any(sounding[each] for each in sounding if each[0] == channel),
+                        "a wheel turned while a note sounds, at %d" % tick)
+                wheel[channel] = (data[at + 1] + 128 * data[at + 2] - 8192) * WHEEL
+                at += 3
             else:
                 require(status >> 4 in (8, 9), "status %x" % status)
                 number, velocity = (status % 16 + 1, data[at + 1]), data[at + 2]
@@ -86,9 +103,15 @@ def read_midi(data):
                 if status >> 4 == 9:
                     notes.append((tick, number, velocity))
                     sounding[number] += 1
+                    open_[number] = len(meta["sounds"])
+                    meta["sounds"].append((tick, None, number[0], number[1] + wheel.get(number[0], 0), velocity))
                 else:
                     require(sounding[number] > 0, "a note ends that did not start")
                     sounding[number] -= 1
+                    began = meta["sounds"][open_[number]]
+                    meta["sounds"][open_[number]] = (began[0], tick) + began[2:]
+        require(set(controls) == set(meta["programs"]) and all(each == SETUP for each in controls.values()),
+                "how far the wheel bends: %s" % controls)
         require(at == end and list(meta[0x2F]) == [(tick, b"")], "a track does not end")
         require(not +sounding, "a note never ends")
         tracks.append((meta[3][0][1].decode(), notes, meta, tick))
@@ -134,13 +157,28 @@ def chooses(lane, kind):
     return kind in lane or any(kind in law for law in lane.get("laws", []))
 
 
+def note_number(name):
+    return "C D EF G A B".index(name[0]) + ("#" in name) + 12 * (int(name[-1]) + 1)
+
+
+def velocity_of(hit):
+    if "dynamic" not in hit:
+        return VELOCITY[hit["level"]]
+    return (16, 30, 44, 58, 72, 86, 99, 112)[MARKS.index(hit["dynamic"])] + (0, 15, 10, 5)[hit["level"]]
+
+
 def options_for(document, sections):
-    """The options that give every voice and every tuned lane a note, and what they give:
+    """The options that give every voice and every tuned drum a note, and what they give:
     {(lane, voice, or None where it has none): (note, or None where it is guessed, whether tuned)}"""
     options, given = [], {}
     for name, declared in document["ensemble"]["lanes"].items():
         played = [lanes[name] for lanes, _, _, _, _ in sections if name in lanes]
         tuned = any(chooses(lane, "pitch") for lane in played)
+        if "origin" in declared.get("pitch", {}):  # the spec says which notes it plays
+            voices = declared["voices"][:16] if any(chooses(lane, "voice") for lane in played) else []
+            for voice in [None] + voices:
+                given[name, voice] = (note_number(next((lane["origin"] for lane in played), "C4")), True)
+            continue
         option = "--tuned" if tuned else "--note"
         if any(chooses(lane, "voice") for lane in played):
             for i, voice in enumerate(declared["voices"][:16]):
@@ -155,7 +193,7 @@ def options_for(document, sections):
 
 
 def notes_of(sections, given):
-    """{lane: sorted [(tick, velocity, note, whether tuned)]}"""
+    """{lane: [(tick, velocity, pitch in semitones, whether tuned, ticks to hold it if no other comes)]} in order"""
     notes = {}
     for lanes, start, length, _, playing in sections:
         for name, lane in lanes.items():
@@ -165,9 +203,12 @@ def notes_of(sections, given):
                 hit = hit_at(lane, p, playing)
                 if hit is not None:
                     number, tuned = given[name, hit.get("voice")]
-                    found.append((tick_of(start + p * pulse), VELOCITY[hit["level"]],
-                                  number and number + hit.get("pitch", 0), tuned))
-    return {name: sorted(found) for name, found in notes.items()}
+                    pitch = number and number + 12 * hit.get("pitch", 0) * Fraction(lane.get("pitchUnit", 1))
+                    lasts = DRUM
+                    if "length" in hit or "origin" in lane:
+                        lasts = max(1, tick_of(min(Fraction(hit.get("length", lane["pulse"])), LONGEST)))
+                    found.append((tick_of(start + p * pulse), velocity_of(hit), pitch, tuned, lasts, "length" in hit or "origin" in lane))
+    return notes
 
 
 def signatures_of(sections):
@@ -219,9 +260,19 @@ def check_case(engine, declaration, case, scratch):
     require([t[0] for t in tracks] == list(want), "tracks %s" % [t[0] for t in tracks[1:]])
     for name, notes, _, _ in tracks:
         guessed = given[name, None][0] is None
-        got = sorted((tick, velocity, None if guessed else number, channel != 10)
-                     for tick, (channel, number), velocity in notes)
-        require(got == want[name], "%s: %s, expected %s" % (name, got[:20], want[name][:20]))
+        sounds = [t for t in tracks if t[0] == name][0][2]["sounds"]
+        require(len(sounds) == len(want[name]), "%s: %d notes, expected %d" % (name, len(sounds), len(want[name])))
+        for i, (sound, meant) in enumerate(zip(sounds, want[name])):
+            tick, stops, channel, pitch, velocity = sound
+            require((tick, velocity, channel != 10) == (meant[0], meant[1], meant[3]), "%s: %s, expected %s" % (name, sound, meant))
+            # The nearest place of the wheel, which halves can round to either side of.
+            require(guessed or abs(pitch - meant[2]) <= WHEEL * Fraction(5001, 10000), "%s: %s, expected %s" % (name, sound, meant))
+            until = tick + meant[4]
+            if meant[5]:  # the piece's end ends a note, though not a drum
+                until = max(tick, min(until, end))
+            if i + 1 < len(sounds):
+                until = min(until, sounds[i + 1][0])
+            require(stops == until, "%s: %s ends at %s, expected %d" % (name, sound, stops, until))
         require(not guessed or len({number for _, number, _ in notes}) <= 1, "%s has several notes" % name)
     require(meta[0x51] == [(0, (500000).to_bytes(3, "big"))], "tempo %s" % meta[0x51])
     signatures = [(tick, data[0], 2 ** data[1]) for tick, data in meta.get(0x58, [])]
@@ -339,6 +390,58 @@ def check_voices(engine, scratch):
         require(ran.returncode == 2 and says in ran.stderr.decode() and not out.exists(), "%s: %s" % (options, ran))
 
 
+def check_notes(engine, scratch):
+    """Lanes that play notes: quarter tones, dynamics and accents, channels, and what may not be said of them."""
+    spec, out = scratch / "notes.json", scratch / "notes.mid"
+
+    def ran_with(document, *options):
+        spec.write_text(json.dumps(document))
+        out.unlink(missing_ok=True)
+        return run(engine, spec, out, *options)
+
+    def lane_of(**more):
+        return {"pulse": "1/4", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}, **more}
+
+    def piece(lanes, *statements):
+        plays = [{"play": {"lane": lane, "pattern": {"residue": [1, [0]]}, "accent": {"residue": [2, [1]]}}} for lane in lanes]
+        return {"schemaVersion": 6, "ensemble": {"lanes": lanes}, "statements": plays + list(statements)}
+
+    cello = piece({"cello": lane_of(dynamics=list(MARKS), lengths=["1/8", "1/1"])},
+                  {"pitch": {"lane": "cello", "cycle": [0, 0, 1, 1, -1, -1]}},
+                  {"length": {"lane": "cello", "cycle": ["1/8", "1/8", "1/1"]}},
+                  {"dynamic": {"lane": "cello", "cycle": [mark for mark in MARKS for _ in range(2)]}})
+    ran = ran_with(cello, "--whole-notes", "4")
+    require(ran.returncode == 0 and "cello = C3 at step 0, on channel 1" in ran.stdout.decode().splitlines(), "%s" % ran)
+    meta = read_midi(out.read_bytes())[1][2]
+    require(meta["programs"] == {1: 42}, "a cello sounds as %s" % meta["programs"])
+    sounds = meta["sounds"]
+    require([s[3] for s in sounds[:6]] == [48, 48, 48.5, 48.5, 47.5, 47.5], "quarter tones: %s" % sounds[:6])
+    require([s[1] - s[0] for s in sounds[:3]] == [480, 480, 960], "an eighth, and a whole note cut by the next: %s" % sounds[:3])
+    loud = [s[4] for s in sounds[:16]]
+    require(all(a < b for a, b in zip(loud[::2], loud[1::2])), "an accent is louder than none on one mark, fff too: %s" % loud)
+    require(loud[::2] == sorted(set(loud[::2])) and loud[1::2] == sorted(set(loud[1::2])) and loud[-1] <= 127, "a louder mark is louder: %s" % loud)
+    for option in ("--tuned", "--note"):
+        ran = ran_with(cello, option, "cello=48")
+        require(ran.returncode == 2 and b"plays notes" in ran.stderr and not out.exists(), "%s" % ran)
+    # MIDI has fifteen channels beside the drums'.
+    many = {"n%d" % i: lane_of() for i in range(15)}
+    ran = ran_with(piece(many))
+    require(ran.returncode == 0, "fifteen lanes of notes: %s" % ran)
+    channels = [set(s[2] for s in t[2]["sounds"]) for t in read_midi(out.read_bytes())[1:]]
+    require(sorted(c for each in channels for c in each) == [c for c in range(1, 17) if c != 10], "their channels: %s" % channels)
+    ran = ran_with(piece({**many, "n15": lane_of()}))
+    require(ran.returncode == 2 and b"15" in ran.stderr and not out.exists(), "sixteen lanes of notes: %s" % ran)
+    # What the engine cannot write is refused: a note above MIDI's.
+    high = piece({"flute": lane_of(pitch={"unit": "1/12 octave", "origin": "G9", "range": [0, 1]})})
+    ran = ran_with(high)
+    require(ran.returncode == 1 and b"flute" in ran.stderr and not out.exists(), "a note beyond MIDI's: %s" % ran)
+    # A tuned drum bends too.
+    drum = piece({"tom": {"pulse": "1/4", "pitch": {"unit": "1/24 octave", "range": [-9, 9]}}}, {"pitch": {"lane": "tom", "cycle": [0, 3, -3]}})
+    ran = ran_with(drum, "--tuned", "tom=40")
+    require(ran.returncode == 0, "%s" % ran)
+    require([s[3] for s in read_midi(out.read_bytes())[1][2]["sounds"][:3]] == [40, 41.5, 38.5], "a drum tuned by quarter tones")
+
+
 def check_seed(engine, scratch):
     """`--seed` plays the spec as it would be with that seed, ahead and live, and does not stand in for one."""
     path = ROOT / "examples/specs/chance.json"
@@ -441,6 +544,7 @@ def check_options(engine, scratch):
     require((tracks[1][1][0][1], tracks[-1][1][0][1]) == ((10, 35), (10, 60)), "the notes asked for")
 
     check_voices(engine, scratch)
+    check_notes(engine, scratch)
     check_seed(engine, scratch)
 
     # The place of what is wrong comes straight after the file's name, so that an editor can go to it.

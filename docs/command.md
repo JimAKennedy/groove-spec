@@ -208,7 +208,7 @@ not tell them apart. Give one another note with `--note`:
 | `--live` | Plays it a block at a time, as an audio callback would. The file is the same | Off |
 | `--capabilities` | Prints what this engine can play, for `groovespec check --engine` | |
 
-A hit is as loud as its accent level: 120 for the strongest, then 104 and 88, and 72 for a hit with no accent.
+A hit is as loud as its accent level: 120 for the strongest, then 104 and 88, and 72 for a hit with no accent. A lane with `dynamics` is as loud as [its marks say](#a-drum-with-more-than-one-sound).
 
 ## A drum with more than one sound
 
@@ -340,12 +340,32 @@ bass = 36 at step 0, on channel 1
 wrote tuned.mid: 48 notes
 ```
 
-In a DAW, put the instrument you want on that track. Step 0 plays the note you gave, and each step up is the next key.
+In a DAW, put the instrument you want on that track. Step 0 plays the note you gave, and where steps are semitones each step up is the next key.
+
+A lane that plays notes needs no option, since the spec says which notes they are. It too has a channel of its own, with the sound of General MIDI that its name suggests, or a
+piano:
+
+<!-- runs: midi-engine line.json line.mid --bars 4 -->
+```console
+$ midi-engine line.json line.mid --bars 4
+cello = C3 at step 0, on channel 1
+wrote line.mid: 12 notes
+```
+
+- **A pitch between two keys** is the nearest key with the pitch wheel turned, over the 2 semitones that synthesizers start with. A quarter tone is exact, and any other
+  pitch is within a fortieth of a cent. If yours sounds out of tune, set the bend range of its instrument to 2 semitones.
+- **What the wheel cannot do.** It turns the whole channel, so a note still fading away when the next one starts is bent along with it. A sound with a short release
+  hides this. A tuned drum rings on, so there you may hear it.
+- **Lengths** are those of the spec, each cut short where the lane's next note starts. A lane of notes that gives none holds each for one of its pulses.
+- **Dynamics** go from velocity 16 for `ppp` to 112 for `fff`, and an accent adds up to 15.
+- MIDI has 16 channels and drums take one, so tuned drums and lanes of notes can be 15 together. A tuned lane that has several voices takes one for each.
+
+`examples/pieces/two-fields.json` has all of this: a cello in quarter tones over a drum, whose line moves from one scale to another.
 
 | Option | What it sets | Unless told |
 |---|---|---|
 | `--note LANE.VOICE=N` | The MIDI note of one of a lane's voices | Guessed, or refused |
-| `--tuned LANE=N` | The MIDI note of a tuned lane's step 0, or of one voice of it with `LANE.VOICE=N` | Refused |
+| `--tuned LANE=N` | The MIDI note of a tuned drum's step 0, or of one voice of it with `LANE.VOICE=N` | Refused |
 
 ## Hits left to chance
 

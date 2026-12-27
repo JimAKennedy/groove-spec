@@ -34,8 +34,8 @@ const char* const kUsage =
     "  --note LANE=N      the MIDI note of a lane, from 0 to 127; guessed from its name\n"
     "                     or its stratum unless told\n"
     "  --note LANE.VOICE=N  the same for one of a lane's voices\n"
-    "  --tuned LANE=N     the MIDI note a tuned lane has at step 0, on a channel of its own;\n"
-    "                     or LANE.VOICE=N\n"
+    "  --tuned LANE=N     the MIDI note a tuned drum has at step 0, on a channel of its own;\n"
+    "                     or LANE.VOICE=N. A lane that plays notes needs neither\n"
     "  --seed N           draw what a law leaves to chance from N, not from the spec's seed\n"
     "  --live             play it a block at a time, as an audio callback would\n"
     "  --capabilities     print what this engine can play\n"
@@ -91,8 +91,29 @@ struct Sound {
   int channel = 10;
   bool guessed = false;
 };
+constexpr int kMiddleC = 60;
 constexpr int kNone = -1;         // no note, for a voice that no hit takes
 constexpr int kUnknownDrum = 76;  // a wood block, for a lane that nothing says the drum of
+
+// The sound of General MIDI for a lane that plays notes, from its name; a piano for any other.
+int guessProgram(std::string name) {
+  std::transform(name.begin(), name.end(), name.begin(),
+                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  static const std::pair<const char*, int> kSounds[] = {
+      {"violin", 40}, {"viola", 41},   {"cello", 42},   {"bass", 32}, {"guitar", 24}, {"flute", 73},
+      {"clarinet", 71}, {"marimba", 12}, {"vibra", 11}, {"bell", 14}, {"string", 48}, {"voice", 52}};
+  for (const auto& [word, program] : kSounds)
+    if (name.find(word) != std::string::npos) return program;
+  return 0;
+}
+
+// Where a step lies, in parts of a semitone from MIDI's note 0: from `number`, by the lane's unit. The library has seen
+// to it that a lane of notes keeps within MIDI's, and so does `main` for a drum.
+std::int64_t bendsOf(const Track& track, int number, std::int64_t step) {
+  const double octaves = track.unit ? static_cast<double>(step) * static_cast<double>(track.unit->num) / static_cast<double>(track.unit->den) : 0;
+  constexpr double kMost = 1000;  // octaves, far beyond any note
+  return std::int64_t{number} * kBends + std::llround(std::clamp(octaves, -kMost, kMost) * 12 * kBends);
+}
 
 struct Options {
   std::map<std::string, int> note, tuned;  // by "lane" or "lane.voice"
@@ -107,9 +128,10 @@ std::variant<std::vector<std::vector<Sound>>, std::vector<std::string>> soundsOf
   int channel = 0;
   for (std::size_t t = 0; t < song.tracks.size(); ++t) {
     const Track& track = song.tracks[t];
-    const std::string option = track.tuned ? "--tuned" : "--note";
-    auto& given = track.tuned ? options.tuned : options.note;
-    auto& other = track.tuned ? options.note : options.tuned;
+    const bool tuned = track.unit.has_value();
+    const std::string option = tuned ? "--tuned" : "--note";
+    auto& given = tuned ? options.tuned : options.note;
+    auto& other = tuned ? options.note : options.tuned;
     const auto take = [&](const std::string& name) -> std::optional<int> {
       const auto found = given.find(name);
       if (found == given.end()) return std::nullopt;
@@ -120,10 +142,18 @@ std::variant<std::vector<std::vector<Sound>>, std::vector<std::string>> soundsOf
     const std::optional<int> ofLane = take(track.name);
     const int guessed = guessNote(track).value_or(kUnknownDrum);
     std::vector<Sound>& sounds = out.emplace_back();
-    for (std::size_t v = 0; v < used[t].size(); ++v) {
+    if (track.origin) {
+      sounds.assign(used[t].size(), Sound{kMiddleC + *track.origin});
+      std::size_t told = (ofLane ? 1 : 0) + other.erase(track.name);
+      for (const std::string& voice : track.voices)
+        told += given.erase(track.name + "." + voice) + other.erase(track.name + "." + voice);
+      if (told != 0)
+        wrong.push_back("lane '" + track.name + "' plays notes, which the spec names: it takes no --tuned and no --note");
+    }
+    for (std::size_t v = 0; !track.origin && v < used[t].size(); ++v) {
       const std::string name = track.voices.empty() ? track.name : track.name + "." + track.voices[v];
       if (other.erase(name) + other.erase(track.name)) {
-        wrong.push_back("lane '" + track.name + "' is " + (track.tuned ? "" : "not ") + "tuned: use " +
+        wrong.push_back("lane '" + track.name + "' is " + (tuned ? "" : "not ") + "tuned: use " +
                         option + " " + name + "=N");
         sounds.push_back(Sound{kNone});
         continue;
@@ -132,7 +162,7 @@ std::variant<std::vector<std::vector<Sound>>, std::vector<std::string>> soundsOf
       if (!number && v == 0) number = ofLane;
       const bool isGiven = number.has_value();
       bool told = false;  // whether what is wrong with it is told already
-      if (!number && !track.tuned) {
+      if (!number && !tuned) {
         if (!track.voices.empty()) number = guessVoice(guessed, track.voices[v]);
         if (!number && v == 0) number = guessed;
         // Two voices on one note would sound alike.
@@ -148,17 +178,19 @@ std::variant<std::vector<std::vector<Sound>>, std::vector<std::string>> soundsOf
           }
       }
       if (!number && used[t][v] && !told)
-        wrong.push_back((track.tuned ? "lane '" + track.name + "' is tuned, so it needs the note of its step 0"
+        wrong.push_back((tuned ? "lane '" + track.name + "' is tuned, so it needs the note of its step 0"
                                      : "there is no drum to guess for voice '" + track.voices[v] +
                                            "' of lane '" + track.name + "'") +
                         ": use " + option + " " + name + "=N");
       sounds.push_back(Sound{number.value_or(kNone), 10, !isGiven});
-      if (track.tuned && used[t][v]) {
-        if (++channel == 10) ++channel;
-        if (channel > 16)
-          return std::vector<std::string>{"MIDI has channels for 15 tuned sounds, and this has more"};
-        sounds.back().channel = channel;
-      }
+    }
+    // A channel for each, since a pitch wheel bends all that its channel plays.
+    for (std::size_t v = 0; tuned && v < sounds.size(); ++v) {
+      if (!used[t][v]) continue;
+      if (++channel == 10) ++channel;
+      if (channel > 16)
+        return std::vector<std::string>{"MIDI has channels for 15 sounds that are tuned or play notes, and this has more"};
+      sounds[v].channel = channel;
     }
   }
   for (const auto* left : {&options.note, &options.tuned})
@@ -291,17 +323,21 @@ int main(int argc, char** argv) {
     MidiTrack& track = midi.tracks.emplace_back(MidiTrack{song.tracks[t].name, {}});
     constexpr int kSynthDrum = 118;  // of General MIDI, for a player that has no other sound
     for (const Sound& sound : sounds[t])
-      if (sound.channel != 10) track.programs.push_back({sound.channel, kSynthDrum});
+      if (sound.channel != 10)
+        track.programs.push_back({sound.channel, song.tracks[t].origin ? guessProgram(song.tracks[t].name) : kSynthDrum});
   }
   constexpr std::int64_t kSounds = kTicksPerWhole / 32;  // a drum rings as long as it likes
   for (const Note& note : notes) {
     const Sound& sound = sounds[note.track][static_cast<std::size_t>(note.voice)];
-    const int number = sound.number + note.step;
+    const std::int64_t place = bendsOf(song.tracks[note.track], sound.number, note.step);
+    const std::int64_t number = (place + kBends / 2 + 1000 * kBends * 12) / kBends - 1000 * 12;  // the nearest note
+    const int bend = static_cast<int>(place - number * kBends);
     if (number < 0 || number > 127)
       return wrongUse("step " + std::to_string(note.step) + " of lane '" + song.tracks[note.track].name +
                       "' is beyond the notes of MIDI, which go from 0 to 127: give --tuned another note");
     midi.tracks[note.track].notes.push_back(
-        MidiNote{note.tick, note.tick + kSounds, number, note.velocity, sound.channel});
+        MidiNote{note.tick, note.ticks == 0 ? note.tick + kSounds : std::max(note.tick, std::min(note.tick + note.ticks, song.ticks)),
+                 static_cast<int>(number), note.velocity, sound.channel, bend});
   }
 
   std::ofstream out(files[1], std::ios::binary);
@@ -314,13 +350,13 @@ int main(int argc, char** argv) {
     for (std::size_t v = 0; v < sounds[t].size(); ++v) {
       if (!used[t][v]) continue;
       std::cout << track.name << (track.voices.empty() ? "" : "." + track.voices[v]) << " = "
-                << sounds[t][v].number;
+                << (track.origin ? groovespec::noteName(*track.origin) : std::to_string(sounds[t][v].number));
       const Sound& sound = sounds[t][v];
-      if (track.tuned) std::cout << " at step 0, on channel " << sound.channel;
+      if (track.unit) std::cout << " at step 0, on channel " << sound.channel;
       if (sound.guessed && track.voices.empty() && !guessNote(track))
         std::cout << " (neither its name nor a stratum says which drum it is)";
       std::cout << "\n";
-      if (track.tuned) continue;
+      if (track.unit) continue;
       std::vector<std::string>& lanes = lanesOf[sound.number];
       if (lanes.empty() || lanes.back() != track.name) lanes.push_back(track.name);
       if (sound.guessed) guessed.insert(sound.number);

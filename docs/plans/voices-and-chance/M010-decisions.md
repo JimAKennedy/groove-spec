@@ -42,3 +42,11 @@ Judgment calls, each made where the approved design left a detail open.
 - **Decision:** an accent and a dynamic are both given, and the language says only that of two hits with the same mark the accented one is louder, and that the stronger of two levels is no softer. — **Why:** more would put one engine's loudness into the language.
 - **Decision:** a length in a result is as the lane lists it, and is not cut where the next hit comes sooner. — **Why:** what sounds next can lie in another entry, and only an engine that plays in order knows it.
 - **Decision:** `needs` and `check` ask for `lengths` and `dynamics` at the `play`, whether or not anything chooses. — **Why:** every hit of such a lane has one.
+
+## 2026-12-27 — executing M010/S03
+
+- **Decision:** a lane of notes that chooses among voices has a channel for each voice, as a tuned drum has, and still sounds as one line. — **Why:** a voice is another sound, and MIDI gives a channel one.
+- **Decision:** the example engine holds a note for one pulse of its lane where the lane gives no lengths. — **Why:** the language leaves it to the engine, and a drum's short hold would make a melody of clicks.
+- **Decision:** `--note` and `--tuned` are refused for a lane of notes. — **Why:** the spec says which notes they are, and an option that did nothing would mislead.
+- **Decision:** the engine now takes a tuned drum in any unit too, with the pitch wheel. — **Why:** the same code writes both, and it had refused what it can now play.
+- **Decision:** the engine picks a General MIDI sound from a melodic lane's name, a piano for any other. — **Why:** as it guesses drums, and a DAW replaces it.

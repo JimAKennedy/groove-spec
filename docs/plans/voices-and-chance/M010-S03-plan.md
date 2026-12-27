@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Pitches, lengths and dynamics in MIDI
+- [x] Task 1 — Pitches, lengths and dynamics in MIDI
 - [ ] Task 2 — The JavaScript module says what each hit takes
 - [ ] Task 3 — A reader, the owner hears the demo, and the slice closed
 
