@@ -178,7 +178,7 @@ std::variant<std::vector<std::vector<Sound>>, std::vector<std::string>> soundsOf
           }
       }
       if (!number && used[t][v] && !told)
-        wrong.push_back((tuned ? "lane '" + track.name + "' is tuned, so it needs the note of its step 0"
+        wrong.push_back((tuned ? "lane '" + track.name + "' is tuned, and its pitch has no origin, so it needs the note of its step 0"
                                      : "there is no drum to guess for voice '" + track.voices[v] +
                                            "' of lane '" + track.name + "'") +
                         ": use " + option + " " + name + "=N");

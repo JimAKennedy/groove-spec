@@ -284,14 +284,14 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples
 **Evidence:** evidence/M010-S03.md
 **Plan:** M010-S03-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Pitches, lengths and dynamics are written to MIDI, and one finer than a semitone sounds at its pitch
-- [ ] What the engine cannot write is refused
-- [ ] A hit in the JavaScript module says its voice, step, length and dynamic, drawn or not
-- [ ] The owner has heard the demo
+- [x] Pitches, lengths and dynamics are written to MIDI, and one finer than a semitone sounds at its pitch
+- [x] What the engine cannot write is refused
+- [x] A hit in the JavaScript module says its voice, step, length and dynamic, drawn or not
+- [x] The owner has heard the demo
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|

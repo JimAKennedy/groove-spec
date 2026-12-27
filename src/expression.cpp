@@ -140,7 +140,7 @@ std::optional<Pattern> readExpression(const Value& value, const std::string& poi
   if (level > kMaxLevel)
     return fail(reading, value, pointer, "an expression nests at most four levels");
   if (value.type != Value::Type::Object)
-    return fail(reading, value, pointer, "an expression is an object");
+    return fail(reading, value, pointer, "a pattern is an object, such as {\"euclid\": [3, 8]}, or {\"ref\": \"a name\"} for a named one");
 
   // Keys first, in the order written.
   bool hasFixed = false;

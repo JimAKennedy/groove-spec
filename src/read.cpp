@@ -231,8 +231,8 @@ struct Reader {
   // Whether lane `name` has what a choice of `of` gives, and if not, the fault at `lane`.
   bool has(Choice::Of of, const Value& lane, const std::string& pointer) {
     if (of == Choice::Of::Step ? tunings.count(lane.text) != 0 : lists.count({of, lane.text}) != 0) return true;
-    static constexpr std::array<const char*, 4> kLacks = {"names no voices", "has no pitch", "has no lengths", "has no dynamics"};
-    return fail(lane, pointer, std::string("this lane ") + kLacks[static_cast<std::size_t>(of)] + ": " + lane.text);
+    static constexpr std::array<const char*, 4> kLacks = {"names no voices: give it some", "has no pitch: give it one", "has no lengths: give it some", "has no dynamics: give it some"};
+    return fail(lane, pointer, "lane '" + lane.text + "' " + kLacks[static_cast<std::size_t>(of)] + " in the ensemble");
   }
 
   bool tuning(const Value& v, const std::string& pointer, Lane& l) {
@@ -260,7 +260,7 @@ struct Reader {
       for (std::size_t i = 0; i < 2; ++i) {
         const Value& end = m.value.items[i];
         if (end.type != Value::Type::Integer)
-          return fail(end, at + "/" + std::to_string(i), "a step is an integer");
+          return fail(end, at + "/" + std::to_string(i), "a range is two steps, which are integers");
         (i == 0 ? t.low : t.high) = end.integer;
       }
       if (t.low > 0 || t.high < 0) return fail(m.value, at, "a range goes from 0 or below to 0 or above");
@@ -514,7 +514,7 @@ struct Reader {
         text = length ? toString(*length) : "";
       }
       const auto found = known->second.find(text);
-      if (found == known->second.end()) return fail(given, where, "not a " + kind + " of lane '" + lane->text + "'");
+      if (found == known->second.end()) return fail(given, where, "not a " + kind + " of lane '" + lane->text + "': take one that its " + kind + "s list, or add this to them");
       out = found->second;
       return true;
     };

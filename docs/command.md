@@ -330,7 +330,7 @@ A tuned lane has a channel of its own, since channel 10 cannot be tuned. Only yo
 <!-- runs: midi-engine tuned.json tuned.mid -->
 ```console
 $ midi-engine tuned.json tuned.mid
-midi-engine: lane 'bass' is tuned, so it needs the note of its step 0: use --tuned bass=N
+midi-engine: lane 'bass' is tuned, and its pitch has no origin, so it needs the note of its step 0: use --tuned bass=N
 ```
 
 <!-- runs: midi-engine tuned.json tuned.mid --tuned bass=36 -->
@@ -356,7 +356,7 @@ wrote line.mid: 12 notes
   pitch is within a fortieth of a cent. If yours sounds out of tune, set the bend range of its instrument to 2 semitones.
 - **What the wheel cannot do.** It turns the whole channel, so a note still fading away when the next one starts is bent along with it. A sound with a short release
   hides this. A tuned drum rings on, so there you may hear it.
-- **Lengths** are those of the spec, each cut short where the lane's next note starts. A lane of notes that gives none holds each for one of its pulses.
+- **Lengths** are those of the spec, each cut short where the lane's next note starts, or the piece ends. A lane of notes that gives none holds each for one of its pulses.
 - **Dynamics** go from velocity 16 for `ppp` to 112 for `fff`, and an accent adds up to 15.
 - MIDI has 16 channels and drums take one, so tuned drums and lanes of notes can be 15 together. A tuned lane that has several voices takes one for each.
 

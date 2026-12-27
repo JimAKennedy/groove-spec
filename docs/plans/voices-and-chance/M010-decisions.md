@@ -50,3 +50,5 @@ Judgment calls, each made where the approved design left a detail open.
 - **Decision:** `--note` and `--tuned` are refused for a lane of notes. — **Why:** the spec says which notes they are, and an option that did nothing would mislead.
 - **Decision:** the engine now takes a tuned drum in any unit too, with the pitch wheel. — **Why:** the same code writes both, and it had refused what it can now play.
 - **Decision:** the engine picks a General MIDI sound from a melodic lane's name, a piano for any other. — **Why:** as it guesses drums, and a DAW replaces it.
+- **Decision:** the refusals for a scale that is not an object, for a voice, a length or a mark that the lane does not list, and for a lane that lists none, now say what to do. — **Why:** a reader who had only the README made these mistakes on purpose, and the sentences did not help.
+- **Q:** The owner hears the demo, `examples/pieces/two-fields.json`: does it sound right? — **A:** "the demo sounds right, close the slice"

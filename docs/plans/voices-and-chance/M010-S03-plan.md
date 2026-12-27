@@ -11,14 +11,14 @@ class: gated
 
 - [x] Task 1 — Pitches, lengths and dynamics in MIDI
 - [x] Task 2 — The JavaScript module says what each hit takes
-- [ ] Task 3 — A reader, the owner hears the demo, and the slice closed
+- [x] Task 3 — A reader, the owner hears the demo, and the slice closed
 
 ## Definition of Done
 
-- [ ] Pitches, lengths and dynamics are written to MIDI, and one finer than a semitone sounds at its pitch
-- [ ] What the engine cannot write is refused
-- [ ] A hit in the JavaScript module says its voice, step, length and dynamic, drawn or not
-- [ ] The owner has heard the demo
+- [x] Pitches, lengths and dynamics are written to MIDI, and one finer than a semitone sounds at its pitch
+- [x] What the engine cannot write is refused
+- [x] A hit in the JavaScript module says its voice, step, length and dynamic, drawn or not
+- [x] The owner has heard the demo
 
 ## Validation
 

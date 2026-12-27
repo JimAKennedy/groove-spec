@@ -803,7 +803,7 @@ every note of their scale, which is what `"pitch": "any"` means:
  "arrangement": [{"passage": "A", "bars": 2}, {"passage": "B", "bars": 2}]}
 ```
 
-`like` makes the second draw as the first does. So one line is heard in two scales, and keeps its shape as the scale changes under it:
+Each passage says all that it plays, though a named pattern need be written only once. `like` makes the second draw as the first does. So one line is heard in two scales, and keeps its shape as the scale changes under it:
 
 <!-- runs: groovespec show two-scales.json -->
 ```console
@@ -850,6 +850,8 @@ cello: steps of 1/24 octave from C3
                  {"passage": "B", "start": "2/1", "length": "2/1"}]}
 ```
 
+- A melody that is written and not drawn moves between scales too: give both passages the same `cycle`, each with a `from` of its own.
+- `unit` is any fraction of an octave, written as `"1/12 octave"` or `"1/31 octave"`.
 - `Bb2` and `F#5` are origins too. Which octave it is goes by the letter, and `Cb4` is `B3`.
 - Without a `from`, numbers are steps from the origin, as for a tuned drum. A tuned drum can have a scale as well.
 - A number of a note that the scale does not have within the `range` is refused, and so is a scale that has none there.
@@ -860,7 +862,7 @@ cello: steps of 1/24 octave from C3
 
 ### Length and loudness
 
-A drum sounds for as long as it sounds. A lane that plays notes can say how long each lasts, and any lane can say how loud it is. From version 6 it lists the `lengths` and the
+A lane can say how long each of its notes lasts, and how loud it is. A melody mostly needs both, and a drum can have either. From version 6 the lane lists the `lengths` and the
 `dynamics` it uses, and a `length` or a `dynamic` statement says which each hit takes, just as `voice` does:
 
 <!-- case: readme-21 document -->
@@ -878,7 +880,7 @@ A drum sounds for as long as it sounds. A lane that plays notes can say how long
    {"dynamic": {"lane": "cello", "cycle": ["pp", "mf", "ff"]}}]}
 ```
 
-A length is a fraction of a whole note. The dynamics are the eight marks from `ppp` to `fff`. Saved as `line.json`:
+A length is a fraction of a whole note, which is itself `"1/1"`. The dynamics are the eight marks from `ppp` to `fff`. Saved as `line.json`:
 
 <!-- runs: groovespec show line.json --bars 1-3 -->
 ```console
@@ -904,10 +906,11 @@ cello: steps of 1/12 octave from C3
 cello: lengths in whole notes
 ```
 
-The rows below the lane are its steps, its lengths and its dynamics.
+The rows below the lane are its steps, its lengths and its dynamics. Where one would run into the next, the row is a list, in the order of the hits.
 
 - The first in each list is what a hit has where no statement chooses.
-- A lane is one line. A note stops when the lane's next one sounds, however long it was to last. Two notes at once are two lanes.
+- A lane is one line. A note stops when the lane's next one sounds, however long it was to last, and that may be in the next passage. The end of the piece stops the last. `show` prints
+  the length that is written. Two notes at once are two lanes.
 - An accent is a stress upon a dynamic: a `pp` hit with an accent is louder than one without. How loud each mark is, and whether an accented `pp` is louder than a plain `mf`, the engine decides.
 - A law can draw either: `{"law": {"lane": "cello", "length": {"1/8": 3, "1/2": 1}}}`.
 - A lane that lists neither plays as it always did. An engine that cannot play lengths or dynamics refuses a lane that has them, and says which it lacks.
