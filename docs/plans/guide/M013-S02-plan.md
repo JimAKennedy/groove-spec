@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Every rule in words
+- [x] Task 1 — Every rule in words
 - [ ] Task 2 — The hits, drawn
 - [ ] Task 3 — On a screen and on paper, the owner looks, and the slice closed
 

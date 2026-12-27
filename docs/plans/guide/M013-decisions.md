@@ -22,3 +22,8 @@ and every choice made on the owner's behalf.
 - **Decision:** the arrangement table gives each entry's bars, counted through the piece as `show` counts them, and its start and length in whole notes — **Why:** the first is the number `--bars` takes, and the second is exact where a passage is cut short or has no meter.
 - **Decision:** the density table marks a cell whose passage does not play the lane with "not played here" — **Why:** a chance there has no effect, and the figure alone would mislead.
 - **Decision:** the README and chapter 8 of the guide got their lines on `page` with task 1, and not with task 2 as planned — **Why:** the drift check asks for both in the change that touches the command.
+
+## 2026-12-27 — executing M013/S02
+
+- **Decision:** a level of the meter is "each bar of the meter", and a scale is "in members of the scale *field* counted from step 0" — **Why:** the design left both open, and the member numbers mean nothing without where they count from.
+- **Decision:** the rules of a lane that its passage does not play are shown, with a line that they change nothing — **Why:** every statement is to be readable, and the rules alone would suggest that the lane sounds.

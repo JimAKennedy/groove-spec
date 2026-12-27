@@ -155,7 +155,7 @@ X strongest accent, x hit, . silent
 
 ### `page`: how is it laid out?
 
-`page` prints a web page that lays a spec out: its parts, its arrangement and its densities. Put it in a file and open that in a browser:
+`page` prints a web page that lays a spec out: its parts, its arrangement, its densities and its rules. Put it in a file and open that in a browser:
 
 ```bash
 groovespec page density.json > density.html
@@ -165,6 +165,8 @@ groovespec page density.json > density.html
 - **Parts** has a row for each lane, with its pulse and whatever else the spec says of it.
 - **Arrangement** has the entries in order. Their bars are counted through the whole piece, as `--bars` of `show` counts them. <!-- [verified: CommandPage.TheArrangementIsInOrder] -->
 - **Density** is there where the spec has a `grid`. Each cell has its chance in figures, with `none` for `"0/1"` and `all` for `"1/1"`. The shading is as high as the chance, and slopes where it moves. <!-- [verified: CommandPage.TheDensityTableIsTheGrid] -->
+- **Passages** has each lane's rules in words, such as "5 in 16, spread evenly". A spec without passages has them under "What it plays". <!-- [verified: CommandPage.EveryRuleHasItsWords] -->
+- **Named patterns** has the rule behind each name.
 - The title of the spec heads the page. Without one, the name of the file does.
 
 ### `json`: the result, for a program

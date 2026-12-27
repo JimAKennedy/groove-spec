@@ -385,7 +385,7 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG55 | A section for the passages, with each lane's rule and its hits (the owner's request) | `tools/groovespec/` | Token `unit`, the hits compared with `heard`, and every key of a statement in the schema found on a page | `open` |
-| GG56 | Named patterns are listed, each as it is written | `tools/groovespec/` | Token `unit` over every operator | `open` |
+| GG56 | Named patterns are listed, each as it is written | `tools/groovespec/` | Token `unit` over every operator | `done` |
 | GG57 | It is laid out nicely, on a screen and on paper (the owner's request) | `tools/groovespec/` | Token `guide` over the page's layout, narrow, wide and as print; the owner's approval, recorded in `M013-decisions.md` | `open` |
 | GG58 | Playing or changing a spec on the page. **Accepted:** the guide's page does both, and this one is to read | — | The approved shape above | `accepted` |
 | GG59 | The same page made inside the browser guide. **Accepted:** the owner chose a command | — | The approved shape above | `accepted` |

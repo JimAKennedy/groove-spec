@@ -3,6 +3,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <utility>
 
 namespace groovespec::command {
 namespace {
@@ -37,6 +39,52 @@ std::vector<std::string> parts(const std::vector<Pattern>& patterns) {
   std::vector<std::string> out;
   for (const Pattern& p : patterns) out.push_back(part(p));
   return out;
+}
+
+// "bars 5 to 8", of a span that starts 4 bars in and ends after 8.
+std::string bars(std::int64_t from, std::int64_t to) {
+  if (to - from == 1) return "bar " + std::to_string(to);
+  return "bars " + std::to_string(from + 1) + " to " + std::to_string(to);
+}
+
+std::string counted(std::int64_t n, const std::string& one) { return std::to_string(n) + " " + one + (n == 1 ? "" : "s"); }
+
+// Of an accent, or of whatever else says which hits it is for.
+std::string wordsOf(const Accent& a) {
+  return a.pattern ? command::wordsOf(*a.pattern) : "each " + escaped(a.level) + " of the meter";
+}
+
+std::string changes(const std::vector<Then>& then, const std::string& before) {
+  if (then.empty()) return "";
+  std::string out;
+  for (const Then& t : then) out += "\n<li>from bar " + std::to_string(t.bar + 1) + ": " + before + command::wordsOf(t.pattern) + "</li>";
+  return "\n<ul>" + out.substr(1) + "</ul>";
+}
+
+// One of the things a lane can have several of, by its number in a Choice or a Law.
+enum class Thing { Voice, Step, Length, Dynamic };
+
+std::string nameOf(Thing thing, std::int64_t of, const Lane& lane) {
+  const auto at = static_cast<std::size_t>(of);
+  switch (thing) {
+    case Thing::Voice: return escaped(lane.voices.at(at));
+    case Thing::Length: return toString(lane.lengths.at(at));
+    case Thing::Dynamic: return toString(lane.dynamics.at(at));
+    case Thing::Step: break;
+  }
+  return std::to_string(of);
+}
+
+// "Pitch, in members of the scale f counted from step 0"
+std::string headed(Thing thing, const std::optional<Pattern>& scale) {
+  switch (thing) {
+    case Thing::Voice: return "<b>Sound</b>";
+    case Thing::Length: return "<b>Length</b>";
+    case Thing::Dynamic: return "<b>Loudness</b>";
+    case Thing::Step: break;
+  }
+  if (!scale) return "<b>Pitch</b>, in steps";
+  return "<b>Pitch</b>, in members of the scale " + part(*scale) + " counted from step 0";
 }
 
 }  // namespace
@@ -99,6 +147,66 @@ std::string wordsOf(const Meter& meter) {
   std::vector<std::string> levels;
   for (const MeterLevel& level : meter.levels) levels.push_back(escaped(level.name) + " on " + wordsOf(level.pattern));
   return "counted in " + toString(meter.pulse) + ": " + joined(levels, ", ");
+}
+
+std::string wordsOf(const Play& play) {
+  std::string out = "<b>Plays</b> " + wordsOf(play.pattern);
+  std::vector<std::string> accents;
+  for (const Accent& a : play.accents) accents.push_back(wordsOf(a));
+  if (!accents.empty()) out += (accents.size() == 1 ? "; accent on " : "; strongest accent on ") + joined(accents, ", then on ");
+  return out + changes(play.then, "");
+}
+
+std::string wordsOf(const Process& p) {
+  const std::string over = " over " + bars(p.from, p.to);
+  switch (p.type) {
+    case Process::Type::Break: return "<b>Break</b>: silent for the last " + std::to_string(p.length) + " of every " + counted(p.every, "bar");
+    case Process::Type::Construction: return "<b>Fills in</b> hit by hit" + over;
+    case Process::Type::Reduction: return "<b>Thins out</b> hit by hit" + over;
+    case Process::Type::PhaseShiftLock: break;
+  }
+  if (p.offset == 0) return "<b>Shifts</b> back to where it is written," + over;
+  // The least number has no positive.
+  std::string by = counted(p.offset, "pulse");
+  if (p.offset < 0) by = by.substr(1);
+  if (p.offset == -1) by = "1 pulse";
+  return "<b>Shifts</b> to " + by + (p.offset > 0 ? " later" : " earlier") + " than written," + over;
+}
+
+std::string wordsOf(const Choice& c, const Lane& lane) {
+  const Thing thing = c.of == Choice::Of::Voice ? Thing::Voice : c.of == Choice::Of::Step ? Thing::Step : c.of == Choice::Of::Length ? Thing::Length : Thing::Dynamic;
+  const auto name = [&](std::int64_t of) { return nameOf(thing, of, lane); };
+  std::string out = headed(thing, c.from);
+  std::vector<std::string> each;
+  if (!c.cycle.empty()) {
+    for (const std::int64_t of : c.cycle) each.push_back(name(of));
+    out += ", in turn: " + joined(each, ", ");
+  } else {
+    for (const Choice::Place& place : c.where) each.push_back(name(place.use) + " on " + wordsOf(place.in));
+    out += ": " + joined(each, "; ") + "; else " + name(c.otherwise);
+  }
+  return out + changes(c.then, "the scale ");
+}
+
+std::string wordsOf(const Law& law, const Lane& lane) {
+  std::string out;
+  if (law.kind == Law::Kind::Keep) {
+    const auto figures = [](const Chance& q) { return std::to_string(q.num) + "/" + std::to_string(q.den); };
+    out = "<b>Chance</b> " + figures(law.keep);
+    if (law.to) out += " moving to " + figures(*law.to);
+    if (law.span) out += " over " + bars(law.span->from, law.span->to);
+    out += " that a hit sounds";
+    if (law.in) out += ", for the hits on " + wordsOf(*law.in);
+  } else {
+    const Thing thing = law.kind == Law::Kind::Voice ? Thing::Voice : law.kind == Law::Kind::Pitch ? Thing::Step : law.kind == Law::Kind::Length ? Thing::Length : Thing::Dynamic;
+    std::vector<std::string> each;
+    for (const Weight& w : law.weights) each.push_back(nameOf(thing, w.of, lane) + " (weight " + std::to_string(w.weight) + ")");
+    out = headed(thing, law.from) + ", by chance: " + (law.any ? "any, all alike" : joined(each, ", "));
+  }
+  if (law.loop) out += "; in a loop of " + counted(*law.loop, "bar");
+  if (law.again) out += *law.again == Law::Again::Repeat ? "; the same each time the passage plays" : "; drawn anew each time the passage plays";
+  if (!law.like.empty()) out += "; drawn as in passage " + escaped(law.like);
+  return out + changes(law.then, "the scale ");
 }
 
 }  // namespace groovespec::command

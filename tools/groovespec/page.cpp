@@ -7,6 +7,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <utility>
 #include <vector>
 
 #include "section.h"
@@ -30,6 +31,11 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 sy
 main { max-width: 76rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 h1 { font-size: 2.1rem; line-height: 1.15; margin: 0; }
 h2 { font-size: 1.3rem; margin: 2.75rem 0 0.75rem; padding-top: 0.6rem; border-top: 2px solid var(--ink); break-after: avoid; }
+h3 { font-size: 1.15rem; margin: 2rem 0 0.25rem; break-after: avoid; }
+.name { font-size: 1rem; margin: 0; }
+.lane { padding: 0.5rem 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.rules { font-size: 0.875rem; line-height: 1.45; }
+.rules ul { margin: 0; padding-left: 1.1rem; }
 .facts { color: var(--quiet); margin: 0.35rem 0 1rem; }
 .comment { max-width: 44rem; white-space: pre-line; }
 .note { font-size: 0.875rem; color: var(--quiet); }
@@ -205,6 +211,65 @@ std::string density(const Document& d) {
                      (d.grid->again == Law::Again::Redraw ? "The hits are drawn anew each time a passage plays." : "The hits are drawn the same each time a passage plays.") + "</p>\n");
 }
 
+// A lane's rules, in the order of their statements.
+struct Rules {
+  const std::vector<Play>& plays;
+  const std::vector<Process>& processes;
+  const std::vector<Choice>& choices;
+  const std::vector<Law>& laws;
+};
+
+std::vector<std::string> rulesOf(const Rules& all, const Lane& lane) {
+  std::map<std::size_t, std::string> found;  // by statement
+  for (const Play& each : all.plays)
+    if (each.lane == lane.name) found[each.statement] = wordsOf(each);
+  for (const Process& each : all.processes)
+    if (std::count(each.lanes.begin(), each.lanes.end(), lane.name)) found[each.statement] = wordsOf(each);
+  for (const Choice& each : all.choices)
+    if (each.lane == lane.name) found[each.statement] = wordsOf(each, lane);
+  for (const Law& each : all.laws)
+    if (each.lane == lane.name) found[each.statement] = wordsOf(each, lane);
+  std::vector<std::string> out;
+  for (auto& [statement, words] : found) out.push_back(std::move(words));
+  return out;
+}
+
+// The lanes that some statement is about, each with its rules under a heading of level `heading`.
+std::string lanesOf(const Document& d, const Rules& all, const std::string& heading) {
+  std::string out;
+  for (const Lane& lane : d.lanes) {
+    const std::vector<std::string> rules = rulesOf(all, lane);
+    if (rules.empty()) continue;
+    std::string items;
+    for (const std::string& each : rules) items += element("li", "rule", each) + "\n";
+    const bool played = std::any_of(all.plays.begin(), all.plays.end(), [&](const Play& each) { return each.lane == lane.name; });
+    if (!played) items += element("li", "", "It is not played here, so these change nothing.") + "\n";
+    out += "<div class=\"lane\">\n<div class=\"rules\">" + element(heading, "name", escaped(lane.name)) + "\n<ul>\n" + items + "</ul></div>\n</div>\n";
+  }
+  return out.empty() ? "<p>Nothing plays.</p>\n" : out;
+}
+
+std::string passages(const Document& d) {
+  if (d.passages.empty())
+    return section("passages", "What it plays", "<div class=\"passage\">\n" + lanesOf(d, Rules{d.plays, d.processes, d.choices, d.laws}, "h3") + "</div>\n");
+  std::string out;
+  for (const Passage& p : d.passages) {
+    out += "<div class=\"passage\">\n" + element("h3", "", escaped(p.name)) + "\n";
+    if (p.meter) out += element("p", "facts", "meter " + wordsOf(*p.meter)) + "\n";
+    if (p.comment) out += element("p", "comment", escaped(*p.comment)) + "\n";
+    out += lanesOf(d, Rules{p.plays, p.processes, p.choices, p.laws}, "h4") + "</div>\n";
+  }
+  return section("passages", "Passages", out);
+}
+
+std::string patterns(const Document& d) {
+  if (d.patternOrder.empty()) return "";
+  std::string rows;
+  for (const std::string& name : d.patternOrder)
+    rows += element("tr", "", element("th", "", escaped(name)) + element("td", "", wordsOf(d.patterns.at(name)))) + "\n";
+  return section("patterns", "Named patterns", wide("Named patterns", "<table><thead><tr><th>Name</th><th>Pattern</th></tr></thead>\n<tbody>" + rows + "</tbody></table>"));
+}
+
 std::string facts(const Document& d, const Performance& p, const std::vector<Counted>& all) {
   const bool within = std::any_of(d.passages.begin(), d.passages.end(), [](const Passage& each) { return each.meter.has_value(); });
   std::string out = d.meter ? "meter " + wordsOf(*d.meter) : within ? "meters within its passages" : "no meter";
@@ -233,7 +298,7 @@ std::string page(const Document& d, const Performance& p, const std::string& nam
   out += element("title", "", title) + "\n" + element("style", "", kStyle) + "\n</head>\n<body>\n<main>\n<header>\n";
   out += element("h1", "", title) + "\n" + element("p", "facts", facts(d, p, all)) + "\n";
   if (d.comment) out += element("p", "comment", escaped(*d.comment)) + "\n";
-  out += "</header>\n" + parts(d.lanes) + arrangement(p, all) + density(d);
+  out += "</header>\n" + parts(d.lanes) + arrangement(p, all) + density(d) + passages(d) + patterns(d);
   return out + "</main>\n</body>\n</html>\n";
 }
 

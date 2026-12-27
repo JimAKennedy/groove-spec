@@ -7,9 +7,14 @@
 #include <groovespec/perform.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <map>
+#include <numeric>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -202,7 +207,7 @@ TEST(CommandPage, TakesASeedAndNothingElse) {
 
 // The file asks for nothing and runs nothing, whatever the spec.
 TEST(CommandPage, StandsAlone) {
-  const std::set<std::string> kTags = {"html", "head", "meta", "title", "style", "body", "main", "section", "header", "h1", "h2", "h3", "p", "div", "span", "b", "i",
+  const std::set<std::string> kTags = {"html", "head", "meta", "title", "style", "body", "main", "section", "header", "h1", "h2", "h3", "h4", "p", "div", "span", "b", "i",
                                        "table", "thead", "tbody", "tr", "th", "td", "ul", "li", "svg", "path", "polygon"};
   for (const auto& c : cases()) {
     const std::string html = run("page", c.text).out;
@@ -408,6 +413,414 @@ TEST(CommandPage, TheDensityTableIsTheGrid) {
   EXPECT_GT(still, 20u);
   EXPECT_GT(asWritten, 10u);
   EXPECT_GT(idle, 0u);
+}
+
+
+// The rule of a lane that is only there because a spec with statements plays every lane it has.
+const std::string kPlain = "Plays 1 in 9, spread evenly";
+
+// The rules on a page but for those, as "lane: rule | rule", lanes and passages apart by " || ".
+std::string rulesOn(const std::string& html) {
+  const Page page(html);
+  std::string out;
+  for (const Element* lane : page.of("lane")) {
+    std::string its;
+    for (const Element* rule : page.of("rule", lane)) {
+      if (rule->text == kPlain) continue;
+      its += its.empty() ? " " : " | ";
+      for (const char c : rule->text) its += c == '\n' ? std::string(" / ") : std::string(1, c);
+    }
+    if (!its.empty()) out += (out.empty() ? "" : " || ") + page.of("name", lane).at(0)->text + ":" + its;
+  }
+  return out;
+}
+
+// Everything on a page that is words about the spec, and none of what is drawn or told of a drawing.
+std::string wordsOn(const std::string& html) {
+  const Page page(html);
+  std::string out = rulesOn(html);
+  for (const char* what : {"h1", "facts", "comment", "h3"})
+    for (const Element* e : page.of(what)) out += "\n" + e->text;
+  for (const char* id : {"parts", "arrangement", "density", "patterns"})
+    if (const Element* e = page.id(id)) out += "\n" + e->text;
+  return out;
+}
+
+// A statement about lane a, the words it has on the page, and the same for another value of what it is there to show.
+struct Told {
+  std::vector<std::string> keys;  // of the schema, as KeysOfTheSchema names them
+  std::string before, words, after, others;
+};
+
+const std::string kLanes = R"("ensemble": {"lanes": {
+  "a": {"pulse": "1/8", "voices": ["rim", "bell", "body"], "pitch": {"unit": "1/12 octave", "range": [-9, 9]}, "lengths": ["1/8", "1/4", "1/2"], "dynamics": ["mf", "f", "pp"]},
+  "b": {"pulse": "1/8", "voices": ["rim", "bell", "body"], "pitch": {"unit": "1/12 octave", "range": [-9, 9]}, "lengths": ["1/8", "1/4", "1/2"], "dynamics": ["mf", "f", "pp"]}}},
+ "patterns": {"f": {"residue": [12, [0, 3, 7]]}, "g": {"residue": [12, [0, 2, 5]]}})";
+
+std::string inPassage(const std::string& statement) {
+  return R"({"schemaVersion": 7, "seed": 1, "meter": "4/4", )" + kLanes + R"(, "passages": {"A": {"statements": [)" + statement +
+         R"(]}, "B": {"statements": []}}, "arrangement": [{"passage": "A", "bars": 8}]})";
+}
+std::string atRoot(const std::string& statement) {
+  std::string plain;
+  for (const std::string lane : {"a", "b"})
+    if (statement.find(R"("play": {"lane": ")" + lane) == std::string::npos) plain += R"(, {"play": {"lane": ")" + lane + R"(", "pattern": {"euclid": [1, 9]}}})";
+  return R"({"schemaVersion": 7, "seed": 1, "meter": "4/4", )" + kLanes + R"(, "statements": [)" + statement + plain + "]}";
+}
+
+std::string play(const std::string& pattern) { return R"({"play": {"lane": "a", "pattern": )" + pattern + "}}"; }
+std::string plays(const std::string& words) { return "a: Plays " + words; }
+
+const std::vector<Told>& patternsTold() {
+  static const std::vector<Told> kTold = {
+      {{"pattern.euclid"}, R"({"euclid": [5, 16]})", "5 in 16, spread evenly", R"({"euclid": [3, 8]})", "3 in 8, spread evenly"},
+      {{"pattern.residue"}, R"({"residue": [8, [3, 4]]})", "3 and 4 of every 8", R"({"residue": [8, [1, 3, 4]]})", "1, 3 and 4 of every 8"},
+      {{"pattern.cells"}, R"({"cells": [3, 3, 2]})", "cells of 3 + 3 + 2", R"({"cells": [4]})", "cells of 4"},
+      {{"pattern.fixed"}, R"({"fixed": [0, 6, 10], "steps": 16})", "0, 6, 10 of 16 steps", R"({"fixed": [], "steps": 16})", "none of 16 steps"},
+      {{"pattern.steps"}, R"({"fixed": [0], "steps": 1})", "0 of 1 step", R"({"fixed": [0], "steps": 2})", "0 of 2 steps"},
+      {{"pattern.ref"}, R"({"ref": "f"})", "f", R"({"ref": "g"})", "g"},
+      {{"pattern.union"}, R"({"union": [{"ref": "f"}, {"residue": [5, [1]]}]})", "f or (1 of every 5)", R"({"union": [{"ref": "f"}, {"ref": "g"}, {"cells": [2, 1]}]})", "f or g or (cells of 2 + 1)"},
+      {{"pattern.intersect"}, R"({"intersect": [{"ref": "f"}, {"residue": [5, [1]]}]})", "f and (1 of every 5)", R"({"intersect": [{"ref": "f"}, {"ref": "g"}]})", "f and g"},
+      {{"pattern.complement"}, R"({"complement": {"ref": "f"}})", "all but f", R"({"complement": {"euclid": [3, 8]}})", "all but (3 in 8, spread evenly)"},
+      {{"pattern.rotate"}, R"({"rotate": [{"euclid": [3, 8]}, -1]})", "(3 in 8, spread evenly) turned by -1", R"({"rotate": [{"ref": "f"}, 2]})", "f turned by 2"},
+      {{"pattern.moduli"}, R"({"moduli": [{"ref": "f"}, {"12": 9}]})", "f with 12 made 9", R"({"moduli": [{"ref": "f"}, {"12": 9}, "drop"]})", "f with 12 made 9, dropping what has no room"},
+  };
+  return kTold;
+}
+
+const std::vector<Told>& statementsTold() {
+  static const std::vector<Told> kTold = {
+      {{"play.lane"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}}})", "a: Plays f", R"({"play": {"lane": "b", "pattern": {"ref": "f"}}})", "b: Plays f"},
+      {{"play.pattern"}, play(R"({"ref": "f"})"), "a: Plays f", play(R"({"ref": "g"})"), "a: Plays g"},
+      {{"play.accent"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"residue": [8, [0]]}}})", "a: Plays f; accent on 0 of every 8",
+       R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": [{"ref": "g"}, {"residue": [8, [0]]}]}})", "a: Plays f; strongest accent on g, then on 0 of every 8"},
+      {{"accentItem.meter"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"meter": "bar"}}})", "a: Plays f; accent on each bar of the meter",
+       R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"meter": "beat"}}})", "a: Plays f; accent on each beat of the meter"},
+      {{"play.then", "thenPattern.at", "thenPattern.pattern"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "then": [{"at": 4, "pattern": {"ref": "g"}}]}})", "a: Plays f / from bar 5: g",
+       R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "then": [{"at": 1, "pattern": {"cells": [2]}}, {"at": 6, "pattern": {"ref": "f"}}]}})", "a: Plays f / from bar 2: cells of 2 / from bar 7: f"},
+      {{"process.type=break", "break.type", "break.type=break", "break.length"}, R"({"process": {"type": "break", "lanes": ["a"], "every": {"bars": 4}, "length": {"bars": 1}}})", "a: Break: silent for the last 1 of every 4 bars",
+       R"({"process": {"type": "break", "lanes": ["a"], "every": {"bars": 4}, "length": {"bars": 2}}})", "a: Break: silent for the last 2 of every 4 bars"},
+      {{"break.every", "break.lanes", "bars.bars"}, R"({"process": {"type": "break", "lanes": ["a"], "every": {"bars": 4}, "length": {"bars": 1}}})", "a: Break: silent for the last 1 of every 4 bars",
+       R"({"process": {"type": "break", "lanes": ["b", "a"], "every": {"bars": 5}, "length": {"bars": 1}}})", "a: Break: silent for the last 1 of every 5 bars || b: Break: silent for the last 1 of every 5 bars"},
+      {{"process.type=construction", "change.type", "change.type=construction", "change.span"}, R"({"process": {"type": "construction", "lane": "a", "span": [0, 8]}})", "a: Fills in hit by hit over bars 1 to 8",
+       R"({"process": {"type": "construction", "lane": "a", "span": [3, 4]}})", "a: Fills in hit by hit over bar 4"},
+      {{"process.type", "process.type=reduction", "change.type=reduction", "change.lane"}, R"({"process": {"type": "reduction", "lane": "a", "span": [2, 8]}})", "a: Thins out hit by hit over bars 3 to 8",
+       R"({"process": {"type": "reduction", "lane": "b", "span": [2, 8]}})", "b: Thins out hit by hit over bars 3 to 8"},
+      {{"process.type=phase-shift-lock", "shift.type", "shift.type=phase-shift-lock", "shift.offset"}, R"({"process": {"type": "phase-shift-lock", "lane": "a", "span": [4, 8], "offset": 3}})", "a: Shifts to 3 pulses later than written, over bars 5 to 8",
+       R"({"process": {"type": "phase-shift-lock", "lane": "a", "span": [4, 8], "offset": -1}})", "a: Shifts to 1 pulse earlier than written, over bars 5 to 8"},
+      {{"shift.lane", "shift.span"}, R"({"process": {"type": "phase-shift-lock", "lane": "a", "span": [4, 8], "offset": -2}})", "a: Shifts to 2 pulses earlier than written, over bars 5 to 8",
+       R"({"process": {"type": "phase-shift-lock", "lane": "b", "span": [0, 1], "offset": 0}})", "b: Shifts back to where it is written, over bar 1"},
+      {{"voice.lane", "voice.cycle"}, R"({"voice": {"lane": "a", "cycle": ["rim", "bell"]}})", "a: Sound, in turn: rim, bell", R"({"voice": {"lane": "b", "cycle": ["body"]}})", "b: Sound, in turn: body"},
+      {{"voice.where", "voice.where.use", "voice.where.in", "voice.else"}, R"({"voice": {"lane": "a", "where": [{"use": "rim", "in": {"meter": "bar"}}], "else": "bell"}})", "a: Sound: rim on each bar of the meter; else bell",
+       R"({"voice": {"lane": "a", "where": [{"use": "body", "in": {"ref": "f"}}, {"use": "rim", "in": {"residue": [8, [0]]}}], "else": "rim"}})", "a: Sound: body on f; rim on 0 of every 8; else rim"},
+      {{"pitch.lane", "pitch.cycle"}, R"({"pitch": {"lane": "a", "cycle": [3, 0, -2]}})", "a: Pitch, in steps, in turn: 3, 0, -2", R"({"pitch": {"lane": "b", "cycle": [1]}})", "b: Pitch, in steps, in turn: 1"},
+      {{"pitch.where", "pitch.where.use", "pitch.where.in", "pitch.else"}, R"({"pitch": {"lane": "a", "where": [{"use": -3, "in": {"meter": "bar"}}], "else": 1}})", "a: Pitch, in steps: -3 on each bar of the meter; else 1",
+       R"({"pitch": {"lane": "a", "where": [{"use": 4, "in": {"ref": "g"}}], "else": 0}})", "a: Pitch, in steps: 4 on g; else 0"},
+      {{"pitch.from", "pitch.then", "thenFrom.at", "thenFrom.from"}, R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"ref": "f"}}})", "a: Pitch, in members of the scale f counted from step 0, in turn: 0, 1",
+       R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"residue": [2, [0]]}, "then": [{"at": 2, "from": {"ref": "g"}}]}})", "a: Pitch, in members of the scale (0 of every 2) counted from step 0, in turn: 0, 1 / from bar 3: the scale g"},
+      {{"length.lane", "length.cycle"}, R"({"length": {"lane": "a", "cycle": ["1/8", "1/4"]}})", "a: Length, in turn: 1/8, 1/4", R"({"length": {"lane": "b", "cycle": ["1/2"]}})", "b: Length, in turn: 1/2"},
+      {{"length.where", "length.where.use", "length.where.in", "length.else"}, R"({"length": {"lane": "a", "where": [{"use": "1/2", "in": {"meter": "bar"}}], "else": "1/8"}})", "a: Length: 1/2 on each bar of the meter; else 1/8",
+       R"({"length": {"lane": "a", "where": [{"use": "1/4", "in": {"ref": "f"}}], "else": "1/2"}})", "a: Length: 1/4 on f; else 1/2"},
+      {{"dynamic.lane", "dynamic.cycle"}, R"({"dynamic": {"lane": "a", "cycle": ["mf", "f"]}})", "a: Loudness, in turn: mf, f", R"({"dynamic": {"lane": "b", "cycle": ["pp"]}})", "b: Loudness, in turn: pp"},
+      {{"dynamic.where", "dynamic.where.use", "dynamic.where.in", "dynamic.else"}, R"({"dynamic": {"lane": "a", "where": [{"use": "f", "in": {"meter": "bar"}}], "else": "pp"}})", "a: Loudness: f on each bar of the meter; else pp",
+       R"({"dynamic": {"lane": "a", "where": [{"use": "mf", "in": {"ref": "f"}}], "else": "f"}})", "a: Loudness: mf on f; else f"},
+  };
+  return kTold;
+}
+
+// Laws, told alike at the root and in a passage but for what is only in one of them.
+std::vector<Told> lawsTold(bool passage) {
+  const auto law = [&](const std::string& rest) { return R"({"law": {"lane": "a", )" + rest + (passage ? R"(, "again": "repeat"}})" : "}}"); };
+  const std::string same = passage ? "; the same each time the passage plays" : "";
+  std::vector<Told> told = {
+      {{"keep"}, law(R"("keep": "1/2")"), "a: Chance 1/2 that a hit sounds" + same, law(R"("keep": "1/3")"), "a: Chance 1/3 that a hit sounds" + same},
+      {{"to", "span"}, law(R"("keep": "0/1", "to": "1/1", "span": [0, 6])"), "a: Chance 0/1 moving to 1/1 over bars 1 to 6 that a hit sounds" + same,
+       law(R"("keep": "0/1", "to": "1/2", "span": [2, 6])"), "a: Chance 0/1 moving to 1/2 over bars 3 to 6 that a hit sounds" + same},
+      {{"in"}, law(R"("keep": "1/2", "in": {"ref": "f"})"), "a: Chance 1/2 that a hit sounds, for the hits on f" + same, law(R"("keep": "1/2", "in": {"meter": "beat"})"), "a: Chance 1/2 that a hit sounds, for the hits on each beat of the meter" + same},
+      {{"loop"}, law(R"("keep": "1/2", "loop": {"bars": 1})"), "a: Chance 1/2 that a hit sounds; in a loop of 1 bar" + same, law(R"("keep": "1/2", "loop": {"bars": 2})"), "a: Chance 1/2 that a hit sounds; in a loop of 2 bars" + same},
+      {{"voice"}, law(R"("voice": {"rim": 2, "body": 1})"), "a: Sound, by chance: rim (weight 2), body (weight 1)" + same, law(R"("voice": {"bell": 3})"), "a: Sound, by chance: bell (weight 3)" + same},
+      {{"pitch"}, law(R"("pitch": "any")"), "a: Pitch, in steps, by chance: any, all alike" + same, law(R"("pitch": {"-3": 1, "4": 0})"), "a: Pitch, in steps, by chance: -3 (weight 1), 4 (weight 0)" + same},
+      {{"from", "then"}, law(R"("pitch": {"1": 5}, "from": {"ref": "f"})"), "a: Pitch, in members of the scale f counted from step 0, by chance: 1 (weight 5)" + same,
+       law(R"("pitch": "any", "from": {"ref": "g"}, "then": [{"at": 4, "from": {"ref": "f"}}])"), "a: Pitch, in members of the scale g counted from step 0, by chance: any, all alike" + same + " / from bar 5: the scale f"},
+      {{"length"}, law(R"("length": {"1/4": 2, "1/2": 7})"), "a: Length, by chance: 1/4 (weight 2), 1/2 (weight 7)" + same, law(R"("length": {"1/8": 1})"), "a: Length, by chance: 1/8 (weight 1)" + same},
+      {{"dynamic"}, law(R"("dynamic": {"mf": 2, "pp": 7})"), "a: Loudness, by chance: mf (weight 2), pp (weight 7)" + same, law(R"("dynamic": {"f": 1})"), "a: Loudness, by chance: f (weight 1)" + same},
+  };
+  if (passage)
+    told.push_back({{"again", "again=repeat", "again=redraw", "like"}, law(R"("keep": "1/2")"), "a: Chance 1/2 that a hit sounds" + same,
+                    R"({"law": {"lane": "a", "keep": "1/2", "again": "redraw", "like": "B"}})", "a: Chance 1/2 that a hit sounds; drawn anew each time the passage plays; drawn as in passage B"});
+  for (Told& each : told)
+    for (std::string& key : each.keys) key = (passage ? "passageLaw." : "law.") + key;
+  told[0].keys.push_back(passage ? "passageLaw.lane" : "law.lane");
+  return told;
+}
+
+TEST(CommandPage, EveryRuleHasItsWords) {
+  const auto check = [](const std::string& spec, const std::string& words) {
+    const Ran page = run("page", spec);
+    ASSERT_EQ(page.code, 0) << spec << "\n" << page.err;
+    EXPECT_EQ(rulesOn(page.out), words) << spec;
+  };
+  const auto both = [&](const std::string& statement, const std::string& words) {
+    check(inPassage(statement), words);
+    check(atRoot(statement), words);
+  };
+  for (const Told& each : patternsTold()) {
+    both(play(each.before), plays(each.words));
+    both(play(each.after), plays(each.others));
+  }
+  for (const Told& each : statementsTold()) {
+    both(each.before, each.words);
+    both(each.after, each.others);
+  }
+  for (const bool passage : {false, true})
+    for (const Told& each : lawsTold(passage)) {
+      check(passage ? inPassage(each.before) : atRoot(each.before), each.words);
+      check(passage ? inPassage(each.after) : atRoot(each.after), each.others);
+    }
+}
+
+// What is not a statement: a whole spec, and two texts in it that change places.
+struct Changed {
+  std::vector<std::string> keys;
+  std::string before, after;
+};
+
+const std::string kWhole = R"({"schemaVersion": 7, "title": "A title", "comment": "A comment", "seed": 5, "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "beat", "pattern": {"residue": [2, [0]]}}]},
+ "ensemble": {"lanes": {"a": {"pulse": "1/8", "stratum": "low", "comment": "Of a", "voices": ["rim", "bell"], "pitch": {"unit": "1/12 octave", "range": [-9, 9], "origin": "C4"}, "lengths": ["1/8", "1/4"], "dynamics": ["mf", "f"]}}},
+ "patterns": {"f": {"euclid": [3, 8]}},
+ "passages": {"A": {"meter": {"pulse": "1/8", "groups": [3, 5]}, "comment": "Of A", "statements": [{"play": {"lane": "a", "pattern": {"ref": "f"}}}]}, "B": {"statements": []}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "pulses": 16, "of": "a"}],
+ "grid": {"again": "repeat", "keep": {"a": ["1/2", null]}}})";
+
+const std::vector<Changed>& wholesChanged() {
+  static const std::vector<Changed> kChanged = {
+      {{"document.title"}, R"("title": "A title")", R"("title": "Another")"},
+      {{"document.comment"}, R"("comment": "A comment")", R"("comment": "Another")"},
+      {{"document.seed"}, R"("seed": 5)", R"("seed": 6)"},
+      {{"document.meter", "meter.pulse"}, R"("meter": {"pulse": "1/4", "levels")", R"("meter": {"pulse": "1/8", "levels")"},
+      {{"meter.levels", "meterLevel.pattern"}, R"("levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}})", R"("levels": [{"name": "bar", "pattern": {"residue": [6, [0]]}})"},
+      {{"meterLevel.name"}, R"("name": "beat")", R"("name": "step")"},
+      {{"passage.meter", "meter.groups"}, R"("groups": [3, 5])", R"("groups": [5, 3])"},
+      {{"document.ensemble", "document.ensemble.lanes", "lane.pulse"}, R"("ensemble": {"lanes": {"a": {"pulse": "1/8")", R"("ensemble": {"lanes": {"a": {"pulse": "1/16")"},
+      {{"lane.stratum", "lane.stratum=low", "lane.stratum=mid"}, R"("stratum": "low")", R"("stratum": "mid")"},
+      {{"lane.stratum=high"}, R"("stratum": "low")", R"("stratum": "high")"},
+      {{"lane.comment"}, R"("comment": "Of a")", R"("comment": "Another")"},
+      {{"lane.voices"}, R"("voices": ["rim", "bell"])", R"("voices": ["bell", "rim"])"},
+      {{"lane.pitch", "tuning.unit"}, R"("pitch": {"unit": "1/12 octave")", R"("pitch": {"unit": "1/24 octave")"},
+      {{"tuning.range"}, R"("range": [-9, 9])", R"("range": [-9, 8])"},
+      {{"tuning.origin"}, R"("origin": "C4")", R"("origin": "D4")"},
+      {{"lane.lengths"}, R"("lengths": ["1/8", "1/4"])", R"("lengths": ["1/4", "1/8"])"},
+      {{"lane.dynamics"}, R"("dynamics": ["mf", "f"])", R"("dynamics": ["f", "mf"])"},
+      {{"document.patterns"}, R"("patterns": {"f": {"euclid": [3, 8]}})", R"("patterns": {"f": {"euclid": [5, 8]}})"},
+      {{"document.passages", "passage.statements"}, R"("statements": [{"play")", R"("statements": [{"law": {"lane": "a", "voice": {"rim": 1}, "again": "repeat"}}, {"play")"},
+      {{"passage.comment"}, R"("comment": "Of A")", R"("comment": "Another")"},
+      {{"document.arrangement", "entry.passage"}, R"("arrangement": [{"passage": "A", "bars": 2})", R"("arrangement": [{"passage": "B", "bars": 2})"},
+      {{"entry.bars"}, R"("bars": 2)", R"("bars": 3)"},
+      {{"entry.pulses"}, R"("pulses": 16)", R"("pulses": 24)"},
+      {{"entry.of"}, R"("pulses": 16, "of": "a"})", R"("bars": 5})"},  // there is one lane; that the count is of it is in the lengths
+      {{"document.grid", "grid.keep"}, R"("grid": {"again": "repeat", "keep": {"a": ["1/2")", R"("grid": {"again": "repeat", "keep": {"a": [["1/2", "1/1"])"},
+      {{"grid.again", "grid.again=repeat", "grid.again=redraw"}, R"("again": "repeat")", R"("again": "redraw")"},
+  };
+  return kChanged;
+}
+
+TEST(CommandPage, EveryPartOfASpecIsTold) {
+  const Ran whole = run("page", kWhole);
+  ASSERT_EQ(whole.code, 0) << whole.err;
+  for (const Changed& each : wholesChanged()) {
+    const std::size_t at = kWhole.find(each.before);
+    ASSERT_NE(at, std::string::npos) << each.before;
+    const Ran other = run("page", kWhole.substr(0, at) + each.after + kWhole.substr(at + each.before.size()));
+    ASSERT_EQ(other.code, 0) << each.after << other.err;
+    EXPECT_NE(wordsOn(other.out), wordsOn(whole.out)) << each.after;
+  }
+}
+
+// Every key that the schema allows in the newest version, as "break.every", with the values of a key that has a few as
+// "break.type=break". The names of versions are left out, and so is what is reserved.
+class KeysOfTheSchema {
+ public:
+  explicit KeysOfTheSchema(const groovespec::json::Value& schema) : definitions_(*groovespec::testing::member(schema, "$defs")) {
+    int newest = 0;
+    for (const auto& m : definitions_.members)
+      if (m.key.compare(0, 8, "document") == 0) newest = std::max(newest, std::atoi(m.key.c_str() + 8));
+    walk(*groovespec::testing::member(definitions_, "document" + std::to_string(newest)), "document");
+  }
+  std::set<std::string> all;
+
+ private:
+  using Value = groovespec::json::Value;
+  static std::string plain(const std::string& name) { return name.substr(0, std::min(name.find_first_of("0123456789"), name.size())); }
+  static std::string referred(const Value& v) {
+    const Value* ref = groovespec::testing::member(v, "$ref");
+    return ref ? ref->text.substr(ref->text.rfind('/') + 1) : "";
+  }
+  void walk(const Value& v, const std::string& name) {
+    for (const Value& item : v.items) walk(item, name);
+    if (const std::string to = referred(v); !to.empty() && seen_.insert(to).second) walk(*groovespec::testing::member(definitions_, to), plain(to));
+    for (const auto& m : v.members) {
+      if (m.key == "properties") {
+        for (const auto& p : m.value.members) {
+          if (p.value.type == Value::Type::Bool || referred(p.value) == "reserved") continue;
+          const std::string key = name + "." + p.key;
+          all.insert(key);
+          if (const Value* values = groovespec::testing::member(p.value, "enum"))
+            for (const Value& each : values->items) all.insert(key + "=" + each.text);
+          if (const Value* value = groovespec::testing::member(p.value, "const")) all.insert(key + "=" + value->text);
+          walk(p.value, key);
+        }
+      } else if (m.key != "not" && m.key != "contains") {
+        walk(m.value, name);
+      }
+    }
+  }
+  const Value& definitions_;
+  std::set<std::string> seen_;
+};
+
+// A key that the language gains has no words until a row above says what they are.
+TEST(CommandPage, NoKeyOfTheLanguageIsLeftOut) {
+  std::ifstream file(std::string(GROOVESPEC_SOURCE_DIR) + "/schema/groove-spec.schema.json", std::ios::binary);
+  const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+  const auto parsed = groovespec::json::parse(text);
+  std::set<std::string> keys = KeysOfTheSchema(std::get<groovespec::json::Value>(parsed)).all;
+  std::set<std::string> told;
+  const auto tell = [&](const std::vector<std::string>& which, const std::string& texts) {
+    for (const std::string& key : which) {
+      const std::size_t value = key.find('='), last = key.rfind('.', value);
+      const std::string word = value == std::string::npos ? "\"" + key.substr(last + 1) + "\":" : "\"" + key.substr(value + 1) + "\"";
+      EXPECT_NE(texts.find(word), std::string::npos) << "the row of " << key << " has none";
+      told.insert(key);
+    }
+  };
+  for (const auto& rows : {patternsTold(), statementsTold(), lawsTold(false), lawsTold(true)})
+    for (const Told& each : rows) tell(each.keys, each.before + each.after);
+  for (const Changed& each : wholesChanged()) tell(each.keys, each.keys[0].compare(0, 13, "document.pass") == 0 || each.keys[0] == "passage.meter" ? kWhole : each.before + each.after);
+  // Each kind of statement, at the root and in a passage, is one that EveryRuleHasItsWords has in both.
+  for (const char* kind : {"play", "voice", "pitch", "process", "law", "length", "dynamic"})
+    for (const char* where : {"statement.", "passageStatement."}) told.insert(std::string(where) + kind);
+  told.insert("document.statements");
+  // A kind of process that is reserved is refused, and has no page.
+  for (auto key = keys.begin(); key != keys.end();) {
+    const std::string type = key->compare(0, 13, "process.type=") == 0 ? key->substr(13) : "";
+    const auto read = groovespec::read(atRoot(R"({"process": {"type": ")" + type + R"(", "lane": "a"}})"));
+    const auto* problems = std::get_if<std::vector<groovespec::Problem>>(&read);
+    const bool reserved = !type.empty() && problems && problems->at(0).kind == groovespec::Problem::Kind::Unsupported;
+    key = reserved ? keys.erase(key) : std::next(key);
+  }
+  EXPECT_GT(keys.size(), 100u);
+  for (const std::string& key : keys) EXPECT_EQ(told.count(key), 1u) << key << " has no row";
+  for (const std::string& key : told) EXPECT_EQ(keys.count(key), 1u) << key << " is not in the schema";
+}
+
+// Every number and name of a value, as the page would write them, but for the lane, which is a heading.
+void saidBy(const groovespec::json::Value& v, const std::string& key, std::vector<std::string>& out) {
+  using Type = groovespec::json::Value::Type;
+  if (key == "lane" || key == "lanes" || key == "type" || key == "again") return;
+  if (v.type == Type::Integer) out.push_back(std::to_string(key == "at" ? v.integer + 1 : v.integer));
+  if (v.type == Type::String && v.text != "wrap" && v.text != "drop") {
+    const std::size_t slash = v.text.find('/');
+    if (slash == std::string::npos) {
+      out.push_back(v.text);
+    } else {
+      const std::int64_t num = std::stoll(v.text), den = std::stoll(v.text.substr(slash + 1)), by = std::gcd(num, den);
+      out.push_back(std::to_string(num / by) + "/" + std::to_string(den / by));
+    }
+  }
+  for (std::size_t i = 0; i < v.items.size(); ++i) {
+    if (key == "span") out.push_back(std::to_string(v.items[i].integer + (i == 0 ? 1 : 0)));
+    else saidBy(v.items[i], "", out);
+  }
+  for (const auto& m : v.members) {
+    // Keys that are a spec's own: the moduli changed, and what a law weighs.
+    if (key != "" && (key == "changes" || key == "voice" || key == "pitch" || key == "length" || key == "dynamic") && m.value.type == Type::Integer) {
+      groovespec::json::Value name;
+      name.type = Type::String;
+      name.text = m.key;
+      saidBy(name, "", out);
+      saidBy(m.value, "", out);
+    } else if (m.key == "moduli") {
+      saidBy(m.value.items.at(0), "", out);
+      saidBy(m.value.items.at(1), "changes", out);
+    } else {
+      saidBy(m.value, m.key, out);
+    }
+  }
+}
+
+// The words and numbers of a text, each once.
+std::set<std::string> tokensOf(const std::string& text) {
+  std::set<std::string> out;
+  std::string token;
+  for (const char c : text + " ") {
+    if (std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '/' || c == '-' || static_cast<unsigned char>(c) > 0x7f) {
+      token += c;
+    } else if (!token.empty()) {
+      out.insert(token);
+      token.clear();
+    }
+  }
+  return out;
+}
+
+// Whatever a statement holds stands on the page beside each lane it is about, for every case that performs.
+TEST(CommandPage, NothingAStatementSaysIsLeftOut) {
+  using groovespec::testing::member;
+  std::size_t checked = 0;
+  for (const auto& c : cases()) {
+    const auto parsed = groovespec::json::parse(c.text);
+    const auto& spec = std::get<groovespec::json::Value>(parsed);
+    const Page page(run("page", c.text).out);
+    const auto blocks = page.of("passage", page.id("passages"));
+    std::vector<const groovespec::json::Value*> holders;
+    if (const auto* passages = member(spec, "passages")) {
+      for (const auto& m : passages->members) holders.push_back(&m.value);
+    } else {
+      holders.push_back(&spec);
+    }
+    ASSERT_EQ(blocks.size(), holders.size()) << c.name;
+    for (std::size_t i = 0; i < holders.size(); ++i) {
+      std::map<std::string, std::vector<const Element*>> rules;
+      for (const Element* lane : page.of("lane", blocks[i])) rules[page.of("name", lane).at(0)->text] = page.of("rule", lane);
+      std::map<std::string, std::size_t> next;
+      for (const auto& statement : member(*holders[i], "statements")->items) {
+        const auto& body = statement.members.at(0).value;
+        std::vector<std::string> lanes, said;
+        if (const auto* lane = member(body, "lane")) lanes.push_back(lane->text);
+        if (const auto* several = member(body, "lanes"))
+          for (const auto& each : several->items) lanes.push_back(each.text);
+        saidBy(body, "", said);
+        for (const std::string& lane : lanes) {
+          ASSERT_LT(next[lane], rules[lane].size()) << c.name << ", " << lane;
+          const std::string& text = rules[lane][next[lane]++]->text;
+          const std::set<std::string> tokens = tokensOf(text);
+          for (std::string each : said) {
+            // A shift says its direction in a word, and one to nowhere says so.
+            if (text.compare(0, 6, "Shifts") == 0 && each[0] == '-') each = each.substr(1);
+            if (text.compare(0, 11, "Shifts back") == 0 && each == "0") continue;
+            // One bar is said once, by its own number.
+            if (text.find("over bar ") != std::string::npos) continue;
+            EXPECT_EQ(tokens.count(each), 1u) << c.name << ", " << lane << ": no " << each << " in " << text;
+            ++checked;
+          }
+        }
+      }
+      for (const auto& [lane, its] : rules) EXPECT_EQ(next[lane], its.size()) << c.name << ", " << lane;
+    }
+    if (const auto* patterns = member(spec, "patterns")) {
+      if (patterns->members.empty()) continue;
+      const auto rows = page.of("tr", page.of("tbody", page.id("patterns")).at(0));
+      ASSERT_EQ(rows.size(), patterns->members.size()) << c.name;
+      for (std::size_t i = 0; i < rows.size(); ++i) {
+        EXPECT_EQ(page.of("th", rows[i]).at(0)->text, patterns->members[i].key) << c.name;
+        std::vector<std::string> said;
+        saidBy(patterns->members[i].value, "", said);
+        const std::set<std::string> tokens = tokensOf(page.of("td", rows[i]).at(0)->text);
+        for (const std::string& each : said) EXPECT_EQ(tokens.count(each), 1u) << c.name << ": no " << each;
+      }
+    }
+  }
+  EXPECT_GT(checked, 5000u);
 }
 
 }  // namespace
