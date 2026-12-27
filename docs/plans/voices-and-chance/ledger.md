@@ -335,7 +335,7 @@ changes the same files.
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M011-S02.md
 **Plan:** M011-S02-plan.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
