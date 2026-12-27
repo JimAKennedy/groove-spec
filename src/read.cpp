@@ -503,7 +503,7 @@ struct Reader {
       } else {
         const auto& known = voices.at(law.lane);
         const auto found = known.find(m.key);
-        if (found == known.end()) return fail(m.value, where, "not a voice of lane '" + law.lane + "'");
+        if (found == known.end()) return fail(m.value, where, "lane '" + law.lane + "' has no voice '" + m.key + "'");
         weight.of = found->second;
       }
       if (m.value.type != Value::Type::Integer || m.value.integer < 0 || m.value.integer > chance::kGreatest)
@@ -559,7 +559,7 @@ struct Reader {
       if (m.key == "keep") {
         const auto chance = m.value.type == Value::Type::String ? detail::parseChance(m.value.text) : std::nullopt;
         if (!chance)
-          return fail(m.value, where, "a chance is a string \"p/q\" from \"0/1\" to \"1/1\", with q at most 2147483647");
+          return fail(m.value, where, "a chance is a string such as \"1/3\", from \"0/1\" to \"1/1\", with whole numbers up to 2147483647");
         l.keep = *chance;
       } else if (m.key == "in") {
         if (!accentItem(m.value, where, l.in.emplace())) return false;
@@ -586,6 +586,7 @@ struct Reader {
 
   // A length of a process or of a law's loop, as {"bars": n}.
   bool bars(const Value& v, const std::string& pointer, std::int64_t& out) {
+    if (v.type != Value::Type::Object) return fail(v, pointer, "a length is an object such as {\"bars\": 2}");
     if (!keys(v, pointer, {"bars"}, "a length")) return false;
     const Value* bars = find(v, "bars");
     if (!bars) return fail(v, pointer, "a length is an object such as {\"bars\": 2}");

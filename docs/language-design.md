@@ -4,7 +4,7 @@ class: gated
 
 # Groove Spec — Language Design
 
-Status: current (2026-12-26)
+Status: current (2026-12-27)
 
 Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
 which stays unchanged as the dated record. This document fixes the language's

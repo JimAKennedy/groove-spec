@@ -370,6 +370,27 @@ def check_seed(engine, scratch):
     require(ran.returncode == 1 and b"seed" in ran.stderr, "a law without a seed: %s" % ran)
 
 
+def check_again(engine, scratch):
+    """The piece by chance: its groove is drawn anew each time it plays, and with `repeat` it is not, ahead and live alike."""
+    text = (ROOT / "examples/pieces/by-chance.json").read_text(encoding="utf-8")
+    spec, out, live = (scratch / ("again" + end) for end in (".json", ".mid", ".live.mid"))
+    bar = tick_of(Fraction(1))
+    first = {}
+    for word in ("redraw", "repeat"):
+        spec.write_text(text.replace('"redraw"', '"%s"' % word), encoding="utf-8")
+        for path, options in ((out, []), (live, ["--live"])):
+            ran = run(engine, spec, path, "--tuned", "bass=36", *options)
+            require(ran.returncode == 0, "the piece by chance: %s" % ran)
+        require(out.read_bytes() == live.read_bytes(), "ahead and live differ with %s" % word)
+        tracks = read_midi(out.read_bytes())[1:]
+        for name, notes in ((t[0], t[1]) for t in tracks):
+            # The groove is the first seven bars of every eight.
+            times = [[(tick - 8 * n * bar, *rest) for tick, *rest in notes if 8 * n * bar <= tick < (8 * n + 7) * bar] for n in range(4)]
+            require(all(times), "%s is silent" % name)
+            require(all(each == times[0] for each in times) == (word == "repeat"), "%s with %s" % (name, word))
+            require(first.setdefault(name, times[0]) == times[0], "%s: the first time is the same with both words" % name)
+
+
 def check_drums(drums, scratch):
     """The engine for drums alone: it plays the pieces that have one sound to a lane, and refuses the demo."""
     for name in ("club", "phasing", "polymetric"):
@@ -479,6 +500,7 @@ def main():
                     became.setdefault(outcome, []).append(str(scratch / (case["case"] + ".json")))
         try:
             check_options(engine, scratch)
+            check_again(engine, scratch)
             check_drums(drums, scratch)
         except Wrong as error:
             wrong.append("FAIL options: %s" % error)

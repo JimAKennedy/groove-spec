@@ -4,7 +4,7 @@ class: gated
 
 # Voices, chance and pitch — delivery ledger
 
-Status: current (2026-12-26)
+Status: current (2026-12-27)
 
 **Source:** docs/plans/voices-and-chance/vision.md
 
@@ -202,23 +202,23 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S03.md
 **Plan:** M009-S03-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every law in a passage says `repeat` or `redraw`; one that says neither is refused with a sentence that names both
-- [ ] `repeat` gives the same outcome each time the passage plays, and `redraw` a new one that the seed still fixes
-- [ ] Two laws of one lane can differ, and each keeps to its own
-- [ ] Adding an entry of another passage changes no draw, and is a case
-- [ ] `loop` plays a drawn length of bars round, at the root and in a passage
-- [ ] `again` at the root is refused
-- [ ] The README plays one passage twice each way, and a test shows the playings equal in one and different in the other
+- [x] Every law in a passage says `repeat` or `redraw`; one that says neither is refused with a sentence that names both
+- [x] `repeat` gives the same outcome each time the passage plays, and `redraw` a new one that the seed still fixes
+- [x] Two laws of one lane can differ, and each keeps to its own
+- [x] Adding an entry of another passage changes no draw, and is a case
+- [x] `loop` plays a drawn length of bars round, at the root and in a passage
+- [x] `again` at the root is refused
+- [x] The README plays one passage twice each way, and a test shows the playings equal in one and different in the other
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | VC22 | A repeated passage says whether it repeats or redraws (Step 3, decided by the owner) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 | VC23 | A drawn figure can loop (Step 3) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
-| VC24 | The choice is shown to a first reader | `README.md` | The README's examples as cases, under token `conformance` | `open` |
+| VC24 | The choice is shown to a first reader | `README.md` | The README's examples as cases, under token `conformance` | `done` |
 
 ## Milestone M010 — A sieve can be a scale
 

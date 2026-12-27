@@ -4,7 +4,7 @@ class: gated
 
 # Using the library in your engine
 
-Status: current (2026-12-26)
+Status: current (2026-12-27)
 
 This page takes you from an engine that knows nothing of groove specs to one that reads a spec, refuses what it cannot
 play, and plays the rest. It starts with drums alone, one sound for each lane, which is all that most engines need.

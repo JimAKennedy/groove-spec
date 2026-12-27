@@ -1,0 +1,42 @@
+{"schemaVersion": 5,
+ "title": "By chance",
+ "comment": "One groove that plays four times with a fill after each. What is drawn goes round every two bars, and each time the groove comes back it is drawn anew.",
+ "seed": 7,
+ "meter": "4/4",
+ "ensemble": {"lanes": {
+   "kick": {"pulse": "1/16"},
+   "snare": {"pulse": "1/16"},
+   "hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]},
+   "conga": {"pulse": "1/16", "voices": ["low", "mute", "open"]},
+   "bass": {"pulse": "1/16", "comment": "An 808's, say.",
+            "pitch": {"unit": "1/12 octave", "range": [-5, 7]}}}},
+ "patterns": {
+   "every": {"residue": [1, [0]]},
+   "backbeat": {"residue": [16, [4, 12]]},
+   "between": {"complement": {"ref": "backbeat"}},
+   "off_the_beat": {"residue": [4, [1, 2, 3]]}},
+ "passages": {
+   "groove": {"statements": [
+     {"play": {"lane": "kick", "pattern": {"fixed": [0, 3, 7, 8, 10, 14], "steps": 16}, "accent": {"meter": "bar"}}},
+     {"law": {"lane": "kick", "keep": "1/2", "in": {"fixed": [3, 7, 14], "steps": 16}, "loop": {"bars": 2}, "again": "redraw"}},
+     {"play": {"lane": "snare", "pattern": {"union": [{"ref": "backbeat"}, {"residue": [16, [2, 7, 9, 10, 15]]}]},
+               "accent": {"ref": "backbeat"}}},
+     {"law": {"lane": "snare", "keep": "1/3", "in": {"ref": "between"}, "loop": {"bars": 2}, "again": "redraw"}},
+     {"play": {"lane": "hat", "pattern": {"ref": "every"}, "accent": {"meter": "beat"}}},
+     {"law": {"lane": "hat", "keep": "3/4", "in": {"ref": "off_the_beat"}, "loop": {"bars": 2}, "again": "redraw"}},
+     {"law": {"lane": "hat", "voice": {"closed": 12, "pedal": 1, "open": 1}, "loop": {"bars": 2}, "again": "redraw"}},
+     {"play": {"lane": "conga", "pattern": {"ref": "off_the_beat"}}},
+     {"law": {"lane": "conga", "keep": "2/5", "loop": {"bars": 2}, "again": "redraw"}},
+     {"law": {"lane": "conga", "voice": {"low": 2, "mute": 3, "open": 2}, "loop": {"bars": 2}, "again": "redraw"}},
+     {"play": {"lane": "bass", "pattern": {"fixed": [0, 3, 6, 10, 14], "steps": 16}, "accent": {"meter": "bar"}}},
+     {"law": {"lane": "bass", "keep": "3/4", "in": {"complement": {"residue": [16, [0]]}}, "loop": {"bars": 2}, "again": "redraw"}},
+     {"law": {"lane": "bass", "pitch": {"0": 5, "3": 2, "-2": 2, "7": 1}, "loop": {"bars": 2}, "again": "redraw"}}]},
+   "fill": {"statements": [
+     {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}, "accent": {"meter": "bar"}}},
+     {"play": {"lane": "snare", "pattern": {"ref": "every"}, "accent": {"meter": "beat"}}},
+     {"law": {"lane": "snare", "keep": "3/5", "in": {"ref": "off_the_beat"}, "again": "redraw"}}]}},
+ "arrangement": [
+   {"passage": "groove", "bars": 7}, {"passage": "fill", "bars": 1},
+   {"passage": "groove", "bars": 7}, {"passage": "fill", "bars": 1},
+   {"passage": "groove", "bars": 7}, {"passage": "fill", "bars": 1},
+   {"passage": "groove", "bars": 7}, {"passage": "fill", "bars": 1}]}

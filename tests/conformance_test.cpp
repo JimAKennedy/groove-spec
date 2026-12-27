@@ -805,6 +805,18 @@ bool blockAfter(const std::vector<std::string>& lines, std::size_t index, std::s
   return i < lines.size();
 }
 
+// The README's document or expected result of the case `wanted`.
+std::string readmeBlock(const std::string& wanted, const std::string& wantedPart) {
+  const std::vector<std::string> lines = readmeLines();
+  for (std::size_t n = 0; n < lines.size(); ++n) {
+    std::string name, part, block;
+    if (parseMarker(lines[n], name, part) && name == wanted && part == wantedPart && blockAfter(lines, n, block)) {
+      return block;
+    }
+  }
+  return "";
+}
+
 // Runs every case in the README. Each fault is an ADD_FAILURE; returns the cases run.
 std::size_t runReadmeCases() {
   const std::vector<std::string> lines = readmeLines();
@@ -889,6 +901,39 @@ std::size_t runReadmeCases() {
 }
 
 }  // namespace
+
+// The README shows a passage that plays twice, once with each word. The two documents differ in the
+// word alone, the playings are equal in one and not in the other, and the first is the same in both.
+TEST(Conformance, TheReadmeRepeatsAndRedraws) {
+  const std::string repeat = readmeBlock("readme-17", "document"), redraw = readmeBlock("readme-18", "document");
+  std::string changed = repeat;
+  const std::size_t word = changed.find("\"repeat\"");
+  ASSERT_NE(word, std::string::npos);
+  EXPECT_EQ(changed.replace(word, 8, "\"redraw\""), redraw);
+  const auto playings = [](const std::string& text) {
+    std::vector<std::vector<std::int64_t>> out;
+    const auto result = groovespec::perform(text);
+    const auto* p = std::get_if<Performance>(&result);
+    if (p == nullptr) {
+      return out;
+    }
+    for (const auto& entry : p->arrangement) {
+      out.emplace_back();
+      for (std::int64_t pulse = 0; pulse < 16 * entry.length.num / entry.length.den; ++pulse) {
+        if (groovespec::sounds(p->passages.at(0).lanes.at(0), pulse, entry.playing)) {
+          out.back().push_back(pulse);
+        }
+      }
+    }
+    return out;
+  };
+  const auto same = playings(repeat), anew = playings(redraw);
+  ASSERT_EQ(same.size(), 2u);
+  ASSERT_EQ(anew.size(), 2u);
+  EXPECT_EQ(same[0], same[1]);
+  EXPECT_NE(anew[0], anew[1]);
+  EXPECT_EQ(same[0], anew[0]);
+}
 
 TEST(Conformance, AllCases) {
   // Independent of the extraction below: one `document` marker line per README case.

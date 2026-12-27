@@ -288,7 +288,7 @@ TEST(Law, TheRefusalsForAPerson) {
   EXPECT_EQ(refused(seedless).reason,
             "a law draws from the document's seed: add \"seed\", an integer, beside schemaVersion");
   EXPECT_EQ(refused(document(R"("keep": "50%")")).reason,
-            "a chance is a string \"p/q\" from \"0/1\" to \"1/1\", with q at most 2147483647");
+            "a chance is a string such as \"1/3\", from \"0/1\" to \"1/1\", with whole numbers up to 2147483647");
   std::string before = text;
   before.replace(before.find(": 5"), 3, ": 4");
   before.replace(before.find("\"seed\": 7, "), 11, "");
@@ -304,7 +304,7 @@ TEST(Law, TheRefusalsOfWeightsForAPerson) {
   EXPECT_EQ(law(R"("voice": {"a": 1}, "in": {"residue": [2, [0]]})"), "in goes with keep alone");
   EXPECT_EQ(law(R"("voice": ["a"])"), "the weights of a law are an object, such as {\"open\": 1}");
   EXPECT_EQ(law(R"("pitch": 0)"), "the weights of a law are an object, such as {\"0\": 3, \"2\": 1}");
-  EXPECT_EQ(law(R"("voice": {"e": 1})"), "not a voice of lane 'hat'");
+  EXPECT_EQ(law(R"("voice": {"e": 1})"), "lane 'hat' has no voice 'e'");
   EXPECT_EQ(law(R"("pitch": {"+1": 1})"), "a step of lane 'hat' is an integer from -12 to 12, written without + or leading zeros");
   EXPECT_EQ(law(R"("voice": {"a": -1})"), "a weight is an integer from 0 to 2147483647");
   EXPECT_EQ(law(R"("voice": {"a": 0})"), "a law needs a weight above 0");
@@ -414,6 +414,7 @@ TEST(Law, TheRefusalsOfAgainAndLoopForAPerson) {
             "again goes with a law in a passage: these statements are not a passage, and nothing plays them again");
   EXPECT_EQ(refused(inPassage(R"("keep": "1/2", "again": "repeat", "loop": {"bars": 1})", "")).reason,
             "there is no meter to say how long a bar is");
+  EXPECT_EQ(refused(inPassage(R"("keep": "1/2", "again": "repeat", "loop": 2)")).reason, "a length is an object such as {\"bars\": 2}");
   EXPECT_EQ(refused(inPassage(R"("keep": "1/2", "again": "repeat", "loop": {})")).reason, "a length is an object such as {\"bars\": 2}");
   EXPECT_EQ(refused(inPassage(R"("keep": "1/2", "again": "repeat", "loop": {"bars": 1})", R"("meter": "3/4", )", "1/2")).reason,
             "a loop of 1 bar is not a whole number of pulses of lane 'hat'");

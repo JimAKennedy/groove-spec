@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-26)
+Status: current (2026-12-27)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -353,7 +353,7 @@ x hit, . silent
 A spec that has a law must have a `seed` of its own, whatever you give with `--seed`.
 <!-- [verified: CommandSeed.DoesNotStandInForTheDocuments] -->
 
-`json` gives every hit as if there were no law, and the law beside them, because the draws never repeat. To list what is kept, use `show`, or write a MIDI file:
+`json` gives every hit as if there were no law, and the law beside them, because what is drawn may never repeat. To list what is kept, use `show`, or write a MIDI file:
 
 <!-- runs: midi-engine chance.json chance.mid --bars 4 --seed 8 -->
 ```console
@@ -410,6 +410,30 @@ hat.pedal = 44
 hat.open = 46
 bass = 36 at step 0, on channel 1
 wrote drawn.mid: 336 notes
+```
+
+In a passage a law also says what happens when the passage plays again. This one draws the snare's quiet hits anew:
+
+<!-- runs: groovespec show redraw.json -->
+```console
+$ groovespec show redraw.json
+entry 1, A, bar 1 of 2
+  snare  ...xX....x.xX...
+entry 1, A, bar 2 of 2
+  snare  ....X.......X.x.
+entry 2, A, bar 1 of 2
+  snare  ....Xx.x...xXx..
+entry 2, A, bar 2 of 2
+  snare  ...xX...xx..Xxx.
+
+X strongest accent, x hit, . silent
+```
+
+With `"again": "repeat"` in its place, the second entry would be as the first. A piece in [`examples/pieces/`](../examples/pieces) uses all of this: `by-chance.json`
+has a groove that comes back four times, never quite the same. To hear it, tune its bass: <!-- [verified: Conformance.TheReadmeRepeatsAndRedraws] -->
+
+```bash
+build-examples/midi-engine examples/pieces/by-chance.json by-chance.mid --tuned bass=36 --bpm 112
 ```
 
 `needs` asks for an engine with the kinds of law the spec has, such as `"laws": ["pitch", "voice"]`. [Section 3.10 of the language design](language-design.md) has the rules and how a hit is drawn.

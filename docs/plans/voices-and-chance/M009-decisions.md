@@ -60,3 +60,8 @@ These are choices made on the owner's behalf.
   every case, and would have failed in between.
 - **Decision:** one random spec in five is broken on purpose, where it was one in four, and wrong laws are rarer — **Why:** the check asks that a third of the specs perform and takes a new seed each time.
   Laws in passages brought it so near that it would now and then have failed by chance.
+- **Decision:** the guide does not teach chance yet — **Why:** the guide's ledger has that as its own slice, M012/S02, which waits for this milestone. Commits of this milestone say in a trailer that the guide's
+  chapters would come with its last slice. That was wrong, and this is what holds.
+- **Decision:** three refusals say more: a chance and a length each show an example, and a law's unknown voice is named — **Why:** the reader who tried the pages met them and could not tell from
+  `"loop": 2` what to write in its place.
+- **Decision:** the demo is a new piece, `by-chance.json`, and the MIDI file with `repeat` is made from it by changing that word — **Why:** one piece to keep, and the test does the same.

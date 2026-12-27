@@ -1,0 +1,10 @@
+{"schemaVersion": 5,
+ "seed": 7,
+ "ensemble": {"lanes": {"snare": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "snare", "pattern": {"euclid": [16, 16]}, "accent": {"residue": [8, [4]]}}},
+     {"law": {"lane": "snare", "keep": "1/4", "in": {"complement": {"residue": [8, [4]]}},
+              "again": "redraw"}}]}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}]}

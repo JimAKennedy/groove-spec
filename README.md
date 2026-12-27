@@ -441,7 +441,7 @@ root, in a lane and in a passage. They are for whoever reads it, and change noth
 {"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
 ```
 
-Any spec of version 1, 2 or 3 plays the same when you raise its `schemaVersion` to 4.
+Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 5 at most.
 
 ### Voices
 
@@ -566,6 +566,177 @@ The result has the unit, and a step for each hit:
   `range`, which holds 0.
 - A lane can have both `voices` and `pitch`, and each is chosen on its own.
 - An engine says in its declaration which units it can step by, and how far.
+
+### Chance
+
+A drummer does not play the same bar over and over. Take a snare that plays every sixteenth note, with its accents on beats 2 and 4:
+
+<!-- case: readme-15 document -->
+```json
+{"schemaVersion": 5,
+ "ensemble": {"lanes": {"snare": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "snare", "pattern": {"euclid": [16, 16]}, "accent": {"residue": [8, [4]]}}}]}
+```
+
+<!-- case: readme-15 expect -->
+```json
+{"lanes": {"snare": {"pulse": "1/16", "period": 16,
+    "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "accented": [4, 12]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+From version 5 you can leave some of its hits out by chance. Give the spec a `seed`, a whole number of 0 or more, and add a `law`:
+
+<!-- case: readme-16 document -->
+```json
+{"schemaVersion": 5,
+ "seed": 7,
+ "ensemble": {"lanes": {"snare": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "statements": [
+   {"play": {"lane": "snare", "pattern": {"euclid": [16, 16]}, "accent": {"residue": [8, [4]]}}},
+   {"law": {"lane": "snare", "keep": "1/4", "in": {"complement": {"residue": [8, [4]]}}}}]}
+```
+
+`keep` is how likely a hit is to sound, here one time in four. `in` says which hits that is about, here all but the accents, so beats 2 and 4 are
+always there. It takes any pattern, or a level of the meter, as an accent does. A law only leaves hits out and never adds one. Saved as `ghosts.json`:
+
+<!-- runs: groovespec show ghosts.json --bars 1-4 -->
+```console
+$ groovespec show ghosts.json --bars 1-4
+bar 1
+  snare  ....Xxx...xxX.xx
+bar 2
+  snare  ....X.......X...
+bar 3
+  snare  x...X.xx...xXx..
+bar 4
+  snare  .x..X...x...X...
+
+X strongest accent, x hit, . silent
+```
+
+The hits are different in every bar, and yet the spec plays the same every time and in every engine, because they are worked out from the seed.
+Another seed gives another performance. The result has every hit, with the law beside them, and an engine works out
+from these which are kept. So `sounds` below is not in the result, but what any engine must find for the first two bars:
+
+<!-- case: readme-16 expect -->
+```json
+{"lanes": {"snare": {"pulse": "1/16", "period": 16,
+    "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "accented": [4, 12],
+    "laws": [{"keep": "1/4", "in": [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15], "key": "62cf1f80de286a44"}],
+    "sounds": {"from": 0, "to": 32, "pulses": [4, 5, 6, 10, 11, 12, 14, 15, 20, 28]}}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+When a passage plays more than once, a law in it must say what happens the next time: `"again": "repeat"` plays the same again, and `"again": "redraw"` draws
+anew. There is no default, since people expect either. This passage plays twice, and repeats. (Its hits are not those
+above, though the seed is the same: the names of the passage and of the lane have a part in the draw.)
+
+<!-- case: readme-17 document -->
+```json
+{"schemaVersion": 5,
+ "seed": 7,
+ "ensemble": {"lanes": {"snare": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "snare", "pattern": {"euclid": [16, 16]}, "accent": {"residue": [8, [4]]}}},
+     {"law": {"lane": "snare", "keep": "1/4", "in": {"complement": {"residue": [8, [4]]}},
+              "again": "repeat"}}]}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}]}
+```
+
+<!-- runs: groovespec show repeat.json -->
+```console
+$ groovespec show repeat.json
+entry 1, A, bar 1 of 2
+  snare  ...xX....x.xX...
+entry 1, A, bar 2 of 2
+  snare  ....X.......X.x.
+entry 2, A, bar 1 of 2
+  snare  ...xX....x.xX...
+entry 2, A, bar 2 of 2
+  snare  ....X.......X.x.
+
+X strongest accent, x hit, . silent
+```
+
+The first bar is the same in both playings, of which `sounds` counts the first as 0:
+
+<!-- case: readme-17 expect -->
+```json
+{"passages": {"A": {"lanes": {"snare": {"pulse": "1/16", "period": 16,
+    "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "accented": [4, 12],
+    "laws": [{"keep": "1/4", "in": [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15],
+              "again": "repeat", "key": "103f556358574b75"}],
+    "sounds": [{"from": 0, "to": 16, "pulses": [3, 4, 9, 11, 12]},
+               {"playing": 1, "from": 0, "to": 16, "pulses": [3, 4, 9, 11, 12]}]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+ "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1"},
+                 {"passage": "A", "start": "2/1", "length": "2/1"}]}
+```
+
+With the one word changed, the first playing is the same, and the second is drawn anew:
+
+<!-- case: readme-18 document -->
+```json
+{"schemaVersion": 5,
+ "seed": 7,
+ "ensemble": {"lanes": {"snare": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "snare", "pattern": {"euclid": [16, 16]}, "accent": {"residue": [8, [4]]}}},
+     {"law": {"lane": "snare", "keep": "1/4", "in": {"complement": {"residue": [8, [4]]}},
+              "again": "redraw"}}]}},
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "bars": 2}]}
+```
+
+<!-- runs: groovespec show redraw.json -->
+```console
+$ groovespec show redraw.json
+entry 1, A, bar 1 of 2
+  snare  ...xX....x.xX...
+entry 1, A, bar 2 of 2
+  snare  ....X.......X.x.
+entry 2, A, bar 1 of 2
+  snare  ....Xx.x...xXx..
+entry 2, A, bar 2 of 2
+  snare  ...xX...xx..Xxx.
+
+X strongest accent, x hit, . silent
+```
+
+Here the result also says how many times the passage has played before, in `playing`:
+
+<!-- case: readme-18 expect -->
+```json
+{"passages": {"A": {"lanes": {"snare": {"pulse": "1/16", "period": 16,
+    "onsets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    "accented": [4, 12],
+    "laws": [{"keep": "1/4", "in": [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15],
+              "again": "redraw", "key": "103f556358574b75"}],
+    "sounds": [{"from": 0, "to": 16, "pulses": [3, 4, 9, 11, 12]},
+               {"playing": 1, "from": 0, "to": 16, "pulses": [4, 5, 7, 11, 12, 13]}]}},
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+ "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1", "playing": 0},
+                 {"passage": "A", "start": "2/1", "length": "2/1", "playing": 1}]}
+```
+
+- A law can draw a **voice** for each hit instead, by weight: `{"law": {"lane": "hat", "voice": {"closed": 5, "open": 1}}}` opens the hat about once in six
+  hits. `"pitch": {"0": 5, "3": 1}` does the same for the steps of a tuned lane. A lane can have one law of each kind, and each has its own `again`.
+- `"loop": {"bars": 2}` in a law draws two bars and plays them round, until the passage ends or for ever. With `"again": "redraw"` beside it, each playing of the
+  passage gets two bars of its own.
+- With `"redraw"`, the first time is what `"repeat"` would give. Playing other passages in between changes nothing.
+- An engine says in its declaration which kinds of law it performs.
+
+[Section 3.10 of the language design](docs/language-design.md) has every rule, and how a draw is made.
 
 ### Checking a spec
 

@@ -10,17 +10,17 @@ class: gated
 ## Task status
 
 - [x] Task 1 — Laws in passages, `again` and `loop`, in both evaluators
-- [ ] Task 2 — The programs, the README and the demo, and the slice closed
+- [x] Task 2 — The programs, the README and the demo, and the slice closed
 
 ## Definition of Done
 
-- [ ] Every law in a passage says `repeat` or `redraw`; one that says neither is refused with a sentence that names both
-- [ ] `repeat` gives the same outcome each time the passage plays, and `redraw` a new one that the seed still fixes
-- [ ] Two laws of one lane can differ, and each keeps to its own
-- [ ] Adding an entry of another passage changes no draw, and is a case
-- [ ] `loop` plays a drawn length of bars round, at the root and in a passage
-- [ ] `again` at the root is refused
-- [ ] The README plays one passage twice each way, and a test shows the playings equal in one and different in the other
+- [x] Every law in a passage says `repeat` or `redraw`; one that says neither is refused with a sentence that names both
+- [x] `repeat` gives the same outcome each time the passage plays, and `redraw` a new one that the seed still fixes
+- [x] Two laws of one lane can differ, and each keeps to its own
+- [x] Adding an entry of another passage changes no draw, and is a case
+- [x] `loop` plays a drawn length of bars round, at the root and in a passage
+- [x] `again` at the root is refused
+- [x] The README plays one passage twice each way, and a test shows the playings equal in one and different in the other
 
 ## Validation
 
