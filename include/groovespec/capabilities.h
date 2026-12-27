@@ -14,11 +14,11 @@
 // passage where there is an arrangement, the statements in order: for a process,
 // `process` when `processes` lacks its type; for a `voice`, each operator of its `where`, and then
 // `voices` when its lane names more than `maxVoices`; for a `pitch`, its operators likewise, and then
-// `pitch`, or `pitch-unit` and `pitch-range`; for a `play`, each operator the statement uses that `operators` lacks,
+// `pitch`, or `pitch-unit` and `pitch-range`, unless its lane has an origin; for a `play`, each operator the statement uses that `operators` lacks,
 // once, in the order first met reading depth-first and left to right through
 // the pattern and then the accent (a `ref` counts as the operator `ref` and is
 // then read as its target); then `accent`, `accent-levels`, `pulse`, and
-// `period`. The period
+// `period`; and then, for a lane that has an origin, `pitch-origin`, or `pitch-unit` and `pitch-range`, and for one that lists them `lengths` and `dynamics`. The period
 // is the shortest after which the lane repeats, hits, accents, voices, steps and what a law concerns together, as
 // `reduce(const PerformedLane&)` finds it.
 #pragma once
@@ -29,6 +29,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "groovespec/document.h"
@@ -39,7 +40,10 @@ namespace groovespec {
 // What an engine can tune (design §3.9): by which units, and from which step to which.
 struct Tunable {
   std::vector<Pulse> units;  // each a fraction of an octave
-  std::int64_t low = 0, high = 0;
+  std::int64_t low = 0, high = 0;  // the least and the greatest there are, for no limit
+  bool anyUnit = false;      // whether it needs no list of them
+  // The lowest and the highest note it plays, in semitones from middle C. Empty: no lane that has an origin.
+  std::optional<std::pair<std::int32_t, std::int32_t>> notes = {};
 };
 
 struct Capabilities {
@@ -55,6 +59,8 @@ struct Capabilities {
   std::optional<std::vector<Pulse>> pulses;  // absent: any
   std::int64_t maxVoices = 1;                // the most voices of one lane it holds
   std::optional<Tunable> pitch = {};         // absent: it tunes nothing
+  bool lengths = false;                      // whether it plays a note for the length it has
+  bool dynamics = false;                     // whether it plays a note at the mark it has
   std::set<std::string> laws = {};           // the kinds of law of §3.10 it performs
 };
 
@@ -65,7 +71,7 @@ struct Missing {
   std::string unsupported;               // "operator", "accent", "accent-levels",
                                          // "lanes", "arrangement", "passages", "entries",
                                          // "period", "pulse", "process", "voices",
-                                         // "pitch", "pitch-unit", "pitch-range", "law"
+                                         // "pitch", "pitch-origin", "pitch-unit", "pitch-range", "lengths", "dynamics", "law"
   std::string name;                      // the operator, process or kind of law, or the pulse as "p/q",
                                          // or the unit as "p/q octave"
   std::int64_t needs = 0, limit = 0;     // "lanes", "passages", "entries", "accent-levels",

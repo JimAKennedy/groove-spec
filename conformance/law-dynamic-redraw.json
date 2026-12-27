@@ -1,0 +1,31 @@
+{
+  "case": "law-dynamic-redraw",
+  "description": "And so does what happens when a passage plays again.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}, {"law": {"lane": "cello", "length": {"1/2": 1, "1/8": 2, "1/16": 5}, "again": "repeat"}}, {"law": {"lane": "cello", "dynamic": {"ff": 1, "mf": 4, "pp": 3}, "again": "redraw"}}]},
+      "B": {"statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}, {"law": {"lane": "cello", "length": {"1/2": 1, "1/8": 2, "1/16": 5}, "again": "repeat"}}, {"law": {"lane": "cello", "dynamic": {"ff": 1, "mf": 4, "pp": 3}, "again": "redraw"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 1},
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {
+      "A": {"lanes": {
+        "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "laws": [{"length": {"1/16": 5, "1/8": 2, "1/2": 1}, "again": "repeat", "key": "e5e8ec3aa0824afe"}, {"dynamic": {"mf": 4, "pp": 3, "ff": 1}, "again": "redraw", "key": "d99bb43969dea047"}], "sounds": [{"from": 0, "to": 16, "pulses": [0, 3, 6, 9, 12], "length": ["1/16", "1/16", "1/16", "1/16", "1/16"], "dynamic": ["ff", "mf", "mf", "mf", "pp"]}, {"playing": 1, "from": 0, "to": 16, "pulses": [0, 3, 6, 9, 12], "length": ["1/16", "1/16", "1/16", "1/16", "1/16"], "dynamic": ["ff", "mf", "mf", "pp", "mf"]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+      "B": {"lanes": {
+        "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "laws": [{"length": {"1/16": 5, "1/8": 2, "1/2": 1}, "again": "repeat", "key": "0f5f590ede71a099"}, {"dynamic": {"mf": 4, "pp": 3, "ff": 1}, "again": "redraw", "key": "a13027bb4f4bd51a"}], "sounds": [{"from": 0, "to": 16, "pulses": [0, 3, 6, 9, 12], "length": ["1/16", "1/16", "1/16", "1/16", "1/16"], "dynamic": ["pp", "pp", "mf", "pp", "ff"]}, {"playing": 1, "from": 0, "to": 16, "pulses": [0, 3, 6, 9, 12], "length": ["1/16", "1/16", "1/16", "1/16", "1/16"], "dynamic": ["mf", "ff", "mf", "pp", "pp"]}]}
+      }, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+    },
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1", "playing": 0}, {"passage": "B", "start": "1/1", "length": "1/1", "playing": 0}, {"passage": "A", "start": "2/1", "length": "1/1", "playing": 1}, {"passage": "B", "start": "3/1", "length": "1/1", "playing": 1}]
+  }
+}

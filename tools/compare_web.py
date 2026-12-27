@@ -30,7 +30,7 @@ from fractions import Fraction  # noqa: E402
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from groovespec import heard, perform  # noqa: E402  (run_conformance puts it on the path)
+from groovespec import hit_at, perform  # noqa: E402  (run_conformance puts it on the path)
 
 TESTS = Path(__file__).resolve().parent.parent / "web" / "test"
 
@@ -73,7 +73,8 @@ class Song:
         return groups, left_out
 
     def hits(self, order, since, until):
-        """[[lane, at, level, pulse]] by time, and then by the lanes' order in the spec."""
+        """[[lane, at, level, pulse, voice, step, length, dynamic]] by time, and then by the lanes' order in the spec, with
+        None for what the lane does not give."""
         found = []
         for start, length, name, lane, pulse, playing in self.parts:
             # A pulse more on either side, since the time compared is the rounded one.
@@ -83,9 +84,11 @@ class Song:
                 end = min(end, math.ceil(length / pulse))
             for p in range(first, end):
                 at = float(start + p * pulse)
-                level = heard(lane, p, playing) if since <= at < until else None
-                if level is not None:
-                    found.append([name, at, level, p])
+                hit = hit_at(lane, p, playing) if since <= at < until else None
+                if hit is not None:
+                    length = float(Fraction(hit["length"])) if "length" in hit else None
+                    step = float(hit["pitch"]) if "pitch" in hit else None  # as JavaScript counts
+                    found.append([name, at, hit["level"], p, hit.get("voice"), step, length, hit.get("dynamic")])
         return sorted(found, key=lambda hit: (hit[1], order[hit[0]]))
 
 
@@ -109,6 +112,8 @@ def difference(want, hits, answer):
         return "threw %s" % answer["thrown"]
     if not answer["parsed"]:
         return "the object is not what its text says"
+    for hit in (hit for groups in answer["hits"] for block in groups for hit in block):
+        hit[5] = hit[5] if hit[5] is None else float(hit[5])  # JavaScript writes 2^63 as 9223372036854776000
     if answer["hits"] != hits:
         return "hits %s, expected %s" % (answer["hits"], hits)
     return compare(want, answer["json"].encode("utf-8"))
@@ -217,10 +222,13 @@ def main():
     heard_in = {kind: sum(len(block) for want, groups in zip(wanted, sounding) if kind in want
                           for group in groups for block in group)
                 for kind in ("lanes", "passages")}
+    chosen = [sum(hit[i] is not None for groups in sounding for group in groups for block in group for hit in block)
+              for i in range(4, 8)]
+    print("compare_web: %d hits with a voice, %d with a step, %d with a length and %d with a dynamic" % tuple(chosen))
     print("compare_web: %d cases, %d differ; %d hits compared in loops and %d in arrangements; "
           "%d places too far on to ask about"
           % (len(cases), wrong, heard_in["lanes"], heard_in["passages"], sum(left_out)))
-    if 0 in heard_in.values():
+    if 0 in heard_in.values() or 0 in chosen:
         print("FAIL: there was nothing to compare")
         return 1
     return 1 if wrong else 0

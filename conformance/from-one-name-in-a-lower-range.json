@@ -1,0 +1,21 @@
+{
+  "case": "from-one-name-in-a-lower-range",
+  "description": "Whichever lane reaches further.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-20, 3]}}, "b": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 20]}}}},
+    "patterns": {"s": {"residue": [5, [1]]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"play": {"lane": "b", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "b", "from": {"ref": "s"}, "cycle": [-5, 3, 0]}},
+      {"pitch": {"lane": "cello", "from": {"ref": "s"}, "cycle": [-4, 0, 0]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [-19, 1, 1, -19, 1, 1, -19, 1, 1, -19, 1, 1, -19, 1, 1]},
+      "b": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [-24, 16, 1, -24, 16, 1, -24, 16, 1, -24, 16, 1, -24, 16, 1]}
+    }
+  }
+}

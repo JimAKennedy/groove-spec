@@ -3,7 +3,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/JimAKennedy/groove-spec/schema/groove-spec.schema.json",
   "title": "Groove spec document",
-  "description": "Versions 1 to 5 of the groove spec language (docs/language-design.md section 4). Written by hand from the kernel.",
+  "description": "Versions 1 to 6 of the groove spec language (docs/language-design.md section 4). Written by hand from the kernel.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -123,6 +123,18 @@
           },
           "then": {
             "$ref": "#/$defs/document5"
+          },
+          "else": {
+            "if": {
+              "properties": {
+                "schemaVersion": {
+                  "const": 6
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/$defs/document6"
+            }
           }
         }
       }
@@ -2002,6 +2014,798 @@
           "keep"
         ]
       }
+    },
+    "tuning6": {
+      "$comment": "Section 3.9. Step 0 is the drum's own sound, or the origin.",
+      "type": "object",
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/unit"
+        },
+        "range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/int64"
+                }
+              ],
+              "maximum": 0
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/int64"
+                }
+              ],
+              "minimum": 0
+            }
+          ]
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        }
+      },
+      "required": [
+        "unit",
+        "range"
+      ],
+      "additionalProperties": false
+    },
+    "origin": {
+      "$comment": "Section 3.9: the name of a note from C0 to B9.",
+      "type": "string",
+      "pattern": "^(?!Cb0$|B#9$)[A-G][#b]?[0-9]$"
+    },
+    "lane6": {
+      "type": "object",
+      "properties": {
+        "pulse": {
+          "$ref": "#/$defs/pulse"
+        },
+        "stratum": {
+          "enum": [
+            "low",
+            "mid",
+            "high"
+          ]
+        },
+        "articulation": {
+          "$ref": "#/$defs/reserved"
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        },
+        "voices": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/name"
+          }
+        },
+        "pitch": {
+          "$ref": "#/$defs/tuning6"
+        },
+        "lengths": {
+          "$comment": "Section 3.11. That no two are the same when reduced, a reader checks.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/pulse"
+          }
+        },
+        "dynamics": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/mark"
+          }
+        }
+      },
+      "required": [
+        "pulse"
+      ],
+      "additionalProperties": false
+    },
+    "pitch6": {
+      "$comment": "Section 3.9. That the lane has pitch, and without from that each step is in its range, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "cycle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/int64"
+          }
+        },
+        "where": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "use": {
+                "$ref": "#/$defs/int64"
+              },
+              "in": {
+                "$ref": "#/$defs/accentItem"
+              }
+            },
+            "required": [
+              "use",
+              "in"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "else": {
+          "$ref": "#/$defs/int64"
+        },
+        "from": {
+          "$ref": "#/$defs/pattern4"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "cycle"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "where"
+                ]
+              },
+              {
+                "required": [
+                  "else"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "where",
+            "else"
+          ],
+          "not": {
+            "required": [
+              "cycle"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "law6": {
+      "$comment": "Section 3.10, at the root. That the lane is declared and has the voices or the steps that are weighed, that the document has a seed, that a meter is in force where the law has a loop, that the chance is at most 1 and that the weights are not all 0, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "keep": {
+          "$ref": "#/$defs/chance"
+        },
+        "voice": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "pitch": {
+          "anyOf": [
+            {
+              "const": "any"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/weight"
+              }
+            }
+          ]
+        },
+        "in": {
+          "$ref": "#/$defs/accentItem"
+        },
+        "loop": {
+          "$ref": "#/$defs/bars"
+        },
+        "from": {
+          "$ref": "#/$defs/pattern4"
+        },
+        "length": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/pulse"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "dynamic": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/mark"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "keep"
+          ]
+        },
+        {
+          "required": [
+            "voice"
+          ]
+        },
+        {
+          "required": [
+            "pitch"
+          ]
+        },
+        {
+          "required": [
+            "length"
+          ]
+        },
+        {
+          "required": [
+            "dynamic"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "in": [
+          "keep"
+        ],
+        "from": [
+          "pitch"
+        ]
+      }
+    },
+    "passageLaw6": {
+      "$comment": "A law in a passage says what it does when the passage plays again.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "keep": {
+          "$ref": "#/$defs/chance"
+        },
+        "voice": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "pitch": {
+          "anyOf": [
+            {
+              "const": "any"
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^(?:0|-?[1-9][0-9]*)$"
+              },
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/weight"
+              }
+            }
+          ]
+        },
+        "in": {
+          "$ref": "#/$defs/accentItem"
+        },
+        "loop": {
+          "$ref": "#/$defs/bars"
+        },
+        "again": {
+          "enum": [
+            "repeat",
+            "redraw"
+          ]
+        },
+        "from": {
+          "$ref": "#/$defs/pattern4"
+        },
+        "like": {
+          "$ref": "#/$defs/name"
+        },
+        "length": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/pulse"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        },
+        "dynamic": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/mark"
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/weight"
+          }
+        }
+      },
+      "required": [
+        "lane",
+        "again"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "keep"
+          ]
+        },
+        {
+          "required": [
+            "voice"
+          ]
+        },
+        {
+          "required": [
+            "pitch"
+          ]
+        },
+        {
+          "required": [
+            "length"
+          ]
+        },
+        {
+          "required": [
+            "dynamic"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "in": [
+          "keep"
+        ],
+        "from": [
+          "pitch"
+        ]
+      }
+    },
+    "statement6": {
+      "type": "object",
+      "properties": {
+        "play": {
+          "$ref": "#/$defs/play2"
+        },
+        "voice": {
+          "$ref": "#/$defs/voice"
+        },
+        "pitch": {
+          "$ref": "#/$defs/pitch6"
+        },
+        "role": {
+          "$ref": "#/$defs/reserved"
+        },
+        "relation": {
+          "$ref": "#/$defs/reserved"
+        },
+        "process": {
+          "$ref": "#/$defs/process"
+        },
+        "section": {
+          "$ref": "#/$defs/reserved"
+        },
+        "require": {
+          "$ref": "#/$defs/reserved"
+        },
+        "prefer": {
+          "$ref": "#/$defs/reserved"
+        },
+        "lock": {
+          "$ref": "#/$defs/reserved"
+        },
+        "law": {
+          "$ref": "#/$defs/law6"
+        },
+        "length": {
+          "$ref": "#/$defs/length"
+        },
+        "dynamic": {
+          "$ref": "#/$defs/dynamic"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "passageStatement6": {
+      "type": "object",
+      "properties": {
+        "play": {
+          "$ref": "#/$defs/play2"
+        },
+        "voice": {
+          "$ref": "#/$defs/voice"
+        },
+        "pitch": {
+          "$ref": "#/$defs/pitch6"
+        },
+        "role": {
+          "$ref": "#/$defs/reserved"
+        },
+        "relation": {
+          "$ref": "#/$defs/reserved"
+        },
+        "process": {
+          "$ref": "#/$defs/process"
+        },
+        "section": {
+          "$ref": "#/$defs/reserved"
+        },
+        "require": {
+          "$ref": "#/$defs/reserved"
+        },
+        "prefer": {
+          "$ref": "#/$defs/reserved"
+        },
+        "lock": {
+          "$ref": "#/$defs/reserved"
+        },
+        "law": {
+          "$ref": "#/$defs/passageLaw6"
+        },
+        "length": {
+          "$ref": "#/$defs/length"
+        },
+        "dynamic": {
+          "$ref": "#/$defs/dynamic"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "passage6": {
+      "type": "object",
+      "properties": {
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/passageStatement6"
+          }
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "statements"
+      ],
+      "additionalProperties": false
+    },
+    "document6": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": true,
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ensemble": {
+          "type": "object",
+          "properties": {
+            "lanes": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/name"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/lane6"
+              }
+            },
+            "template": {
+              "$ref": "#/$defs/reserved"
+            }
+          },
+          "required": [
+            "lanes"
+          ],
+          "additionalProperties": false
+        },
+        "patterns": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/pattern4"
+          }
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/statement6"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/reserved"
+        },
+        "hints": {
+          "$ref": "#/$defs/reserved"
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "passages": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/passage6"
+          }
+        },
+        "arrangement": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        }
+      },
+      "required": [
+        "ensemble"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "statements"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "passages"
+                ]
+              },
+              {
+                "required": [
+                  "arrangement"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "passages",
+            "arrangement"
+          ],
+          "not": {
+            "required": [
+              "statements"
+            ]
+          }
+        }
+      ]
+    },
+    "mark": {
+      "$comment": "Section 3.11, from the softest to the loudest.",
+      "enum": [
+        "ppp",
+        "pp",
+        "p",
+        "mp",
+        "mf",
+        "f",
+        "ff",
+        "fff"
+      ]
+    },
+    "length": {
+      "$comment": "Section 3.11. That the lane lists each length given, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "cycle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/pulse"
+          }
+        },
+        "where": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "use": {
+                "$ref": "#/$defs/pulse"
+              },
+              "in": {
+                "$ref": "#/$defs/accentItem"
+              }
+            },
+            "required": [
+              "use",
+              "in"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "else": {
+          "$ref": "#/$defs/pulse"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "cycle"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "where"
+                ]
+              },
+              {
+                "required": [
+                  "else"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "where",
+            "else"
+          ],
+          "not": {
+            "required": [
+              "cycle"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "dynamic": {
+      "$comment": "Section 3.11. That the lane lists each dynamic given, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "cycle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/mark"
+          }
+        },
+        "where": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "use": {
+                "$ref": "#/$defs/mark"
+              },
+              "in": {
+                "$ref": "#/$defs/accentItem"
+              }
+            },
+            "required": [
+              "use",
+              "in"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "else": {
+          "$ref": "#/$defs/mark"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "cycle"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "where"
+                ]
+              },
+              {
+                "required": [
+                  "else"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "where",
+            "else"
+          ],
+          "not": {
+            "required": [
+              "cycle"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
     }
   }
 }

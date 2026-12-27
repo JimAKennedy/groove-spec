@@ -71,7 +71,9 @@ std::vector<PerformedLane> performedLanes(const Document& doc,
                                                   : std::vector<std::string>{},
                                 part.tuned[play] ? std::optional(part.tuned[play]->tuning->unit)
                                                  : std::nullopt,
-                                std::move(part.laws[play])});
+                                std::move(part.laws[play]),
+                                part.tuned[play] ? part.tuned[play]->tuning->origin : std::nullopt,
+                                doc.lanes[lane].lengths, doc.lanes[lane].dynamics});
   return out;
 }
 
@@ -189,20 +191,26 @@ bool kept(const std::vector<PerformedLaw>& laws, std::int64_t onset, std::int64_
   return true;
 }
 
-// Gives `hit`, at `pulse` while the lane is at `offset`, the voice and the step the laws draw.
-void drawInto(Sounding& hit, const std::vector<PerformedLaw>& laws, std::int64_t pulse, std::int64_t offset, std::int64_t playing) {
-  for (const PerformedLaw& law : laws) {
+// Hit `i` of the period, as `pulse` plays it while `lane` is at `offset`: what was chosen for it, and what the laws draw.
+Sounding soundingOf(const PerformedLane& lane, std::size_t i, std::int64_t pulse, std::int64_t offset, std::int64_t playing) {
+  const Hits& hits = lane.hits;
+  const auto of = [&](const auto& values) { return values.empty() ? 0 : values[i]; };
+  Sounding hit{hits.levels[i], of(hits.voices), hits.steps.empty() ? 0 : hits.steps[i]};
+  auto length = static_cast<std::size_t>(of(hits.lengths)), dynamic = static_cast<std::size_t>(of(hits.dynamics));
+  for (const PerformedLaw& law : lane.laws) {
     if (law.kind == Law::Kind::Keep) continue;
     const std::int64_t choice = chance::choose(drawOf(law, pulse, offset, playing), law.upTo.back());
     const auto first = std::upper_bound(law.upTo.begin(), law.upTo.end(), choice);
     const std::int64_t taken = law.weights[static_cast<std::size_t>(first - law.upTo.begin())].of;
     if (law.kind == Law::Kind::Voice) hit.voice = static_cast<std::int32_t>(taken);
-    else hit.step = taken;
+    if (law.kind == Law::Kind::Pitch) hit.step = taken;
+    if (law.kind == Law::Kind::Length) length = static_cast<std::size_t>(taken);
+    if (law.kind == Law::Kind::Dynamic) dynamic = static_cast<std::size_t>(taken);
   }
+  if (!lane.lengths.empty()) hit.length = lane.lengths[length];
+  if (!lane.dynamics.empty()) hit.dynamic = lane.dynamics[dynamic];
+  return hit;
 }
-
-std::int32_t voiceOf(const Hits& hits, std::size_t i) { return hits.voices.empty() ? 0 : hits.voices[i]; }
-std::int64_t stepOf(const Hits& hits, std::size_t i) { return hits.steps.empty() ? 0 : hits.steps[i]; }
 
 // The pulses of a lane from `from` up to and not including `to` between two shifts, where
 // pulse `from` plays pulse `first` of the period and the lane is at `offset`.
@@ -230,14 +238,17 @@ std::int64_t detail::shortestPeriod(const Hits& hits, const std::vector<Change>&
                                     const std::vector<PerformedLaw>& laws) {
   const bool someConcerned = std::any_of(laws.begin(), laws.end(), [](const PerformedLaw& law) { return law.in.has_value(); });
   if (changes.empty() && !someConcerned) return reduce(hits).onsets.period;
-  // Give each hit a number for its level, voice, step and times, and the laws that concern it,
+  // Give each hit a number for all it takes and its times, and the laws that concern it,
   // together, and let those repeat.
   std::map<std::vector<std::int64_t>, std::int32_t> numbers;
   Hits numbered = hits;
   numbered.voices.clear();
   numbered.steps.clear();
+  numbered.lengths.clear();
+  numbered.dynamics.clear();
   for (std::size_t i = 0; i < hits.levels.size(); ++i) {
-    std::vector<std::int64_t> what{hits.levels[i], voiceOf(hits, i), stepOf(hits, i)};
+    const auto of = [&](const auto& values) { return values.empty() ? std::int64_t{0} : std::int64_t{values[i]}; };
+    std::vector<std::int64_t> what{of(hits.levels), of(hits.voices), of(hits.steps), of(hits.lengths), of(hits.dynamics)};
     for (const Change& change : changes) {
       what.push_back(change.at[i].num);
       what.push_back(change.at[i].den);
@@ -260,6 +271,8 @@ PerformedLane reduce(const PerformedLane& lane) {
   out.hits.levels.resize(left);
   if (!out.hits.voices.empty()) out.hits.voices.resize(left);
   if (!out.hits.steps.empty()) out.hits.steps.resize(left);
+  if (!out.hits.lengths.empty()) out.hits.lengths.resize(left);
+  if (!out.hits.dynamics.empty()) out.hits.dynamics.resize(left);
   for (Change& change : out.changes) {
     change.at.resize(left);
     change.atPulse.resize(left);
@@ -281,9 +294,7 @@ std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse, std
   const auto i = static_cast<std::size_t>(hit - hits.begin());
   if (!present(lane.changes, i, pulse) || silenced(lane.breaks, pulse) || !kept(lane.laws, p, pulse, offset, playing))
     return std::nullopt;
-  Sounding out{lane.hits.levels[i], voiceOf(lane.hits, i), stepOf(lane.hits, i)};
-  drawInto(out, lane.laws, pulse, offset, playing);
-  return out;
+  return soundingOf(lane, i, pulse, offset, playing);
 }
 
 std::string keyText(std::uint64_t key) {
@@ -368,9 +379,8 @@ Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const Performed
         e.limit = limits.maxPeriod;
         return e;
       }
-      Sounding hit{lane.hits.levels[k], voiceOf(lane.hits, k), stepOf(lane.hits, k)};
-      drawInto(hit, lane.laws, pulse, stretch.offset, entry.playing);
-      out.push_back(TimedHit{*at, hit.level, hit.voice, hit.step});
+      const Sounding hit = soundingOf(lane, k, pulse, stretch.offset, entry.playing);
+      out.push_back(TimedHit{*at, hit.level, hit.voice, hit.step, hit.length, hit.dynamic});
     }
   }
   return out;

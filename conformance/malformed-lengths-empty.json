@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lengths-empty",
+  "description": "A list of lengths is not empty.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": []}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/lengths"}]
+  }
+}

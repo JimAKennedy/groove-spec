@@ -1,0 +1,8 @@
+{"schemaVersion": 6,
+ "ensemble": {"lanes": {"cello": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [-12, 12]}}}},
+ "meter": "4/4",
+ "patterns": {"major": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}},
+ "statements": [
+   {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+   {"pitch": {"lane": "cello", "from": {"ref": "major"}, "cycle": [0, 2, 4, 7, -1]}}]}

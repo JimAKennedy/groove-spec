@@ -1,0 +1,18 @@
+{
+  "case": "dynamic-ordinary-is-the-first",
+  "description": "The ordinary mark is the first listed, whichever it is.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "dynamics": ["pp", "mf"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "dynamic": ["pp", "pp", "pp", "pp", "pp"]}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

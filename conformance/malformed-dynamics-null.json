@@ -1,0 +1,14 @@
+{
+  "case": "malformed-dynamics-null",
+  "description": "A mark is one of the eight.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "dynamics": ["mf", null]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/dynamics/1"}]
+  }
+}

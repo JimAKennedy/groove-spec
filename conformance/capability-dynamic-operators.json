@@ -1,0 +1,17 @@
+{
+  "case": "capability-dynamic-operators",
+  "description": "And the operators in the places of a `dynamic` are told.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"dynamic": {"lane": "cello", "where": [{"use": "ff", "in": {"residue": [2, [0]]}}], "else": "pp"}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid"], "lengths": true, "dynamics": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

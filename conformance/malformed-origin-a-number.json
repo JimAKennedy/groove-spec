@@ -1,0 +1,14 @@
+{
+  "case": "malformed-origin-a-number",
+  "description": "An origin is a string.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": 48, "range": [-2, 2]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/pitch/origin"}]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "case": "malformed-law-like-before-again",
+  "description": "The values of a law are judged in the order written.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+    "passages": {
+      "B": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "hat", "keep": "1/2", "like": "C", "again": "always"}}]}
+    },
+    "arrangement": [
+      {"passage": "B", "bars": 2}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/B/statements/1/law/like"}]
+  }
+}

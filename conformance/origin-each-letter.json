@@ -1,0 +1,56 @@
+{
+  "case": "origin-each-letter",
+  "description": "Every letter with a sharp, with a flat and with neither.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"n0": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "A4", "range": [0, 0]}}, "n1": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "A#4", "range": [0, 0]}}, "n2": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "Ab4", "range": [0, 0]}}, "n3": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "B4", "range": [0, 0]}}, "n4": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "B#4", "range": [0, 0]}}, "n5": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "Bb4", "range": [0, 0]}}, "n6": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "C4", "range": [0, 0]}}, "n7": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "C#4", "range": [0, 0]}}, "n8": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "Cb4", "range": [0, 0]}}, "n9": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "D4", "range": [0, 0]}}, "n10": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "D#4", "range": [0, 0]}}, "n11": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "Db4", "range": [0, 0]}}, "n12": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "E4", "range": [0, 0]}}, "n13": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "E#4", "range": [0, 0]}}, "n14": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "Eb4", "range": [0, 0]}}, "n15": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "F4", "range": [0, 0]}}, "n16": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "F#4", "range": [0, 0]}}, "n17": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "Fb4", "range": [0, 0]}}, "n18": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "G4", "range": [0, 0]}}, "n19": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "G#4", "range": [0, 0]}}, "n20": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "Gb4", "range": [0, 0]}}}},
+    "statements": [
+      {"play": {"lane": "n0", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n1", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n2", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n3", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n4", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n5", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n6", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n7", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n8", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n9", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n10", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n11", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n12", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n13", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n14", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n15", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n16", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n17", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n18", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n19", "pattern": {"euclid": [1, 1]}}},
+      {"play": {"lane": "n20", "pattern": {"euclid": [1, 1]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "n0": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "A4", "pitch": [0]},
+      "n1": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "A#4", "pitch": [0]},
+      "n2": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "G#4", "pitch": [0]},
+      "n3": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "B4", "pitch": [0]},
+      "n4": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "C5", "pitch": [0]},
+      "n5": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "A#4", "pitch": [0]},
+      "n6": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "C4", "pitch": [0]},
+      "n7": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "C#4", "pitch": [0]},
+      "n8": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "B3", "pitch": [0]},
+      "n9": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "D4", "pitch": [0]},
+      "n10": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "D#4", "pitch": [0]},
+      "n11": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "C#4", "pitch": [0]},
+      "n12": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "E4", "pitch": [0]},
+      "n13": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "F4", "pitch": [0]},
+      "n14": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "D#4", "pitch": [0]},
+      "n15": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "F4", "pitch": [0]},
+      "n16": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "F#4", "pitch": [0]},
+      "n17": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "E4", "pitch": [0]},
+      "n18": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "G4", "pitch": [0]},
+      "n19": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "G#4", "pitch": [0]},
+      "n20": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "F#4", "pitch": [0]}
+    }
+  }
+}

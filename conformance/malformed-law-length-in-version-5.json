@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-length-in-version-5",
+  "description": "And a law that draws lengths.",
+  "document": {
+    "schemaVersion": 5,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "length": {"1/8": 1}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/length"}]
+  }
+}

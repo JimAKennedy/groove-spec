@@ -1,0 +1,16 @@
+{
+  "case": "capability-origin-no-pitch",
+  "description": "An engine that tunes nothing plays no lane with an origin, and is told so once.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [0, 2, 1, -1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-origin", "name": "", "needs": 0, "limit": 0}]
+  }
+}

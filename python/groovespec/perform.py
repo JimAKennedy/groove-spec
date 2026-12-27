@@ -18,13 +18,15 @@ from .patterns import (
     lcm,
     shift_moments,
 )
-from .reading import Law, LevelName, read_document
+from .reading import CHOICES, NOTES, Law, LevelName, read_document
 
 
 def _evaluation_refusal(fault, pointer):
     refusal = {"kind": fault.kind, "pointer": pointer}
     if fault.name is not None:
         refusal["name"] = fault.name
+    if fault.limit is not None:
+        refusal["limit"] = fault.limit
     return refusal
 
 
@@ -44,23 +46,56 @@ def _evaluate_meter(meter, at, evaluator):
     return EvaluatedMeter(meter.pulse, bar, levels), None
 
 
-def _evaluate_statements(passage, pulses, meter, evaluator):
-    """Return ({statement index: Patterns}, None) or (None, refusal): for a play (pattern,
-    accents), accents a list of Patterns in the lane's pulse, empty when the play has
-    none, and for a voice or a pitch the list of its where's Patterns, likewise, and for a law
-    (the Pattern of its in, its loop in the lane's pulses), each None when it has none.
+def _numbers(choice):
+    """[(number, where it stands in its statement)] for each number that a pitch, or a law for
+    pitch that is not any, gives, in the order in which they are judged (section 4)."""
+    if isinstance(choice, Law):
+        return [(number, "pitch/%d" % number) for number in choice.weights]
+    if choice.cycle is not None:
+        return [(number, "cycle/%d" % k) for k, number in enumerate(choice.cycle)]
+    uses = [(use, "where/%d/use" % k) for k, (use, _) in enumerate(choice.where)]
+    return uses + [(choice.otherwise, "else")]
 
-    pulses maps each lane to its pulse; meter is the EvaluatedMeter whose levels the
+
+def _scale(choice, tuning, evaluator):
+    """The members of the from of a pitch or a law, ascending, and {number: step} for the
+    numbers that count them (section 3.9). A fault has beside it, as at, where it is met."""
+    at = "from"
+    try:
+        members = evaluator.members(choice.source, tuning.low, tuning.high)
+        if not members:
+            raise EvaluationFault("invalid-argument")
+        steps = {}
+        if not isinstance(choice, Law) or choice.weights is not None:
+            zero = bisect_left(members, 0)  # where member 0 is, or would be
+            for number, at in _numbers(choice):
+                if not 0 <= zero + number < len(members):
+                    raise EvaluationFault("invalid-argument")
+                steps[number] = members[zero + number]
+    except EvaluationFault as fault:
+        fault.at = at
+        raise
+    return members, steps
+
+
+def _evaluate_statements(passage, lanes, meter, evaluator):
+    """Return ({statement index: what it evaluates to}, None) or (None, refusal): for a play
+    (pattern, accents), accents a list of Patterns in the lane's pulse, empty when the play has
+    none; for a Choice (the list of its where's Patterns, likewise, and {number: step}
+    where its numbers count members of a from, or None); and for a law (the Pattern of its in, its
+    loop in the lane's pulses, its weights as a result gives them), each None when it has none.
+
+    lanes maps each lane's name to its Lane; meter is the EvaluatedMeter whose levels the
     accents, the choices and the laws may name, or None. Each play is evaluated in statement
-    order, its pattern and then its accents in the order written, and then each voice, pitch
-    and law together, in statement order."""
+    order, its pattern and then its accents in the order written, and then each choice
+    and law together, in statement order: its from, its numbers, its in, and then its loop."""
 
     def pattern_of(expr, lane):
         if not isinstance(expr, LevelName):
             return evaluator.evaluate(expr)
         if meter is None:
             raise EvaluationFault("unknown-name", expr.name)
-        return meter.accent(expr.name, pulses[lane])
+        return meter.accent(expr.name, lanes[lane].pulse)
 
     performed = {}
     for play in passage.plays:
@@ -78,9 +113,23 @@ def _evaluate_statements(passage, pulses, meter, evaluator):
                 return None, _evaluation_refusal(fault, base + "accent" + item)
         performed[play.index] = (pattern, accents)
     for choice in sorted(passage.choices + passage.laws, key=lambda s: s.index):
+        kind = "law" if isinstance(choice, Law) else choice.kind
+        base = "%s/statements/%d/%s/" % (passage.pointer, choice.index, kind)
+        members = steps = None
+        if choice.source is not None:
+            try:
+                members, steps = _scale(choice, lanes[choice.lane].tuning, evaluator)
+            except EvaluationFault as fault:
+                return None, _evaluation_refusal(fault, base + fault.at)
         if isinstance(choice, Law):
-            base = "%s/statements/%d/law/" % (passage.pointer, choice.index)
             within = loop = None
+            weights = choice.weights
+            if choice.kind == "pitch":
+                tuning = lanes[choice.lane].tuning
+                try:
+                    weights = _step_weights(choice, tuning, members, steps, evaluator)
+                except EvaluationFault as fault:
+                    return None, _evaluation_refusal(fault, base + "pitch")
             if choice.within is not None:
                 try:
                     within = pattern_of(choice.within, choice.lane)
@@ -88,23 +137,34 @@ def _evaluate_statements(passage, pulses, meter, evaluator):
                     return None, _evaluation_refusal(fault, base + "in")
             if choice.loop is not None:
                 time = choice.loop * meter.bar * Fraction(*meter.pulse)
-                loop = time / Fraction(*pulses[choice.lane])
+                loop = time / Fraction(*lanes[choice.lane].pulse)
                 if loop.denominator != 1:
                     return None, {"kind": "invalid-argument", "pointer": base + "loop"}
                 loop = loop.numerator
-            performed[choice.index] = (within, loop)
+            performed[choice.index] = (within, loop, weights)
             continue
-        performed[choice.index] = []
+        patterns = []
         for position, (_, chosen) in enumerate(choice.where or []):
             try:
-                performed[choice.index].append(pattern_of(chosen, choice.lane))
+                patterns.append(pattern_of(chosen, choice.lane))
             except EvaluationFault as fault:
-                return None, _evaluation_refusal(
-                    fault,
-                    "%s/statements/%d/%s/where/%d/in"
-                    % (passage.pointer, choice.index, choice.kind, position),
-                )
+                return None, _evaluation_refusal(fault, base + "where/%d/in" % position)
+        performed[choice.index] = (patterns, steps)
     return performed, None
+
+
+def _step_weights(law, tuning, members, steps, evaluator):
+    """{step as a decimal string: weight} for a law for pitch, those above 0, from the lowest step
+    up. members and steps are what _scale gives, or None where the law has no from."""
+    if law.weights is None:
+        if members is None:
+            evaluator.spend(tuning.high - tuning.low + 1)
+            members = range(tuning.low, tuning.high + 1)
+        return {str(step): 1 for step in members}
+    weights = law.weights
+    if steps is not None:
+        weights = {steps[number]: weight for number, weight in weights.items()}
+    return {str(step): weights[step] for step in sorted(weights) if weights[step] > 0}
 
 
 def _evaluate(document, evaluator):
@@ -116,7 +176,7 @@ def _evaluate(document, evaluator):
     passage is named None.
 
     Order (section 4): the document's meter, each passage's own meter and then its
-    plays and then its voices, pitches and laws, each named pattern that none of them reaches, in
+    plays and then its choices and laws, each named pattern that none of them reaches, in
     the order written, and then the entries of the arrangement. A refusal is located where
     its evaluation started (section 4.3)."""
     document_meter = None
@@ -133,7 +193,9 @@ def _evaluate(document, evaluator):
             if refusal is not None:
                 return None, None, None, refusal
         meters[passage.name] = meter
-        performed[passage.name], refusal = _evaluate_statements(passage, pulses, meter, evaluator)
+        performed[passage.name], refusal = _evaluate_statements(
+            passage, document.lanes, meter, evaluator
+        )
         if refusal is not None:
             return None, None, None, refusal
     reached = set()
@@ -148,6 +210,8 @@ def _evaluate(document, evaluator):
         for choice in passage.choices:
             exprs += [chosen for _, chosen in choice.where or []]
         exprs += [law.within for law in passage.laws if law.within is not None]
+        for statement in passage.choices + passage.laws:
+            exprs += [] if statement.source is None else [statement.source]
         for expr in exprs:
             if not isinstance(expr, LevelName):
                 evaluator.names_reached(expr, reached)
@@ -228,31 +292,34 @@ def _shifts(shifts, bar):
     return told
 
 
-def _taken(onsets, choice, chosen):
-    """The voice or the step each of a lane's hits takes, onsets being all of them in order
-    from pulse 0; chosen holds the Patterns of the choice's where (sections 3.8 and 3.9)."""
+def _taken(onsets, choice, chosen, steps):
+    """The item of a choice that each of a lane's hits takes, onsets being all of them in order
+    from pulse 0; chosen holds the Patterns of the choice's where, and steps maps its numbers to
+    steps where they count members, None otherwise (sections 3.8 and 3.9)."""
     if choice.cycle is not None:
-        return [choice.cycle[k % len(choice.cycle)] for k in range(len(onsets))]
-    # As with accents, the first that contains the hit is the one that counts.
-    first = accent_levels(set(onsets), chosen)
-    uses = [choice.otherwise] + [use for use, _ in choice.where]
-    return [uses[first.get(onset, 0)] for onset in onsets]
+        items = [choice.cycle[k % len(choice.cycle)] for k in range(len(onsets))]
+    else:
+        # As with accents, the first that contains the hit is the one that counts.
+        first = accent_levels(set(onsets), chosen)
+        uses = [choice.otherwise] + [use for use, _ in choice.where]
+        items = [uses[first.get(onset, 0)] for onset in onsets]
+    return items if steps is None else [steps[number] for number in items]
 
 
 def _laws(onsets, laws, passage, name, seed):
     """What a result says of the laws of the lane of that name in the passage of that name, None
     at the root: laws holds (the Law, the Pattern of its in or None, its loop in the lane's
-    pulses or None), and onsets are the lane's hits in order (section 4.3)."""
+    pulses or None, its weights or None), and onsets are the lane's hits in order (section 4.3)."""
     told = []
-    for law, within, loop in laws:
-        one = {law.kind: "%d/%d" % law.keep if law.kind == "keep" else law.weights}
+    for law, within, loop, weights in laws:
+        one = {law.kind: "%d/%d" % law.keep if law.kind == "keep" else weights}
         if within is not None:
             one["in"] = [onset for onset in onsets if onset % within.period in within.onsets]
         if loop is not None:
             one["loop"] = loop
         if law.again is not None:
             one["again"] = law.again
-        one["key"] = "%016x" % law_key(seed, passage, name, law.kind)
+        one["key"] = "%016x" % law_key(seed, law.like or passage, name, law.kind)
         told.append(one)
     return told
 
@@ -262,19 +329,20 @@ def _lane(
 ):
     """passage is the passage's name, None at the root, name the lane's, seed the document's or
     None, and declared its Lane; choices maps the kind of each Choice that names it to (the
-    Choice, the Patterns of its where), and laws holds (the Law, the Pattern of its in or None,
-    its loop or None) for each Law that does; breaks, changes and shifts are the Breaks, the
-    Changes and the Shifts that name it; bar is the length of a bar as a Fraction of a whole
-    note, None where no meter is in force and there are none of them."""
+    Choice, the Patterns of its where, its {number: step} or None), and laws holds (the Law, the
+    Pattern of its in or None, its loop or None, its weights or None) for each Law that does;
+    breaks, changes and shifts are the Breaks, the Changes and the Shifts that name it; bar is the
+    length of a bar as a Fraction of a whole note, None where no meter is in force and
+    there are none of them."""
     period = pattern.period
     for accent in accents:
         period = lcm(period, accent.period)
-    for choice, chosen in choices.values():
+    for choice, chosen, _ in choices.values():
         for part in chosen:
             period = lcm(period, part.period)
         if choice.cycle is not None:
             period = lcm(period, cycle_period(pattern, len(choice.cycle)))
-    for _, within, _ in laws:
+    for _, within, _, _ in laws:
         if within is not None:
             period = lcm(period, within.period)
     onsets = pattern.over(period)
@@ -291,10 +359,21 @@ def _lane(
     )
     if "voice" in choices:
         lane["voice"] = _taken(lane["onsets"], *choices["voice"])
-    if "pitch" in choices or any(law.kind == "pitch" for law, _, _ in laws):
+    drawn_steps = any(law.kind == "pitch" for law, *_ in laws)
+    origin = None if declared.tuning is None else declared.tuning.origin
+    if "pitch" in choices or drawn_steps or origin is not None:
         lane["pitchUnit"] = "%d/%d" % declared.tuning.unit
+    if origin is not None:
+        lane["origin"] = "%s%d" % (NOTES[origin % 12], origin // 12)
     if "pitch" in choices:
         lane["pitch"] = _taken(lane["onsets"], *choices["pitch"])
+    elif origin is not None and not drawn_steps:
+        lane["pitch"] = [0] * len(onsets)
+    for kind in ("length", "dynamic"):
+        if kind in choices:
+            lane[kind] = _taken(lane["onsets"], *choices[kind])
+        elif declared.among(kind) and all(law.kind != kind for law, *_ in laws):
+            lane[kind] = [declared.among(kind)[0]] * len(onsets)
     if laws:
         lane["laws"] = _laws(lane["onsets"], laws, passage, name, seed)
     if changes:
@@ -322,7 +401,7 @@ def _passage(document, passage, meter, performed):
                 document.seed,
                 lane,
                 *played[name],
-                {c.kind: (c, performed[c.index]) for c in passage.choices if c.lane == name},
+                {c.kind: (c, *performed[c.index]) for c in passage.choices if c.lane == name},
                 [(law, *performed[law.index]) for law in passage.laws if law.lane == name],
                 [b for b in passage.breaks if name in b.lanes],
                 [c for c in passage.changes if c.lane == name],
@@ -364,14 +443,18 @@ def perform(text, capabilities=None):
     A lane that a voice statement names has beside those "voice": the voice of each of its
     onsets, by name, an empty list when it has none. One that a pitch statement names has
     "pitch", the step of each, an int, likewise, and "pitchUnit", the unit they count, as a
-    reduced "p/q" of an octave.
+    reduced "p/q" of an octave. One that has an origin has both whether or not anything names it,
+    but for "pitch" where a law draws the steps, and "origin", the note that step 0 is. One that
+    lists lengths has "length", that of each hit in whole notes as a reduced "p/q", and one that
+    lists dynamics "dynamic", the mark of each, but where a law draws them.
 
     A lane that a law names has beside those "laws", one for each in statement order: {"keep",
     "in", "key"}, keep a reduced "p/q" and in the hits the law concerns, there only when the law
-    has an in; or {"voice", "key"} or {"pitch", "key"}, the weights above 0, an int for each
-    voice, in the order the lane names them, or for each step, a decimal string, from the lowest
-    up: hit_at counts them in the order of the dictionary. key is the
-    law's key as 16 hexadecimal digits: with the number of a pulse it gives its draw. A lane
+    has an in; or {"voice", "key"}, {"length", "key"}, {"dynamic", "key"} or {"pitch", "key"},
+    the weights above 0, an int for each item in the order the lane lists them, or for each
+    step, a decimal string, from the lowest up: hit_at counts them in the order of the
+    dictionary. key is the law's key as 16 hexadecimal digits: with the number of a pulse it
+    gives its draw. A lane
     whose steps a law draws has "pitchUnit" too, and no "pitch". A law with a loop has "loop", the
     number of the lane's pulses in it, and one in a passage "again", "repeat" or "redraw". An
     entry of the arrangement whose passage gives a law that redraws has "playing", how many
@@ -447,7 +530,8 @@ def hit_at(lane, pulse, playing=0):
     """What a pulse of a lane sounds as (sections 3.4, 3.8 to 3.10 and 4.3), or None when it does
     not sound: {"level"}, the accent level, 1 the strongest and 0 for a hit that is not
     accented, with "voice", a name, where a statement or a law gives the lane's hits their voices,
-    and "pitch", a step, where one gives them steps.
+    "pitch", a step, where one gives them steps or the lane has an origin, and "length", a
+    reduced "p/q" of a whole note, and "dynamic", a mark, where the lane lists any.
 
     lane is a lane of a result of perform, at its root or in a passage; pulse is an
     int of 0 or more, counted from where the lane's pulses do. playing is how many times the
@@ -469,16 +553,16 @@ def hit_at(lane, pulse, playing=0):
         came_or_went = time >= Fraction(change["at"][hit])
         if came_or_went != (change["type"] == "construction"):
             return None
-    taken = {field: lane[field][hit] for field in ("voice", "pitch") if field in lane}
+    taken = {field: lane[field][hit] for field in CHOICES if field in lane}
     for law in lane.get("laws", []):
         # The draw is the pulse's own and not its repeat's, so it is of unshifted (section 3.10).
         key = int(law["key"], 16)
         redraw = playing if law.get("again") == "redraw" else 0
         at = unshifted % law["loop"] if "loop" in law else unshifted
-        if "voice" in law:
-            taken["voice"] = drawn(key, redraw, at, list(law["voice"].items()))
-        elif "pitch" in law:
-            taken["pitch"] = int(drawn(key, redraw, at, list(law["pitch"].items())))
+        kind = next((kind for kind in CHOICES if kind in law), None)
+        if kind is not None:
+            item = drawn(key, redraw, at, list(law[kind].items()))
+            taken[kind] = int(item) if kind == "pitch" else item
         elif "in" not in law or _place(law["in"], onset) is not None:
             if not kept(key, redraw, at, *map(int, law["keep"].split("/"))):
                 return None

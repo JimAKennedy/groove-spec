@@ -1,0 +1,17 @@
+{
+  "case": "from-where",
+  "description": "Each `use` and the `else` count members.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "where": [{"use": -1, "in": {"residue": [16, [0]]}}, {"use": 3, "in": {"residue": [16, [3, 6]]}}], "else": 1}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [-4, 6, 6, 3, 3]}
+    }
+  }
+}

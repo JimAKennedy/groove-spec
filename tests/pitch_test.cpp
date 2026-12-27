@@ -141,3 +141,74 @@ TEST(Pitch, TheRefusalsForAPerson) {
                 "lane 'bass' is tuned as far as step -3; this engine's limit is -2",
                 "lane 'bass' is tuned as far as step 4; this engine's limit is 3"}));
 }
+
+TEST(Pitch, NamesEveryNote) {
+  EXPECT_EQ(noteName(0), "C4");
+  EXPECT_EQ(noteName(-1), "B3");
+  EXPECT_EQ(noteName(-48), "C0");
+  EXPECT_EQ(noteName(71), "B9");
+  EXPECT_EQ(noteName(-11), "C#3");
+  // A name read is the note it names, whichever of its names it is.
+  const auto origin = [](const std::string& name) {
+    const auto r = read(R"({"schemaVersion": 6, "ensemble": {"lanes": {"cello": {"pulse": "1/16",
+        "pitch": {"unit": "1/12 octave", "origin": ")" + name + R"(", "range": [0, 5]}}}},
+      "statements": [{"play": {"lane": "cello", "pattern": {"euclid": [1, 4]}}}]})");
+    const auto* doc = std::get_if<Document>(&r);
+    return doc ? doc->lanes[0].tuning->origin : std::nullopt;
+  };
+  for (std::int32_t note = -48; note <= 71; ++note) EXPECT_EQ(origin(noteName(note)), note);
+  EXPECT_EQ(origin("Cb4"), -1);
+  EXPECT_EQ(origin("B#3"), 0);
+  EXPECT_EQ(origin("E#4"), origin("F4"));
+}
+
+namespace {
+
+const std::string kScale = R"({"schemaVersion": 6, "seed": 7, "ensemble": {"lanes": {"cello": {"pulse": "1/16",
+    "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+  "statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}, )";
+
+}  // namespace
+
+TEST(Pitch, AScaleIsKeptAsWritten) {
+  const auto turn = std::get<Document>(
+      read(kScale + R"({"pitch": {"lane": "cello", "cycle": [0, -1], "from": {"residue": [8, [3]]}}}]})"));
+  EXPECT_EQ(turn.lanes[0].tuning->origin, -12);
+  EXPECT_EQ(turn.choices.at(0).cycle, (std::vector<std::int64_t>{0, -1}));
+  EXPECT_TRUE(turn.choices[0].from);
+  EXPECT_GT(turn.choices[0].fromAt.line, 0u);
+  const auto law = std::get<Document>(
+      read(kScale + R"({"law": {"lane": "cello", "pitch": {"1": 2, "-1": 3}, "from": {"residue": [8, [3]]}}}]})"));
+  EXPECT_TRUE(law.laws.at(0).from);
+  EXPECT_FALSE(law.laws[0].any);
+  EXPECT_EQ(law.laws[0].weights.size(), 2u);
+  const auto any = std::get<Document>(read(kScale + R"({"law": {"lane": "cello", "pitch": "any"}}]})"));
+  EXPECT_TRUE(any.laws.at(0).any);
+  EXPECT_FALSE(any.laws[0].from);
+  EXPECT_TRUE(any.laws[0].weights.empty());
+}
+
+TEST(Pitch, AScaleBuiltInCode) {
+  const auto fails = [](const Document& doc) {
+    const auto r = check(doc, Capabilities{});
+    const auto* e = std::get_if<Error>(&r);
+    return e && e->kind == Error::Kind::InvalidArgument;
+  };
+  const Document good = std::get<Document>(
+      read(kScale + R"({"law": {"lane": "cello", "pitch": {"0": 1}, "from": {"residue": [8, [3]]}}}]})"));
+  EXPECT_FALSE(fails(good));
+  Document doc = good;
+  doc.laws[0].weights.push_back(doc.laws[0].weights[0]);  // the same member twice
+  EXPECT_TRUE(fails(doc));
+  doc = good;
+  doc.laws[0].any = true;  // and weights as well
+  EXPECT_TRUE(fails(doc));
+  doc.laws[0].weights.clear();
+  EXPECT_FALSE(fails(doc));
+  doc = good;
+  doc.laws[0].like = "A";  // outside a passage
+  EXPECT_TRUE(fails(doc));
+  doc = good;
+  doc.laws[0].kind = Law::Kind::Keep;
+  EXPECT_TRUE(fails(doc));
+}

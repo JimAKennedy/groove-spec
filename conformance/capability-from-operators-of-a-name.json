@@ -1,0 +1,17 @@
+{
+  "case": "capability-from-operators-of-a-name",
+  "description": "A name in a `from` is read as its pattern.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "patterns": {"field": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"ref": "field"}, "cycle": [0]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue"], "pitch": {"notes": ["C0", "G9"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "ref", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "union", "needs": 0, "limit": 0}]
+  }
+}

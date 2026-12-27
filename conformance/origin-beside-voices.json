@@ -1,0 +1,19 @@
+{
+  "case": "origin-beside-voices",
+  "description": "A lane may have voices beside its origin, and gives those only where something chooses among them.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}, "voices": ["low", "high"]}, "b": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "A1", "range": [-24, 24]}, "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"voice": {"lane": "cello", "cycle": ["low", "high"]}},
+      {"play": {"lane": "b", "pattern": {"euclid": [4, 8]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 32, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "accented": [], "voice": ["low", "high", "low", "high", "low", "high", "low", "high", "low", "high"], "pitchUnit": "1/24", "origin": "C3", "pitch": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+      "b": {"pulse": "1/16", "period": 8, "onsets": [0, 2, 4, 6], "accented": [], "pitchUnit": "1/24", "origin": "A1", "pitch": [0, 0, 0, 0]}
+    }
+  }
+}

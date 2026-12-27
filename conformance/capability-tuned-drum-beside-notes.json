@@ -1,0 +1,16 @@
+{
+  "case": "capability-tuned-drum-beside-notes",
+  "description": "A drum without an origin is compared with the `range`, and not with the notes.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "cycle": [0]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"], "pitch": {"range": [-12, 12], "notes": ["C0", "G9"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": -24, "limit": -12}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": 24, "limit": 12}]
+  }
+}

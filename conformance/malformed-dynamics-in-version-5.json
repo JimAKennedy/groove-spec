@@ -1,0 +1,14 @@
+{
+  "case": "malformed-dynamics-in-version-5",
+  "description": "`dynamics` do too.",
+  "document": {
+    "schemaVersion": 5,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/dynamics"}]
+  }
+}

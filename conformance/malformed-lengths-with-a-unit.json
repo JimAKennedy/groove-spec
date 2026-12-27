@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lengths-with-a-unit",
+  "description": "A length is written as a pulse is.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/4", "1/8 note"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/lengths/1"}]
+  }
+}

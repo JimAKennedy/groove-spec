@@ -1,0 +1,19 @@
+{
+  "case": "capability-lengths-in-a-passage",
+  "description": "A lane is compared in each passage that plays it.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue"], "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "cello", "unsupported": "lengths", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "cello", "unsupported": "dynamics", "name": "", "needs": 0, "limit": 0}]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "case": "from-five-primes-named",
+  "description": "A named pattern that only a `from` reaches need not be listed either.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "patterns": {"sieve": {"union": [{"residue": [11, [2]]}, {"residue": [13, [5]]}, {"residue": [17, [0]]}, {"residue": [19, [7]]}, {"residue": [23, [11]]}]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"ref": "sieve"}, "cycle": [0, 4, -1, -6, 8]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [0, 11, -8, -21, 24]}
+    }
+  }
+}

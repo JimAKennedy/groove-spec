@@ -1,0 +1,17 @@
+{
+  "case": "from-euclid",
+  "description": "A scale may be written with any operator: `euclid` reads its steps round from 0 both ways.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"euclid": [5, 8]}, "cycle": [0, 1, -1, -2, 4]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [0, 2, -2, -3, 6]}
+    }
+  }
+}

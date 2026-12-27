@@ -1,0 +1,15 @@
+{
+  "case": "capability-origin-limit-below-step-0",
+  "description": "The highest step is rounded down, below 0 as above it.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/5 octave", "origin": "C5", "range": [-2, 2]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"], "pitch": {"notes": ["C0", "B4"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": 2, "limit": -1}]
+  }
+}

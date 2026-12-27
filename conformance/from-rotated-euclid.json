@@ -1,0 +1,17 @@
+{
+  "case": "from-rotated-euclid",
+  "description": "And the hits of a `euclid`.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"rotate": [{"euclid": [3, 8]}, 1]}, "cycle": [0, 1, 2, 3, -1, -2, -3]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 112, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60, 64, 67, 70, 73, 76, 80, 83, 86, 89, 92, 96, 99, 102, 105, 108], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [1, 4, 7, 9, -1, -4, -7, 1, 4, 7, 9, -1, -4, -7, 1, 4, 7, 9, -1, -4, -7, 1, 4, 7, 9, -1, -4, -7, 1, 4, 7, 9, -1, -4, -7]}
+    }
+  }
+}

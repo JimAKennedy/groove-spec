@@ -1,0 +1,17 @@
+{
+  "case": "malformed-law-any-beside-a-pitch-statement",
+  "description": "A lane's steps are chosen by a statement or by a law.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [0]}},
+      {"law": {"lane": "cello", "pitch": "any", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/2"}]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "case": "length-where-unreduced",
+  "description": "A `use` and an `else` are compared reduced, as the items of a cycle are, and a place may be a level of the meter.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"length": {"lane": "cello", "where": [{"use": "2/4", "in": {"meter": "bar"}}], "else": "2/16"}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "length": ["1/2", "1/8", "1/8", "1/8", "1/8"], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "length": ["1/2", "1/8", "1/8", "1/8", "1/8", "1/2", "1/8", "1/8", "1/8", "1/8"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

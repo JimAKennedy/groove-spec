@@ -1,0 +1,22 @@
+{
+  "case": "capability-law-length-enough",
+  "description": "And an engine that lists the kinds plays it.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "length": {"1/2": 1, "1/8": 2, "1/16": 5}}},
+      {"law": {"lane": "cello", "dynamic": {"ff": 1, "mf": 4, "pp": 3}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue"], "lengths": true, "dynamics": true, "laws": ["length", "dynamic"]},
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "laws": [{"length": {"1/16": 5, "1/8": 2, "1/2": 1}, "key": "6552d7467ff83f21"}, {"dynamic": {"mf": 4, "pp": 3, "ff": 1}, "key": "08f6ef90c9a403a2"}], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "length": ["1/16", "1/16", "1/16", "1/16", "1/16", "1/16", "1/8", "1/8", "1/16", "1/16"], "dynamic": ["mf", "mf", "pp", "mf", "pp", "mf", "pp", "pp", "pp", "pp"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

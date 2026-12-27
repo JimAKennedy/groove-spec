@@ -1,0 +1,16 @@
+{
+  "case": "capability-origin-after-the-period",
+  "description": "What an origin needs is told last of all that its play needs.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"cells": [3, 2]}, "accent": {"residue": [5, [0]]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [0, 2, 1, -1]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["residue"], "accent": false, "pulses": ["1/8"], "maxPeriod": 4},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "accent", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pulse", "name": "1/16", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "period", "name": "", "needs": 10, "limit": 4}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-origin", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "union", "needs": 0, "limit": 0}]
+  }
+}

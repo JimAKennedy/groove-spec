@@ -1,0 +1,15 @@
+{
+  "case": "invalid-from-after-a-later-play",
+  "description": "Every play is evaluated before any `from`.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"pitch": {"lane": "cello", "from": {"residue": [100, [50]]}, "cycle": [0]}},
+      {"play": {"lane": "cello", "pattern": {"residue": [0, [0]]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/play/pattern"}]
+  }
+}

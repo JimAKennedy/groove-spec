@@ -1,0 +1,15 @@
+{
+  "case": "malformed-length-a-string",
+  "description": "The statement's value is an object.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}, "hat": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"length": "1/8"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/length"}]
+  }
+}

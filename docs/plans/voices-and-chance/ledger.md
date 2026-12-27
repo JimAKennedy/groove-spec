@@ -225,7 +225,7 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Vision:** A person can write a scale as a sieve, let a law or a cycle choose from it, and hear the
 harmony turn when the next passage has other moduli.
 **Branch:** milestone/M010-pitch
-**Status:** planned
+**Status:** done
 **Demo:** A lane of notes a quarter tone apart, drawn from a sieve on 8 and 5 and then from one on 11 and 13 with the same
 seed, in a MIDI file that sounds at the right pitches.
 
@@ -239,57 +239,64 @@ pitch. S03 depends on S02 because the example engine plays all three.
 **Depends:** M009/S03
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M010-S01.md
-**Status:** open
+**Plan:** M010-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: how an origin is written, how a member of a sieve is numbered, and what a sieve with no member in range means
-- [ ] A law or a cycle chooses from the members of a pattern within the lane's range
-- [ ] Two ways of writing one sieve give the same notes
-- [ ] A sieve on 11, 13, 17, 19 and 23 can be chosen from, without listing its period
-- [ ] What is said of Xenakis's practice has been checked against a published source, or is not a case
+- [x] The design settles, and the owner approves before code: how an origin is written, how a member of a sieve is numbered, and what a sieve with no member in range means
+- [x] A law or a cycle chooses from the members of a pattern within the lane's range
+- [x] Two ways of writing one sieve give the same notes
+- [x] A sieve on 11, 13, 17, 19 and 23 can be chosen from, without listing its period
+- [x] A law in a passage can draw as it would in another passage, so one line can be heard in two sieves
+- [x] What is said of Xenakis's practice has been checked against a published source, or is not a case
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC25 | A lane's pitch has an origin and a range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `open` |
-| VC26 | A pitch is chosen from a sieve, by a law or in turn (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC27 | Moduli change from one passage to the next (Step 4). Partly there: patterns do already | `conformance/`, `README.md` | The milestone's demo as a case, under token `conformance` | `open` |
-| VC28 | Whether a number is in a sieve is found without its period (Step 4) | `src/`, `include/groovespec/` | Token `unit` over sieves beyond the limit | `open` |
+| VC25 | A lane's pitch has an origin and a range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `done` |
+| VC26 | A pitch is chosen from a sieve, by a law or in turn (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC27 | Moduli change from one passage to the next (Step 4). Partly there: patterns do already | `conformance/`, `README.md` | The milestone's demo as a case, under token `conformance` | `done` |
+| VC39 | `like`: a law draws as if it stood in another passage (added by the owner, 2026-12-27) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC28 | Whether a number is in a sieve is found without its period (Step 4) | `src/`, `include/groovespec/` | Token `unit` over sieves beyond the limit | `done` |
 
 ### Slice M010/S02 — Notes have length and loudness
 
 **Depends:** M010/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, random
 **Evidence:** evidence/M010-S02.md
-**Status:** open
+**Plan:** M010-S02-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A lane can give its notes lengths, and one that does not is unchanged
-- [ ] A lane can declare a range of loudness and choose from it, and the design says how that stands beside accents
-- [ ] An engine declares both, and refuses what it lacks
+- [x] A lane can give its notes lengths, and one that does not is unchanged
+- [x] A lane can declare a range of loudness and choose from it, and the design says how that stands beside accents
+- [x] An engine declares both, and refuses what it lacks
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC29 | Notes have a length (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC30 | Dynamics are chosen from a declared range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC29 | Notes have a length (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC30 | Dynamics are chosen from a declared range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 
 ### Slice M010/S03 — The example engine plays pitches
 
 **Depends:** M010/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples
 **Evidence:** evidence/M010-S03.md
-**Status:** open
+**Plan:** M010-S03-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Pitches, lengths and dynamics are written to MIDI, and one finer than a semitone sounds at its pitch
-- [ ] What the engine cannot write is refused
-- [ ] The owner has heard the demo
+- [x] Pitches, lengths and dynamics are written to MIDI, and one finer than a semitone sounds at its pitch
+- [x] What the engine cannot write is refused
+- [x] A hit in the JavaScript module says its voice, step, length and dynamic, drawn or not
+- [x] The owner has heard the demo
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC31 | Melodic MIDI (Proposed milestones) | `examples/midi-engine/` | Token `examples`, the file read back | `open` |
+| VC31 | Melodic MIDI (Proposed milestones) | `examples/midi-engine/` | Token `examples`, the file read back | `done` |
+| VC40 | The JavaScript module says what each hit takes (added by the owner, 2026-12-27) | `web/` | Token `wasm`, its hits compared with `hitAt` | `done` |
 
 ## Milestone M011 — A field can change as it plays
 

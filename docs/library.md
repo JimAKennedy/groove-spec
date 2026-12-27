@@ -205,15 +205,17 @@ declaration:
 <!-- from: examples/midi-engine/engine.cpp region:declare -->
 ```cpp
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 5,
+  return R"({"capabilitiesVersion": 6,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
                "complement", "rotate", "ref"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
- "laws": ["keep", "voice", "pitch"],
+ "laws": ["keep", "voice", "pitch", "length", "dynamic"],
  "maxVoices": 16,
- "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
+ "pitch": {"range": [-48, 48], "notes": ["C0", "G9"]},
+ "lengths": true,
+ "dynamics": true,
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,
@@ -229,7 +231,7 @@ nothing. The loop is otherwise the one above. This is the line in `engine.h`, wh
 <!-- from: examples/midi-engine/engine.h region:hit -->
 ```cpp
 if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
-  play(noteOf(tick, p.line->track, hit->level, hit->voice, hit->step));
+  play(noteOf(tick, *p.line, *hit));
 ```
 
 - **`voice`** counts in `PerformedLane::voices`, the names the lane gives its sounds, so `lane.voices[hit->voice]` is `"open"`. Match
@@ -238,7 +240,15 @@ if (const auto hit = groovespec::hitAt(*p.line->lane, p.pulse, p.line->playing))
 - **`step`** is 0 for the lane's own sound. `PerformedLane::unit` is how far apart two steps are, as a fraction of an octave, so
   a hit's frequency is `own * std::exp2(double(hit->step) * lane.unit->num / lane.unit->den)`. It is empty for a lane that no
   statement tunes.
-- A `TimedHit` from `hitsOf` has the same two members. <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
+- **`origin`** of a `PerformedLane` is there when the lane plays notes: the note at step 0, in semitones from middle C, and `noteName` gives its name. The
+  frequency is then `middleC * std::exp2(*lane.origin / 12.0 + double(hit->step) * lane.unit->num / lane.unit->den)`, with the frequency you give middle C.
+  To take such lanes, add your lowest and highest note to `"pitch"`, as `"notes": ["C0", "G9"]`, with `capabilitiesVersion` 6. You may then
+  leave out `units` and `range` if you have no such limits. <!-- [verified: Capabilities.ReadsAndDescribesTheNotesAnEnginePlays] -->
+- **`length`** and **`dynamic`** are there where the lane says how long its notes last and how loud they are. `length` is a `Pulse`, a fraction of a whole note. Stop the
+  note after it, or when the lane's next hit sounds, whichever is sooner, and at the end of the piece. `dynamic` is a `Dynamic`, one of the eight marks from `ppp`
+  to `fff`, and `toString` writes it. An accent is a stress upon it: of two hits with the same mark, the one with an accent is louder. To take such lanes, add
+  `"lengths": true` and `"dynamics": true` to your declaration, with `capabilitiesVersion` 6. <!-- [verified: Length.WhatAnEngineDeclares] -->
+- A `TimedHit` from `hitsOf` has the same members. <!-- [verified: Length.HitsOfAnEntryAreAsHitAt] --> <!-- [verified: Voice.HitsOfAnEntryAreAsHitAt] -->
   <!-- [verified: Pitch.HitsOfAnEntryAreAsHitAt] -->
 
 ## Add chance
@@ -274,7 +284,7 @@ this library, they show that you use it rightly. If it does not, they are how yo
 | `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, whose `pitch` is a `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
 | `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Accent`, `Process`, `Tuning`, `Choice`, `Law` with its `Chance` or its `Weight`s, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
 | `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate` and `ref`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
-| `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
+| `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `within`, the numbers of a range that a pattern contains, for a scale, `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
 | `onsets.h` | `Onsets`, a period and the pulses in it. `reduce` gives its shortest period, and `sameRhythm` compares two however they were written |
 | `pulse.h` | `Pulse` and `Time`, both fractions of a whole note |
 

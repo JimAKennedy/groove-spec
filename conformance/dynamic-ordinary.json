@@ -1,0 +1,18 @@
+{
+  "case": "dynamic-ordinary",
+  "description": "And one that lists dynamics a mark.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "dynamic": ["mf", "mf", "mf", "mf", "mf"], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "dynamic": ["mf", "mf", "mf", "mf", "mf", "mf", "mf", "mf", "mf", "mf"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

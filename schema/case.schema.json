@@ -275,6 +275,11 @@
           "type": "string",
           "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
         },
+        "origin": {
+          "$comment": "As a result gives it: with a sharp and never a flat.",
+          "type": "string",
+          "pattern": "^(?:[CDFGA]#?|[EB])[0-9]$"
+        },
         "pitch": {
           "type": "array",
           "items": {
@@ -335,6 +340,39 @@
               "key": {
                 "type": "string",
                 "pattern": "^[0-9a-f]{16}$"
+              },
+              "length": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
+              },
+              "dynamic": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "enum": [
+                    "ppp",
+                    "pp",
+                    "p",
+                    "mp",
+                    "mf",
+                    "f",
+                    "ff",
+                    "fff"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                }
               }
             },
             "required": [
@@ -356,6 +394,16 @@
                 "required": [
                   "pitch"
                 ]
+              },
+              {
+                "required": [
+                  "length"
+                ]
+              },
+              {
+                "required": [
+                  "dynamic"
+                ]
               }
             ],
             "dependentRequired": {
@@ -363,6 +411,28 @@
                 "keep"
               ]
             }
+          }
+        },
+        "length": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+          }
+        },
+        "dynamic": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ppp",
+              "pp",
+              "p",
+              "mp",
+              "mf",
+              "f",
+              "ff",
+              "fff"
+            ]
           }
         }
       },
@@ -375,6 +445,9 @@
       "additionalProperties": false,
       "dependentRequired": {
         "pitch": [
+          "pitchUnit"
+        ],
+        "origin": [
           "pitchUnit"
         ]
       }
@@ -566,8 +639,11 @@
                 "process",
                 "voices",
                 "pitch",
+                "pitch-origin",
                 "pitch-unit",
                 "pitch-range",
+                "lengths",
+                "dynamics",
                 "law"
               ]
             },
@@ -783,6 +859,28 @@
           "type": "array",
           "items": {
             "type": "integer"
+          }
+        },
+        "length": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
+          }
+        },
+        "dynamic": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ppp",
+              "pp",
+              "p",
+              "mp",
+              "mf",
+              "f",
+              "ff",
+              "fff"
+            ]
           }
         }
       },

@@ -1,0 +1,20 @@
+{
+  "case": "law-dynamic",
+  "description": "And the mark.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "dynamic": {"ff": 1, "mf": 4, "pp": 3}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "laws": [{"dynamic": {"mf": 4, "pp": 3, "ff": 1}, "key": "08f6ef90c9a403a2"}], "sounds": {"from": 0, "to": 64, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60], "dynamic": ["mf", "mf", "pp", "mf", "pp", "mf", "pp", "pp", "pp", "pp", "mf", "ff", "pp", "mf", "pp", "pp", "ff", "mf", "pp", "pp"]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

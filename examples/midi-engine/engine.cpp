@@ -17,15 +17,17 @@ using groovespec::Time;
 
 // region:declare
 std::string_view declaration() {
-  return R"({"capabilitiesVersion": 5,
+  return R"({"capabilitiesVersion": 6,
  "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
                "complement", "rotate", "ref"],
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
- "laws": ["keep", "voice", "pitch"],
+ "laws": ["keep", "voice", "pitch", "length", "dynamic"],
  "maxVoices": 16,
- "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
+ "pitch": {"range": [-48, 48], "notes": ["C0", "G9"]},
+ "lengths": true,
+ "dynamics": true,
  "maxLanes": 16,
  "maxPeriod": 4096,
  "arrangement": true,
@@ -91,10 +93,11 @@ std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& la
                      " pulses in one entry");
     std::size_t track = 0;
     while (track < song.tracks.size() && song.tracks[track].name != lane.name) ++track;
-    if (track == song.tracks.size()) song.tracks.push_back(Track{lane.name, lane.stratum, {}, false});
+    if (track == song.tracks.size()) song.tracks.push_back(Track{lane.name, lane.stratum, {}});
     // One entry may choose where another does not.
     if (!lane.voices.empty()) song.tracks[track].voices = lane.voices;
-    if (lane.unit) song.tracks[track].tuned = true;
+    if (lane.unit) song.tracks[track].unit = lane.unit;
+    if (lane.origin) song.tracks[track].origin = lane.origin;
     song.lines.push_back(
         Line{&lane, track, start.num * (parts / start.den), step, parts, pulses, playing});
   }
@@ -107,11 +110,27 @@ std::int64_t Line::tickOf(std::int64_t pulse) const {
   return nearestTick(start + pulse * step, parts);
 }
 
-Note noteOf(std::int64_t tick, std::size_t track, std::int32_t level, std::int32_t voice,
-            std::int64_t step) {
-  constexpr int kVelocities[] = {72, 120, 104, 88};  // no accent, then the strongest first
-  // The declaration says 3 levels, and steps from -48 to 48.
-  return Note{tick, track, kVelocities[level], voice, static_cast<int>(step)};
+int velocityOf(std::int32_t level, std::optional<groovespec::Dynamic> dynamic) {
+  // The declaration says 3 levels. No accent is first, and then the strongest.
+  if (!dynamic) {
+    constexpr int kVelocities[] = {72, 120, 104, 88};
+    return kVelocities[level];
+  }
+  constexpr int kMarks[] = {16, 30, 44, 58, 72, 86, 99, 112};  // from ppp to fff
+  constexpr int kAccents[] = {0, 15, 10, 5};                   // which leaves room above fff
+  return kMarks[static_cast<int>(*dynamic)] + kAccents[level];
+}
+
+std::int64_t ticksOf(const PerformedLane& lane, std::optional<groovespec::Pulse> length) {
+  if (!length && !lane.origin) return 0;
+  // A lane of notes that does not say how long they last holds each for a pulse.
+  std::int64_t num = length ? length->num : lane.pulse.num, den = length ? length->den : lane.pulse.den;
+  if (num / den >= kLongest) return kLongest * kTicksPerWhole;
+  const std::int64_t whole = num / den;
+  num %= den;
+  // Its parts can be anything within 64 bits. Those that are too fine to matter are dropped.
+  while (den > kFinest) num /= 2, den /= 2;
+  return std::max<std::int64_t>(whole * kTicksPerWhole + nearestTick(num, den), 1);
 }
 
 std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length,
@@ -182,8 +201,7 @@ std::variant<std::vector<Note>, Refused> playAhead(const Song& song) {
     if (const auto* error = std::get_if<groovespec::Error>(&hits))
       return Refused{false, {{error->message}}};
     for (const groovespec::TimedHit& hit : std::get<std::vector<groovespec::TimedHit>>(hits))
-      notes.push_back(noteOf(nearestTick(hit.at.num, hit.at.den), line.track, hit.level, hit.voice,
-                             hit.step));
+      notes.push_back(noteOf(nearestTick(hit.at.num, hit.at.den), line, hit));
   }
   std::stable_sort(notes.begin(), notes.end(), [](const Note& a, const Note& b) {
     return std::tie(a.tick, a.track) < std::tie(b.tick, b.track);

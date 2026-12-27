@@ -1,0 +1,43 @@
+{"schemaVersion": 6,
+ "title": "Two fields",
+ "comment": "One cello line in quarter tones over a drum: eight bars in one scale and then eight in another, and both again, shorter. `like` makes it the same line.",
+ "seed": 10,
+ "meter": "4/4",
+ "ensemble": {"lanes": {
+   "cello": {"pulse": "1/8",
+             "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-16, 24]},
+             "lengths": ["1/4", "1/8", "1/2"],
+             "dynamics": ["mf", "p", "f"]},
+   "kick": {"pulse": "1/16", "dynamics": ["mf", "p"]},
+   "rim": {"pulse": "1/16", "dynamics": ["pp", "mp"]}}},
+ "patterns": {
+   "field_a": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]},
+   "field_b": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]},
+   "line": {"fixed": [0, 3, 5, 6, 8, 11, 14], "steps": 16},
+   "ends": {"residue": [16, [14]]},
+   "steady": {"fixed": [0, 6, 10], "steps": 16},
+   "ticks": {"euclid": [7, 16]}},
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "cello", "pattern": {"ref": "line"}, "accent": {"residue": [16, [0]]}}},
+     {"law": {"lane": "cello", "pitch": "any", "from": {"ref": "field_a"}, "loop": {"bars": 4}, "again": "repeat"}},
+     {"length": {"lane": "cello", "where": [{"use": "1/2", "in": {"ref": "ends"}}, {"use": "1/8", "in": {"residue": [16, [5]]}}], "else": "1/4"}},
+     {"dynamic": {"lane": "cello", "cycle": ["f", "mf", "p", "mf", "f", "mf", "p"]}},
+     {"play": {"lane": "kick", "pattern": {"ref": "steady"}, "accent": {"meter": "bar"}}},
+     {"dynamic": {"lane": "kick", "cycle": ["mf", "p", "p"]}},
+     {"play": {"lane": "rim", "pattern": {"ref": "ticks"}}},
+     {"dynamic": {"lane": "rim", "where": [{"use": "mp", "in": {"residue": [8, [4]]}}], "else": "pp"}}]},
+   "B": {"statements": [
+     {"play": {"lane": "cello", "pattern": {"ref": "line"}, "accent": {"residue": [16, [0]]}}},
+     {"law": {"lane": "cello", "pitch": "any", "from": {"ref": "field_b"}, "loop": {"bars": 4}, "again": "repeat", "like": "A"}},
+     {"length": {"lane": "cello", "where": [{"use": "1/2", "in": {"ref": "ends"}}, {"use": "1/8", "in": {"residue": [16, [5]]}}], "else": "1/4"}},
+     {"dynamic": {"lane": "cello", "cycle": ["f", "mf", "p", "mf", "f", "mf", "p"]}},
+     {"play": {"lane": "kick", "pattern": {"ref": "steady"}, "accent": {"meter": "bar"}}},
+     {"dynamic": {"lane": "kick", "cycle": ["mf", "p", "p"]}},
+     {"play": {"lane": "rim", "pattern": {"ref": "ticks"}}},
+     {"dynamic": {"lane": "rim", "where": [{"use": "mp", "in": {"residue": [8, [4]]}}], "else": "pp"}}]}},
+ "arrangement": [
+   {"passage": "A", "bars": 8},
+   {"passage": "B", "bars": 8},
+   {"passage": "A", "bars": 4},
+   {"passage": "B", "bars": 4}]}

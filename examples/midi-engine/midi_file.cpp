@@ -2,6 +2,7 @@
 #include "midi_file.h"
 
 #include <algorithm>
+#include <map>
 
 namespace midi_engine {
 namespace {
@@ -62,8 +63,13 @@ std::string midiFile(const MidiSong& song) {
   out += track(std::move(tempo), song.ticks);
   for (const MidiTrack& t : song.tracks) {
     std::vector<Event> events{meta(0, 0x03, t.name)};
-    for (const MidiTrack::Program& p : t.programs)
+    for (const MidiTrack::Program& p : t.programs) {
       events.push_back(Event{0, bytes(0xC0 + p.channel - 1, 1) + bytes(p.number, 1)});
+      // That the wheel bends by 2 semitones, which most synthesizers take for granted, and then no more settings.
+      for (const auto& [control, value] : {std::pair(101, 0), std::pair(100, 0), std::pair(6, 2), std::pair(38, 0), std::pair(101, 127), std::pair(100, 127)})
+        events.push_back(Event{0, bytes(0xB0 + p.channel - 1, 1) + bytes(control, 1) + bytes(value, 1)});
+    }
+    std::map<int, int> bends;  // where each channel's wheel is
     const auto note = [&](int status, std::int64_t tick, const MidiNote& n, int velocity) {
       events.push_back(Event{tick, bytes(status + n.channel - 1, 1) + bytes(n.number, 1) + bytes(velocity, 1)});
     };
@@ -72,6 +78,11 @@ std::string midiFile(const MidiSong& song) {
       const MidiNote& n = t.notes[i];
       std::int64_t end = n.end;
       if (i + 1 < t.notes.size()) end = std::min(end, t.notes[i + 1].start);
+      if (int& bend = bends[n.channel]; bend != n.bend) {
+        bend = n.bend;
+        const int wheel = 2 * kBends + bend;
+        events.push_back(Event{n.start, bytes(0xE0 + n.channel - 1, 1) + bytes(wheel % 128, 1) + bytes(wheel / 128, 1)});
+      }
       note(0x90, n.start, n, n.velocity);
       note(0x80, end, n, 0);
     }

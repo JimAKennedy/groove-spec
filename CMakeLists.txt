@@ -34,7 +34,7 @@ else()
           "Unknown GROOVESPEC_SANITIZER '${GROOVESPEC_SANITIZER}'; use 'asan' or leave it empty")
 endif()
 
-add_library(groovespec STATIC src/pattern.cpp src/onsets.cpp src/evaluate.cpp)
+add_library(groovespec STATIC src/pattern.cpp src/onsets.cpp src/evaluate.cpp src/sieve.cpp)
 add_library(groovespec::groovespec ALIAS groovespec)
 target_include_directories(groovespec PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)

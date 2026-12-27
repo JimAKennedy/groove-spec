@@ -1,0 +1,17 @@
+{
+  "case": "capability-dynamic-period",
+  "description": "The marks have their part in the period an engine must hold.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"dynamic": {"lane": "cello", "cycle": ["pp", "ff"]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue"], "lengths": true, "dynamics": true, "maxPeriod": 16},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "period", "name": "", "needs": 32, "limit": 16}]
+  }
+}

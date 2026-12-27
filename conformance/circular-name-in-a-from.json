@@ -1,0 +1,16 @@
+{
+  "case": "circular-name-in-a-from",
+  "description": "A `from` whose names go round.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "patterns": {"a": {"rotate": [{"ref": "b"}, 1]}, "b": {"complement": {"ref": "a"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"ref": "a"}, "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "circular-name", "pointer": "/statements/1/pitch/from", "name": "a"}]
+  }
+}

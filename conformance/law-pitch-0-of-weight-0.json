@@ -1,0 +1,18 @@
+{
+  "case": "law-pitch-0-of-weight-0",
+  "description": "A step with the weight 0 is not given, step 0 as any other.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": {"1": 1, "0": 0}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/24", "origin": "C3", "laws": [{"pitch": {"1": 1}, "key": "31b5e910b135ea85"}], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "pitch": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}}
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case": "malformed-lengths-twice",
+  "description": "A length is listed once.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/8", "1/4", "1/8"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/lengths/2"}]
+  }
+}

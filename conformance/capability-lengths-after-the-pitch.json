@@ -1,0 +1,17 @@
+{
+  "case": "capability-lengths-after-the-pitch",
+  "description": "They come last of all that the play needs.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "lengths": ["1/16", "1/8", "1/2"], "dynamics": ["mf", "pp", "ff"], "voices": ["bow", "pluck"], "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "cycle": [0, 7]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue"], "maxPeriod": 4, "accent": false},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "period", "name": "", "needs": 32, "limit": 4}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-origin", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "lengths", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "dynamics", "name": "", "needs": 0, "limit": 0}]
+  }
+}

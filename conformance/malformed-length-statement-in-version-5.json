@@ -1,0 +1,15 @@
+{
+  "case": "malformed-length-statement-in-version-5",
+  "description": "So does the statement.",
+  "document": {
+    "schemaVersion": 5,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16"}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"length": {"lane": "cello", "cycle": ["1/8"]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/length"}]
+  }
+}

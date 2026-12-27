@@ -1,0 +1,18 @@
+{
+  "case": "from-names",
+  "description": "A scale may be built from names, which are read as in any pattern.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "patterns": {"both": {"union": [{"ref": "low"}, {"rotate": [{"ref": "low"}, 4]}]}, "low": {"residue": [9, [2]]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"ref": "both"}, "cycle": [0, 1, 2, -1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 64, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [2, 6, 11, -3, 2, 6, 11, -3, 2, 6, 11, -3, 2, 6, 11, -3, 2, 6, 11, -3]}
+    }
+  }
+}

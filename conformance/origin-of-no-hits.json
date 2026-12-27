@@ -1,0 +1,16 @@
+{
+  "case": "origin-of-no-hits",
+  "description": "A lane with an `origin` and no hits gives no steps, and its unit and its origin still.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "A4", "range": [-12, 12]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [0, 8]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 8, "onsets": [], "accented": [], "pitchUnit": "1/12", "origin": "A4", "pitch": []}
+    }
+  }
+}

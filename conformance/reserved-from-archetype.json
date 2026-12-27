@@ -1,0 +1,16 @@
+{
+  "case": "reserved-from-archetype",
+  "description": "A reserved construct in a `from` is reported by its name.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}, "b": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"archetype": "scale"}, "cycle": [0]}},
+      {"play": {"lane": "b", "pattern": {"archetype": "x"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unsupported", "pointer": "/statements/1/pitch/from/archetype", "construct": "archetype"}, {"kind": "unsupported", "pointer": "/statements/2/play/pattern/archetype", "construct": "archetype"}]
+  }
+}

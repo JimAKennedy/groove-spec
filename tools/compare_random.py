@@ -37,13 +37,16 @@ KINDS = ("malformed", "unsupported", "invalid-argument", "unknown-name", "circul
 PULSES = ("1/16", "1/16", "1/8", "1/12", "2/32", "3/16", "1/4")
 OPERATORS = ("euclid", "residue", "cells", "fixed", "union", "intersect", "complement", "rotate", "ref")
 PROCESSES = ("break", "construction", "reduction", "phase-shift-lock")
+LENGTHS = ("1/16", "1/8", "3/16", "1/4", "1/2", "1/1", "2/1")  # reduced, as a law's keys are
+MARKS = ("ppp", "pp", "p", "mp", "mf", "f", "ff", "fff")
 RESERVED = ("role", "relation", "section", "require", "prefer", "lock")
 # What a value is changed to when a spec is broken. None is large: Python has no limits of its own.
 ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], [1, 1], {}, {"bars": 1},
        {"ref": "p0"}, {"euclid": [3, 8]}, {"meter": "bar"})
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
-        "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "again", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid")
+        "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "again", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid",
+        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic")
 
 
 class Writer:
@@ -51,13 +54,21 @@ class Writer:
 
     def __init__(self, r):
         self.r = r
-        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 5, 5))
+        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 5, 6, 6, 6, 6))
+        self.passages = []
         self.names = ["p%d" % i for i in range(r.randrange(4))]
         self.lanes = r.sample(["kick", "snare", "hat", "toms"], r.randint(1, 4))
         self.voices = {lane: r.sample(("low", "mid", "high", "open", "p0"), r.randint(1, 4))
                        for lane in self.lanes if self.version >= 4 and self.chance(50)}
         self.tunings = {lane: (r.choice(("1/12", "2/24", "1/24", "3/2")), -r.randint(0, 4), r.randint(0, 4))
                         for lane in self.lanes if self.version >= 4 and self.chance(50)}
+        if self.version >= 6:  # wider, so that a scale has members
+            self.tunings = {lane: (r.choice(("1/12", "1/24", "1/31", "3/2")), -r.randint(0, 24), r.randint(0, 24))
+                            for lane in self.tunings}
+        self.lists = {key: {lane: r.sample(some, r.randint(1, 4)) for lane in self.lanes if self.version >= 6 and self.chance(40)}
+                      for key, some in (("length", LENGTHS), ("dynamic", MARKS))}
+        self.origins = {lane: r.choice("ABCDEFG") + r.choice(("", "", "#", "b")) + str(r.randint(0, 9) if self.chance(30) else 3)
+                        for lane in self.tunings if self.version >= 6 and self.chance(60)}
 
     def chance(self, percent):
         return self.r.random() * 100 < percent
@@ -123,7 +134,33 @@ class Writer:
 
     def pitch(self, lane, metered):
         _, low, high = self.tunings[lane]
+        if self.scaled():
+            made = self.choice("pitch", lane, metered, lambda: self.member(lane))
+            made["pitch"]["from"] = self.scale()
+            made["pitch"] = self.shuffled(made["pitch"])
+            return made
         return self.choice("pitch", lane, metered, lambda: self.r.randint(low, high) if self.chance(99.7) else high + 1)
+
+    def listed(self, kind, lane, metered):
+        names = self.lists[kind][lane]
+        return self.choice(kind, lane, metered, lambda: self.r.choice(names) if self.chance(99.7) else "1/3")
+
+    def scaled(self):
+        return self.chance(50 if self.version >= 6 else 0.2)
+
+    def scale(self):
+        """A pattern, most often a sieve with a member in most ranges."""
+        r = self.r
+        if self.chance(30):
+            return self.pattern()
+        moduli = [r.choice((2, 3, 5, 7, 8, 11, 13)) for _ in range(r.randint(1, 3))]
+        parts = [{"residue": [n, r.sample(range(n), r.randint(1, max(1, n // 3)))]} for n in moduli]
+        return parts[0] if len(parts) == 1 else {r.choice(("union", "union", "union", "intersect")): parts}
+
+    def member(self, lane):
+        """The number of a member that most scales have in the lane's range."""
+        _, low, high = self.tunings[lane]
+        return self.r.randint(-(-low // 10), high // 10) if self.chance(98) else self.r.randint(low, high)
 
     def choice(self, key, lane, metered, one):
         r = self.r
@@ -146,6 +183,8 @@ class Writer:
             law["loop"] = {"bars": r.choice((2, 4, 6, 8, 12, 48) if self.chance(90) else (1, 3, 7, 2**40, 2**59, 2**62))}
         if self.chance(99.7 if in_passage else 0.2):
             law["again"] = r.choice(("repeat", "redraw"))
+        if self.version >= 6 and self.chance(30 if in_passage else 0.2):
+            law["like"] = r.choice("ABC") if self.chance(20) else r.choice(self.passages or "A")
         if self.chance(0.5):
             law[r.choice(("keep", "voice", "pitch", "loop", "again"))] = self.odd()
         return {"law": self.shuffled(law)}
@@ -155,13 +194,21 @@ class Writer:
         r = self.r
         if kind == "voice":
             known = self.voices[lane]
+        elif kind != "pitch":
+            known = self.lists[kind][lane]
         else:
             known = [str(step) for step in range(self.tunings[lane][1], self.tunings[lane][2] + 1)]
+        rest = {}
+        if kind == "pitch" and self.scaled():
+            rest["from"] = self.scale()
+            known = sorted({str(self.member(lane)) for _ in range(6)})
+        if kind == "pitch" and self.chance(30 if self.version >= 6 else 0.2):
+            return self.rest_of_law({"lane": lane, "pitch": "any", **rest}, metered, in_passage)
         most = r.choice((1, 3, 8, 100, 2**29))
         law = {each: r.randint(0, most) for each in r.sample(known, r.randint(1, len(known)))}
         if not any(law.values()) and self.chance(95):
             law[r.choice(list(law))] = 1
-        return self.rest_of_law({"lane": lane, kind: law}, metered, in_passage)
+        return self.rest_of_law({"lane": lane, kind: law, **rest}, metered, in_passage)
 
     def shuffled(self, members):
         """The same object with its keys in another order, now and then."""
@@ -208,6 +255,12 @@ class Writer:
                     choices.append(self.weights(kind, lane, metered, not every_lane))
                 elif self.chance(60):
                     choices.append(one(lane, metered))
+        for kind, lists in self.lists.items():
+            for lane in lists:
+                if self.chance(40):
+                    choices.append(self.weights(kind, lane, metered, not every_lane))
+                elif self.chance(50):
+                    choices.append(self.listed(kind, lane, metered))
         r.shuffle(choices)
         statements += choices
         if self.chance(2):
@@ -237,7 +290,13 @@ class Writer:
                 lanes[lane]["voices"] = self.voices[lane]
             if lane in self.tunings:
                 unit, low, high = self.tunings[lane]
-                lanes[lane]["pitch"] = self.shuffled({"unit": unit + " octave", "range": [low, high]})
+                origin = {"origin": self.origins[lane]} if lane in self.origins else {}
+                lanes[lane]["pitch"] = self.shuffled({"unit": unit + " octave", **origin, "range": [low, high]})
+            for kind, lists in self.lists.items():
+                if lane in lists:
+                    lanes[lane][kind + "s"] = [
+                        "%d/%d" % (2 * int(each.split("/")[0]), 2 * int(each.split("/")[1])) if "/" in each and self.chance(20) else each
+                        for each in lists[lane]]
         spec["ensemble"] = {"lanes": lanes}
         if self.names:
             spec["patterns"] = {name: self.pattern() for name in self.names}
@@ -247,7 +306,8 @@ class Writer:
             spec["statements"] = self.statements(metered, True)
             return self.shuffled(spec)
         passages, in_bars = {}, {}
-        for name in r.sample("ABC", r.randint(1, 3)):
+        self.passages = r.sample("ABC", r.randint(1, 3))
+        for name in self.passages:
             own = self.chance(25)
             passages[name] = self.comment({"meter": self.meter()} if own else {})
             passages[name]["statements"] = self.statements(metered or own, False)
@@ -265,7 +325,7 @@ class Writer:
 
     def declaration(self):
         r = self.r
-        version = r.randint(1, 5)
+        version = r.choice((1, 2, 3, 4, 5, 6, 6, 6))
         made = {"capabilitiesVersion": version,
                 "operators": [op for op in OPERATORS if self.chance(90)]}
         optional = {"accent": self.chance(80), "maxLanes": r.randint(1, 4), "maxPeriod": r.choice((4, 16, 64, 256)),
@@ -279,8 +339,14 @@ class Writer:
             optional.update(maxVoices=r.randint(1, 4),
                             pitch={"units": [unit + " octave" for unit in r.sample(("1/12", "1/24", "3/2"), r.randint(0, 3))],
                                    "range": [-r.randint(0, 4), r.randint(0, 4)]})
+        if version >= 6:
+            limits = {"units": optional["pitch"]["units"] + ["1/31 octave"], "range": [-r.randint(0, 24), r.randint(0, 24)],
+                      "notes": r.choice((["C0", "G9"], ["C2", "Bb4"], ["F#2", "F#2"], ["B8", "B#8"]))}
+            optional.update(pitch={key: limits[key] for key in limits if self.chance(70)})
+            optional.update(lengths=self.chance(85), dynamics=self.chance(85))
         if version >= 5:
-            optional.update(laws=[kind for kind in ("keep", "voice", "pitch") if self.chance(85)])
+            kinds = ("keep", "voice", "pitch") + (("length", "dynamic") if version >= 6 else ())
+            optional.update(laws=[kind for kind in kinds if self.chance(85)])
         made.update({key: value for key, value in optional.items() if self.chance(50)})
         return made
 
