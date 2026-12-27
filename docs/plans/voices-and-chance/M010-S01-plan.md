@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — Origins, `from`, `any` and `like`, in both evaluators
+- [x] Task 1 — Origins, `from`, `any` and `like`, in both evaluators
 - [ ] Task 2 — One line in two scales: the programs, the README, and the slice closed
 
 ## Definition of Done

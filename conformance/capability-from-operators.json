@@ -1,0 +1,16 @@
+{
+  "case": "capability-from-operators",
+  "description": "The operators of a `from` count for its statement, and come before those of its `where` though written after them.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "where": [{"use": 0, "in": {"cells": [2, 1]}}, {"use": 1, "in": {"complement": {"residue": [5, [0]]}}}], "else": 0, "from": {"intersect": [{"residue": [2, [0]]}, {"complement": {"residue": [3, [0]]}}]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid"], "pitch": {"notes": ["C0", "G9"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "intersect", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "complement", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "cells", "needs": 0, "limit": 0}]
+  }
+}

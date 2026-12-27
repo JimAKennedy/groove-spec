@@ -1,0 +1,17 @@
+{
+  "case": "capability-from-operators-of-names-of-names",
+  "description": "And so are the names it refers to in turn.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "patterns": {"a": {"complement": {"ref": "b"}}, "b": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"ref": "a"}, "cycle": [0]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid"], "pitch": {"notes": ["C0", "G9"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "ref", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "complement", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "union", "needs": 0, "limit": 0}, {"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "operator", "name": "residue", "needs": 0, "limit": 0}]
+  }
+}

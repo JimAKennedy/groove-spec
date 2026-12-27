@@ -18,6 +18,7 @@ using groovespec::Error;
 using groovespec::Missing;
 using groovespec::Problem;
 using groovespec::Pulse;
+using groovespec::Tunable;
 using groovespec::testing::documentText;
 
 Document readDoc(const std::string& text) {
@@ -266,7 +267,18 @@ TEST(Capabilities, DeclarationRefusals) {
       "not json",
       "[]",
       R"({"operators": []})",
-      R"({"capabilitiesVersion": 6, "operators": []})",
+      R"({"capabilitiesVersion": 7, "operators": []})",
+      R"({"capabilitiesVersion": 5, "operators": [], "pitch": {"units": [], "range": [0, 0], "notes": ["C0", "G9"]}})",
+      R"({"capabilitiesVersion": 5, "operators": [], "pitch": {"units": []}})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": []})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": {"units": null}})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": {"range": null}})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": {"notes": "C0"}})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": {"notes": ["C0"]}})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": {"notes": ["C0", "D0", "E0"]}})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": {"notes": [0, 127]}})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": {"notes": ["C0", "C10"]}})",
+      R"({"capabilitiesVersion": 6, "operators": [], "pitch": {"notes": ["C4", "Cb4"]}})",
       R"({"capabilitiesVersion": 3, "operators": [], "maxVoices": 2})",
       R"({"capabilitiesVersion": 4, "operators": [], "maxVoices": 0})",
       R"({"capabilitiesVersion": 4, "operators": [], "maxVoices": "2"})",
@@ -325,6 +337,56 @@ TEST(Capabilities, DeclarationRefusals) {
     ASSERT_NE(e, nullptr) << text;
     EXPECT_EQ(e->kind, Error::Kind::InvalidArgument) << text;
   }
+}
+
+TEST(Capabilities, ReadsAndDescribesTheNotesAnEnginePlays) {
+  const auto pitchOf = [](const std::string& pitch) {
+    auto r = groovespec::readCapabilities(R"({"capabilitiesVersion": 6, "operators": [], "pitch": )" + pitch + "}");
+    const auto* caps = std::get_if<Capabilities>(&r);
+    EXPECT_TRUE(caps && caps->pitch) << pitch;
+    return caps && caps->pitch ? *caps->pitch : Tunable{};
+  };
+  const Tunable every = pitchOf("{}");
+  EXPECT_TRUE(every.anyUnit);
+  EXPECT_EQ(every.low, INT64_MIN);
+  EXPECT_EQ(every.high, INT64_MAX);
+  EXPECT_FALSE(every.notes);
+  const Tunable some = pitchOf(R"({"units": [], "range": [-1, 2], "notes": ["C4", "B#3"]})");
+  EXPECT_FALSE(some.anyUnit);
+  EXPECT_EQ(some.low, -1);
+  EXPECT_EQ(some.high, 2);
+  EXPECT_EQ(some.notes, std::pair(0, 0));
+  EXPECT_EQ(pitchOf(R"({"notes": ["C0", "B9"]})").notes, std::pair(-48, 71));
+  EXPECT_EQ(groovespec::describe(Missing{0, "cello", "pitch-origin", "", 0, 0}),
+            "lane 'cello' plays notes, counted from an origin, which this engine does not support");
+}
+
+TEST(Capabilities, FindsTheFurthestStepOfAnyUnit) {
+  // Beyond the engine's notes on both sides, in units whose parts are the greatest there are.
+  const auto lacks = [](Pulse unit, std::int64_t low, std::int64_t high) {
+    groovespec::Document doc;
+    groovespec::Lane lane{"cello", Pulse{1, 16}, {}};
+    lane.tuning = groovespec::Tuning{unit, low, high, 0};
+    doc.lanes = {lane};
+    doc.plays.push_back(groovespec::Play{0, "cello", groovespec::Pattern::residue(1, {0}), {}});
+    Capabilities engine;
+    engine.operators = {"residue"};
+    engine.pitch = Tunable{{}, 0, 0, true, std::pair(-7, 5)};
+    std::string out;
+    const auto missing = groovespec::check(doc, engine);
+    for (const Missing& m : std::get<std::vector<Missing>>(missing)) out += std::to_string(m.needs) + ">" + std::to_string(m.limit) + " ";
+    return out;
+  };
+  constexpr std::int64_t kMost = INT64_MAX;
+  EXPECT_EQ(lacks(Pulse{1, 12}, -8, 6), "-8>-7 6>5 ");
+  EXPECT_EQ(lacks(Pulse{1, 12}, -7, 5), "");
+  EXPECT_EQ(lacks(Pulse{5, 12}, -9, 9), "-9>-1 9>1 ");
+  EXPECT_EQ(lacks(Pulse{5, 144}, -9, 13), "13>12 ");
+  EXPECT_EQ(lacks(Pulse{5, 144}, -17, 12), "-17>-16 ");
+  EXPECT_EQ(lacks(Pulse{kMost, 1}, -1, 1), "-1>0 1>0 ");
+  // 7 semitones are 7/12 of an octave, and kMost is 7 modulo 12.
+  EXPECT_EQ(lacks(Pulse{1, kMost}, -kMost, kMost),
+            std::to_string(-kMost) + ">" + std::to_string(-(kMost / 12 * 7 + 4)) + " " + std::to_string(kMost) + ">" + std::to_string(kMost / 12 * 5 + 2) + " ");
 }
 
 TEST(Capabilities, ReadsAndDescribesTheKindsOfLaw) {

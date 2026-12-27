@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-from-key-a-word",
+  "description": "`any` is not a member.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": {"any": 1}, "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/pitch/any"}]
+  }
+}

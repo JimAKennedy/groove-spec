@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-from-beside-voice",
+  "description": "And not with `voice`.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}, "voices": ["low", "high"]}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "voice": {"low": 1}, "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law"}]
+  }
+}

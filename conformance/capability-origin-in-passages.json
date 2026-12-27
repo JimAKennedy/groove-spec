@@ -1,0 +1,24 @@
+{
+  "case": "capability-origin-in-passages",
+  "description": "Each passage that plays the lane tells of it, and one that does not says nothing.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}, "hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}]},
+      "B": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [0]}}]},
+      "C": {"statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}, {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [0]}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "B", "bars": 2},
+      {"passage": "C", "bars": 2}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"], "arrangement": true},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "passage": "A", "statement": 0, "lane": "cello", "unsupported": "pitch-origin", "name": "", "needs": 0, "limit": 0}, {"kind": "missing-capability", "passage": "C", "statement": 0, "lane": "cello", "unsupported": "pitch-origin", "name": "", "needs": 0, "limit": 0}]
+  }
+}

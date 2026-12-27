@@ -40,11 +40,15 @@ struct Position {
 };
 
 // How a lane is tuned (design §3.9): the steps from `low` to `high`, each `unit` of an octave
-// from the next, round the drum's own sound at 0.
+// from the next, round step 0, which is the drum's own sound or, where there is one, the note `origin`.
 struct Tuning {
   Pulse unit;  // a fraction of an octave, reduced
   std::int64_t low = 0, high = 0;
+  std::optional<std::int32_t> origin = {};  // in semitones from middle C, -48 to 71
 };
+
+// The name of a note that `Tuning::origin` can hold, as a result gives it: "C#3", never "Db3".
+std::string noteName(std::int32_t semitones);
 
 struct Lane {
   std::string name;
@@ -105,6 +109,10 @@ struct Choice {
   std::vector<Place> where = {};
   std::int64_t otherwise = 0;
   Position at = {};
+  // Of a step alone (design §3.9): the scale whose members the numbers above then count, 0 the
+  // lowest at step 0 or above it.
+  std::optional<Pattern> from = {};
+  Position fromAt = {};
 };
 
 // How likely something is: `num` times in `den`, reduced, from 0/1 to 1/1.
@@ -128,11 +136,17 @@ struct Law {
   // Of `Keep` alone.
   Chance keep = {};               // how likely each hit it concerns is to sound
   std::optional<Accent> in = {};  // the hits it concerns; every one when empty
-  // Of `Voice` and `Pitch`, each at most once, by `of`. Together from 1 to 2147483647.
+  // Of `Voice` and `Pitch`, each at most once, by `of`, or in the order written where there is a
+  // `from`. Together from 1 to 2147483647.
   std::vector<Weight> weights = {};
   std::optional<std::int64_t> loop = {};  // how many bars are drawn and played round, at least 1; empty for no loop
   std::optional<Again> again = {};  // what it does when its passage plays again; empty at the root, and there alone
   Position at = {};
+  // Of `Pitch` alone.
+  std::optional<Pattern> from = {};  // the scale whose members `weights` then count, as a Choice's
+  Position fromAt = {};
+  bool any = false;  // every member of `from`, or every step without one, alike; `weights` is then empty
+  std::string like = {};  // the passage whose name goes into the draws; empty for its own
 };
 
 struct MeterLevel {
@@ -173,7 +187,7 @@ struct Entry {
 
 // A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1 to 5
+  std::int64_t version = 1;                 // `schemaVersion`: 1 to 6
   std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
   std::optional<std::int64_t> seed;         // of its laws, 0 to 9007199254740991; there when it has any
   std::optional<Meter> meter;

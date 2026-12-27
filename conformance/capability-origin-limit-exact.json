@@ -1,0 +1,15 @@
+{
+  "case": "capability-origin-limit-exact",
+  "description": "The limit is exact, however fine the unit.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/9223372036854775807 octave", "origin": "C3", "range": [-4611686018427387904, 4611686018427387904]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"], "pitch": {"notes": ["B2", "C#3"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": -4611686018427387904, "limit": -768614336404564650}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": 4611686018427387904, "limit": 768614336404564650}]
+  }
+}

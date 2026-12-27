@@ -188,13 +188,14 @@ def meeting_period(pattern, accent):
 
 
 class EvaluationFault(Exception):
-    """kind is invalid-argument, unknown-name or circular-name; name is set for
-    the last two."""
+    """kind is invalid-argument, unknown-name or circular-name, or this evaluator's own
+    too-much-work; name is set for the second and the third, and limit for the last."""
 
-    def __init__(self, kind, name=None):
+    def __init__(self, kind, name=None, limit=None):
         super().__init__(kind if name is None else "%s %s" % (kind, name))
         self.kind = kind
         self.name = name
+        self.limit = limit
 
 
 def _invalid():
@@ -219,9 +220,13 @@ def bjorklund(k, n):
     return [pulse for sequence in leading + remainder for pulse in sequence]
 
 
-def _euclid(k, n):
+def _check_euclid(k, n):
     if n <= 0 or k < 0 or k > n:
         raise _invalid()
+
+
+def _euclid(k, n):
+    _check_euclid(k, n)
     pulses = bjorklund(k, n)
     return Pattern(n, [i for i, pulse in enumerate(pulses) if pulse])
 
@@ -300,14 +305,80 @@ def _apply(expr, parts):
     raise ValueError("cannot evaluate %r" % op)
 
 
-class _Frame:
-    __slots__ = ("expr", "parts", "next", "name")
+# A word is a run of pulses written short: (its length, [(word, times)...]), the parts one after
+# another. These two are the words of one pulse.
+_HIT, _REST = (1, None), (1, [])
 
-    def __init__(self, expr):
+
+def _euclid_word(k, n):
+    """euclid [k, n] as a word, by the pairing that bjorklund does, but with alike sequences
+    counted and not listed, so that n may be of any size.
+
+    While there are at least as many remainders as leading sequences, each round puts one
+    remainder on the end of each leading sequence, so those rounds are done together."""
+    leading, remainder, count, left = _HIT, _REST, k, n - k
+    while k and left > 1:
+        each = max(left // count, 1)
+        paired = leading[0] + each * remainder[0], [(leading, 1), (remainder, each)]
+        if left >= count:
+            left %= count
+        else:
+            remainder, count, left = leading, left, count - left
+        leading = paired
+    return n, [(leading, count), (remainder, left)]
+
+
+def _word_steps(word, by, low, high):
+    """The steps from low to high at which a word that repeats both ways, moved by by, has a
+    hit."""
+    size = word[0]
+    first = (low - by) // size
+    steps = set()
+    stack = [((0, [(word, (high - by) // size - first + 1)]), by + first * size)]
+    while stack:
+        (_, parts), start = stack.pop()
+        if parts is None:
+            steps.add(start)
+            continue
+        for part, times in parts:
+            size = part[0]
+            if part is not _REST:
+                met = range(max((low - start) // size, 0), min((high - start) // size + 1, times))
+                stack.extend((part, start + i * size) for i in met)
+            start += size * times
+    return steps
+
+
+def _leaf_steps(expr, by, low, high):
+    """The steps from low to high that a leaf contains when it is moved by by, found without
+    listing its period, which may be of any length (section 3.9)."""
+    if expr.op == "euclid":
+        _check_euclid(*expr.args)
+        return _word_steps(_euclid_word(*expr.args), by, low, high)
+    pattern = _apply(expr, [])
+    return {
+        step
+        for onset in pattern.onsets
+        for step in range(low + (onset + by - low) % pattern.period, high + 1, pattern.period)
+    }
+
+
+# This evaluator's own limit on what finding the scales of one document may take (section 4.3), in
+# steps looked at, one for each step of a range and each part of an expression.
+MOST_WORK = 2**22
+
+
+class _Frame:
+    """by is how far the rotations round an expression move it, 0 where that is not followed."""
+
+    __slots__ = ("expr", "parts", "next", "name", "by")
+
+    def __init__(self, expr, by):
         self.expr = expr
         self.parts = []
         self.next = 0
         self.name = None
+        self.by = by
 
 
 class Evaluator:
@@ -325,11 +396,49 @@ class Evaluator:
 
     def __init__(self, patterns):
         self.patterns = patterns
-        self.values = {}
+        self.values = {}  # {(name, 0): Pattern}
+        self.scales = {}  # {(low, high): {(name, by): set of steps}}
+        self.work = 0
 
     def evaluate(self, expr):
+        """The Pattern of an expression."""
+        return self._read(expr, self.values, False, lambda e, parts, by: _apply(e, parts))
+
+    def members(self, expr, low, high):
+        """The steps from low to high that an expression contains, ascending (section 3.9).
+
+        Only those steps are looked at, whatever the period. Each part gives the steps at which
+        it has an onset once the rotations round it have moved it, so the same name may be read
+        once for each way it is moved, which spend keeps within bounds."""
+
+        def steps_of(e, parts, by):
+            if e.op in ("union", "intersect"):
+                if not parts:
+                    raise _invalid()
+                self.spend(len(parts) * (high - low + 1))
+                return set.union(*parts) if e.op == "union" else set.intersection(*parts)
+            if e.op == "rotate":
+                return parts[0]
+            self.spend(high - low + 1 + (0 if e.op == "complement" else len(e.args)))
+            if e.op == "complement":
+                return set(range(low, high + 1)) - parts[0]
+            return _leaf_steps(e, by, low, high)
+
+        kept = self.scales.setdefault((low, high), {})
+        return sorted(self._read(expr, kept, True, steps_of))
+
+    def spend(self, work):
+        """Count work done, and refuse the document when it is more than MOST_WORK in all."""
+        self.work += work
+        if self.work > MOST_WORK:
+            raise EvaluationFault("too-much-work", limit=MOST_WORK)
+
+    def _read(self, expr, values, moving, value_of):
+        """The value of an expression, value_of(expression, its parts' values, by) giving that of
+        each but a ref. values keeps those of names. moving is whether to follow in by how far
+        rotations move a part; if not it is 0."""
         path = set()
-        stack = [_Frame(expr)]
+        stack = [_Frame(expr, 0)]
         while True:
             frame = stack[-1]
             value = None
@@ -338,26 +447,28 @@ class Evaluator:
                 if frame.name is None:
                     if name not in self.patterns:
                         raise EvaluationFault("unknown-name", name)
-                    if name in self.values:
-                        value = self.values[name]
+                    if (name, frame.by) in values:
+                        value = values[name, frame.by]
                     elif name in path:
                         raise EvaluationFault("circular-name", name)
                     else:
                         path.add(name)
                         frame.name = name
-                        stack.append(_Frame(self.patterns[name]))
+                        stack.append(_Frame(self.patterns[name], frame.by))
                         continue
                 else:
                     value = frame.parts[0]
                     path.discard(name)
-                    self.values[name] = value
+                    values[name, frame.by] = value
             else:
                 children = _children(frame.expr)
                 if frame.next < len(children):
                     frame.next += 1
-                    stack.append(_Frame(children[frame.next - 1]))
+                    turned = moving and frame.expr.op == "rotate"
+                    by = frame.by + (frame.expr.args[1] if turned else 0)
+                    stack.append(_Frame(children[frame.next - 1], by))
                     continue
-                value = _apply(frame.expr, frame.parts)
+                value = value_of(frame.expr, frame.parts, frame.by)
             stack.pop()
             if not stack:
                 return value

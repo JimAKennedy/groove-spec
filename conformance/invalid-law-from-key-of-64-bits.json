@@ -1,0 +1,16 @@
+{
+  "case": "invalid-law-from-key-of-64-bits",
+  "description": "The greatest key there is can be read, and counts no member.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": {"9223372036854775807": 1}, "from": {"residue": [7, [0]]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/law/pitch/9223372036854775807"}]
+  }
+}

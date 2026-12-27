@@ -63,6 +63,13 @@ std::vector<std::pair<std::string, Capabilities>> withLess(const Capabilities& e
       add("a unit", [&](Capabilities& c) {
         c.pitch->units.erase(c.pitch->units.begin() + static_cast<std::ptrdiff_t>(i));
       });
+    if (engine.pitch->notes) {
+      add("notes", [](Capabilities& c) { c.pitch->notes.reset(); });
+      if (engine.pitch->notes->first < engine.pitch->notes->second) {
+        add("its lowest note", [](Capabilities& c) { ++c.pitch->notes->first; });
+        add("its highest note", [](Capabilities& c) { --c.pitch->notes->second; });
+      }
+    }
     if (engine.pitch->low < 0) add("a low step", [](Capabilities& c) { ++c.pitch->low; });
     if (engine.pitch->high > 0) add("a high step", [](Capabilities& c) { --c.pitch->high; });
   }
@@ -72,7 +79,7 @@ std::vector<std::pair<std::string, Capabilities>> withLess(const Capabilities& e
 TEST(CommandNeeds, IsEnoughAndNoMoreThanEnough) {
   const auto cases = groovespec::testing::performingCases();
   ASSERT_GT(cases.size(), 100u);
-  std::size_t tried = 0;
+  std::size_t tried = 0, beyond = 0;
   for (const auto& c : cases) {
     std::istringstream in(c.text);
     std::ostringstream out, err;
@@ -82,6 +89,15 @@ TEST(CommandNeeds, IsEnoughAndNoMoreThanEnough) {
     ASSERT_TRUE(engine) << c.name << ": " << out.str();
     ASSERT_TRUE(engine->maxLanes && engine->maxPeriod && engine->pulses) << out.str();
     const Document document = std::get<Document>(groovespec::read(c.text));
+    // A lane that goes beyond the last note that has a name is more than any declaration holds.
+    if (lacks(document, *engine) != 0 && engine->pitch && engine->pitch->notes &&
+        (engine->pitch->notes->first == -48 || engine->pitch->notes->second == 71)) {
+      const auto missing = groovespec::check(document, *engine);
+      for (const Missing& m : std::get<std::vector<Missing>>(missing))
+        EXPECT_EQ(m.unsupported, "pitch-range") << c.name;
+      ++beyond;
+      continue;
+    }
     EXPECT_EQ(lacks(document, *engine), 0u) << c.name << ": " << out.str();
     for (const auto& [what, less] : withLess(*engine)) {
       ++tried;
@@ -89,6 +105,7 @@ TEST(CommandNeeds, IsEnoughAndNoMoreThanEnough) {
     }
   }
   EXPECT_GT(tried, 1000u);
+  EXPECT_GT(beyond, 0u);
 }
 
 // tests/fixtures/needs.txt holds what the command wrote for every case that performed before

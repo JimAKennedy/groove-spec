@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-any-in-capitals",
+  "description": "It is written in small letters.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": "Any"}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/pitch"}]
+  }
+}

@@ -41,7 +41,7 @@ using groovespec::testing::member;
 using groovespec::testing::toText;
 using groovespec::testing::writeString;
 
-std::size_t casesRaised = 0;  // how many were performed again at version 5
+std::size_t casesRaised = 0;  // how many were performed again at version 6
 
 std::filesystem::path conformanceDir() {
   return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
@@ -259,6 +259,11 @@ std::string compareLanes(const std::string& file, const std::string& at, const j
     const std::string unit = lane->unit ? toString(*lane->unit) : "absent";
     if ((wantUnit ? wantUnit->text : "absent") != unit) {
       return line(file, base + "pitchUnit", wantUnit ? wantUnit->text : "absent", unit);
+    }
+    const json::Value* wantOrigin = member(*want, "origin");
+    const std::string origin = lane->origin ? groovespec::noteName(*lane->origin) : "absent";
+    if ((wantOrigin ? wantOrigin->text : "absent") != origin) {
+      return line(file, base + "origin", wantOrigin ? wantOrigin->text : "absent", origin);
     }
     const std::string steps = lane->unit && !draws(Kind::Pitch) ? showInts(hits.steps) : "absent";
     if (const std::string wanted = stepsOf(member(*want, "pitch")); wanted != steps) {
@@ -686,17 +691,17 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
   }
 
   const std::string difference = compareResult(file, expect, groovespec::perform(text, caps));
-  // What is refused at version 3 or 4 is refused at 5, but for the cases named as what 5 allows.
+  // What is refused at version 3 to 5 is refused at 6, but for the cases named as what 6 allows.
   const auto endsIn = [&](const std::string& end) {
     return file.size() > end.size() && file.compare(file.size() - end.size(), end.size(), end) == 0;
   };
-  const bool allowedAt5 = endsIn("-in-version-3.json") || endsIn("-in-version-4.json");
+  const bool allowedAt6 = endsIn("-in-version-3.json") || endsIn("-in-version-4.json") || endsIn("-in-version-5.json");
   const std::string raised = groovespec::testing::raised(text, expectRefused != nullptr ? '3' : '1');
-  if (!difference.empty() || allowedAt5 || raised.empty()) {
+  if (!difference.empty() || allowedAt6 || raised.empty()) {
     return difference;
   }
   ++casesRaised;
-  return compareResult(file + ", raised to version 5", expect, groovespec::perform(raised, caps));
+  return compareResult(file + ", raised to version 6", expect, groovespec::perform(raised, caps));
 }
 
 // A marker line: exactly `<!-- case: <name> document -->` or `... expect -->`, where

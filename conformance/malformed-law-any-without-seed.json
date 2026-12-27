@@ -1,0 +1,15 @@
+{
+  "case": "malformed-law-any-without-seed",
+  "description": "A law with `any` draws from the seed as every law does.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": "any", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law"}]
+  }
+}

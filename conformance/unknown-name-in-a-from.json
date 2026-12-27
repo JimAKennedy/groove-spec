@@ -1,0 +1,15 @@
+{
+  "case": "unknown-name-in-a-from",
+  "description": "A `from` that refers to no pattern.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"ref": "nowhere"}, "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "unknown-name", "pointer": "/statements/1/pitch/from", "name": "nowhere"}]
+  }
+}

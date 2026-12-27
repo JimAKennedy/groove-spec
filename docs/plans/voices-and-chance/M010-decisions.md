@@ -18,3 +18,19 @@ and every choice made on the owner's behalf.
 - **Q:** Should the JavaScript module's hits say their voice, step, length and dynamic? — **A:** Yes, in M010, as recommended. `VC40` and a line of S03's definition of done hold it.
 - **Decision:** nothing in M010 says what Xenakis did — **Why:** the ledger allows a claim checked against a published source or none, and the language does not need one.
 - **Deferred:** whether the demo sounds right waits at `M010/S03` task 3 — **Why:** only the owner can say.
+
+## 2026-12-27 — executing M010/S01
+
+Judgment calls, each made where the approved design left a detail open.
+
+- **Decision:** the octave of an origin is its letter's, so `Cb4` is `B3` and `B#3` is `C4`; `Cb0` and `B#9` are not origins — **Why:** that is how notes are written, and the notes those two would be have no name to give in a result.
+- **Decision:** a result spells an origin with a sharp, never with a flat, `E#` or `B#` — **Why:** two spellings of one note must give one result.
+- **Decision:** `"any"` for a `voice` is refused at the value of `voice`, not at the statement as the design's table has it — **Why:** the existing rule already refuses it there, and a refused version 5 document must be refused alike when raised to 6.
+- **Decision:** `from` beside `keep` or `voice` in a law is refused at the value of `law`, as `in` without `keep` is; `from` in a `voice` statement is a key that is not allowed — **Why:** each follows the rule that stands beside it.
+- **Decision:** a statement evaluates its `from` first, then the numbers that count in it, then each `in`, then a law's `loop` — **Why:** a number cannot be judged before its scale is known, and one order is needed so that every engine reports the same fault.
+- **Decision:** a law's key beside a `from` is an integer within 64 bits, in its shortest form — **Why:** the same form as a step's key, whose bound was the lane's range.
+- **Decision:** the refusals of a lane with an origin come after `period`, at its `play`, and its `pitch` statement or law tells only of operators and of its kind — **Why:** each hit of such a lane is a note though nothing chooses, so the play is what needs the engine's notes; telling twice would say nothing more.
+- **Decision:** an evaluator may limit how wide a range it looks through for members, below 2^31 steps — **Why:** a range may be as wide as 64 bits, and a scale over one could not be held.
+- **Decision:** `contains` of the plan is `Evaluator::within`, which gives the members from a low step to a high one — **Why:** every use needs the members of a range.
+- **Decision:** the furthest step of a `pitch-range` refusal that 64 bits do not hold is given as the nearest that they do. — **Why:** the second evaluator showed that the exact number can need more, and every other number of a refusal fits 64 bits.
+- **Decision:** §4.3 now says that a lane with an `origin` gives the step of what sounds, chosen or not, and §3.9 that the limit on the range looked through holds for `"any"` alone too. — **Why:** the cases had it so already, and the text did not say it.

@@ -1,0 +1,17 @@
+{
+  "case": "capability-origin-of-each-lane",
+  "description": "Each lane tells of its own, and one the engine can play tells nothing.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}, "b": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [0, 3]}}, "c": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "F#2", "range": [-1, 20]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"play": {"lane": "b", "pattern": {"euclid": [1, 4]}}},
+      {"play": {"lane": "c", "pattern": {"euclid": [1, 4]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"], "pitch": {"notes": ["C3", "G9"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": -24, "limit": 0}, {"kind": "missing-capability", "statement": 2, "lane": "c", "unsupported": "pitch-range", "name": "", "needs": -1, "limit": 12}]
+  }
+}

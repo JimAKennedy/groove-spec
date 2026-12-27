@@ -71,7 +71,8 @@ std::vector<PerformedLane> performedLanes(const Document& doc,
                                                   : std::vector<std::string>{},
                                 part.tuned[play] ? std::optional(part.tuned[play]->tuning->unit)
                                                  : std::nullopt,
-                                std::move(part.laws[play])});
+                                std::move(part.laws[play]),
+                                part.tuned[play] ? part.tuned[play]->tuning->origin : std::nullopt});
   return out;
 }
 

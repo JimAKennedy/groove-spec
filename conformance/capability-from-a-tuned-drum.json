@@ -1,0 +1,16 @@
+{
+  "case": "capability-from-a-tuned-drum",
+  "description": "Beside a drum tuned round its own sound a `from` changes nothing of what `pitch` needs.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [0]}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 1, "lane": "cello", "unsupported": "pitch", "name": "", "needs": 0, "limit": 0}]
+  }
+}

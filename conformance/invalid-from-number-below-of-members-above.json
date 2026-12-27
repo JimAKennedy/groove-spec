@@ -1,0 +1,15 @@
+{
+  "case": "invalid-from-number-below-of-members-above",
+  "description": "Where none is, there is no number -1.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"residue": [40, [5, 9]]}, "cycle": [-1]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/pitch/cycle/0"}]
+  }
+}

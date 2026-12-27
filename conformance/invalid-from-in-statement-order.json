@@ -1,0 +1,18 @@
+{
+  "case": "invalid-from-in-statement-order",
+  "description": "Statements that choose are judged in their order.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}, "b": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"play": {"lane": "b", "pattern": {"euclid": [1, 4]}}},
+      {"law": {"lane": "b", "pitch": "any", "from": {"residue": [100, [50]]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [40]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/2/law/from"}]
+  }
+}

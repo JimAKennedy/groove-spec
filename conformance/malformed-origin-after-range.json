@@ -1,0 +1,14 @@
+{
+  "case": "malformed-origin-after-range",
+  "description": "So a range written first is told first.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"range": [1, 2], "origin": "X", "unit": "1/12 octave"}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/ensemble/lanes/cello/pitch/range"}]
+  }
+}

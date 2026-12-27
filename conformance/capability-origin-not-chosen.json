@@ -1,0 +1,15 @@
+{
+  "case": "capability-origin-not-chosen",
+  "description": "It is told though nothing chooses among the lane's steps, since each hit is a note.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-origin", "name": "", "needs": 0, "limit": 0}]
+  }
+}

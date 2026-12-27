@@ -275,6 +275,11 @@
           "type": "string",
           "pattern": "^[1-9][0-9]*/[1-9][0-9]*$"
         },
+        "origin": {
+          "$comment": "As a result gives it: with a sharp and never a flat.",
+          "type": "string",
+          "pattern": "^(?:[CDFGA]#?|[EB])[0-9]$"
+        },
         "pitch": {
           "type": "array",
           "items": {
@@ -375,6 +380,9 @@
       "additionalProperties": false,
       "dependentRequired": {
         "pitch": [
+          "pitchUnit"
+        ],
+        "origin": [
           "pitchUnit"
         ]
       }
@@ -566,6 +574,7 @@
                 "process",
                 "voices",
                 "pitch",
+                "pitch-origin",
                 "pitch-unit",
                 "pitch-range",
                 "law"

@@ -51,7 +51,7 @@ struct Limits {
     // minutes of it. Work is counted in pulses: each expression counts its period,
     // each part of a union or an intersection counts the period so far once more, and
     // each lane counts its period. A meter's level counts its own once more for each accent
-    // that names it, and a passage's name counts its length for each play. The default allows 4,096 expressions of 4,096 pulses.
+    // that names it, and a passage's name counts its length for each play. `within` counts its range once for each part. The default allows 4,096 expressions of 4,096 pulses.
     // Counted before memory is allocated for onsets, so it bounds memory too.
     // INT64_MAX means no limit.
     std::int64_t maxWork = std::int64_t{1} << 24;
@@ -149,6 +149,12 @@ public:
     // As the free function `evaluate`.
     Result<Onsets> evaluate(const Pattern& pattern);
 
+    // The numbers from `low` to `high`, both included, that `pattern` contains, in order, those
+    // below 0 as well, since a pattern repeats both ways (design §3.9). It refuses what `evaluate`
+    // does and for the same reason, but works no period out, so none is too long, but for that of a
+    // `euclid`. More than 2147483647 numbers are too much work to look through.
+    Result<std::vector<std::int64_t>> within(const Pattern& pattern, std::int64_t low, std::int64_t high);
+
     // The lane of evaluated `hits` and `accents`, strongest first. A hit's level is the
     // position, from 1, of the first accent that holds its pulse. The lane's period is
     // the lcm of them all, taken and refused against the limits in that order.
@@ -170,11 +176,11 @@ public:
     std::optional<Error> countWork(std::int64_t pulses);
 
     // Evaluates the pattern the table names `name`, which must be in the table,
-    // unless it has been already. As §3.1 says, the name itself is met only when a
+    // unless it has been already, or `within` has found it right. As §3.1 says, the name itself is met only when a
     // ref to it is read. Empty when it evaluates.
     std::optional<Error> evaluateName(const std::string& name);
 
-    // The names evaluated so far, each after every name it refers to.
+    // The names evaluated so far, or met by `within`, each after every name it refers to.
     const std::vector<std::string>& evaluatedNames() const;
 
 private:

@@ -1,0 +1,17 @@
+{
+  "case": "from-fixed",
+  "description": "The same seven as fixed steps of twelve.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-12, 12]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"fixed": [0, 2, 4, 5, 7, 9, 11], "steps": 12}, "cycle": [0, 2, 4, -1, -3, 7]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 96, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60, 64, 67, 70, 73, 76, 80, 83, 86, 89, 92], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [0, 4, 7, -1, -5, 12, 0, 4, 7, -1, -5, 12, 0, 4, 7, -1, -5, 12, 0, 4, 7, -1, -5, 12, 0, 4, 7, -1, -5, 12]}
+    }
+  }
+}

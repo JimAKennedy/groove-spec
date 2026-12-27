@@ -1,0 +1,17 @@
+{
+  "case": "from-great-moduli",
+  "description": "Moduli that no list could hold.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [9223372036854775807, [3]]}, {"residue": [9223372036854775783, [5]]}]}, "cycle": [0, 1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 32, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [3, 5, 3, 5, 3, 5, 3, 5, 3, 5]}
+    }
+  }
+}

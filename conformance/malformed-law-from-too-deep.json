@@ -1,0 +1,16 @@
+{
+  "case": "malformed-law-from-too-deep",
+  "description": "A law's `from` nests at most four levels too.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": "any", "from": {"complement": {"complement": {"complement": {"complement": {"residue": [7, [0]]}}}}}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/from/complement/complement/complement/complement"}]
+  }
+}

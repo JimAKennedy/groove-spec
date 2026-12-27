@@ -2,7 +2,10 @@
 """An engine's declaration and the check against it, section 4.1 of the
 language design."""
 
-from .jsontext import TextFault, parse
+import math
+from fractions import Fraction
+
+from .jsontext import INT64_MAX, INT64_MIN, TextFault, parse
 from .reading import (
     LAWS,
     OPERATORS,
@@ -13,6 +16,7 @@ from .reading import (
     LevelName,
     Play,
     range_fault,
+    read_origin,
     read_pulse,
     read_unit,
 )
@@ -54,8 +58,20 @@ class Declaration:
         self.max_entries = max_entries
         self.max_voices = max_voices
         self.pulses = pulses
-        self.tuning = tuning  # (the set of its units, low, high), or None when it tunes nothing
+        self.tuning = tuning  # None when it tunes nothing
         self.laws = laws
+
+
+class EngineTuning:
+    """What an engine can tune: units, the set of its units, steps, the lowest and the highest
+    step of a drum, and notes, the lowest and the highest note, in semitones above C0. Without
+    units or steps there is no such limit, and without notes it plays no lane with an origin.
+    What it does not have is None."""
+
+    def __init__(self, units, steps, notes):
+        self.units = units
+        self.steps = steps
+        self.notes = notes
 
 
 # The keys each version of a declaration allows.
@@ -63,7 +79,8 @@ _KEYS_1 = ("capabilitiesVersion", "operators", "accent", "maxLanes", "maxPeriod"
 _KEYS_2 = _KEYS_1 + ("accentLevels", "arrangement")
 _KEYS_3 = _KEYS_2 + ("processes", "maxPassages", "maxEntries")
 _KEYS_4 = _KEYS_3 + ("maxVoices", "pitch")
-_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_3, 4: _KEYS_4, 5: _KEYS_4 + ("laws",)}
+_KEYS_5 = _KEYS_4 + ("laws",)
+_KEYS = {1: _KEYS_1, 2: _KEYS_2, 3: _KEYS_3, 4: _KEYS_4, 5: _KEYS_5, 6: _KEYS_5}
 
 
 def read_declaration(text):
@@ -79,7 +96,7 @@ def read_declaration(text):
         raise ValueError("capabilities: not an object")
     version = root.member("capabilitiesVersion")
     if version is None or version.kind != "integer" or version.value not in _KEYS:
-        raise ValueError("capabilities: capabilitiesVersion is not 1, 2, 3, 4 or 5")
+        raise ValueError("capabilities: capabilitiesVersion is not 1, 2, 3, 4, 5 or 6")
     for key in root.keys():
         if key not in _KEYS[version.value]:
             raise ValueError(
@@ -121,7 +138,7 @@ def read_declaration(text):
         pulses = _fractions(root.member("pulses"), read_pulse, "pulse")
     tuning = None
     if root.member("pitch") is not None:
-        tuning = _tuning(root.member("pitch"))
+        tuning = _tuning(root.member("pitch"), version.value)
     accent_levels = 1 if limits["accentLevels"] is None else limits["accentLevels"]
     max_voices = 1 if limits["maxVoices"] is None else limits["maxVoices"]
     return Declaration(
@@ -172,14 +189,50 @@ def _fractions(value, read, noun):
     return fractions
 
 
-def _tuning(value):
-    if value.kind != "object" or set(value.keys()) != {"units", "range"}:
+def _tuning(value, version):
+    if value.kind != "object":
+        raise ValueError("capabilities: pitch is not an object")
+    keys = set(value.keys())
+    if version < 6 and keys != {"units", "range"}:
         raise ValueError("capabilities: pitch is not an object of units and range alone")
-    fault = range_fault(value.member("range"))
-    if fault is not None:
-        raise ValueError("capabilities: %r is not a range of steps, or its end" % fault.pointer)
-    low, high = (end.value for end in value.member("range").value)
-    return _fractions(value.member("units"), read_unit, "unit"), low, high
+    if not keys <= {"units", "range", "notes"}:
+        raise ValueError("capabilities: pitch has a key that is not units, range or notes")
+    units = steps = notes = None
+    if "units" in keys:
+        units = _fractions(value.member("units"), read_unit, "unit")
+    if "range" in keys:
+        fault = range_fault(value.member("range"))
+        if fault is not None:
+            raise ValueError("capabilities: %r is not a range of steps, or its end" % fault.pointer)
+        steps = tuple(end.value for end in value.member("range").value)
+    if "notes" in keys:
+        notes = _notes(value.member("notes"))
+    return EngineTuning(units, steps, notes)
+
+
+def _notes(value):
+    """The lowest and the highest note, in semitones above C0."""
+    if value.kind != "array" or len(value.value) != 2:
+        raise ValueError("capabilities: %r is not two notes" % value.pointer)
+    notes = []
+    for item in value.value:
+        note = read_origin(item.value) if item.kind == "string" else None
+        if note is None:
+            raise ValueError("capabilities: %r is not a note" % item.pointer)
+        notes.append(note)
+    if notes[0] > notes[1]:
+        raise ValueError("capabilities: %r has its highest note first" % value.pointer)
+    return tuple(notes)
+
+
+def _steps_allowed(tuning, notes):
+    """The lowest and the highest step of a lane with an origin whose notes are no lower than the
+    first of notes and no higher than the second, found exactly, and then the nearest that 64 bits
+    hold (section 4.1). A lane's range is within them, so it is beyond the one as the other."""
+    unit = 12 * Fraction(*tuning.unit)  # in semitones
+    low, high = ((note - tuning.origin) / unit for note in notes)
+    steps = math.ceil(low), math.floor(high)
+    return tuple(max(INT64_MIN, min(step, INT64_MAX)) for step in steps)
 
 
 def _missing(unsupported, name="", needs=0, limit=0, statement=None, passage=None):
@@ -201,9 +254,9 @@ def check(document, evaluator, performed, declaration):
     """Every missing capability, in section 4.1's order.
 
     performed maps a passage's name, None for the document's own statements, to
-    {statement index: Patterns}: for a play (pattern, accents), the hits' Pattern and the
-    list of its accents' Patterns, empty when the play has none, for a voice or a pitch the
-    list of its where's, and for a law (its in's Pattern or None, its loop or None). A meter's
+    {statement index: what it evaluates to}: for a play (pattern, accents), the hits' Pattern and
+    the list of its accents' Patterns, empty when the play has none, for a voice or a pitch the
+    list of its where's first, and for a law its in's Pattern first, or None. A meter's
     level is among them like any other accent, but uses no operator (section 4.1)."""
     refusals = []
     if declaration.max_lanes is not None and len(document.lanes) > declaration.max_lanes:
@@ -251,30 +304,46 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
         if kind == "voice":
             if len(lane.voices) > declaration.max_voices:
                 refuse("voices", needs=len(lane.voices), limit=declaration.max_voices)
+        elif lane.tuning.origin is not None:
+            return  # Its play has these already, since each of its hits is a note.
         elif declaration.tuning is None:
             refuse("pitch")
         else:
-            units, low, high = declaration.tuning
-            if lane.tuning.unit not in units:
-                refuse("pitch-unit", name="%d/%d octave" % lane.tuning.unit)
-            if lane.tuning.low < low:
-                refuse("pitch-range", needs=lane.tuning.low, limit=low)
-            if lane.tuning.high > high:
-                refuse("pitch-range", needs=lane.tuning.high, limit=high)
+            refuse_tuning(lane.tuning, declaration.tuning.steps)
+
+    def refuse_notes(tuning):
+        """What the play of a lane with an origin lacks."""
+        if declaration.tuning is None or declaration.tuning.notes is None:
+            refuse("pitch-origin")
+        else:
+            refuse_tuning(tuning, _steps_allowed(tuning, declaration.tuning.notes))
+
+    def refuse_tuning(tuning, steps):
+        """steps is the lowest and the highest step allowed, or None where any is."""
+        units = declaration.tuning.units
+        if units is not None and tuning.unit not in units:
+            refuse("pitch-unit", name="%d/%d octave" % tuning.unit)
+        if steps is not None:
+            low, high = steps
+            if tuning.low < low:
+                refuse("pitch-range", needs=tuning.low, limit=low)
+            if tuning.high > high:
+                refuse("pitch-range", needs=tuning.high, limit=high)
 
     processes = passage.breaks + passage.changes + passage.shifts
     statements = passage.plays + processes + passage.choices + passage.laws
     for statement in sorted(statements, key=lambda s: s.index):
         if isinstance(statement, Law):
-            if statement.within is not None:
-                refuse_operators([statement.within])
+            # It has at most one of the two: an in goes with keep, and a from with pitch.
+            refuse_operators(e for e in (statement.within, statement.source) if e is not None)
             if statement.kind != "keep":
                 refuse_sounds(statement.kind, lanes[statement.lane])
             if statement.kind not in declaration.laws:
                 refuse("law", name=statement.kind)
             continue
         if isinstance(statement, Choice):
-            refuse_operators(chosen for _, chosen in statement.where or [])
+            source = [] if statement.source is None else [statement.source]
+            refuse_operators(source + [chosen for _, chosen in statement.where or []])
             refuse_sounds(statement.kind, lanes[statement.lane])
             continue
         if not isinstance(statement, Play):
@@ -299,7 +368,7 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
             )
             for choice in passage.choices:
                 if choice.lane == play.lane:
-                    needs = lcm(needs, _repeats_after(pattern, choice, performed[choice.index]))
+                    needs = lcm(needs, _repeats_after(pattern, choice, performed[choice.index][0]))
             for law in passage.laws:
                 # One that concerns every hit tells none of them from another, and what is drawn,
                 # in a loop or not, has no part in the period.
@@ -307,12 +376,16 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
                     needs = lcm(needs, meeting_period(pattern, performed[law.index][0]))
             if needs > declaration.max_period:
                 refuse("period", needs=needs, limit=declaration.max_period)
+        tuning = lanes[play.lane].tuning
+        if tuning is not None and tuning.origin is not None:
+            refuse_notes(tuning)
     return refusals
 
 
 def _repeats_after(pattern, choice, chosen):
     """The shortest period after which the hits of pattern repeat, each with the same
-    voice or step; chosen holds the Patterns of the choice's where."""
+    voice or step; chosen holds the Patterns of the choice's where. Different members of a from
+    are different steps, so the numbers that count them tell the hits apart as well."""
     if choice.cycle is not None:
         return cycle_repeats_after(pattern, choice.cycle)
     return where_repeats_after(pattern, [use for use, _ in choice.where], chosen, choice.otherwise)

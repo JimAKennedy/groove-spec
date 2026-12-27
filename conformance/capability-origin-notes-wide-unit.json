@@ -1,0 +1,15 @@
+{
+  "case": "capability-origin-notes-wide-unit",
+  "description": "A step of an octave and a half.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "3/2 octave", "origin": "F#3", "range": [-9, 9]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"], "pitch": {"notes": ["C0", "G9"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": -9, "limit": -2}, {"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": 9, "limit": 4}]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "case": "origin-with-processes",
+  "description": "A shift carries each hit's step with it, and a break silences what it did.",
+  "document": {
+    "schemaVersion": 6,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [-12, 12]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 8]}}},
+      {"pitch": {"lane": "cello", "cycle": [0, 2, -1]}},
+      {"process": {"type": "break", "lanes": ["cello"], "every": {"bars": 2}, "length": {"bars": 1}}},
+      {"process": {"type": "phase-shift-lock", "lane": "cello", "span": [0, 2], "offset": 3}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 24, "onsets": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14, 16, 18, 19, 21, 22], "accented": [], "pitchUnit": "1/12", "origin": "C3", "pitch": [0, 2, -1, 0, 2, -1, 0, 2, -1, 0, 2, -1, 0, 2, -1], "shifts": [{"at": "1/1", "offset": 1}, {"at": "2/1", "offset": 3}], "breaks": [{"every": "2/1", "length": "1/1"}], "sounds": {"from": 0, "to": 80, "pulses": [0, 2, 3, 5, 6, 8, 10, 11, 13, 14, 32, 33, 35, 37, 38, 40, 41, 43, 45, 46, 64, 65, 67, 69, 70, 72, 73, 75, 77, 78], "pitch": [0, 2, -1, 0, 2, -1, 0, 2, -1, 0, 0, 2, -1, 0, 2, -1, 0, 2, -1, 0, -1, 0, 2, -1, 0, 2, -1, 0, 2, -1]}}
+    },
+    "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}
+  }
+}

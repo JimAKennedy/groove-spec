@@ -1,0 +1,15 @@
+{
+  "case": "capability-origin-lowest-no-notes",
+  "description": "The lowest origin is an origin.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C0", "range": [0, 0]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"]},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-origin", "name": "", "needs": 0, "limit": 0}]
+  }
+}

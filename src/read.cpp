@@ -32,7 +32,7 @@ struct Reserved {
   const char* construct;
 };
 
-constexpr std::int64_t kNewestVersion = 5;
+constexpr std::int64_t kNewestVersion = 6;
 // The greatest integer that every JSON tool holds exactly (§3.10).
 constexpr std::int64_t kGreatestSeed = 9007199254740991;
 
@@ -51,6 +51,7 @@ struct Reader {
   std::set<std::string> declared;    // lanes
   std::map<std::string, std::map<std::string, std::int64_t>> voices;  // of each lane that has any, by name, its place
   std::map<std::string, Tuning> tunings;  // of each lane that has one
+  std::set<std::string> passageNames;  // every one the document declares, wherever it is written
   std::set<std::pair<std::string, bool>> chosen;  // lanes whose voices or, with true, steps a statement or a law gives, in the statements being read
   std::set<std::string> drawn;       // lanes some `keep` names, in the statements being read
   std::int64_t version = 1;          // the document's
@@ -97,7 +98,9 @@ struct Reader {
         {"a statement", "process", 3},  {"the document", "title", 4},    {"the document", "comment", 4},
         {"a passage", "comment", 4},    {"a lane", "comment", 4},        {"a lane", "voices", 4},
         {"a lane", "pitch", 4},         {"a statement", "voice", 4},     {"a statement", "pitch", 4},
-        {"the document", "seed", 5},    {"a statement", "law", 5}};
+        {"the document", "seed", 5},    {"a statement", "law", 5},
+        {"a lane's pitch", "origin", 6}, {"a pitch", "from", 6},         {"a law", "from", 6},
+        {"a law", "like", 6}};
     for (const Came& c : kCame)
       if (c.object == object && c.key == key) return c.version;
     return 0;
@@ -190,7 +193,9 @@ struct Reader {
   }
 
   bool tuning(const Value& v, const std::string& pointer, Lane& l) {
-    if (!keys(v, pointer, {"unit", "range"}, "a pitch")) return false;
+    if (!(version >= 6 ? keys(v, pointer, {"unit", "origin", "range"}, "a lane's pitch")
+                       : keys(v, pointer, {"unit", "range"}, "a lane's pitch")))
+      return false;
     if (!find(v, "unit") || !find(v, "range")) return fail(v, pointer, "a lane's pitch needs a unit and a range");
     Tuning t;
     for (const Member& m : v.members) {
@@ -199,6 +204,12 @@ struct Reader {
         const auto unit = m.value.type == Value::Type::String ? detail::parseUnit(m.value.text) : std::nullopt;
         if (!unit) return fail(m.value, at, "a unit is a string \"p/q octave\", with p and q positive integers");
         t.unit = *unit;
+        continue;
+      }
+      if (m.key == "origin") {
+        t.origin = m.value.type == Value::Type::String ? detail::parseNote(m.value.text) : std::nullopt;
+        if (!t.origin)
+          return fail(m.value, at, "an origin is a note's name such as \"C3\", \"F#2\" or \"Bb4\", from \"C0\" to \"B9\"; \"C4\" is middle C");
         continue;
       }
       if (m.value.type != Value::Type::Array || m.value.items.size() != 2)
@@ -420,7 +431,10 @@ struct Reader {
     const std::string kind = statement.members[0].key, pointer = at + "/" + kind;
     const bool steps = kind == "pitch";
     const Value& v = statement.members[0].value;
-    if (!keys(v, pointer, {"lane", "cycle", "where", "else"}, steps ? "a pitch" : "a voice")) return false;
+    if (!(steps && version >= 6 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from"}, "a pitch")
+                                : keys(v, pointer, {"lane", "cycle", "where", "else"}, steps ? "a pitch" : "a voice")))
+      return false;
+    const bool scaled = find(v, "from") != nullptr;
     const Value* lane = find(v, "lane");
     const bool inTurn = find(v, "cycle") && !find(v, "where") && !find(v, "else");
     const bool byPlace = !find(v, "cycle") && find(v, "where") && find(v, "else");
@@ -434,6 +448,11 @@ struct Reader {
     if (!steps && known == voices.end())
       return fail(*lane, child(pointer, "lane"), "this lane names no voices: " + lane->text);
     const auto one = [&](const Value& given, const std::string& where, std::int64_t& out) {
+      if (steps && scaled) {
+        if (given.type != Value::Type::Integer) return fail(given, where, "a member of a scale is counted by an integer, 0 the lowest at step 0 or above");
+        out = given.integer;
+        return true;
+      }
       if (steps) {
         const Tuning& range = tuned->second;
         if (given.type != Value::Type::Integer || given.integer < range.low || given.integer > range.high)
@@ -455,6 +474,10 @@ struct Reader {
     for (const Member& m : v.members) {
       const std::string where = child(pointer, m.key);
       if (m.key == "lane") continue;
+      if (m.key == "from") {
+        if (!scale(m.value, where, c.from, c.fromAt)) return false;
+        continue;
+      }
       if (m.key == "else") {
         if (!one(m.value, where, c.otherwise)) return false;
         continue;
@@ -483,9 +506,20 @@ struct Reader {
     return true;
   }
 
-  // The weights of a law's voices or steps.
-  bool weights(const Value& v, const std::string& pointer, Law& law) {
+  // A `from`. Where it holds a reserved construct it is left out, and the document is refused.
+  bool scale(const Value& v, const std::string& pointer, std::optional<Pattern>& out, Position& at) {
+    at = position(v);
+    return expression(v, pointer, out);
+  }
+
+  // The weights of a law's voices or steps. `scaled`: whether the law has a `from`, whose members
+  // its keys then count.
+  bool weights(const Value& v, const std::string& pointer, bool scaled, Law& law) {
     const bool steps = law.kind == Law::Kind::Pitch;
+    if (steps && version >= 6 && v.type == Value::Type::String && v.text == "any") {
+      law.any = true;
+      return true;
+    }
     if (v.type != Value::Type::Object)
       return fail(v, pointer, std::string("the weights of a law are an object, such as ") + (steps ? "{\"0\": 3, \"2\": 1}" : "{\"open\": 1}"));
     std::int64_t sum = 0;
@@ -496,8 +530,11 @@ struct Reader {
         const Tuning& range = tunings.at(law.lane);
         const char* const end = m.key.data() + m.key.size();
         const auto read = std::from_chars(m.key.data(), end, weight.of);
+        const bool written = read.ec == std::errc() && std::to_string(weight.of) == m.key;
+        if (scaled && !written)
+          return fail(m.value, where, "a member of a scale is counted by an integer, written without + or leading zeros");
         // Written back, it must be the same: one step has one key.
-        if (read.ec != std::errc() || std::to_string(weight.of) != m.key || weight.of < range.low || weight.of > range.high)
+        if (!scaled && (!written || weight.of < range.low || weight.of > range.high))
           return fail(m.value, where, "a step of lane '" + law.lane + "' is an integer from " + std::to_string(range.low) + " to " +
                                           std::to_string(range.high) + ", written without + or leading zeros");
       } else {
@@ -515,7 +552,7 @@ struct Reader {
     if (sum == 0) return fail(v, pointer, "a law needs a weight above 0");
     if (sum > chance::kGreatest)
       return fail(v, pointer, "the weights of a law add up to " + std::to_string(chance::kGreatest) + " at most");
-    std::sort(law.weights.begin(), law.weights.end(), [](const Weight& a, const Weight& b) { return a.of < b.of; });
+    if (!scaled) std::sort(law.weights.begin(), law.weights.end(), [](const Weight& a, const Weight& b) { return a.of < b.of; });
     return true;
   }
 
@@ -524,8 +561,13 @@ struct Reader {
     const std::string pointer = at + "/law";
     const Value& v = statement.members[0].value;
     if (v.type != Value::Type::Object) return fail(v, pointer, "a law is an object");
-    if (!(inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "loop", "again"}, "a law")
-                    : keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "loop"}, "a law"))) {
+    if (!(version >= 6
+              ? inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "from", "loop", "again", "like"}, "a law")
+                          : keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "from", "loop"}, "a law")
+          : inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "loop", "again"}, "a law")
+                      : keys(v, pointer, {"lane", "keep", "voice", "pitch", "in", "loop"}, "a law"))) {
+      if (!inPassage && version >= 6 && problem.pointer == child(pointer, "like"))
+        problem.reason = "like goes with a law in a passage: these statements are not a passage, and draw like none";
       if (!inPassage && problem.pointer == child(pointer, "again"))
         problem.reason = "again goes with a law in a passage: these statements are not a passage, and nothing plays them again";
       return false;
@@ -540,6 +582,7 @@ struct Reader {
     }
     if (!lane || kinds != 1) return fail(v, pointer, "a law needs a lane, and one of keep, voice and pitch");
     if (find(v, "in") && l.kind != Law::Kind::Keep) return fail(v, pointer, "in goes with keep alone");
+    if (find(v, "from") && l.kind != Law::Kind::Pitch) return fail(v, pointer, "from goes with pitch alone");
     if (inPassage && !find(v, "again"))
       return fail(v, pointer,
                   "a law in a passage says what happens when the passage plays again: \"again\": \"repeat\" plays the same each time, and "
@@ -572,7 +615,13 @@ struct Reader {
         if (known == detail::kAgainNames.end())
           return fail(m.value, where, "again is \"repeat\", to play the same each time, or \"redraw\", to draw anew each time");
         l.again = static_cast<Law::Again>(known - detail::kAgainNames.begin());
-      } else if (m.key != "lane" && !weights(m.value, where, l)) {
+      } else if (m.key == "from") {
+        if (!scale(m.value, where, l.from, l.fromAt)) return false;
+      } else if (m.key == "like") {
+        if (m.value.type != Value::Type::String || !passageNames.count(m.value.text))
+          return fail(m.value, where, "like names a passage of the document, whose draws the law then has");
+        l.like = m.value.text;
+      } else if (m.key != "lane" && !weights(m.value, where, find(v, "from") != nullptr, l)) {
         return false;
       }
     }
@@ -793,6 +842,7 @@ struct Reader {
     for (const Member& m : v.members)
       if (!isName(m.key))
         return fail(m.value, child("/passages", m.key), "not a passage name: " + m.key);
+    for (const Member& m : v.members) passageNames.insert(m.key);
     for (const Member& m : v.members) {
       const std::string at = child("/passages", m.key);
       if (!(doc.version >= 4 ? keys(m.value, at, {"meter", "statements", "comment"}, "a passage")
@@ -935,6 +985,13 @@ struct Reader {
 };
 
 }  // namespace
+
+std::string noteName(std::int32_t semitones) {
+  static constexpr const char* kNames[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+  const std::int32_t place = semitones + 48;  // from C0
+  const std::int32_t within = (place % 12 + 12) % 12;
+  return kNames[within] + std::to_string((place - within) / 12);
+}
 
 std::string toString(const Pulse& pulse) {
   return std::to_string(pulse.num) + "/" + std::to_string(pulse.den);

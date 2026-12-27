@@ -9,11 +9,13 @@
 #include <numeric>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "reduce.h"
+#include "sieve.h"
 #include "steps.h"
 
 namespace groovespec {
@@ -66,6 +68,7 @@ struct Names {
     struct Entry {
         bool done = false;  // false while the name is being resolved
         std::int64_t period = 0;
+        std::size_t place = 0;  // in `order`, once done
     };
     const PatternTable& table;
     const Limits limits;
@@ -78,6 +81,9 @@ struct Names {
     // Pass two: the onsets of each finished name, one bit per pulse.
     std::unordered_map<std::string, std::vector<bool>> bits;
     std::int64_t work = 0;  // counted so far, never above limits.maxWork
+    // Whether periods are worked out. When not, pass one finds the same faults in the same
+    // order, and every pattern that is right has a period, whatever it says.
+    bool listing = true;
 };
 
 // Counts `pulses` of work, or returns the Error of having none left.
@@ -211,6 +217,9 @@ Result<std::int64_t> uncountedPeriod(const Pattern& p, Names& names) {
             const Result<std::int64_t> r = checkedPeriod(part, names);
             if (std::holds_alternative<Error>(r)) {
                 return r;
+            }
+            if (!names.listing) {
+                continue;
             }
             const std::int64_t b = std::get<std::int64_t>(r);
             const Result<std::int64_t> l = lcmWithin(a, b, limits);
@@ -409,6 +418,7 @@ Result<std::int64_t> periodOf(const Pattern& root, Names& names) {
         Names::Entry& entry = names.entries.at(top.name);
         entry.done = true;
         entry.period = std::get<std::int64_t>(r);
+        entry.place = names.order.size();
         names.order.push_back(top.name);
         stack.pop_back();
     }
@@ -540,16 +550,32 @@ std::vector<bool> bitsOf(const Onsets& o) {
 struct Evaluator::State {
     Names names;
     std::size_t built = 0;  // how many of names.order have their bits
+    Names asked;  // those reached by `within`, whose periods are not worked out
+    std::vector<std::string> met = {};  // the names of both, each after every name it refers to
+    std::unordered_set<std::string> isMet = {};
+
+    void meet(const std::vector<std::string>& order, std::size_t from) {
+        for (std::size_t i = from; i < order.size(); ++i) {
+            if (isMet.insert(order[i]).second) {
+                met.push_back(order[i]);
+            }
+        }
+    }
 };
 
 Evaluator::Evaluator(const PatternTable& table, Limits limits)
-    : state_(new State{Names{table, limits, {}, {}, {}, {}, {}}}) {}
+    : state_(new State{Names{table, limits, {}, {}, {}, {}, {}}, 0,
+                       Names{table,
+                             Limits{std::numeric_limits<std::int64_t>::max(),
+                                    std::numeric_limits<std::int64_t>::max()},
+                             {}, {}, {}, {}, {}, 0, false}}) {}
 
 Evaluator::~Evaluator() = default;
 
 Result<Onsets> Evaluator::evaluate(const Pattern& pattern) {
     Names& names = state_->names;
     const Result<std::int64_t> period = periodOf(pattern, names);
+    state_->meet(names.order, state_->built);
     // Pass two, names first: each is built once, from the names it refers to. The
     // names that finished before an error are built too, since they are kept.
     for (; state_->built < names.order.size(); ++state_->built) {
@@ -564,7 +590,7 @@ Result<Onsets> Evaluator::evaluate(const Pattern& pattern) {
 
 std::optional<Error> Evaluator::evaluateName(const std::string& name) {
     Names& names = state_->names;
-    if (names.entries.count(name) != 0) {
+    if (state_->isMet.count(name) != 0) {
         return std::nullopt;
     }
     Result<Onsets> r = evaluate(names.table.at(name));
@@ -575,15 +601,32 @@ std::optional<Error> Evaluator::evaluateName(const std::string& name) {
     Names::Entry entry;
     entry.done = true;
     entry.period = onsets.period;
+    entry.place = names.order.size();
     names.entries.emplace(name, entry);
     names.bits.emplace(name, bitsOf(onsets));
     names.order.push_back(name);
     ++state_->built;
+    state_->meet(names.order, names.order.size() - 1);
     return std::nullopt;
 }
 
+Result<std::vector<std::int64_t>> Evaluator::within(const Pattern& pattern, std::int64_t low, std::int64_t high) {
+    Names& asked = state_->asked;
+    const std::size_t before = asked.order.size();
+    const Result<std::int64_t> right = periodOf(pattern, asked);
+    state_->meet(asked.order, before);
+    if (std::holds_alternative<Error>(right)) {
+        return std::get<Error>(right);
+    }
+    return detail::numbersWithin(
+        pattern, low, high,
+        detail::Asking{asked.table, state_->names.limits,
+                       [&](const std::string& name) { return asked.entries.at(name).place; },
+                       [&](std::int64_t work) { return spend(work, state_->names); }});
+}
+
 const std::vector<std::string>& Evaluator::evaluatedNames() const {
-    return state_->names.order;
+    return state_->met;
 }
 
 std::optional<Error> Evaluator::countWork(std::int64_t pulses) {

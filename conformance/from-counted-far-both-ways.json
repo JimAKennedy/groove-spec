@@ -1,0 +1,17 @@
+{
+  "case": "from-counted-far-both-ways",
+  "description": "The numbers go as far up and down as there are members in the range.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}, "cycle": [9, -10, 0, -1, 8, -9]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 96, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60, 64, 67, 70, 73, 76, 80, 83, 86, 89, 92], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [21, -24, 1, -4, 20, -21, 21, -24, 1, -4, 20, -21, 21, -24, 1, -4, 20, -21, 21, -24, 1, -4, 20, -21, 21, -24, 1, -4, 20, -21]}
+    }
+  }
+}

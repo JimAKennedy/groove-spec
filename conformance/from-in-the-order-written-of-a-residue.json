@@ -1,0 +1,17 @@
+{
+  "case": "from-in-the-order-written-of-a-residue",
+  "description": "A residue whose remainders are written from the highest down is counted from the lowest up all the same.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"residue": [12, [9, 4, 2]]}, "cycle": [0, 1, 2, -1, -2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [2, 4, 9, -3, -8]}
+    }
+  }
+}

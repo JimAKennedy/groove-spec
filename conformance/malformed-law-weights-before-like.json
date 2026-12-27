@@ -1,0 +1,19 @@
+{
+  "case": "malformed-law-weights-before-like",
+  "description": "So with a `like`.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}, {"law": {"lane": "cello", "pitch": {"x": 1}, "like": "Z", "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/passages/A/statements/1/law/pitch/x"}]
+  }
+}

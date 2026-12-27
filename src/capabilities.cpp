@@ -163,8 +163,9 @@ LanesByName lanesOf(const Document& doc) {
 // sees to it; a Document built in code may hold anything.
 bool isWhole(const Choice& choice, const Lane& lane) {
   const bool steps = choice.of == Choice::Of::Step;
-  if (steps && !lane.tuning) return false;
+  if (steps ? !lane.tuning : choice.from.has_value()) return false;
   const auto known = [&](std::int64_t voice) {
+    if (choice.from) return true;  // whether its scale has them is found when that is evaluated
     if (steps) return voice >= lane.tuning->low && voice <= lane.tuning->high;
     return voice >= 0 && voice < static_cast<std::int64_t>(lane.voices.size()) &&
            voice <= std::numeric_limits<std::int32_t>::max();
@@ -178,21 +179,55 @@ bool isWhole(const Choice& choice, const Lane& lane) {
 // Whether `law` could have been read, as `isWhole` for a choice.
 bool isWhole(const Law& law, const Lane& lane) {
   if (law.loop && *law.loop < 1) return false;
+  if (law.kind != Law::Kind::Pitch && (law.from || law.any)) return false;
   if (law.kind == Law::Kind::Keep)
     return law.keep.num >= 0 && law.keep.den >= 1 && law.keep.num <= law.keep.den &&
            law.keep.den <= chance::kGreatest;
   const bool steps = law.kind == Law::Kind::Pitch;
   if (law.in || (steps && !lane.tuning)) return false;
+  if (law.any) return law.weights.empty();
+  if (law.from) {  // in any order, each once
+    std::vector<std::int64_t> members;
+    for (const Weight& each : law.weights) members.push_back(each.of);
+    std::sort(members.begin(), members.end());
+    if (std::adjacent_find(members.begin(), members.end()) != members.end()) return false;
+  }
   std::int64_t sum = 0;
   for (std::size_t i = 0; i < law.weights.size(); ++i) {
     const auto& [of, weight] = law.weights[i];
-    if (steps ? of < lane.tuning->low || of > lane.tuning->high
-              : of < 0 || of >= static_cast<std::int64_t>(lane.voices.size()) || of > std::numeric_limits<std::int32_t>::max())
+    if (!law.from && (steps ? of < lane.tuning->low || of > lane.tuning->high
+              : of < 0 || of >= static_cast<std::int64_t>(lane.voices.size()) || of > std::numeric_limits<std::int32_t>::max()))
       return false;
-    if (weight < 0 || weight > chance::kGreatest - sum || (i != 0 && of <= law.weights[i - 1].of)) return false;
+    if (weight < 0 || weight > chance::kGreatest - sum || (!law.from && i != 0 && of <= law.weights[i - 1].of)) return false;
     sum += weight;
   }
   return sum > 0;
+}
+
+// The furthest step of `unit` that is no further from step 0 than a note `semitones` above it: the
+// highest such step, or with `down` the lowest. Exact, or the greatest there is where 64 bits
+// do not hold it.
+std::int64_t furthestStep(std::int32_t semitones, Pulse unit, bool down) {
+  const std::int64_t n = semitones < 0 ? -semitones : semitones;
+  // n semitones are n * den / num twelfths of a step. The part of den / num below 1 is `left` / num, and
+  // n of that are `whole` and rest / num; the part above it is taken apart by 12, so that no product
+  // is much greater than the steps themselves.
+  const std::int64_t each = unit.den / unit.num, left = unit.den % unit.num;
+  std::int64_t whole = 0, rest = 0;
+  for (std::int64_t i = 0; i < n; ++i) {
+    rest -= unit.num - left;
+    if (rest < 0) rest += unit.num;
+    else ++whole;
+  }
+  const std::int64_t twelfths = n * (each % 12) + whole;
+  const auto most = detail::product(n, each / 12);
+  const auto steps = most ? detail::sum(*most, twelfths / 12) : std::nullopt;
+  const bool more = twelfths % 12 != 0 || rest != 0;
+  if (!steps || (*steps == std::numeric_limits<std::int64_t>::max() && more))
+    return semitones < 0 ? std::numeric_limits<std::int64_t>::min() : std::numeric_limits<std::int64_t>::max();
+  const std::int64_t near = *steps;
+  const std::int64_t beyond = near + (more ? 1 : 0);
+  return semitones < 0 ? -(down ? near : beyond) : down ? beyond : near;
 }
 
 // `bars` bars of `meter`, in whole notes.
@@ -206,6 +241,39 @@ std::vector<bool> pulsesOf(const Onsets& onsets) {
   std::vector<bool> holds(static_cast<std::size_t>(onsets.period));
   for (const std::int64_t p : onsets.pulses) holds[static_cast<std::size_t>(p)] = true;
   return holds;
+}
+
+// The steps of a lane that a statement or a law chooses among by number (design §3.9), from the
+// lowest up, and how many of them are below step 0.
+struct Scale {
+  std::vector<std::int64_t> steps;
+  std::int64_t below = 0;
+
+  // Empty when it has no such member.
+  std::optional<std::int64_t> member(std::int64_t number) const {
+    if (number < -below || number >= static_cast<std::int64_t>(steps.size()) - below) return std::nullopt;
+    return steps[static_cast<std::size_t>(number + below)];
+  }
+};
+
+// The members of `from`, or without one every step of the lane.
+Result<Scale> scaleOf(const std::optional<Pattern>& from, const Lane& lane, Evaluator& evaluator) {
+  auto steps = evaluator.within(from ? *from : Pattern::residue(1, {0}), lane.tuning->low, lane.tuning->high);
+  if (auto* e = std::get_if<Error>(&steps)) return std::move(*e);
+  Scale scale;
+  scale.steps = std::get<std::vector<std::int64_t>>(std::move(steps));
+  if (scale.steps.empty())
+    return entryError(Error::Kind::InvalidArgument,
+                      "this scale has no step from " + std::to_string(lane.tuning->low) + " to " + std::to_string(lane.tuning->high) +
+                          ", the range of lane '" + lane.name + "'");
+  scale.below = std::lower_bound(scale.steps.begin(), scale.steps.end(), 0) - scale.steps.begin();
+  return scale;
+}
+
+Error notInScale(const Scale& scale, std::int64_t number) {
+  return entryError(Error::Kind::InvalidArgument,
+                    "the scale has no member " + std::to_string(number) + " in the lane's range: they go from " + std::to_string(-scale.below) +
+                        " to " + std::to_string(static_cast<std::int64_t>(scale.steps.size()) - scale.below - 1));
 }
 
 // Gives each hit of the part's lanes the voice and the step that the part's choices give it
@@ -222,7 +290,19 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
   out.chosen.resize(part.plays.size());
   out.tuned.resize(part.plays.size());
   out.laws.resize(part.plays.size());
-  if (part.choices.empty() && part.laws.empty()) return std::nullopt;
+  // Each hit of a lane that has an origin is a note, at step 0 where nothing chooses.
+  const auto giveNotes = [&] {
+    for (std::size_t i = 0; i < part.plays.size(); ++i) {
+      const auto lane = lanes.find(part.plays[i].lane);
+      if (lane == lanes.end() || !lane->second->tuning || !lane->second->tuning->origin) continue;
+      if (!out.tuned[i]) out.lanes[i].steps.assign(out.lanes[i].onsets.pulses.size(), 0);
+      out.tuned[i] = lane->second;
+    }
+  };
+  if (part.choices.empty() && part.laws.empty()) {
+    giveNotes();
+    return std::nullopt;
+  }
   std::unordered_map<std::string, std::size_t> playOf;
   for (std::size_t i = 0; i < part.plays.size(); ++i) playOf.emplace(part.plays[i].lane, i);
   // A performance holds a lane's names once for each passage that chooses among them.
@@ -231,7 +311,8 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     for (const std::string& name : lane.voices) names += static_cast<std::int64_t>(name.size());
     return evaluator.countWork(names);
   };
-  const auto choose = [&](const Choice& choice) -> std::optional<detail::LocatedError> {
+  const auto choose = [&](const Choice& given) -> std::optional<detail::LocatedError> {
+    Choice choice = given;  // whose numbers become steps where they count the members of a scale
     const std::string at = pointer + "/statements/" + std::to_string(choice.statement) +
                            (choice.of == Choice::Of::Step ? "/pitch" : "/voice");
     const auto refuse = [&](Error e) { return detail::LocatedError{std::move(e), at, choice.at}; };
@@ -239,6 +320,23 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     if (lane == lanes.end() || !isWhole(choice, *lane->second))
       return refuse(entryError(Error::Kind::InvalidArgument,
                                "a voice or a pitch needs a lane that has what it gives"));
+    if (choice.from) {
+      auto found = scaleOf(choice.from, *lane->second, evaluator);
+      if (auto* e = std::get_if<Error>(&found)) return detail::LocatedError{std::move(*e), at + "/from", choice.fromAt};
+      const Scale& scale = std::get<Scale>(found);
+      const auto toStep = [&](std::int64_t& number, const std::string& where) -> std::optional<detail::LocatedError> {
+        const auto step = scale.member(number);
+        if (!step) return detail::LocatedError{notInScale(scale, number), at + where, choice.at};
+        number = *step;
+        return std::nullopt;
+      };
+      for (std::size_t k = 0; k < choice.cycle.size(); ++k)
+        if (auto e = toStep(choice.cycle[k], "/cycle/" + std::to_string(k))) return e;
+      for (std::size_t k = 0; k < choice.where.size(); ++k)
+        if (auto e = toStep(choice.where[k].use, "/where/" + std::to_string(k) + "/use")) return e;
+      if (!choice.where.empty())
+        if (auto e = toStep(choice.otherwise, "/else")) return e;
+    }
     std::vector<Onsets> places;
     for (std::size_t k = 0; k < choice.where.size(); ++k) {
       const Accent& in = choice.where[k].in;
@@ -313,6 +411,30 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
                                        "a law needs a seed, a lane that has what it draws, and a meter for its loop"));
     if (law.again.has_value() != (part.passage != nullptr))
       return refuseLaw(law, entryError(Error::Kind::InvalidArgument, "a law says what it does again in a passage, and only there"));
+    if (!part.passage && !law.like.empty())
+      return refuseLaw(law, entryError(Error::Kind::InvalidArgument, "a law is like another in a passage, and only there"));
+    std::vector<Weight> weights = law.weights;  // of steps, where they are written as those of members
+    if (law.from || law.any) {
+      auto found = scaleOf(law.from, *lane->second, evaluator);
+      if (auto* e = std::get_if<Error>(&found)) {
+        auto located = refuseLaw(law, std::move(*e));
+        if (law.from) located.pointer += "/from", located.at = law.fromAt;
+        return located;
+      }
+      const Scale& scale = std::get<Scale>(found);
+      for (Weight& each : weights) {
+        const auto step = scale.member(each.of);
+        if (!step) {
+          auto located = refuseLaw(law, notInScale(scale, each.of));
+          located.pointer += "/pitch/" + std::to_string(each.of);
+          return located;
+        }
+        each.of = *step;
+      }
+      std::sort(weights.begin(), weights.end(), [](const Weight& a, const Weight& b) { return a.of < b.of; });
+      if (law.any)
+        for (const std::int64_t step : scale.steps) weights.push_back(Weight{step, 1});
+    }
     std::optional<Onsets> in;
     if (law.in) {
       auto held = evaluateAccent(*law.in, meter, lane->second->pulse, evaluator);
@@ -346,15 +468,15 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     performed.again = law.again;
     performed.kind = law.kind;
     performed.keep = law.keep;
-    performed.key = chance::key(static_cast<std::uint64_t>(*seed), part.passage ? part.passage->name : "",
+    performed.key = chance::key(static_cast<std::uint64_t>(*seed), !law.like.empty() ? law.like : part.passage ? part.passage->name : "",
                                 law.lane, detail::kLawNames[static_cast<std::size_t>(law.kind)]);
     if (law.kind != Law::Kind::Keep) {
       const bool voices = law.kind == Law::Kind::Voice;
-      if (auto e = evaluator.countWork(static_cast<std::int64_t>(law.weights.size()))) return refuseLaw(law, *std::move(e));
+      if (auto e = evaluator.countWork(static_cast<std::int64_t>(weights.size()))) return refuseLaw(law, *std::move(e));
       if (voices)
         if (auto e = countNames(*lane->second)) return refuseLaw(law, *std::move(e));
       std::int64_t sum = 0;
-      for (const Weight& each : law.weights) {
+      for (const Weight& each : weights) {
         if (each.weight == 0) continue;
         performed.weights.push_back(each);
         performed.upTo.push_back(sum += each.weight);
@@ -391,6 +513,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     for (const std::int64_t pulse : hits.pulses)
       if (holds[static_cast<std::size_t>(pulse % each.in.period)]) concerned.push_back(pulse);
   }
+  giveNotes();
   return std::nullopt;
 }
 
@@ -641,6 +764,18 @@ std::optional<Pulse> parseUnit(std::string_view text) {
   return parsePulse(text.substr(0, text.size() - after.size()));
 }
 
+std::optional<std::int32_t> parseNote(std::string_view text) {
+  static constexpr std::array<std::int32_t, 7> kAbove = {9, 11, 0, 2, 4, 5, 7};  // A to G, above their octave's C
+  if (text.size() < 2 || text.size() > 3 || text[0] < 'A' || text[0] > 'G' || text.back() < '0' || text.back() > '9') return std::nullopt;
+  std::int32_t note = kAbove[static_cast<std::size_t>(text[0] - 'A')] + 12 * (text.back() - '4');
+  if (text.size() == 3) {
+    if (text[1] != '#' && text[1] != 'b') return std::nullopt;
+    note += text[1] == '#' ? 1 : -1;
+  }
+  if (note < -48 || note > 71) return std::nullopt;  // Cb0 and B#9
+  return note;
+}
+
 std::vector<Part> partsOf(const Document& doc) {
   std::vector<Part> parts;
   if (doc.arrangement.empty()) parts.push_back(Part{nullptr, doc.plays, doc.processes, doc.choices, doc.laws});
@@ -762,31 +897,44 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
         missing.push_back(Missing{statement, lane.name, what, std::move(name), needs, limit});
       };
       if (steps) {
+        const Tuning& tuning = *lane.tuning;
+        if (tuning.origin && !(caps.pitch && caps.pitch->notes)) return lacks("pitch-origin", "", 0, 0);
         if (!caps.pitch) return lacks("pitch", "", 0, 0);
         const std::vector<Pulse>& units = caps.pitch->units;
-        if (std::find(units.begin(), units.end(), lane.tuning->unit) == units.end())
-          lacks("pitch-unit", toString(lane.tuning->unit) + " octave", 0, 0);
-        if (lane.tuning->low < caps.pitch->low)
-          lacks("pitch-range", "", lane.tuning->low, caps.pitch->low);
-        if (lane.tuning->high > caps.pitch->high)
-          lacks("pitch-range", "", lane.tuning->high, caps.pitch->high);
+        if (!caps.pitch->anyUnit && std::find(units.begin(), units.end(), tuning.unit) == units.end())
+          lacks("pitch-unit", toString(tuning.unit) + " octave", 0, 0);
+        std::int64_t low = caps.pitch->low, high = caps.pitch->high;
+        if (tuning.origin) {
+          low = furthestStep(caps.pitch->notes->first - *tuning.origin, tuning.unit, true);
+          high = furthestStep(caps.pitch->notes->second - *tuning.origin, tuning.unit, false);
+        }
+        if (tuning.low < low) lacks("pitch-range", "", tuning.low, low);
+        if (tuning.high > high) lacks("pitch-range", "", tuning.high, high);
         return;
       }
       const auto voices = static_cast<std::int64_t>(lane.voices.size());
       if (voices > caps.maxVoices) lacks("voices", "", voices, caps.maxVoices);
     };
+    // Whether what a lane's steps take is told by its play, each of its hits being a note.
+    const auto hasOrigin = [&](const Lane& lane) { return lane.tuning && lane.tuning->origin; };
     const auto ofChoice = [&](const Choice& choice) {
       Operators used;
+      if (choice.from) addOperators(*choice.from, ofNames, used);
       for (const Choice::Place& place : choice.where)
         if (place.in.pattern) addOperators(*place.in.pattern, ofNames, used);
       lacksOperators(choice.statement, choice.lane, used);
-      lacksSounds(choice.statement, *lanes.at(choice.lane), choice.of == Choice::Of::Step);
+      const Lane& lane = *lanes.at(choice.lane);
+      const bool steps = choice.of == Choice::Of::Step;
+      if (!steps || !hasOrigin(lane)) lacksSounds(choice.statement, lane, steps);
     };
     const auto ofLaw = [&](const Law& law) {
       Operators used;
       if (law.in && law.in->pattern) addOperators(*law.in->pattern, ofNames, used);
+      if (law.from) addOperators(*law.from, ofNames, used);
       lacksOperators(law.statement, law.lane, used);
-      if (law.kind != Law::Kind::Keep) lacksSounds(law.statement, *lanes.at(law.lane), law.kind == Law::Kind::Pitch);
+      const Lane& lane = *lanes.at(law.lane);
+      const bool steps = law.kind == Law::Kind::Pitch;
+      if (steps ? !hasOrigin(lane) : law.kind == Law::Kind::Voice) lacksSounds(law.statement, lane, steps);
       const std::string kind = detail::kLawNames[static_cast<std::size_t>(law.kind)];
       if (!caps.laws.count(kind)) missing.push_back(Missing{law.statement, law.lane, "law", kind, 0, 0});
     };
@@ -835,6 +983,8 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
         if (period > *caps.maxPeriod)
           missing.push_back(Missing{p.statement, p.lane, "period", "", period, *caps.maxPeriod});
       }
+      const auto lane = lanes.find(p.lane);
+      if (lane != lanes.end() && hasOrigin(*lane->second)) lacksSounds(p.statement, *lane->second, true);
     }
     othersBefore(kNone);
     if (parts[part].passage)
@@ -877,6 +1027,7 @@ std::string describe(const Missing& m) {
     return lane + " chooses among " + std::to_string(m.needs) + " voices" + limit;
   if (m.unsupported == "law")
     return lane + " has a law of the kind '" + m.name + "', which this engine does not support";
+  if (m.unsupported == "pitch-origin") return lane + " plays notes, counted from an origin, which this engine does not support";
   if (m.unsupported == "pitch") return lane + " is tuned, which this engine does not support";
   if (m.unsupported == "pitch-unit")
     return lane + " is tuned in steps of " + m.name + ", which this engine does not support";
@@ -924,8 +1075,8 @@ Result<Capabilities> readCapabilities(std::string_view text) {
   const Value* version = find("capabilitiesVersion");
   if (!version) return refuse("", "capabilitiesVersion is required");
   if (version->type != Value::Type::Integer || version->integer < 1 ||
-      version->integer > 5)
-    return refuse("/capabilitiesVersion", "capabilitiesVersion must be an integer from 1 to 5");
+      version->integer > 6)
+    return refuse("/capabilitiesVersion", "capabilitiesVersion must be an integer from 1 to 6");
   if (version->integer == 1 && find("accentLevels"))
     return refuse("/accentLevels", "accentLevels needs capabilitiesVersion 2");
   if (version->integer == 1 && find("arrangement"))
@@ -970,31 +1121,51 @@ Result<Capabilities> readCapabilities(std::string_view text) {
     caps.maxVoices = v->integer;
   }
   if (const Value* v = find("pitch")) {
-    const Value *units = nullptr, *range = nullptr;
+    const Value *units = nullptr, *range = nullptr, *notes = nullptr;
     if (v->type != Value::Type::Object) return refuse("/pitch", "pitch must be an object");
     for (const auto& m : v->members) {
       if (m.key == "units") units = &m.value;
       else if (m.key == "range") range = &m.value;
+      else if (m.key == "notes" && version->integer < 6) return refuse("/pitch/notes", "notes needs capabilitiesVersion 6");
+      else if (m.key == "notes") notes = &m.value;
       else return refuse("/pitch/" + json::pointerToken(m.key), "unknown key '" + m.key + "'");
     }
-    if (!units || !range) return refuse("/pitch", "pitch needs units and range");
+    if (version->integer < 6 && (!units || !range)) return refuse("/pitch", "pitch needs units and range before capabilitiesVersion 6");
     Tunable pitch;
-    if (units->type != Value::Type::Array)
+    pitch.anyUnit = !units;
+    if (units && units->type != Value::Type::Array)
       return refuse("/pitch/units", "units must be an array of \"p/q octave\" strings");
-    for (std::size_t i = 0; i < units->items.size(); ++i) {
+    for (std::size_t i = 0; units && i < units->items.size(); ++i) {
       const Value& item = units->items[i];
       const auto unit = item.type == Value::Type::String ? detail::parseUnit(item.text) : std::nullopt;
       if (!unit)
         return refuse("/pitch/units/" + std::to_string(i), "a unit is a string \"p/q octave\"");
       pitch.units.push_back(*unit);
     }
-    const std::vector<Value>& ends = range->items;
-    if (range->type != Value::Type::Array || ends.size() != 2 ||
-        ends[0].type != Value::Type::Integer || ends[1].type != Value::Type::Integer ||
-        ends[0].integer > 0 || ends[1].integer < 0)
-      return refuse("/pitch/range", "range must be two integers, the first 0 or less and the second 0 or more");
-    pitch.low = ends[0].integer;
-    pitch.high = ends[1].integer;
+    pitch.low = std::numeric_limits<std::int64_t>::min();
+    pitch.high = std::numeric_limits<std::int64_t>::max();
+    if (range) {
+      const std::vector<Value>& ends = range->items;
+      if (range->type != Value::Type::Array || ends.size() != 2 ||
+          ends[0].type != Value::Type::Integer || ends[1].type != Value::Type::Integer ||
+          ends[0].integer > 0 || ends[1].integer < 0)
+        return refuse("/pitch/range", "range must be two integers, the first 0 or less and the second 0 or more");
+      pitch.low = ends[0].integer;
+      pitch.high = ends[1].integer;
+    }
+    if (notes) {
+      std::vector<std::int32_t> ends;
+      if (notes->type != Value::Type::Array || notes->items.size() != 2)
+        return refuse("/pitch/notes", "notes must be two names of notes, the lowest and the highest");
+      for (std::size_t i = 0; i < 2; ++i) {
+        const Value& item = notes->items[i];
+        const auto note = item.type == Value::Type::String ? detail::parseNote(item.text) : std::nullopt;
+        if (!note) return refuse("/pitch/notes/" + std::to_string(i), "a note is a string from \"C0\" to \"B9\", such as \"C#3\"");
+        ends.push_back(*note);
+      }
+      if (ends[0] > ends[1]) return refuse("/pitch/notes", "the first note must be no higher than the second");
+      pitch.notes = std::pair(ends[0], ends[1]);
+    }
     caps.pitch = std::move(pitch);
   }
   if (const Value* a = find("arrangement")) {

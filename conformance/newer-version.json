@@ -1,8 +1,8 @@
 {
   "case": "newer-version",
-  "description": "A schemaVersion above 5 stops reading with the one problem naming that version, whatever else the document holds.",
-  "document": {"schemaVersion": 6, "anything": [1, 2]},
+  "description": "A schemaVersion above 6 stops reading with the one problem naming that version, whatever else the document holds.",
+  "document": {"schemaVersion": 7, "anything": [1, 2]},
   "expect": {
-    "refused": [{"kind": "unsupported", "pointer": "/schemaVersion", "construct": "schemaVersion 6"}]
+    "refused": [{"kind": "unsupported", "pointer": "/schemaVersion", "construct": "schemaVersion 7"}]
   }
 }

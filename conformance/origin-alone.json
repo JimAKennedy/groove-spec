@@ -1,0 +1,16 @@
+{
+  "case": "origin-alone",
+  "description": "Where nothing chooses steps, each hit of a lane with an `origin` is at step 0, and the result says so.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "A4", "range": [-12, 12]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/12", "origin": "A4", "pitch": [0, 0, 0, 0, 0], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "pitch": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    }
+  }
+}

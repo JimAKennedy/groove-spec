@@ -95,6 +95,9 @@ struct PerformedLane {
   // `pitch` statement and no law for steps names the lane (design §3.9). Where a law draws them, `hits.steps` is empty.
   std::optional<Pulse> unit = {};
   std::vector<PerformedLaw> laws = {};  // in statement order; `hits` is as if there were none
+  // The note at step 0, in semitones from middle C (design §3.9); `noteName` names it. A lane with one has its `unit`, and
+  // unless a law draws them its `hits.steps`, whether or not anything chooses among them.
+  std::optional<std::int32_t> origin = {};
 };
 
 // What is heard at one pulse of a lane.

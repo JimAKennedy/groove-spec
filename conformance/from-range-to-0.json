@@ -1,0 +1,17 @@
+{
+  "case": "from-range-to-0",
+  "description": "One that ends at 0 leaves out every member above.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 0]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"union": [{"residue": [11, [0, 3, 4]]}, {"residue": [13, [1, 6]]}]}, "cycle": [0, -1, -2]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 48, "onsets": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [0, -7, -8, 0, -7, -8, 0, -7, -8, 0, -7, -8, 0, -7, -8]}
+    }
+  }
+}

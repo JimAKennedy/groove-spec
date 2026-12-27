@@ -68,6 +68,9 @@ constexpr std::array<const char*, 2> kAgainNames = {"repeat", "redraw"};
 // "p/q octave", reduced; empty for any other text, and for parts beyond 64 bits.
 std::optional<Pulse> parseUnit(std::string_view text);
 
+// The note `text` names, in semitones from middle C; empty when it names none (§3.9).
+std::optional<std::int32_t> parseNote(std::string_view text);
+
 // The shortest period of `hits` with `changes`, each as long as its onsets, and the hits that
 // each of `laws` concerns.
 std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes,

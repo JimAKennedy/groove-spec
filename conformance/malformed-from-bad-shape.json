@@ -1,0 +1,16 @@
+{
+  "case": "malformed-from-bad-shape",
+  "description": "Its arguments have the shape they have everywhere.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "patterns": {"field": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"residue": [8, 3]}, "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/pitch/from/residue/1"}]
+  }
+}

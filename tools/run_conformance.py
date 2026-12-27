@@ -38,7 +38,7 @@ from readme_cases import extract_readme_cases  # noqa: E402
 
 INT64_MIN = -(2**63)
 LANE_FIELDS = ["accented", "onsets", "period", "pulse"]  # required
-OPTIONAL_LANE_FIELDS = {"levels", "voice", "pitchUnit", "pitch", "laws", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
+OPTIONAL_LANE_FIELDS = {"levels", "voice", "pitchUnit", "origin", "pitch", "laws", "changes", "shifts", "breaks", "sounds"}  # may stand beside them
 INT64_MAX = 2**63 - 1
 ENTRY_FIELDS = ("passage", "start", "length")
 
@@ -345,7 +345,7 @@ def _compare_part(base, expect, result):
         b = got[lane].get("levels", ABSENT)
         if a != b:
             return "%slanes/%s/levels" % (base, lane), a, b
-        for field in ("voice", "pitchUnit", "pitch", "laws", "changes", "shifts", "breaks"):  # left out where there are none
+        for field in ("voice", "pitchUnit", "origin", "pitch", "laws", "changes", "shifts", "breaks"):  # left out where there are none
             # A lane with no hits may have a voice or a pitch, which is then empty and not absent.
             none = [] if field in ("laws", "changes", "shifts", "breaks") else ABSENT
             a, b = want[lane].get(field, none), got[lane].get(field, none)
@@ -462,9 +462,9 @@ def example_cases():
 
 
 def raised(text, oldest=1):
-    """The bytes of a document of version `oldest` to 4 with its version raised to 5, which must
+    """The bytes of a document of version `oldest` to 5 with its version raised to 6, which must
     change nothing that it plays (section 4); None for one of any other version."""
-    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-4](?![0-9])' % oldest, rb"\g<1>5", text, count=1)
+    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-5](?![0-9])' % oldest, rb"\g<1>6", text, count=1)
     return changed if count else None
 
 
@@ -491,14 +491,14 @@ def run_case(label, case, failures):
             "FAIL %s: %s: expected %s, got %s" % (label, path, _show(want), _show(got))
         )
         return False
-    # What is refused at version 3 or 4 is refused at 5, but for the cases named as what 5 allows.
+    # What is refused at version 3 to 5 is refused at 6, but for the cases named as what 6 allows.
     again = raised(text, 3 if "refused" in case["expect"] else 1)
-    if again is None or case["case"].endswith(("-in-version-3", "-in-version-4")):
+    if again is None or case["case"].endswith(("-in-version-3", "-in-version-4", "-in-version-5")):
         return True
-    at_5 = dict(case, documentHex=again.hex())
-    at_5.pop("document", None)
-    at_5.pop("documentText", None)
-    return run_case(label + ", raised to version 5", at_5, failures)
+    at_6 = dict(case, documentHex=again.hex())
+    at_6.pop("document", None)
+    at_6.pop("documentText", None)
+    return run_case(label + ", raised to version 6", at_6, failures)
 
 
 def coverage(cases):
@@ -540,10 +540,11 @@ def _expressions(part):
         for key in ("voice", "pitch"):
             chosen = statement.get(key) if isinstance(statement, dict) else None
             where = chosen.get("where") if isinstance(chosen, dict) else None
+            found += [chosen.get("from")] if isinstance(chosen, dict) else []
             for place in where if isinstance(where, list) else []:
                 found += [place.get("in")] if isinstance(place, dict) else []
         law = statement.get("law") if isinstance(statement, dict) else None
-        found += [law.get("in")] if isinstance(law, dict) else []
+        found += [law.get("in"), law.get("from")] if isinstance(law, dict) else []
     return found
 
 

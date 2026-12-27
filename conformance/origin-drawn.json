@@ -1,0 +1,18 @@
+{
+  "case": "origin-drawn",
+  "description": "Where a law draws the steps, the lane gives its unit and its origin, and no steps.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "Bb1", "range": [-12, 12]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"law": {"lane": "cello", "pitch": {"0": 5, "3": 1, "-2": 1}}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/12", "origin": "A#1", "laws": [{"pitch": {"-2": 1, "0": 5, "3": 1}, "key": "31b5e910b135ea85"}], "sounds": {"from": 0, "to": 64, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 32, 35, 38, 41, 44, 48, 51, 54, 57, 60], "pitch": [0, -2, 0, 0, 0, 3, 3, 3, 0, 0, 0, 0, -2, 3, 0, 0, 3, -2, 0, -2]}}
+    }
+  }
+}

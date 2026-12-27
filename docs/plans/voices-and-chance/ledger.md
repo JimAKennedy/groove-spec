@@ -253,11 +253,11 @@ pitch. S03 depends on S02 because the example engine plays all three.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC25 | A lane's pitch has an origin and a range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `open` |
-| VC26 | A pitch is chosen from a sieve, by a law or in turn (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
+| VC25 | A lane's pitch has an origin and a range (Step 4) | `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` | `done` |
+| VC26 | A pitch is chosen from a sieve, by a law or in turn (Step 4) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
 | VC27 | Moduli change from one passage to the next (Step 4). Partly there: patterns do already | `conformance/`, `README.md` | The milestone's demo as a case, under token `conformance` | `open` |
-| VC39 | `like`: a law draws as if it stood in another passage (added by the owner, 2026-12-27) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| VC28 | Whether a number is in a sieve is found without its period (Step 4) | `src/`, `include/groovespec/` | Token `unit` over sieves beyond the limit | `open` |
+| VC39 | `like`: a law draws as if it stood in another passage (added by the owner, 2026-12-27) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| VC28 | Whether a number is in a sieve is found without its period (Step 4) | `src/`, `include/groovespec/` | Token `unit` over sieves beyond the limit | `done` |
 
 ### Slice M010/S02 — Notes have length and loudness
 

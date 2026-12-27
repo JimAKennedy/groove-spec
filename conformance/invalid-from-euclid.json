@@ -1,0 +1,15 @@
+{
+  "case": "invalid-from-euclid",
+  "description": "A `euclid` in a `from` has the arguments it needs anywhere.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"euclid": [9, 8]}, "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/pitch/from"}]
+  }
+}

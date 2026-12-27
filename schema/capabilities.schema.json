@@ -12,7 +12,8 @@
         2,
         3,
         4,
-        5
+        5,
+        6
       ]
     },
     "operators": {
@@ -104,12 +105,18 @@
               "minimum": 0
             }
           ]
+        },
+        "notes": {
+          "$comment": "The lowest and the highest. That the first is no higher than the second, a reader checks.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "pattern": "^(?!Cb0$|B#9$)[A-G][#b]?[0-9]$"
+          }
         }
       },
-      "required": [
-        "units",
-        "range"
-      ],
       "additionalProperties": false
     },
     "laws": {
@@ -201,6 +208,34 @@
           "laws": false
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "capabilitiesVersion": {
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "pitch": {
+            "properties": {
+              "notes": false
+            },
+            "required": [
+              "units",
+              "range"
+            ]
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -235,6 +270,7 @@
             "process",
             "voices",
             "pitch",
+            "pitch-origin",
             "pitch-unit",
             "pitch-range",
             "law"

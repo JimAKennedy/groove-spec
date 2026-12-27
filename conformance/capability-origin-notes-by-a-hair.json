@@ -1,0 +1,15 @@
+{
+  "case": "capability-origin-notes-by-a-hair",
+  "description": "A step beyond the last note by less than a thousandth of a semitone is beyond it.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/100000 octave", "origin": "C3", "range": [0, 8334]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 6, "operators": ["euclid", "residue", "union"], "pitch": {"notes": ["C0", "C#3"]}},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "statement": 0, "lane": "cello", "unsupported": "pitch-range", "name": "", "needs": 8334, "limit": 8333}]
+  }
+}

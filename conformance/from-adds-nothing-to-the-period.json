@@ -1,0 +1,17 @@
+{
+  "case": "from-adds-nothing-to-the-period",
+  "description": "A scale of 7 steps does not lengthen a lane of 16 pulses.",
+  "document": {
+    "schemaVersion": 6,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"euclid": [5, 16]}}},
+      {"pitch": {"lane": "cello", "from": {"residue": [7, [1, 2]]}, "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "lanes": {
+      "cello": {"pulse": "1/16", "period": 16, "onsets": [0, 3, 6, 9, 12], "accented": [], "pitchUnit": "1/24", "origin": "C3", "pitch": [1, 1, 1, 1, 1], "sounds": {"from": 0, "to": 32, "pulses": [0, 3, 6, 9, 12, 16, 19, 22, 25, 28], "pitch": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}}
+    }
+  }
+}

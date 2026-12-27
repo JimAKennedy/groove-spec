@@ -1,0 +1,19 @@
+{
+  "case": "invalid-from-in-a-passage-that-does-not-play-the-lane",
+  "description": "A scale is judged though its passage does not play the lane.",
+  "document": {
+    "schemaVersion": 6,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/16", "pitch": {"unit": "1/24 octave", "origin": "C3", "range": [-24, 24]}}, "hat": {"pulse": "1/16"}}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}}, {"law": {"lane": "cello", "pitch": "any", "from": {"residue": [100, [50]]}, "again": "repeat"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/passages/A/statements/1/law/from"}]
+  }
+}
