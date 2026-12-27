@@ -263,7 +263,7 @@ def check_voices(engine, scratch):
         "toms": {(10, 45), (10, 47), (10, 50)}, "bass": {(1, 31), (1, 34), (1, 36), (1, 39), (1, 43)}},
         "the demo's notes: %s" % numbers)
     for line in ("kick = 36", "hat.closed = 42", "hat.open = 46", "toms.high = 50", "bass = 36 at step 0, on channel 1"):
-        require(line + "\n" in said, "%s is not told: %s" % (line, said))
+        require(line in said.splitlines(), "%s is not told: %s" % (line, said))
 
     # Drums alone: the same hits.
     plain = json.loads(json.dumps(DEMO))
