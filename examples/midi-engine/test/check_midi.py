@@ -129,15 +129,20 @@ def beyond(sections):
     return False
 
 
+def chooses(lane, kind):
+    """Whether something gives the lane's hits a `voice` or a `pitch`: a statement, or a law that draws it."""
+    return kind in lane or any(kind in law for law in lane.get("laws", []))
+
+
 def options_for(document, sections):
     """The options that give every voice and every tuned lane a note, and what they give:
     {(lane, voice, or None where it has none): (note, or None where it is guessed, whether tuned)}"""
     options, given = [], {}
     for name, declared in document["ensemble"]["lanes"].items():
         played = [lanes[name] for lanes, _, _, _ in sections if name in lanes]
-        tuned = any("pitch" in lane for lane in played)
+        tuned = any(chooses(lane, "pitch") for lane in played)
         option = "--tuned" if tuned else "--note"
-        if any("voice" in lane for lane in played):
+        if any(chooses(lane, "voice") for lane in played):
             for i, voice in enumerate(declared["voices"][:16]):
                 given[name, voice] = (50 + i, tuned)
                 options += [option, "%s.%s=%d" % (name, voice, 50 + i)]
@@ -348,6 +353,17 @@ def check_seed(engine, scratch):
 
     require(written("--seed", 8) == written(seed=8) == written("--seed", 8, "--live"), "--seed 8 is not seed 8")
     require(written("--seed", 8) != written(), "--seed changes nothing")
+    drawn = ROOT / "examples/specs/drawn.json"
+    ran = run(engine, drawn, out, "--tuned", "bass=36", "--bars", 8)
+    require(ran.returncode == 0, "voices and steps that are drawn: %s" % ran)
+    tracks = {t[0]: t[1] for t in read_midi(out.read_bytes())[1:]}
+    lanes = perform(drawn.read_bytes())["lanes"]
+    for name, kind, notes in (("hat", "voice", {"closed": (10, 42), "pedal": (10, 44), "open": (10, 46)}),
+                              ("bass", "pitch", {-2: (1, 34), 0: (1, 36), 3: (1, 39)})):
+        hits = [hit for hit in (hit_at(lanes[name], p) for p in range(8 * 16)) if hit]
+        require([n for _, n, _ in tracks[name]] == [notes[hit[kind]] for hit in hits], "the notes of %s" % name)
+        require({hit[kind] for hit in hits} == set(notes), "%s does not vary" % name)
+
     del document["seed"]
     spec.write_text(json.dumps(document))
     ran = run(engine, spec, out, "--seed", 8)

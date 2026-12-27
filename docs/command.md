@@ -363,4 +363,53 @@ kick = 36
 wrote chance.mid: 57 notes
 ```
 
-`needs` asks for an engine with `"laws": ["keep"]`. [Section 3.10 of the language design](language-design.md) has the rules and how a hit is drawn.
+A law can also draw which voice, or which step, each hit takes, by weight. Here the hat is closed five times in eight, and the bass drum is seldom far from its own sound:
+
+<!-- file: examples/specs/drawn.json -->
+```json
+{"schemaVersion": 5,
+ "comment": "A hat that opens now and then, and a bass drum that seldom leaves its own sound",
+ "seed": 7,
+ "meter": "4/4",
+ "ensemble": {"lanes": {
+   "hat":  {"pulse": "1/16", "voices": ["closed", "pedal", "open"]},
+   "bass": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "range": [-3, 3]}}}},
+ "statements": [
+   {"play": {"lane": "hat", "pattern": {"euclid": [16, 16]}}},
+   {"law": {"lane": "hat", "voice": {"closed": 5, "pedal": 1, "open": 2}}},
+   {"play": {"lane": "bass", "pattern": {"euclid": [5, 16]}}},
+   {"law": {"lane": "bass", "pitch": {"0": 5, "3": 1, "-2": 1}}}]}
+```
+
+`show` has a row for each, as it has when a statement chooses them:
+
+<!-- runs: groovespec show drawn.json --bars 1-2 -->
+```console
+$ groovespec show drawn.json --bars 1-2
+bar 1
+  hat   xxxxxxxxxxxxxxxx
+        ccpppccccocccccc
+  bass  x..x..x..x..x...
+        +3 +3 0  0  0
+bar 2
+  hat   xxxxxxxxxxxxxxxx
+        cccooopcpcoccccc
+  bass  x..x..x..x..x...
+        0  0  -2 +3 0
+
+x hit, . silent
+hat: c closed, p pedal, o open
+bass: steps of 1/12 octave
+```
+
+<!-- runs: midi-engine drawn.json drawn.mid --tuned bass=36 -->
+```console
+$ midi-engine drawn.json drawn.mid --tuned bass=36
+hat.closed = 42
+hat.pedal = 44
+hat.open = 46
+bass = 36 at step 0, on channel 1
+wrote drawn.mid: 336 notes
+```
+
+`needs` asks for an engine with the kinds of law the spec has, such as `"laws": ["pitch", "voice"]`. [Section 3.10 of the language design](language-design.md) has the rules and how a hit is drawn.

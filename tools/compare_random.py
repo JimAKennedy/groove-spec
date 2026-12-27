@@ -138,9 +138,25 @@ class Writer:
         law = {"lane": lane, "keep": "%d/%d" % (r.randint(0, q), q)}
         if self.chance(50):
             law["in"] = self.accent_item(metered)
+        return self.odder_law(law)
+
+    def odder_law(self, law):
         if self.chance(1):
-            law[r.choice(("voice", "pitch", "loop"))] = self.odd()
+            law[self.r.choice(("keep", "voice", "pitch", "loop"))] = self.odd()
         return {"law": self.shuffled(law)}
+
+    def weights(self, kind, lane):
+        """A law for the voices or the steps of a lane that has them."""
+        r = self.r
+        if kind == "voice":
+            known = self.voices[lane]
+        else:
+            known = [str(step) for step in range(self.tunings[lane][1], self.tunings[lane][2] + 1)]
+        most = r.choice((1, 3, 8, 100, 2**29))
+        law = {each: r.randint(0, most) for each in r.sample(known, r.randint(1, len(known)))}
+        if not any(law.values()) and self.chance(95):
+            law[r.choice(list(law))] = 1
+        return self.odder_law({"lane": lane, kind: law})
 
     def shuffled(self, members):
         """The same object with its keys in another order, now and then."""
@@ -180,8 +196,14 @@ class Writer:
         if self.version >= 5 and (every_lane or self.chance(2)):  # in a passage a law is reserved
             statements += [self.law(lane, metered) for lane in self.lanes if self.chance(60)]
         # Whether or not the lane is played.
-        choices = [self.voice(lane, metered) for lane in self.voices if self.chance(60)]
-        choices += [self.pitch(lane, metered) for lane in self.tunings if self.chance(60)]
+        drawn = self.version >= 5 and (every_lane or self.chance(2))
+        choices = []
+        for kind, one, chosen in (("voice", self.voice, self.voices), ("pitch", self.pitch, self.tunings)):
+            for lane in chosen:
+                if drawn and self.chance(40):
+                    choices.append(self.weights(kind, lane))
+                elif self.chance(60):
+                    choices.append(one(lane, metered))
         r.shuffle(choices)
         statements += choices
         if self.chance(2):
@@ -254,7 +276,7 @@ class Writer:
                             pitch={"units": [unit + " octave" for unit in r.sample(("1/12", "1/24", "3/2"), r.randint(0, 3))],
                                    "range": [-r.randint(0, 4), r.randint(0, 4)]})
         if version >= 5:
-            optional.update(laws=["keep"] if self.chance(80) else [])
+            optional.update(laws=[kind for kind in ("keep", "voice", "pitch") if self.chance(85)])
         made.update({key: value for key, value in optional.items() if self.chance(50)})
         return made
 

@@ -211,7 +211,7 @@ std::string_view declaration() {
  "accent": true,
  "accentLevels": 3,
  "processes": ["break", "construction", "reduction", "phase-shift-lock"],
- "laws": ["keep"],
+ "laws": ["keep", "voice", "pitch"],
  "maxVoices": 16,
  "pitch": {"units": ["1/12 octave"], "range": [-48, 48]},
  "maxLanes": 16,

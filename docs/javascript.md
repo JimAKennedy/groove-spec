@@ -95,7 +95,8 @@ Each hit has:
 | `pulse` | Which pulse of its lane, from 0 at the start of the entry, or of the spec when there is no arrangement |
 
 A lane can have several voices, or be tuned. A hit here does not say which voice or step it takes: they are in `piece.performance`, whose lane has a `voice`
-and a `pitch` for each of its hits in one period, as the language design gives them (§4.3).
+and a `pitch` for each of its hits in one period, as the language design gives them (§4.3). Where a law draws
+them the lane has the weights in `laws` instead, and this module does not say which voice or step a hit draws.
 
 Where a `law` keeps hits by chance, you get those it keeps, the same ones as every engine. In `piece.performance` a lane has all
 its hits in one period, as if there were no law, and `laws` beside them. To hear another draw, change the `seed` in the text of the spec and perform it again.

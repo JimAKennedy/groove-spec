@@ -10,13 +10,13 @@ class: gated
 ## Task status
 
 - [x] Task 1 — Voices and steps are drawn by weight, in both evaluators
-- [ ] Task 2 — The programs play drawn sounds, and the slice closed
+- [x] Task 2 — The programs play drawn sounds, and the slice closed
 
 ## Definition of Done
 
-- [ ] A law draws each hit's voice or step by whole-number weights
-- [ ] Drawing a voice changes no hit, and adding a law to one lane changes no draw of another
-- [ ] Over many seeds the voices follow their weights, within a stated bound
+- [x] A law draws each hit's voice or step by whole-number weights
+- [x] Drawing a voice changes no hit, and adding a law to one lane changes no draw of another
+- [x] Over many seeds the voices follow their weights, within a stated bound
 
 ## Validation
 

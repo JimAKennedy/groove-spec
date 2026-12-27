@@ -184,13 +184,13 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S02.md
 **Plan:** M009-S02-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A law draws each hit's voice or step by whole-number weights
-- [ ] Drawing a voice changes no hit, and adding a law to one lane changes no draw of another
-- [ ] Over many seeds the voices follow their weights, within a stated bound
+- [x] A law draws each hit's voice or step by whole-number weights
+- [x] Drawing a voice changes no hit, and adding a law to one lane changes no draw of another
+- [x] Over many seeds the voices follow their weights, within a stated bound
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|

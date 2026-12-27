@@ -45,3 +45,5 @@ These are choices made on the owner's behalf.
   A tool that sorts the keys of an object loses it, and the language design says so.
 - **Decision:** a law for voices or steps is refused as the statement for them would be (`voices`; `pitch`, `pitch-unit`, `pitch-range`) and then as `law` — **Why:** the approved design asks for both and
   gives no order; for `keep` the law already comes last.
+- **Decision:** the JavaScript module still gives no voice or step of a hit, and its page says so for drawn ones — **Why:** it never gave them, for a statement either; adding them is new work that no
+  slice holds. Before laws a page could read them from the result, and for a drawn voice it now cannot, so this may be wanted soon.
