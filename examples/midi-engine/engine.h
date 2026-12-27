@@ -77,8 +77,12 @@ struct Length {
 };
 
 struct Refused {
+  struct Reason {
+    std::string text;
+    std::string place = "";  // in the spec, as "line:column", or empty where it has none
+  };
   bool wrongUse = false;  // whether it is `length` that is wrong, and not the spec
-  std::vector<std::string> reasons;
+  std::vector<Reason> reasons;
 };
 
 std::variant<Song, Refused> load(std::string_view json, const std::optional<Length>& length);

@@ -58,8 +58,10 @@ The result is a list of lanes, and here it is empty:
 A lane is one drum of the kit, such as a kick. Each lane has a pulse, the
 smallest step the lane counts in. `"1/16"` is a sixteenth note.
 
-Every lane needs a `play` statement. A lane with none is refused as
-unconstrained: the spec does not say what the lane does, so no engine may guess.
+Every lane needs a `play` statement. A lane with none is refused: the spec does
+not say what the lane does, so no engine may guess. Only in a spec made of
+[passages](#arrangement) may a lane go without, and it is silent in
+each passage that does not play it.
 
 A pattern says which pulses are hits. `{"euclid": [4, 16]}` spreads four onsets as
 evenly as it can over sixteen pulses. The result gives each lane's `pulse`, its

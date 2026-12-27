@@ -89,3 +89,14 @@ Nothing was asked: the design is approved, and the code raised no question that 
   had the lane's note, and without them `["open", "closed"]` would be refused.
 - **Decision:** after the owner read the pages, one paragraph of `docs/command.md` was changed to give the new rule — **Why:** the answer
   above makes the old one wrong.
+
+## 2026-12-26 — after M008 was merged, and before it is closed
+
+- **Q:** The library page names a release without voices or tuning, and the readers of the pages found older rough edges. What is to be
+  done? — **A:** "fix the docs and also sort out the older rough edges before we close this milestone".
+- **Decision:** the library page and the example engine name `v4.0.0` — **Why:** each release so far has the number of the language version
+  it brings. The tag has to be made on the commit that brings this to `main`, or the page names a release that is not there.
+- **Decision:** only the words of a refusal change, and its kind, its place and its construct are what they were — **Why:** the language leaves
+  the words to each reader, so neither the design, the cases nor the Python evaluator changes.
+- **Decision:** `midi-engine` still plays two lanes on one note and a lane it cannot place, and says so — **Why:** both play today, and a refusal
+  would break specs that work.

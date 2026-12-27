@@ -79,6 +79,22 @@ struct Reader {
     return pointer + "/" + json::pointerToken(key);
   }
 
+  // The version that `key` came in, where an object of an earlier one does not have it, else 0.
+  static int cameIn(std::string_view object, std::string_view key) {
+    struct Came {
+      std::string_view object, key;
+      int version;
+    };
+    static constexpr Came kCame[] = {
+        {"the document", "meter", 2},   {"the document", "passages", 2}, {"the document", "arrangement", 2},
+        {"a statement", "process", 3},  {"the document", "title", 4},    {"the document", "comment", 4},
+        {"a passage", "comment", 4},    {"a lane", "comment", 4},        {"a lane", "voices", 4},
+        {"a lane", "pitch", 4},         {"a statement", "voice", 4},     {"a statement", "pitch", 4}};
+    for (const Came& c : kCame)
+      if (c.object == object && c.key == key) return c.version;
+    return 0;
+  }
+
   // `v` is an object at `pointer`, whose keys are all among `allowed` or
   // `reserved`. A reserved key is allowed and reported by name at its value;
   // its value is not read. A malformed fault later wins over it.
@@ -89,6 +105,8 @@ struct Reader {
       bool ok = false;
       for (const char* a : allowed) ok = ok || m.key == a;
       if (ok) continue;
+      const int came = cameIn(what, m.key);
+      const std::string later = m.key + " needs schemaVersion " + std::to_string(came);
       bool isReservedKey = false;
       for (const Reserved& r : reserved) {
         if (m.key != r.key) continue;
@@ -101,9 +119,11 @@ struct Reader {
             construct = "transition";
         }
         unsupport(m.value, child(pointer, m.key), std::move(construct));
+        if (came && unsupported.back().construct == m.key) unsupported.back().reason = later;
         break;
       }
-      if (!isReservedKey) return fail(m.value, child(pointer, m.key), "key not allowed: " + m.key);
+      if (!isReservedKey)
+        return fail(m.value, child(pointer, m.key), came ? later : "key not allowed: " + m.key);
     }
     return true;
   }
@@ -359,6 +379,8 @@ struct Reader {
   // One pattern or, from version 2, a list of them that is not empty.
   bool accent(const Value& v, const std::string& pointer, std::int64_t version, Play& p) {
     p.accentIsList = version >= 2 && v.type == Value::Type::Array;
+    if (version < 2 && v.type == Value::Type::Array)
+      return fail(v, pointer, "a list of accents needs schemaVersion 2");
     if (p.accentIsList && v.items.empty())
       return fail(v, pointer, "an accent list is not empty");
     const std::size_t count = p.accentIsList ? v.items.size() : 1;
@@ -781,8 +803,11 @@ struct Reader {
       return false;
     // A lane no play names accepts any performance (§1), and choosing one needs a search.
     for (const Member& m : find(*ens, "lanes")->members)
-      if (!played.count(m.key))
+      if (!played.count(m.key)) {
         unsupport(m.value, child("/ensemble/lanes", m.key), "unconstrained lane");
+        unsupported.back().reason =
+            "lane '" + m.key + "' has no play statement, so nothing says what it plays";
+      }
     return true;
   }
 };
