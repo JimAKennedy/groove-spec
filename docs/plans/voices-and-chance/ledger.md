@@ -144,7 +144,7 @@ S04 depends on both because the example engine plays both.
 **Vision:** A person can say how likely a hit or a sound is, and whether a passage repeats what was drawn or
 draws again, and every engine gives the same result from the same seed.
 **Branch:** milestone/M009-chance
-**Status:** planned
+**Status:** in-progress
 **Demo:** A hat pattern with hits left out by chance, its passage played twice: the same both times with
 `repeat`, different with `redraw`, and the same in both evaluators each time.
 
@@ -158,12 +158,14 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Depends:** M008/S04
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S01.md
-**Status:** open
+**Plan:** M009-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
 - [ ] The design settles, and the owner approves before code: the generator, its key, the order in which laws and processes act, and how a result describes a lane that never repeats
 - [ ] A law keeps each hit of a lane with a stated chance, and a chance of 0 and of 1 are each a case
+- [ ] A law can concern only the hits that a pattern or a level of the meter names, and leaves the others as they were
 - [ ] Both evaluators give the same hits for the same seed, using whole numbers alone, and whether a hit sounds is found without playing what comes before it
 - [ ] Over many seeds the number of hits kept follows the law, within a stated bound
 - [ ] A document with a law and no seed is refused, and the command can take another seed
@@ -181,6 +183,7 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Depends:** M009/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S02.md
+**Plan:** M009-S02-plan.md
 **Status:** open
 
 **Definition of Done**
@@ -198,6 +201,7 @@ says what happens to a draw when it comes round, and there must be a second kind
 **Depends:** M009/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, fixtures, schema, conformance, examples, random
 **Evidence:** evidence/M009-S03.md
+**Plan:** M009-S03-plan.md
 **Status:** open
 
 **Definition of Done**
