@@ -40,6 +40,17 @@ for (const colorScheme of ["light", "dark"])
       await assertNoFaults(page, `${address}, checked`);
     }, { colorScheme })));
 
+// Starlight draws other keys on the search button for each system, so one machine sees one of them.
+for (const [platform, name] of [["MacIntel", "Search ⌘ K"], ["Linux x86_64", "Search Ctrl K"], ["Win32", "Search Ctrl K"]])
+  test(`the search button has the name that is drawn on it, on ${platform}`, () =>
+    onPage(CHAPTER, async (page) => {
+      await page.addInitScript((value) => Object.defineProperty(navigator, "platform", { get: () => value }), platform);
+      await page.reload();
+      await page.locator("html[data-ready]").waitFor();
+      assert.equal(await page.locator("button[data-open-modal]").getAttribute("aria-label"), name);
+      await assertNoFaults(page, platform);
+    }));
+
 /** The faces that Chrome draws the text of an element with, whatever its style asks for. */
 async function facesOf(page, selector) {
   const client = await page.context().newCDPSession(page);

@@ -85,6 +85,7 @@ CI has not run on these commits, and the branch has not been pushed.
 
 ### To look at twice
 
+- **Added after the review: one fault was found by CI and mended.** Every run above was on a Mac. On Linux and Windows the search button shows Ctrl and not ⌘, and its text had no space between the words, which the check for accessibility refuses. The spaces are now put in, and a test looks at the button as each of the three systems. The evidence of M015/S01 has the runs.
 - **It has not been on GitHub Pages.** The site was tried only on this machine, under the address it has there. A merge to `main` publishes it.
 - **The policy of the pages is looser than it was,** because the search needs it. A page may now ask its own site for the search's files. It still asks no other site for anything, and a test tries that on every page.
 - **Six scripts inside the pages are allowed by name.** An update of Starlight that changes one stops the build until a person has read it and named it again.
@@ -154,3 +155,8 @@ The contents of `M015-decisions.md`.
 - **Decision:** hits on the page of a spec stay in the colour of the text, accented or not — **Why:** the page tells an accent by its height, as it did, and its key says so.
 - **Decision:** one line of M013's tests changed, the one that named the old grey — **Why:** it makes that grey faint on purpose, and has to find it first.
 - **Correction:** the section on M015/S01 says that the build stops when Starlight no longer writes what is mended. That is so for one of the three, the dark page without JavaScript. The search button's name and the browser that keeps nothing are held by tests of the site.
+
+### 2026-12-28 — after the review, M015/S01
+
+- **Q:** The `guide` check failed on GitHub, on the search button as Linux and Windows show it. Mend it on this branch, run every check again, push, and merge if every check on GitHub passes? — **A:** Yes.
+- **Decision:** the page puts a space before each key on the button, and a test looks at the button as each of the three systems — **Why:** a Mac shows another key, so no run on this machine could find the fault.

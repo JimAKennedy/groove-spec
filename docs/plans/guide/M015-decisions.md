@@ -45,3 +45,8 @@ Append-only. One section per planning or execution session.
 - **Decision:** hits on the page of a spec stay in the colour of the text, accented or not — **Why:** the page tells an accent by its height, as it did, and its key says so.
 - **Decision:** one line of M013's tests changed, the one that named the old grey — **Why:** it makes that grey faint on purpose, and has to find it first.
 - **Correction:** the section on M015/S01 says that the build stops when Starlight no longer writes what is mended. That is so for one of the three, the dark page without JavaScript. The search button's name and the browser that keeps nothing are held by tests of the site.
+
+## 2026-12-28 — after the review, M015/S01
+
+- **Q:** The `guide` check failed on GitHub, on the search button as Linux and Windows show it. Mend it on this branch, run every check again, push, and merge if every check on GitHub passes? — **A:** Yes.
+- **Decision:** the page puts a space before each key on the button, and a test looks at the button as each of the three systems — **Why:** a Mac shows another key, so no run on this machine could find the fault.

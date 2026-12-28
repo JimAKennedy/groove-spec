@@ -7,8 +7,10 @@ import { exercise } from "./exercise.js";
 import { Player } from "./player.js";
 import { workspace } from "./workspace.js";
 
-// The keys that open the search are drawn on its button, so they belong in its name.
+// The keys that open the search are drawn on its button, so they belong in its name. Starlight
+// writes them with no space between, and the text of the button would be "SearchCtrlK".
 const search = document.querySelector("button[data-open-modal]");
+search?.querySelectorAll("kbd").forEach((key) => key.before(" "));
 const drawn = search?.innerText.replace(/\s+/g, " ").trim();
 if (drawn) search.setAttribute("aria-label", drawn);
 
