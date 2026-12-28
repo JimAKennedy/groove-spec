@@ -14,3 +14,12 @@ Append-only. One section per planning or execution session.
 - **Q:** Do the pictures of the trial look right? The headings may be large. — **A:** "we should come down 2-4 points for headings".
 - **Decision:** Poly's guide is the model, and not the design system of jk.digital — **Why:** the owner named Poly and an academic style. The other is dark only, with a blue accent and no serif. The owner was told, and did not object.
 - **Decision:** the colours of Poly are used as values, and its stylesheet and components are not copied — **Why:** they are under the GPL, and this repository is Apache-2.0.
+
+## 2026-12-28 — planning M015/S01, S02 and S03
+
+- **Q:** Is the design approved: Starlight reads the Markdown as it is, the addresses stay, Poly's paper, teal and fonts, and headings of 38, 31 and 25 pixels? — **A:** Approve, as recommended.
+- **Q:** Where does the notice stand, above everything as today or under the bar and above the title as in Poly? — **A:** Where Poly has it, as recommended.
+- **Q:** May the build accept `sharp`, which Astro installs, with parts under LGPL-3.0? It is switched off, and nothing of it is served or kept here. — **A:** Accept it by name, as recommended.
+- **Q:** When does the owner look, after S02 and again after S03, or once at the end? — **A:** Two stops, as recommended.
+- **Decision:** the five scripts that Starlight writes into a page are named by hand and not by whatever the build finds — **Why:** a list made by the build would let in any script, and prove nothing.
+- **Deferred:** the approval of the site's look waits at `M015/S02` task 3, and that of the page of a spec at `M015/S03` task 2 — **Why:** only the owner can say, and on real pages.
