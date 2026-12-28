@@ -32,11 +32,13 @@ $ groovespec --help
 usage: groovespec check SPEC [--engine DECLARATION] [--seed N]
        groovespec json  SPEC [--engine DECLARATION] [--seed N]
        groovespec needs SPEC
+       groovespec page  SPEC [--seed N]
        groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]
 
   check   say whether a spec is valid, or what is wrong and where
   json    print what a spec plays, or why it is refused, as JSON
   needs   print what an engine must have to play a spec, as its declaration
+  page    print a web page that lays a spec out, to read, print or send
   show    print what sounds, bar by bar
 
 SPEC is a file, or - for standard input.
@@ -150,6 +152,26 @@ X strongest accent, x hit, . silent
 - A spec without an arrangement loops for ever, so you see 16 bars unless you ask for others.
 - A spec with no meter has no bars. It is counted in whole notes, and `--whole-notes` takes the place of `--bars`.
   <!-- [verified: CommandShow.WithoutAMeterCountsWholeNotes] -->
+
+### `page`: how is it laid out?
+
+`page` prints a web page that lays a spec out: its parts, its arrangement, its densities and its rules. Put it in a file and open that in a browser:
+
+```bash
+groovespec page density.json > density.html
+```
+
+- The file needs nothing else. It runs no script and fetches nothing, so you can send it to someone who has none of these tools. <!-- [verified: CommandPage.StandsAlone] -->
+- **Parts** has a row for each lane, with its pulse and whatever else the spec says of it.
+- **Arrangement** has the entries in order. Their bars are counted through the whole piece, as `--bars` of `show` counts them. <!-- [verified: CommandPage.TheArrangementIsInOrder] -->
+- **Density** is there where the spec has a `grid`. Each cell has its chance in figures, with `none` for `"0/1"` and `all` for `"1/1"`. The shading is as high as the chance, and slopes where it moves. <!-- [verified: CommandPage.TheDensityTableIsTheGrid] -->
+  A table with more entries than a sheet of paper has room for is printed in pieces, one under another, each with the names of the lanes. <!-- [verified: CommandPage.ADensityTableTooWideForPaperIsPrintedInPieces] -->
+- **Passages** has each lane's rules in words, such as "5 in 16, spread evenly". A spec without passages has them under "What it plays". <!-- [verified: CommandPage.EveryRuleHasItsWords] -->
+  Beside them its hits are drawn, eight bars to a row. A solid mark sounds. A hollow one is in the lane's pattern and silent there, through a chance, a break, or a lane that fills in or thins out. <!-- [verified: CommandPage.TheHitsAreThoseThatAreHeard] -->
+- Each playing of a passage that sounds different is drawn once, under the numbers of the entries that sound so. <!-- [verified: CommandPage.PlayingsThatSoundAlikeAreDrawnOnce] -->
+- A page draws up to 65,536 pulses. Past that it names the bars it leaves out, and `show --bars` prints those. <!-- [verified: CommandPage.ALongPieceIsDrawnAsFarAsAPageHolds] -->
+- **Named patterns** has the rule behind each name.
+- The title of the spec heads the page. Without one, the name of the file does.
 
 ### `json`: the result, for a program
 

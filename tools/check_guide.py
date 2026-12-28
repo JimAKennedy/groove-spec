@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILT = ROOT / "build-guide"
 SITE = ROOT / "web" / "site"
-TESTS = ("unit.mjs", "page.mjs", "sound.mjs", "anyone.mjs", "looks.mjs")  # side by side
+TESTS = ("unit.mjs", "page.mjs", "sound.mjs", "anyone.mjs", "looks.mjs", "spec-page.mjs")  # side by side
 
 
 def run(*command, quiet=False, **more):
@@ -42,6 +42,14 @@ def packages():
     if not stamp.is_file() or stamp.read_bytes() != lock:
         run("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--prefix", SITE, quiet=True)
         stamp.write_bytes(lock)
+
+
+def command():
+    """The groovespec command, for this machine: the tests open the pages it writes."""
+    built = BUILT / "command"
+    run("cmake", "-S", ROOT, "-B", built, "-DCMAKE_BUILD_TYPE=Release", "-DGROOVESPEC_BUILD_TESTS=OFF", quiet=True)
+    run("cmake", "--build", built, "--parallel", quiet=True)
+    return built / "tools" / "groovespec" / "groovespec"
 
 
 def build():
@@ -99,7 +107,7 @@ def main():
                            capture_output=True, text=True, encoding="utf-8").stdout
     json.loads(specs)
     run("node", "--test", "--test-reporter=spec", *(SITE / "test" / name for name in TESTS),
-        env={**os.environ, "GROOVESPEC_MODULE": str(module), "GUIDE_SPECS": specs, "SITE": address})
+        env={**os.environ, "GROOVESPEC": str(command()), "GROOVESPEC_MODULE": str(module), "GUIDE_SPECS": specs, "SITE": address})
     return 0
 
 

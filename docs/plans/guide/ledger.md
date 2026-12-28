@@ -320,7 +320,7 @@ S06 publishes what the others made.
 **Vision:** A person can turn any valid groove spec into one web page that lays it out: its parts, its passages, its
 arrangement and its densities, to read, print or send to somebody who has none of these tools.
 **Branch:** milestone/M013-a-spec-as-a-page
-**Status:** planned
+**Status:** done
 **Demo:** `groovespec page examples/pieces/gathering.json > gathering.html`, opened in a browser with no network, and printed.
 
 The owner asked for this on 2026-12-27, while M011 was at its gate: "a groove-spec utility option that outputs a webpage laying out
@@ -346,45 +346,47 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 **Depends:** M006/S06
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, conformance, guide
 **Evidence:** evidence/M013-S01.md
-**Status:** open
+**Plan:** M013-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] `groovespec page` writes a page for every conformance case that performs. For a refused spec it writes none, and says why and exits as `show` does
-- [ ] The page is one file that runs no script and asks the network for nothing, and whatever a spec's texts and names hold is shown as text and never becomes markup
-- [ ] Every lane's pulse, voices, tuning, lengths, dynamics and comment can be read on it, and so can the piece's title, comment, meter and seed
-- [ ] The entries of an arrangement stand in order, each with its passage, its length and where it starts, and a spec without an arrangement is said to go round
-- [ ] Every cell of a `grid` can be read back from the density table in figures, and not by its shade alone, whether it holds, moves or is `null`
+- [x] `groovespec page` writes a page for every conformance case that performs. For a refused spec it writes none, and says why and exits as `show` does
+- [x] The page is one file that runs no script and asks the network for nothing, and whatever a spec's texts and names hold is shown as text and never becomes markup
+- [x] Every lane's pulse, voices, tuning, lengths, dynamics and comment can be read on it, and so can the piece's title, comment, meter and seed
+- [x] The entries of an arrangement stand in order, each with its passage, its length and where it starts, and a spec without an arrangement is said to go round
+- [x] Every cell of a `grid` can be read back from the density table in figures, and not by its shade alone, whether it holds, moves or is `null`
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG50 | A command writes a spec as a web page (the owner's request) | `tools/groovespec/` | Token `unit` over every case that performs and each kind of refusal | `open` |
-| GG51 | The page stands alone and is safe to open: no script, nothing fetched, and no text of a spec taken for markup | `tools/groovespec/` | Token `unit` with markup in every text and name a spec may hold; token `guide`, the page opened in the browser with the network shut off | `open` |
-| GG52 | A section for the parts (the owner's request) | `tools/groovespec/` | Token `unit`, every key a lane may have found on the page | `open` |
-| GG53 | A section for the arrangement (the owner's request) | `tools/groovespec/` | Token `unit` over the cases with an arrangement, with meters that differ and an entry cut short | `open` |
-| GG54 | A section for the density table (the owner's request) | `tools/groovespec/` | Token `unit`, every cell of every case with a grid read back from the page | `open` |
+| GG50 | A command writes a spec as a web page (the owner's request) | `tools/groovespec/` | Token `unit` over every case that performs and each kind of refusal | `done` |
+| GG51 | The page stands alone and is safe to open: no script, nothing fetched, and no text of a spec taken for markup | `tools/groovespec/` | Token `unit` with markup in every text and name a spec may hold; token `guide`, the page opened in the browser with the network shut off | `done` |
+| GG52 | A section for the parts (the owner's request) | `tools/groovespec/` | Token `unit`, every key a lane may have found on the page | `done` |
+| GG53 | A section for the arrangement (the owner's request) | `tools/groovespec/` | Token `unit` over the cases with an arrangement, with meters that differ and an entry cut short | `done` |
+| GG54 | A section for the density table (the owner's request) | `tools/groovespec/` | Token `unit`, every cell of every case with a grid read back from the page | `done` |
 
 ### Slice M013/S02 — The passages, and a page worth printing
 
 **Depends:** M013/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, conformance, guide
 **Evidence:** evidence/M013-S02.md
-**Status:** open
+**Plan:** M013-S02-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: how a rule is put on the page, and which hits are drawn where a law, a break or a change makes one playing of a passage differ from another
-- [ ] Every statement of every passage can be read on the page with all that it says, and a test fails if the language gains a key that the page leaves out
-- [ ] The hits drawn agree with `heard`, at every pulse drawn, for every case that performs
-- [ ] The page of a long piece stays of a size a browser opens at once, and says so wherever it leaves hits out
-- [ ] It prints on paper without cutting a lane from its hits, and nothing on it is told by colour alone
-- [ ] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
+- [x] The design settles, and the owner approves before code: how a rule is put on the page, and which hits are drawn where a law, a break or a change makes one playing of a passage differ from another
+- [x] Every statement of every passage can be read on the page with all that it says, and a test fails if the language gains a key that the page leaves out
+- [x] The hits drawn agree with `heard`, at every pulse drawn, for every case that performs
+- [x] The page of a long piece stays of a size a browser opens at once, and says so wherever it leaves hits out
+- [x] It prints on paper without cutting a lane from its hits, and nothing on it is told by colour alone
+- [x] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG55 | A section for the passages, with each lane's rule and its hits (the owner's request) | `tools/groovespec/` | Token `unit`, the hits compared with `heard`, and every key of a statement in the schema found on a page | `open` |
-| GG56 | Named patterns are listed, each as it is written | `tools/groovespec/` | Token `unit` over every operator | `open` |
-| GG57 | It is laid out nicely, on a screen and on paper (the owner's request) | `tools/groovespec/` | Token `guide` over the page's layout, narrow, wide and as print; the owner's approval, recorded in `M013-decisions.md` | `open` |
+| GG55 | A section for the passages, with each lane's rule and its hits (the owner's request) | `tools/groovespec/` | Token `unit`, the hits compared with `heard`, and every key of a statement in the schema found on a page | `done` |
+| GG56 | Named patterns are listed, each as it is written | `tools/groovespec/` | Token `unit` over every operator | `done` |
+| GG57 | It is laid out nicely, on a screen and on paper (the owner's request) | `tools/groovespec/` | Token `guide` over the page's layout, narrow, wide and as print; the owner's approval, recorded in `M013-decisions.md` | `done` |
 | GG58 | Playing or changing a spec on the page. **Accepted:** the guide's page does both, and this one is to read | — | The approved shape above | `accepted` |
 | GG59 | The same page made inside the browser guide. **Accepted:** the owner chose a command | — | The approved shape above | `accepted` |
 
