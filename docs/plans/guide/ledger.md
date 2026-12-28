@@ -4,7 +4,7 @@ class: gated
 
 # A guide to groove specs — delivery ledger
 
-Status: current (2026-12-27)
+Status: current (2026-12-28)
 
 **Source:** docs/plans/guide/vision.md
 
@@ -37,6 +37,9 @@ in `docs/plans/voices-and-chance/ledger.md`.
 
 **Changed on 2026-12-27:** M013 is new, a command that writes a spec as a web page. The owner asked for it, and it is not in the source.
 It comes next, so it stands before M007.
+
+**Changed on 2026-12-28:** M014 is new, the notice on the site and the audit of everything cited. The owner asked for it, and it is not
+in the source. It stands before M007. M007/S01 and M012/S03 now depend on it, since their chapters cite published work.
 
 ## Milestone M005 — Anyone can check a spec, and hear it
 
@@ -390,6 +393,138 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 | GG58 | Playing or changing a spec on the page. **Accepted:** the guide's page does both, and this one is to read | — | The approved shape above | `accepted` |
 | GG59 | The same page made inside the browser guide. **Accepted:** the owner chose a command | — | The approved shape above | `accepted` |
 
+## Milestone M014 — Everything we cite can be checked
+
+**Vision:** A reader of anything in this repository can tell what is taken from published work and from where, can open that work, and
+will find that it says what we say it does. Every page of the site says that it is unfinished and experimental.
+**Branch:** milestone/M014-everything-we-cite
+**Status:** planned
+**Demo:** A reader opens any page of the site, sees the notice, follows it to the references, and from there opens a work and finds
+the page that a chapter cites. A citation with no entry, or an entry nobody has checked, is then added on purpose, and CI refuses it.
+
+The owner asked for this on 2026-12-28, once M013 was merged: "an 'under construction and subject to change' disclaimer banner to the
+site (each page)", a note "that any music theory is included here for experimental purposes and to always refer to the references", and
+that we "audit all references comprehensively and ensure that everything we cite is robustly verified". The source does not have it. The
+same day the owner approved this shape:
+
+- **It comes before M007,** whose chapters will cite works too. S01 is a pull request of its own, so that the public site has the
+  notice before the audit ends. S02 to S04 follow in a second.
+- **The notice** is always shown, cannot be closed, and links to the references: "Under construction and subject to change. Any music
+  theory here is included for experimental purposes: always refer to the references."
+- **A work that nobody here can open** is not cited as if it had been read. The work that was opened is cited, with "as quoted in".
+  A claim with no source that can be opened is removed.
+- **The survey of other systems** in §9 of the language design is checked at its sources and linked, row by row. That "nobody has
+  formalized" something, and that ours is "novel", becomes what the survey found, or goes.
+- **The owner keeps copies.** `M014-downloads.md` lists every link we cite. The owner downloads and stores the works, outside this
+  repository, and the citations are compared with those copies, offline.
+
+**What was found on 2026-12-28.** No page of the site has a notice or lists a reference. The guide's statements about the son clave
+and Steve Reich cite nothing. Toussaint (2005), after whom `euclid` is defined, and Flint (1993) are nowhere given in full. The survey
+in §9 has no links. Of 17 addresses that the examples' READMEs cite, 14 open: two are on Goldsmiths hosts that no longer resolve,
+though the university's present site has a record of both papers, and the site of the Greek inscriptions answers a script with 403.
+
+**What the tools can and cannot prove.** The check `research-provenance` of jk-standards proves that a citation leads to an entry in one
+bibliography. It cannot tell that the work exists, or says what is claimed, and its skill asks for a person's recorded verdict there and
+advises against a gate that fetches. It sees neither a citation in plain words nor one in JSON or code. So the verdicts are written
+down, a check of our own finds citations without one, and what fetches only reports.
+
+Plans, reports, decisions and evidence are dated records, and are left as they are.
+
+**Why the slices run in this order.** S02 depends on S01, which makes the page that its verdicts are written on. S03 depends on S02,
+since a claim can be compared only with a work known to be the right one. S04 depends on S03, because its check
+would refuse every citation that S03 has yet to mend.
+
+### Slice M014/S01 — Every page says what it is, and where its sources are
+
+**Depends:** M006/S06
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M014-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Every page of the site, the first page, the empty page and the references among them, shows the approved notice above its content, with a link to the references, and a page added later has it without anyone remembering
+- [ ] The notice can be read without JavaScript, by a screen reader, in light and dark, on a phone and on paper, and does not cover what is under it
+- [ ] The site has a page of references. It lists every work cited in the guide, the README, the language design, the examples, the conformance cases and the code, each marked as checked or not yet checked
+- [ ] The page says that nothing there is original research, and that the works and not this site are to be relied on
+- [ ] `M014-downloads.md` lists every work and link on that page, with where to get each and the file name to save it under, and says which cannot be had, so that the owner can download them
+- [ ] `research-provenance` runs in CI over the documents, the README and the examples' READMEs, and has been seen to fail on a citation with no entry
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG60 | A notice on each page that the site is under construction and subject to change (the owner's request) | `web/site/` | Token `guide`, every file of the built site opened and the notice found | `open` |
+| GG61 | A note that music theory is here for experimental purposes, and to refer to the references (the owner's request) | `web/site/` | Token `guide`, the link followed from every page | `open` |
+| GG62 | One bibliography, as a page of the site | `docs/references.md`, `web/site/` | Token `guide`; check `research-provenance` | `open` |
+| GG63 | The provenance check and skill of jk-standards are in use (the owner's request) | `jk-standards.yaml`, `skills-lock.json` | Token `doc-discipline`, seen failing on a dangling citation | `open` |
+| GG74 | A list of all the links we reference, for the owner to download and store (the owner's request) | `docs/plans/guide/M014-downloads.md` | Every entry of the references page found on the list, and the reverse | `open` |
+
+### Slice M014/S02 — Every work we cite is the work we say it is
+
+**Depends:** M014/S01
+**Waits for:** the owner's copies of the works in `M014-downloads.md`, or word of which could not be had
+**Validation:** format, doc-discipline, references, guide
+**Evidence:** evidence/M014-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Every entry has been compared with the work itself, in the owner's stored copy wherever there is one: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
+- [ ] Every entry records its verdict, the date, what was opened, and whether that was the work, a part of it or only a record of it
+- [ ] Every entry's link leads to the work or, where that cannot be opened, says what it leads to. The two dead links to Goldsmiths are replaced
+- [ ] No entry is cited as read that was not. One known through another work is cited as quoted there
+- [ ] Every system in the survey of §9 is linked, with its licence and description checked at its own source on a date given
+- [ ] No text or figure of a work, and no copy of one, is added to the repository
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG64 | Every reference is audited against the work it names (the owner's request) | `docs/references.md` | Token `references`, which refuses an entry without a verdict; the record of what was opened, in the evidence | `open` |
+| GG75 | The works are checked offline, from the copies the owner stored (the owner's request) | `docs/references.md` | The evidence names the file and its SHA-256 for each work that was opened | `open` |
+| GG65 | Links that no longer lead anywhere are replaced | `docs/references.md`, `examples/` | The record of each link opened, in the evidence | `open` |
+| GG66 | The survey of other systems is checked again and linked | `docs/language-design.md` | The record of each source opened, in the evidence | `open` |
+
+### Slice M014/S03 — Every claim is what its source says
+
+**Depends:** M014/S02
+**Validation:** format, doc-discipline, references, unit, fixtures, schema, conformance, wasm, examples, guide
+**Evidence:** evidence/M014-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
+- [ ] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
+- [ ] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
+- [ ] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
+- [ ] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG67 | Every claim in the guide and the documents is traced to its source (the owner's request) | `docs/`, `README.md` | Check `research-provenance`; the list of claims in the evidence | `open` |
+| GG68 | Every claim and number in the examples, the cases and the code is traced to its source (the owner's request) | `examples/`, `conformance/`, `python/`, `tools/` | Tokens `conformance`, `fixtures` and `examples`; the list of claims in the evidence | `open` |
+| GG69 | Claims that nothing supports are removed, the claims to be first among them | `docs/language-design.md` | The list of claims in the evidence | `open` |
+
+### Slice M014/S04 — It stays that way
+
+**Depends:** M014/S03
+**Validation:** format, doc-discipline, references, guide
+**Evidence:** evidence/M014-S04.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] CI refuses a work named in a document, a spec, a case or a comment that has no entry, an entry without a verdict, and an entry that nothing cites, and each has been seen to fail
+- [ ] That check uses no network, and an exception to it carries its reason in the same place
+- [ ] Each week a report says which links no longer lead to a page, telling a site that refuses scripts from a page that is gone. It blocks nothing
+- [ ] The drift map ties the references to the examples and cases that cite them, so that a new study cannot arrive without its sources
+- [ ] A page says how to add a citation and what counts as having checked it
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG70 | A check finds the citations that jk-standards cannot see | `tools/`, `.jk/validations.yml`, `.github/workflows/` | Token `references`, seen failing on each fault | `open` |
+| GG71 | A weekly report of links that have died | `.github/workflows/`, `tools/` | A run of it by hand, on a dead link and on one that answers 403 | `open` |
+| GG72 | Drift rules for the references (the owner's request) | `.github/docs-drift-map.yml` | Check `doc-drift`, seen failing on a study added without them | `open` |
+| GG73 | Fetching every link in the blocking checks. **Accepted:** sites refuse scripts and go down for reasons that say nothing of a citation, and such a gate gets switched off | — | The skill `research-provenance` of jk-standards | `accepted` |
+
 ## Milestone M007 — Anyone can write a piece, or build an engine
 
 **Vision:** A reader of the guide can plan and write a whole piece that evolves, and a programmer can
@@ -401,12 +536,12 @@ finds in the guide the code to read a spec, refuse one and play one, and every l
 from a program that CI builds.
 
 **Why the slices run in this order.** S01 needs the pieces M005/S05 approved and the published chapters they
-build on. S02 needs the same page. Neither needs the other. S03 needs S02, whose chapters its
+build on, and M014 for what it cites. S02 needs the same page. Neither needs the other. S03 needs S02, whose chapters its
 pages are linked from.
 
 ### Slice M007/S01 — Chapters 9 to 11: three whole pieces
 
-**Depends:** M005/S05, M006/S06
+**Depends:** M005/S05, M006/S06, M014/S04
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
 **Evidence:** evidence/M007-S01.md
 **Status:** open
@@ -518,7 +653,7 @@ because each starts from a spec that the one before it made.
 
 ### Slice M012/S03 — A scale from a sieve, and a piece
 
-**Depends:** M012/S02
+**Depends:** M012/S02, M014/S04
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
 **Evidence:** evidence/M012-S03.md
 **Status:** open
