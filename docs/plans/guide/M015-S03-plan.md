@@ -11,15 +11,15 @@ class: gated
 ## Task status
 
 - [x] Task 1 — The colours and type
-- [ ] Task 2 — The owner's approval, and the milestone's last slice closed
+- [x] Task 2 — The owner's approval, and the milestone's last slice closed
 
 ## Definition of Done
 
-- [ ] The page that `groovespec page` writes has the colours of the style guide, in light and dark, and serif text with fonts that the reader's machine has
-- [ ] It is still one file that runs no script and asks the network for nothing, and every test of M013 passes
-- [ ] In print it is still black on white, with no lane cut from its hits
-- [ ] The colours of the site and of the page are compared by a test, so that one cannot change without the other
-- [ ] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
+- [x] The page that `groovespec page` writes has the colours of the style guide, in light and dark, and serif text with fonts that the reader's machine has
+- [x] It is still one file that runs no script and asks the network for nothing, and every test of M013 passes
+- [x] In print it is still black on white, with no lane cut from its hits
+- [x] The colours of the site and of the page are compared by a test, so that one cannot change without the other
+- [x] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
 
 ## Validation
 

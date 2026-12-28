@@ -37,3 +37,10 @@ Append-only. One section per planning or execution session.
 - **Decision:** the colours are in a file of their own, `colours.css` — **Why:** the page of a spec is compared with it by a test.
 - **Decision:** what can be typed in, and buttons, have a colour of their own, a little lighter than the paper in light and darker in dark — **Why:** they are told from the page round them.
 - **Decision:** the live specs are light on a light page, where Poly's code is dark on both — **Why:** the editor and the grid are one box, and are read with the text.
+
+## 2026-12-28 — executing M015/S03
+
+- **Q:** Do you approve these pages? (The pages of `gathering.json` and the First Delphic Hymn were sent, with pictures of them in light, in dark and in print, and were served on this machine.) — **A:** Approved; close S03 and write the report.
+- **Decision:** the shading of the densities has a colour of its own, `shade`, and the figures over it are in the colour of the text — **Why:** the other tint is too faint to see as a height, and the figures were under the contrast that we ask for.
+- **Decision:** hits on the page of a spec stay in the colour of the text, accented or not — **Why:** the page tells an accent by its height, as it did, and its key says so.
+- **Decision:** one line of M013's tests changed, the one that named the old grey — **Why:** it makes that grey faint on purpose, and has to find it first.

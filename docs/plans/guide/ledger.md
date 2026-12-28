@@ -621,19 +621,19 @@ colours that it takes.
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance, wasm, guide
 **Plan:** M015-S03-plan.md
 **Evidence:** evidence/M015-S03.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The page that `groovespec page` writes has the colours of the style guide, in light and dark, and serif text with fonts that the reader's machine has
-- [ ] It is still one file that runs no script and asks the network for nothing, and every test of M013 passes
-- [ ] In print it is still black on white, with no lane cut from its hits
-- [ ] The colours of the site and of the page are compared by a test, so that one cannot change without the other
-- [ ] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
+- [x] The page that `groovespec page` writes has the colours of the style guide, in light and dark, and serif text with fonts that the reader's machine has
+- [x] It is still one file that runs no script and asks the network for nothing, and every test of M013 passes
+- [x] In print it is still black on white, with no lane cut from its hits
+- [x] The colours of the site and of the page are compared by a test, so that one cannot change without the other
+- [x] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG84 | The page output has the look of the site (the owner's request) | `tools/groovespec/` | Tokens `unit` and `guide`, on a screen and in print; the owner's approval, recorded in `M015-decisions.md` | `open` |
+| GG84 | The page output has the look of the site (the owner's request) | `tools/groovespec/` | Tokens `unit` and `guide`, on a screen and in print; the owner's approval, recorded in `M015-decisions.md` | `done` |
 | GG85 | The fonts of the site inside that page. **Accepted:** they would make each file many times larger, and the machine's own serif will do | — | Stated under this milestone, 2026-12-28 | `accepted` |
 
 ## Milestone M007 — Anyone can write a piece, or build an engine
