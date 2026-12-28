@@ -415,6 +415,8 @@ same day the owner approved this shape:
   A claim with no source that can be opened is removed.
 - **The survey of other systems** in §9 of the language design is checked at its sources and linked, row by row. That "nobody has
   formalized" something, and that ours is "novel", becomes what the survey found, or goes.
+- **The owner keeps copies.** `M014-downloads.md` lists every link we cite. The owner downloads and stores the works, outside this
+  repository, and the citations are compared with those copies, offline.
 
 **What was found on 2026-12-28.** No page of the site has a notice or lists a reference. The guide's statements about the son clave
 and Steve Reich cite nothing. Toussaint (2005), after whom `euclid` is defined, and Flint (1993) are nowhere given in full. The survey
@@ -445,6 +447,7 @@ would refuse every citation that S03 has yet to mend.
 - [ ] The notice can be read without JavaScript, by a screen reader, in light and dark, on a phone and on paper, and does not cover what is under it
 - [ ] The site has a page of references. It lists every work cited in the guide, the README, the language design, the examples, the conformance cases and the code, each marked as checked or not yet checked
 - [ ] The page says that nothing there is original research, and that the works and not this site are to be relied on
+- [ ] `M014-downloads.md` lists every work and link on that page, with where to get each and the file name to save it under, and says which cannot be had, so that the owner can download them
 - [ ] `research-provenance` runs in CI over the documents, the README and the examples' READMEs, and has been seen to fail on a citation with no entry
 
 | ID | Item | Lands in | Verification | Status |
@@ -453,17 +456,19 @@ would refuse every citation that S03 has yet to mend.
 | GG61 | A note that music theory is here for experimental purposes, and to refer to the references (the owner's request) | `web/site/` | Token `guide`, the link followed from every page | `open` |
 | GG62 | One bibliography, as a page of the site | `docs/references.md`, `web/site/` | Token `guide`; check `research-provenance` | `open` |
 | GG63 | The provenance check and skill of jk-standards are in use (the owner's request) | `jk-standards.yaml`, `skills-lock.json` | Token `doc-discipline`, seen failing on a dangling citation | `open` |
+| GG74 | A list of all the links we reference, for the owner to download and store (the owner's request) | `docs/plans/guide/M014-downloads.md` | Every entry of the references page found on the list, and the reverse | `open` |
 
 ### Slice M014/S02 — Every work we cite is the work we say it is
 
 **Depends:** M014/S01
+**Waits for:** the owner's copies of the works in `M014-downloads.md`, or word of which could not be had
 **Validation:** format, doc-discipline, references, guide
 **Evidence:** evidence/M014-S02.md
 **Status:** open
 
 **Definition of Done**
 
-- [ ] Every entry has been compared with the work itself: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
+- [ ] Every entry has been compared with the work itself, in the owner's stored copy wherever there is one: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
 - [ ] Every entry records its verdict, the date, what was opened, and whether that was the work, a part of it or only a record of it
 - [ ] Every entry's link leads to the work or, where that cannot be opened, says what it leads to. The two dead links to Goldsmiths are replaced
 - [ ] No entry is cited as read that was not. One known through another work is cited as quoted there
@@ -473,6 +478,7 @@ would refuse every citation that S03 has yet to mend.
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG64 | Every reference is audited against the work it names (the owner's request) | `docs/references.md` | Token `references`, which refuses an entry without a verdict; the record of what was opened, in the evidence | `open` |
+| GG75 | The works are checked offline, from the copies the owner stored (the owner's request) | `docs/references.md` | The evidence names the file and its SHA-256 for each work that was opened | `open` |
 | GG65 | Links that no longer lead anywhere are replaced | `docs/references.md`, `examples/` | The record of each link opened, in the evidence | `open` |
 | GG66 | The survey of other systems is checked again and linked | `docs/language-design.md` | The record of each source opened, in the evidence | `open` |
 
@@ -486,7 +492,7 @@ would refuse every citation that S03 has yet to mend.
 **Definition of Done**
 
 - [ ] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
-- [ ] Each cited place has been read, and a list in the evidence says for each claim what was found there
+- [ ] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
 - [ ] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
 - [ ] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
 - [ ] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours

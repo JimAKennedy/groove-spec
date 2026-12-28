@@ -15,3 +15,5 @@ and every choice made on the owner's behalf.
 - **Q:** What happens to the survey of other systems and their licences in §9 of the language design? — **A:** Check and link every row, as recommended. "Nobody has formalized" and "novel" become what the survey found, or go.
 - **Decision:** plans, reports, decisions and evidence are not audited — **Why:** they are dated records, and changing them would falsify what was thought at the time.
 - **Decision:** nothing that blocks a merge fetches a link — **Why:** the skill of jk-standards advises against it, and one of our own cited sites already answers a script with 403.
+- **Added by the owner:** a list of all the links we reference, to be downloaded and stored, so that the works can be checked offline. — It is `M014-downloads.md`. S01 completes it, and S02 waits for the copies.
+- **Decision:** the copies are kept outside the repository — **Why:** it is public, and most of the works are in copyright. The evidence records each file's name and SHA-256, so that what was checked can be told later.
