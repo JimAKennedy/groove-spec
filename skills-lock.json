@@ -26,6 +26,12 @@
       "skillPath": "skills/escape-hatch-discipline/SKILL.md",
       "computedHash": "6412933a0d29577c4d1519eeaf1a01a285fb1f6012460f484da250bc93f1e6dd"
     },
+    "research-provenance": {
+      "source": "JimAKennedy/jk-standards",
+      "sourceType": "github",
+      "skillPath": "skills/research-provenance/SKILL.md",
+      "computedHash": "28c9db91a53b67e77aa5272d39df988e08a7d0532a44e721d18dbfcfc845ea90"
+    },
     "sanitizer-ci-setup": {
       "source": "JimAKennedy/jk-standards",
       "sourceType": "github",

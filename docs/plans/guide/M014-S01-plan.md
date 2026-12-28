@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — The bibliography, and the check that citations lead to it
+- [x] Task 1 — The bibliography, and the check that citations lead to it
 - [ ] Task 2 — The references page and the notice on the site, and the slice closed
 
 ## Definition of Done
@@ -57,7 +57,7 @@ Every task runs every token whose script exists before its commit, those of no s
 **Produces:** `references.html`, and a notice in the template of every page.
 
 1. `tools/check_guide.py` tells the tests the folder of the built site. `PAGES` in `browser.mjs` becomes every HTML file in it, so that all tests of all pages take in a new one.
-2. Tests, seen failing: on every page the notice is the first thing in the body, says the approved text, and its link leads to the references. It is there without JavaScript, in print and at 360 pixels, and overlaps nothing. The page of references has every id of `docs/references.md`, and each link to a `ref-` in any page leads to an element there. `pageLink` turns `../references.md#ref-x` into `references.html#ref-x`.
+2. Tests, seen failing: on every page the notice is the first thing in the body, says the approved text, and its link leads to the references. It is there without JavaScript, in print and at 360 pixels, and overlaps nothing. The page of references has every id of `docs/references.md`, and each link to a `ref-` in any page leads to an element there. `pageLink` turns `../references.md` into `references.html`, and keeps what follows a `#`.
 3. `build.mjs`: the page, the menu and the notice. `style.css`: its look. The tests pass, those for accessibility faults in both colour schemes and for width among them.
 4. Look at the pages, on a wide screen, on a phone, in the dark and as print.
 5. Every token, evidence, the ledger's boxes and rows, commit.

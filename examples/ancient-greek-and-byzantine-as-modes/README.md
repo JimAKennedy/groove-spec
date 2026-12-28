@@ -55,15 +55,13 @@ on the same steps, with moduli 8 and 9, in *Formalized Music* (1992), p. 197, as
 
 ## Sources
 
-The notes come from [J] and [V], as the README there says. For the modes:
+The notes come from [J] and [V], as the README there says. The full entries, with their links, are in the [references](../../docs/references.md), which also say whether each has been checked. For the modes:
 
-- **[M]** D. B. Monro, *The Modes of Ancient Greek Music*, Oxford: Clarendon Press, 1894. <https://www.gutenberg.org/files/40288/40288-h/40288-h.htm>
-- **[V]** Guillaume-André Villoteau, "De l'état actuel de l'art musical en Égypte", in *Description de l'Égypte*, État moderne, vol. 1, Paris, 1809.
-  <https://archive.org/details/DescriptiondelE2Fran>
-- **[W]** Mathiesen, Solomon, Palisca and Cosgrove, as quoted in "Seikilos epitaph", Wikipedia. Their books were not read for this.
-  <https://en.wikipedia.org/wiki/Seikilos_epitaph>
-- **[C]** Cleonides, *Harmonic Introduction*, translated by O. Strunk. <https://www.attalus.org/translate/cleonides.html>
-- **[X]** An article on Xenakis's sieves. *Formalized Music* itself was not read for this. <https://www.iannis-xenakis.org/?p=4329>
+- **[M]** [Monro (1894)](../../docs/references.md#ref-monro-1894)
+- **[V]** [Villoteau (1809)](../../docs/references.md#ref-villoteau-1809)
+- **[W]** [Mathiesen, Solomon, Palisca and Cosgrove](../../docs/references.md#ref-seikilos-scholars), as quoted in ["Seikilos epitaph"](../../docs/references.md#ref-wikipedia-seikilos). Their books were not read for this.
+- **[C]** [Cleonides](../../docs/references.md#ref-cleonides)
+- **[X]** [Exarchos and Hoffmann (2023)](../../docs/references.md#ref-exarchos-hoffmann-2023). *Formalized Music* ([Xenakis, 1992](../../docs/references.md#ref-xenakis-1992)) itself was not read for this.
 
 ## Making the MIDI again
 
