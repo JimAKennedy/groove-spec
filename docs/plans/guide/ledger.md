@@ -371,22 +371,22 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, conformance, guide
 **Evidence:** evidence/M013-S02.md
 **Plan:** M013-S02-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: how a rule is put on the page, and which hits are drawn where a law, a break or a change makes one playing of a passage differ from another
-- [ ] Every statement of every passage can be read on the page with all that it says, and a test fails if the language gains a key that the page leaves out
-- [ ] The hits drawn agree with `heard`, at every pulse drawn, for every case that performs
-- [ ] The page of a long piece stays of a size a browser opens at once, and says so wherever it leaves hits out
-- [ ] It prints on paper without cutting a lane from its hits, and nothing on it is told by colour alone
-- [ ] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
+- [x] The design settles, and the owner approves before code: how a rule is put on the page, and which hits are drawn where a law, a break or a change makes one playing of a passage differ from another
+- [x] Every statement of every passage can be read on the page with all that it says, and a test fails if the language gains a key that the page leaves out
+- [x] The hits drawn agree with `heard`, at every pulse drawn, for every case that performs
+- [x] The page of a long piece stays of a size a browser opens at once, and says so wherever it leaves hits out
+- [x] It prints on paper without cutting a lane from its hits, and nothing on it is told by colour alone
+- [x] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG55 | A section for the passages, with each lane's rule and its hits (the owner's request) | `tools/groovespec/` | Token `unit`, the hits compared with `heard`, and every key of a statement in the schema found on a page | `done` |
 | GG56 | Named patterns are listed, each as it is written | `tools/groovespec/` | Token `unit` over every operator | `done` |
-| GG57 | It is laid out nicely, on a screen and on paper (the owner's request) | `tools/groovespec/` | Token `guide` over the page's layout, narrow, wide and as print; the owner's approval, recorded in `M013-decisions.md` | `open` |
+| GG57 | It is laid out nicely, on a screen and on paper (the owner's request) | `tools/groovespec/` | Token `guide` over the page's layout, narrow, wide and as print; the owner's approval, recorded in `M013-decisions.md` | `done` |
 | GG58 | Playing or changing a spec on the page. **Accepted:** the guide's page does both, and this one is to read | — | The approved shape above | `accepted` |
 | GG59 | The same page made inside the browser guide. **Accepted:** the owner chose a command | — | The approved shape above | `accepted` |
 

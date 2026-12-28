@@ -39,11 +39,11 @@ A rule is written in words, on the lane it concerns. Every key of a statement ha
 | In the spec | On the page |
 |---|---|
 | `{"euclid": [5, 16]}` | 5 in 16, spread evenly |
-| `{"residue": [8, [3, 4]]}` | 3 and 4 of every 8 |
+| `{"residue": [8, [3, 4]]}` | counts 3 and 4 of every 8 |
 | `{"fixed": [0, 6, 10], "steps": 16}` | 0, 6, 10 of 16 steps |
 | `{"cells": [3, 3, 2]}` | cells of 3 + 3 + 2 |
-| `{"union": [{"ref": "a"}, {"residue": [5, [1]]}]}` | *a* or (1 of every 5) |
-| `{"moduli": [{"ref": "a"}, {"8": 7}]}` | *a* with 8 made 7 |
+| `{"union": [{"ref": "a"}, {"residue": [5, [1]]}]}` | *a* or (count 1 of every 5) |
+| `{"moduli": [{"ref": "a"}, {"8": 7}]}` | *a* with 7 in place of 8 |
 | a `then` at 4 | from bar 5: … |
 | a law with `keep`, `to` and `span` | Chance 1/16 moving to 1/1 over bars 1 to 6 |
 

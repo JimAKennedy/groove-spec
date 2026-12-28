@@ -11,16 +11,16 @@ class: gated
 
 - [x] Task 1 — Every rule in words
 - [x] Task 2 — The hits, drawn
-- [ ] Task 3 — On a screen and on paper, the owner looks, and the slice closed
+- [x] Task 3 — On a screen and on paper, the owner looks, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the owner approves before code: how a rule is put on the page, and which hits are drawn where a law, a break or a change makes one playing of a passage differ from another
-- [ ] Every statement of every passage can be read on the page with all that it says, and a test fails if the language gains a key that the page leaves out
-- [ ] The hits drawn agree with `heard`, at every pulse drawn, for every case that performs
-- [ ] The page of a long piece stays of a size a browser opens at once, and says so wherever it leaves hits out
-- [ ] It prints on paper without cutting a lane from its hits, and nothing on it is told by colour alone
-- [ ] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
+- [x] The design settles, and the owner approves before code: how a rule is put on the page, and which hits are drawn where a law, a break or a change makes one playing of a passage differ from another
+- [x] Every statement of every passage can be read on the page with all that it says, and a test fails if the language gains a key that the page leaves out
+- [x] The hits drawn agree with `heard`, at every pulse drawn, for every case that performs
+- [x] The page of a long piece stays of a size a browser opens at once, and says so wherever it leaves hits out
+- [x] It prints on paper without cutting a lane from its hits, and nothing on it is told by colour alone
+- [x] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
 
 ## Validation
 

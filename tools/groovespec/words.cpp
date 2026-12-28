@@ -51,7 +51,7 @@ std::string counted(std::int64_t n, const std::string& one) { return std::to_str
 
 // Of an accent, or of whatever else says which hits it is for.
 std::string wordsOf(const Accent& a) {
-  return a.pattern ? command::wordsOf(*a.pattern) : "each " + escaped(a.level) + " of the meter";
+  return a.pattern ? command::wordsOf(*a.pattern) : "the start of each " + escaped(a.level);
 }
 
 std::string changes(const std::vector<Then>& then, const std::string& before) {
@@ -75,8 +75,8 @@ std::string nameOf(Thing thing, std::int64_t of, const Lane& lane) {
   return std::to_string(of);
 }
 
-// "Pitch, in members of the scale f counted from step 0"
-std::string headed(Thing thing, const std::optional<Pattern>& scale) {
+// "Pitch, by place in the scale f, where 0 is its first step from step 0 up". `places` is whether any place is given.
+std::string headed(Thing thing, const std::optional<Pattern>& scale, bool places) {
   switch (thing) {
     case Thing::Voice: return "<b>Sound</b>";
     case Thing::Length: return "<b>Length</b>";
@@ -84,7 +84,8 @@ std::string headed(Thing thing, const std::optional<Pattern>& scale) {
     case Thing::Step: break;
   }
   if (!scale) return "<b>Pitch</b>, in steps";
-  return "<b>Pitch</b>, in members of the scale " + part(*scale) + " counted from step 0";
+  if (!places) return "<b>Pitch</b>, from the scale " + part(*scale);
+  return "<b>Pitch</b>, by place in the scale " + part(*scale) + ", where 0 is its first step from step 0 up";
 }
 
 }  // namespace
@@ -116,7 +117,7 @@ std::string wordsOf(const Pattern& p) {
   const auto number = [&](std::size_t i) { return std::to_string(p.ints().at(i)); };
   switch (p.op()) {
     case Op::Euclid: return number(0) + " in " + number(1) + ", spread evenly";
-    case Op::Residue: return (p.list().empty() ? "none" : listed(texts(p.list()))) + " of every " + number(0);
+    case Op::Residue: return (p.list().empty() ? "no count" : (p.list().size() == 1 ? "count " : "counts ") + listed(texts(p.list()))) + " of every " + number(0);
     case Op::Cells: return "cells of " + joined(texts(p.list()), " + ");
     case Op::Fixed: return (p.list().empty() ? "none" : joined(texts(p.list()), ", ")) + " of " + number(0) + (p.ints()[0] == 1 ? " step" : " steps");
     case Op::Union: return joined(parts(p.operands()), " or ");
@@ -127,7 +128,7 @@ std::string wordsOf(const Pattern& p) {
     case Op::Moduli: {
       std::vector<std::string> changes;
       for (std::size_t i = 0; i + 1 < p.list().size(); i += 2)
-        changes.push_back(std::to_string(p.list()[i]) + " made " + std::to_string(p.list()[i + 1]));
+        changes.push_back(std::to_string(p.list()[i + 1]) + " in place of " + std::to_string(p.list()[i]));
       return part(p.operands()[0]) + " with " + listed(changes) + (p.ints()[0] == 1 ? ", dropping what has no room" : "");
     }
   }
@@ -176,7 +177,7 @@ std::string wordsOf(const Process& p) {
 std::string wordsOf(const Choice& c, const Lane& lane) {
   const Thing thing = c.of == Choice::Of::Voice ? Thing::Voice : c.of == Choice::Of::Step ? Thing::Step : c.of == Choice::Of::Length ? Thing::Length : Thing::Dynamic;
   const auto name = [&](std::int64_t of) { return nameOf(thing, of, lane); };
-  std::string out = headed(thing, c.from);
+  std::string out = headed(thing, c.from, true);
   std::vector<std::string> each;
   if (!c.cycle.empty()) {
     for (const std::int64_t of : c.cycle) each.push_back(name(of));
@@ -201,11 +202,11 @@ std::string wordsOf(const Law& law, const Lane& lane) {
     const Thing thing = law.kind == Law::Kind::Voice ? Thing::Voice : law.kind == Law::Kind::Pitch ? Thing::Step : law.kind == Law::Kind::Length ? Thing::Length : Thing::Dynamic;
     std::vector<std::string> each;
     for (const Weight& w : law.weights) each.push_back(nameOf(thing, w.of, lane) + " (weight " + std::to_string(w.weight) + ")");
-    out = headed(thing, law.from) + ", by chance: " + (law.any ? "any, all alike" : joined(each, ", "));
+    out = headed(thing, law.from, !law.any) + ", by chance: " + (law.any ? "any step, each as likely as the others" : joined(each, ", "));
   }
   if (law.loop) out += "; in a loop of " + counted(*law.loop, "bar");
-  if (law.again) out += *law.again == Law::Again::Repeat ? "; the same each time the passage plays" : "; drawn anew each time the passage plays";
-  if (!law.like.empty()) out += "; drawn as in passage " + escaped(law.like);
+  if (law.again) out += *law.again == Law::Again::Repeat ? "; the same choices each time the passage plays" : "; chosen anew each time the passage plays";
+  if (!law.like.empty()) out += "; chosen as in passage " + escaped(law.like);
   return out + changes(law.then, "the scale ");
 }
 

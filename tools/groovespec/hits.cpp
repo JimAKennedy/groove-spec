@@ -230,11 +230,12 @@ std::string drawingOf(const Playing& p, std::size_t lane, const Reach& reach, co
     if (pitched) {
       std::int64_t tenths = 7;
       if (mark->hit.length) {
-        // As long as the note, which the next that sounds cuts short, less a gap to tell them apart.
+        // As long as the note, which the next that sounds cuts short, less a gap to tell them apart. A silent one gives
+        // way to any that follows, since its length is not heard.
         const auto pulses = ratio(Time{mark->hit.length->num, mark->hit.length->den}, Time{row.lane->pulse.num, row.lane->pulse.den});
         const std::int64_t most = (last - mark->pulse) * 10;
         tenths = pulses && pulses->num / pulses->den < last - mark->pulse ? pulses->num * 10 / pulses->den : most;
-        const auto next = std::find_if(mark + 1, marks.end(), [](const Mark& m) { return m.sounds; });
+        const auto next = std::find_if(mark + 1, marks.end(), [&](const Mark& m) { return m.sounds || !mark->sounds; });
         if (next != marks.end() && next->pulse < last) tenths = std::min(tenths, (next->pulse - mark->pulse) * 10);
         tenths = std::max<std::int64_t>(1, tenths - 1);
       }
@@ -275,8 +276,8 @@ std::string rulesOf(const Part::Beside& lane) { return "<div class=\"rules\">" +
 // What to know of a lane's drawing: which height is which.
 std::string scaleOf(const PerformedLane& lane, const Reach& reach) {
   if (lane.unit && reach.any) {
-    if (reach.low == reach.high) return "<p class=\"note\">Drawn at step " + std::to_string(reach.low) + ".</p>";
-    return "<p class=\"note\">Drawn from step " + std::to_string(reach.low) + ", lowest, to step " + std::to_string(reach.high) + ".</p>";
+    if (reach.low == reach.high) return "<p class=\"note\">Shown at step " + std::to_string(reach.low) + ".</p>";
+    return "<p class=\"note\">Shown from step " + std::to_string(reach.low) + ", the lowest here, to step " + std::to_string(reach.high) + ".</p>";
   }
   if (lane.unit || lane.voices.size() < 2) return "";
   std::string names;
@@ -291,8 +292,10 @@ std::string keyToHits() {
     return std::string("<svg class=\"sample\" viewBox=\"0 0 10 20\" aria-hidden=\"true\"><path class=\"") + kind + "\" d=\"M2 2h6v16h-6z\"/></svg>";
   };
   return "<ul class=\"key\">\n<li>" + sample("on") + " A hit that sounds. A taller one is louder, or has an accent.</li>\n<li>" + sample("off") +
-         " A hit of the lane&#39;s pattern that is silent here: a chance left it out, or a break, or the lane is filling in or thinning out.</li>\n"
-         "<li>In a lane with pitch, a higher mark is a higher note. It is as long as the note, and thicker where it is louder.</li>\n</ul>\n";
+         " A hit of the lane&#39;s pattern that is silent here: a chance left it out, or a break, or the lane is filling in or thinning out. It still takes its turn.</li>\n"
+         "<li>In a lane with pitch, a higher mark is a higher note. It is as long as the note, which ends where the next one sounds, and thicker where it is louder.</li>\n"
+         "<li>The rules of a lane are beside its first drawing. They count its pulses from 0, from the start of the passage: count 4 is the fifth. In a scale they count steps, up from step 0. Bars are counted from 1, from there too.</li>\n"
+         "<li>A name in <i>italics</i> is one of the named patterns, at the end of the page.</li>\n</ul>\n";
 }
 
 std::string playingsOf(const Part& part, std::int64_t& left) {

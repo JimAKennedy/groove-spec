@@ -75,6 +75,81 @@ for (const colorScheme of ["light", "dark"])
           if (name === "markup") assert.equal(await page.title(), markup);
         })));
 
+// What a printed page keeps whole wherever a sheet has room for it: a lane with its rules and its hits, the lanes of a
+// row of bars but for the first, a table's row, the whole of the densities, and a heading with what it heads.
+const WHOLE = ["#density", "tbody tr", ".row", ".stretch + .stretch", ".playing + .playing > .stretch:first-child"];
+
+/** Prints a page from `above` pixels down, and gives each block that is on two sheets though it would fit on one. */
+async function cutInPrint(html, above) {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.emulateMedia({ media: "print" });
+    await page.setViewportSize({ width: 720, height: 960 });  // a sheet of letter paper less its margins, or narrower
+    // The policy of the page forbids what the marks need, and nothing here tests it.
+    await page.setContent(html.replace(/<meta http-equiv[^>]*>/, ""));
+    const names = await page.evaluate(([whole, above]) => {
+      document.querySelector("header").style.paddingTop = `${above}px`;
+      const names = [];
+      const mark = (at, name, end) => {
+        const a = document.createElement("a");
+        a.href = `https://mark.invalid/${name}/${end}`;
+        a.style.cssText = `position: absolute; left: 0; ${end}: 4px; width: 4px; height: 4px; padding: 0; overflow: hidden; font-size: 2px; line-height: 4px`;
+        a.textContent = ".";
+        at.append(a);
+      };
+      const blocks = document.querySelectorAll(whole.join());
+      for (const block of blocks) {
+        if (block.getBoundingClientRect().height > 850) continue;
+        block.style.position = "relative";
+        const within = block.tagName === "TR" ? block.cells[0] : block;
+        within.style.position = "relative";
+        for (const end of ["top", "bottom"]) mark(within, names.length, end);
+        names.push(`${block.id || block.className || "table row"}: ${block.textContent.slice(0, 40)}`);
+      }
+      // A heading, and the first line of what it heads.
+      for (const heading of document.querySelectorAll("h2, h3, .heads")) {
+        const next = heading.nextElementSibling;
+        for (const [each, end] of [[heading, "top"], [next, "bottom"]]) {
+          const first = end === "bottom" ? next.querySelector(".heads, thead th, .strip, li") ?? next : each;
+          first.style.position = "relative";
+          mark(first, names.length, end === "top" ? "top" : "bottom");
+        }
+        names.push(`heading: ${heading.textContent.slice(0, 40)}`);
+      }
+      return names;
+    }, [WHOLE, above]);
+    const pdf = (await page.pdf({ format: "Letter", margin: { top: "0.5in", bottom: "0.5in", left: "0.5in", right: "0.5in" } })).toString("latin1");
+    // Each sheet names its links, and each link its address.
+    const objects = new Map([...pdf.matchAll(/(\d+) 0 obj\s*([\s\S]*?)endobj/g)].map(([, n, body]) => [n, body]));
+    const sheets = [...objects.values()].filter((body) => /\/Type\s*\/Page\b/.test(body));
+    const found = names.map(() => ({}));
+    sheets.forEach((body, sheet) => {
+      const list = /\/Annots\s*(\d+) 0 R/.exec(body);
+      const refs = list ? objects.get(list[1]) : (/\/Annots\s*\[([^\]]*)\]/.exec(body) ?? ["", ""])[1];
+      for (const [, n] of refs.matchAll(/(\d+) 0 R/g)) {
+        const at = /mark\.invalid\/(\d+)\/(top|bottom)/.exec(objects.get(n));
+        if (at) found[at[1]][at[2]] ??= sheet;  // the first: a table's heading comes again on each
+      }
+    });
+    found.forEach(({ top, bottom }, i) => assert.ok(top !== undefined && bottom !== undefined, `no mark of ${names[i]}`));
+    return { sheets: sheets.length, cut: names.filter((_, i) => found[i].top !== found[i].bottom) };
+  } finally {
+    await context.close();
+  }
+}
+
+test("a printed page cuts nothing in two that fits on a sheet", async () => {
+  // The space above moves everything against the edges of the sheets.
+  const all = [];
+  await forEach(["gathering", "club", "hymn", "drawn"].flatMap((name) => [0, 150, 300, 450, 600, 750].map((above) => [name, above])), async ([name, above]) => {
+    const { sheets, cut } = await cutInPrint(pageOf(SPECS[name]), above);
+    all.push(...cut.map((block) => `${name}, ${above} down, ${block}`));
+    assert.ok(name === "drawn" || sheets > 2, `${name} is on ${sheets}`);
+  });
+  assert.deepEqual(all, []);
+});
+
 test("the check of a page finds what it is for", async () => {
   const html = pageOf(SPECS.gathering);
   const wrong = {

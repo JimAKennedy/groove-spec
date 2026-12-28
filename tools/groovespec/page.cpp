@@ -67,7 +67,14 @@ thead th { font-size: 0.8125rem; color: var(--quiet); }
 .cell polygon { fill: var(--shade); }
 .cell span, .cell b { position: relative; display: block; padding: 0.35rem 0.5rem 0; }
 .cell span { font-size: 0.8125rem; color: var(--quiet); }
-@media print { main { max-width: none; padding: 0; } .strip { flex-wrap: wrap; } }
+@media print {
+  main { max-width: none; padding: 0; }
+  .strip { flex-wrap: wrap; }
+  .wide { display: contents; }
+  .cell { min-width: 3rem; }
+  #density, .stretch + .stretch, .playing + .playing > .stretch { break-inside: avoid; }
+  .key { break-inside: avoid; }
+}
 )css";
 
 std::string element(const std::string& tag, const std::string& classes, const std::string& inside) {
@@ -224,7 +231,7 @@ std::string density(const Document& d) {
   return section("density", "Density",
                  wide("Density", "<table><thead>" + element("tr", "", head) + "</thead>\n<tbody>" + rows + "</tbody></table>") +
                      "<p class=\"note\">How likely each hit of a lane is to sound in each entry. The shading rises with the chance, and slopes where it moves. " +
-                     (d.grid->again == Law::Again::Redraw ? "The hits are drawn anew each time a passage plays." : "The hits are drawn the same each time a passage plays.") + "</p>\n");
+                     (d.grid->again == Law::Again::Redraw ? "Which ones do is chosen anew each time a passage plays." : "Which ones do is the same each time a passage plays.") + "</p>\n");
 }
 
 // A lane's rules, in the order of their statements.

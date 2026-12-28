@@ -272,9 +272,9 @@ TEST(CommandPage, HeadsWithWhatThePieceIs) {
   EXPECT_EQ(facts("\"3/4\"", loops), "meter 3/4 · goes round for ever");
   EXPECT_EQ(facts("\"6/8\"", loops), "meter 6/8 · goes round for ever");
   EXPECT_EQ(facts(R"({"pulse": "1/8", "groups": [2, 2, 3]})", loops),
-            "meter counted in 1/8: bar on 0 of every 7, beat on cells of 2 + 2 + 3 · goes round for ever");
+            "meter counted in 1/8: bar on count 0 of every 7, beat on cells of 2 + 2 + 3 · goes round for ever");
   EXPECT_EQ(facts(R"({"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [5, [0]]}}, {"name": "odd", "pattern": {"euclid": [2, 5]}}]})", loops),
-            "meter counted in 1/4: bar on 0 of every 5, odd on 2 in 5, spread evenly · goes round for ever");
+            "meter counted in 1/4: bar on count 0 of every 5, odd on 2 in 5, spread evenly · goes round for ever");
   const std::string placed = R"("passages": {"A": {"statements": )" + play + R"(}}, "arrangement": [{"passage": "A", )";
   EXPECT_EQ(facts("\"4/4\"", placed + "\"bars\": 3}]"), "meter 4/4 · 1 entry · 3 bars");
   EXPECT_EQ(facts("\"4/4\"", placed + "\"bars\": 1}, {\"passage\": \"A\", \"pulses\": 5, \"of\": \"a\"}]"), "meter 4/4 · 2 entries · 9/4 whole notes");
@@ -382,7 +382,7 @@ TEST(CommandPage, TheDensityTableIsTheGrid) {
     const Element* section = page.id("density");
     ASSERT_EQ(section != nullptr, d.grid.has_value()) << c.name;
     if (!d.grid) continue;
-    EXPECT_NE(section->text.find(d.grid->again == groovespec::Law::Again::Redraw ? "drawn anew each time" : "the same each time"), std::string::npos) << c.name;
+    EXPECT_NE(section->text.find(d.grid->again == groovespec::Law::Again::Redraw ? "chosen anew each time" : "the same each time"), std::string::npos) << c.name;
     const auto heads = page.of("tr", page.of("thead", section).at(0));
     EXPECT_EQ(page.of("th", heads.at(0)).size(), d.arrangement.size() + 1) << c.name;
     const auto rows = page.of("tr", page.of("tbody", section).at(0));
@@ -479,16 +479,16 @@ std::string plays(const std::string& words) { return "a: Plays " + words; }
 const std::vector<Told>& patternsTold() {
   static const std::vector<Told> kTold = {
       {{"pattern.euclid"}, R"({"euclid": [5, 16]})", "5 in 16, spread evenly", R"({"euclid": [3, 8]})", "3 in 8, spread evenly"},
-      {{"pattern.residue"}, R"({"residue": [8, [3, 4]]})", "3 and 4 of every 8", R"({"residue": [8, [1, 3, 4]]})", "1, 3 and 4 of every 8"},
+      {{"pattern.residue"}, R"({"residue": [8, [3, 4]]})", "counts 3 and 4 of every 8", R"({"residue": [8, [1, 3, 4]]})", "counts 1, 3 and 4 of every 8"},
       {{"pattern.cells"}, R"({"cells": [3, 3, 2]})", "cells of 3 + 3 + 2", R"({"cells": [4]})", "cells of 4"},
       {{"pattern.fixed"}, R"({"fixed": [0, 6, 10], "steps": 16})", "0, 6, 10 of 16 steps", R"({"fixed": [], "steps": 16})", "none of 16 steps"},
       {{"pattern.steps"}, R"({"fixed": [0], "steps": 1})", "0 of 1 step", R"({"fixed": [0], "steps": 2})", "0 of 2 steps"},
       {{"pattern.ref"}, R"({"ref": "f"})", "f", R"({"ref": "g"})", "g"},
-      {{"pattern.union"}, R"({"union": [{"ref": "f"}, {"residue": [5, [1]]}]})", "f or (1 of every 5)", R"({"union": [{"ref": "f"}, {"ref": "g"}, {"cells": [2, 1]}]})", "f or g or (cells of 2 + 1)"},
-      {{"pattern.intersect"}, R"({"intersect": [{"ref": "f"}, {"residue": [5, [1]]}]})", "f and (1 of every 5)", R"({"intersect": [{"ref": "f"}, {"ref": "g"}]})", "f and g"},
+      {{"pattern.union"}, R"({"union": [{"ref": "f"}, {"residue": [5, [1]]}]})", "f or (count 1 of every 5)", R"({"union": [{"ref": "f"}, {"ref": "g"}, {"cells": [2, 1]}]})", "f or g or (cells of 2 + 1)"},
+      {{"pattern.intersect"}, R"({"intersect": [{"ref": "f"}, {"residue": [5, [1]]}]})", "f and (count 1 of every 5)", R"({"intersect": [{"ref": "f"}, {"ref": "g"}]})", "f and g"},
       {{"pattern.complement"}, R"({"complement": {"ref": "f"}})", "all but f", R"({"complement": {"euclid": [3, 8]}})", "all but (3 in 8, spread evenly)"},
       {{"pattern.rotate"}, R"({"rotate": [{"euclid": [3, 8]}, -1]})", "(3 in 8, spread evenly) turned by -1", R"({"rotate": [{"ref": "f"}, 2]})", "f turned by 2"},
-      {{"pattern.moduli"}, R"({"moduli": [{"ref": "f"}, {"12": 9}]})", "f with 12 made 9", R"({"moduli": [{"ref": "f"}, {"12": 9}, "drop"]})", "f with 12 made 9, dropping what has no room"},
+      {{"pattern.moduli"}, R"({"moduli": [{"ref": "f"}, {"12": 9}]})", "f with 9 in place of 12", R"({"moduli": [{"ref": "f"}, {"12": 9}, "drop"]})", "f with 9 in place of 12, dropping what has no room"},
   };
   return kTold;
 }
@@ -497,10 +497,10 @@ const std::vector<Told>& statementsTold() {
   static const std::vector<Told> kTold = {
       {{"play.lane"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}}})", "a: Plays f", R"({"play": {"lane": "b", "pattern": {"ref": "f"}}})", "b: Plays f"},
       {{"play.pattern"}, play(R"({"ref": "f"})"), "a: Plays f", play(R"({"ref": "g"})"), "a: Plays g"},
-      {{"play.accent"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"residue": [8, [0]]}}})", "a: Plays f; accent on 0 of every 8",
-       R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": [{"ref": "g"}, {"residue": [8, [0]]}]}})", "a: Plays f; strongest accent on g, then on 0 of every 8"},
-      {{"accentItem.meter"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"meter": "bar"}}})", "a: Plays f; accent on each bar of the meter",
-       R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"meter": "beat"}}})", "a: Plays f; accent on each beat of the meter"},
+      {{"play.accent"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"residue": [8, [0]]}}})", "a: Plays f; accent on count 0 of every 8",
+       R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": [{"ref": "g"}, {"residue": [8, [0]]}]}})", "a: Plays f; strongest accent on g, then on count 0 of every 8"},
+      {{"accentItem.meter"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"meter": "bar"}}})", "a: Plays f; accent on the start of each bar",
+       R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "accent": {"meter": "beat"}}})", "a: Plays f; accent on the start of each beat"},
       {{"play.then", "thenPattern.at", "thenPattern.pattern"}, R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "then": [{"at": 4, "pattern": {"ref": "g"}}]}})", "a: Plays f / from bar 5: g",
        R"({"play": {"lane": "a", "pattern": {"ref": "f"}, "then": [{"at": 1, "pattern": {"cells": [2]}}, {"at": 6, "pattern": {"ref": "f"}}]}})", "a: Plays f / from bar 2: cells of 2 / from bar 7: f"},
       {{"process.type=break", "break.type", "break.type=break", "break.length"}, R"({"process": {"type": "break", "lanes": ["a"], "every": {"bars": 4}, "length": {"bars": 1}}})", "a: Break: silent for the last 1 of every 4 bars",
@@ -516,18 +516,18 @@ const std::vector<Told>& statementsTold() {
       {{"shift.lane", "shift.span"}, R"({"process": {"type": "phase-shift-lock", "lane": "a", "span": [4, 8], "offset": -2}})", "a: Shifts to 2 pulses earlier than written, over bars 5 to 8",
        R"({"process": {"type": "phase-shift-lock", "lane": "b", "span": [0, 1], "offset": 0}})", "b: Shifts back to where it is written, over bar 1"},
       {{"voice.lane", "voice.cycle"}, R"({"voice": {"lane": "a", "cycle": ["rim", "bell"]}})", "a: Sound, in turn: rim, bell", R"({"voice": {"lane": "b", "cycle": ["body"]}})", "b: Sound, in turn: body"},
-      {{"voice.where", "voice.where.use", "voice.where.in", "voice.else"}, R"({"voice": {"lane": "a", "where": [{"use": "rim", "in": {"meter": "bar"}}], "else": "bell"}})", "a: Sound: rim on each bar of the meter; else bell",
-       R"({"voice": {"lane": "a", "where": [{"use": "body", "in": {"ref": "f"}}, {"use": "rim", "in": {"residue": [8, [0]]}}], "else": "rim"}})", "a: Sound: body on f; rim on 0 of every 8; else rim"},
+      {{"voice.where", "voice.where.use", "voice.where.in", "voice.else"}, R"({"voice": {"lane": "a", "where": [{"use": "rim", "in": {"meter": "bar"}}], "else": "bell"}})", "a: Sound: rim on the start of each bar; else bell",
+       R"({"voice": {"lane": "a", "where": [{"use": "body", "in": {"ref": "f"}}, {"use": "rim", "in": {"residue": [8, [0]]}}], "else": "rim"}})", "a: Sound: body on f; rim on count 0 of every 8; else rim"},
       {{"pitch.lane", "pitch.cycle"}, R"({"pitch": {"lane": "a", "cycle": [3, 0, -2]}})", "a: Pitch, in steps, in turn: 3, 0, -2", R"({"pitch": {"lane": "b", "cycle": [1]}})", "b: Pitch, in steps, in turn: 1"},
-      {{"pitch.where", "pitch.where.use", "pitch.where.in", "pitch.else"}, R"({"pitch": {"lane": "a", "where": [{"use": -3, "in": {"meter": "bar"}}], "else": 1}})", "a: Pitch, in steps: -3 on each bar of the meter; else 1",
+      {{"pitch.where", "pitch.where.use", "pitch.where.in", "pitch.else"}, R"({"pitch": {"lane": "a", "where": [{"use": -3, "in": {"meter": "bar"}}], "else": 1}})", "a: Pitch, in steps: -3 on the start of each bar; else 1",
        R"({"pitch": {"lane": "a", "where": [{"use": 4, "in": {"ref": "g"}}], "else": 0}})", "a: Pitch, in steps: 4 on g; else 0"},
-      {{"pitch.from", "pitch.then", "thenFrom.at", "thenFrom.from"}, R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"ref": "f"}}})", "a: Pitch, in members of the scale f counted from step 0, in turn: 0, 1",
-       R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"residue": [2, [0]]}, "then": [{"at": 2, "from": {"ref": "g"}}]}})", "a: Pitch, in members of the scale (0 of every 2) counted from step 0, in turn: 0, 1 / from bar 3: the scale g"},
+      {{"pitch.from", "pitch.then", "thenFrom.at", "thenFrom.from"}, R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"ref": "f"}}})", "a: Pitch, by place in the scale f, where 0 is its first step from step 0 up, in turn: 0, 1",
+       R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"residue": [2, [0]]}, "then": [{"at": 2, "from": {"ref": "g"}}]}})", "a: Pitch, by place in the scale (count 0 of every 2), where 0 is its first step from step 0 up, in turn: 0, 1 / from bar 3: the scale g"},
       {{"length.lane", "length.cycle"}, R"({"length": {"lane": "a", "cycle": ["1/8", "1/4"]}})", "a: Length, in turn: 1/8, 1/4", R"({"length": {"lane": "b", "cycle": ["1/2"]}})", "b: Length, in turn: 1/2"},
-      {{"length.where", "length.where.use", "length.where.in", "length.else"}, R"({"length": {"lane": "a", "where": [{"use": "1/2", "in": {"meter": "bar"}}], "else": "1/8"}})", "a: Length: 1/2 on each bar of the meter; else 1/8",
+      {{"length.where", "length.where.use", "length.where.in", "length.else"}, R"({"length": {"lane": "a", "where": [{"use": "1/2", "in": {"meter": "bar"}}], "else": "1/8"}})", "a: Length: 1/2 on the start of each bar; else 1/8",
        R"({"length": {"lane": "a", "where": [{"use": "1/4", "in": {"ref": "f"}}], "else": "1/2"}})", "a: Length: 1/4 on f; else 1/2"},
       {{"dynamic.lane", "dynamic.cycle"}, R"({"dynamic": {"lane": "a", "cycle": ["mf", "f"]}})", "a: Loudness, in turn: mf, f", R"({"dynamic": {"lane": "b", "cycle": ["pp"]}})", "b: Loudness, in turn: pp"},
-      {{"dynamic.where", "dynamic.where.use", "dynamic.where.in", "dynamic.else"}, R"({"dynamic": {"lane": "a", "where": [{"use": "f", "in": {"meter": "bar"}}], "else": "pp"}})", "a: Loudness: f on each bar of the meter; else pp",
+      {{"dynamic.where", "dynamic.where.use", "dynamic.where.in", "dynamic.else"}, R"({"dynamic": {"lane": "a", "where": [{"use": "f", "in": {"meter": "bar"}}], "else": "pp"}})", "a: Loudness: f on the start of each bar; else pp",
        R"({"dynamic": {"lane": "a", "where": [{"use": "mf", "in": {"ref": "f"}}], "else": "f"}})", "a: Loudness: mf on f; else f"},
   };
   return kTold;
@@ -536,23 +536,23 @@ const std::vector<Told>& statementsTold() {
 // Laws, told alike at the root and in a passage but for what is only in one of them.
 std::vector<Told> lawsTold(bool passage) {
   const auto law = [&](const std::string& rest) { return R"({"law": {"lane": "a", )" + rest + (passage ? R"(, "again": "repeat"}})" : "}}"); };
-  const std::string same = passage ? "; the same each time the passage plays" : "";
+  const std::string same = passage ? "; the same choices each time the passage plays" : "";
   std::vector<Told> told = {
       {{"keep"}, law(R"("keep": "1/2")"), "a: Chance 1/2 that a hit sounds" + same, law(R"("keep": "1/3")"), "a: Chance 1/3 that a hit sounds" + same},
       {{"to", "span"}, law(R"("keep": "0/1", "to": "1/1", "span": [0, 6])"), "a: Chance 0/1 moving to 1/1 over bars 1 to 6 that a hit sounds" + same,
        law(R"("keep": "0/1", "to": "1/2", "span": [2, 6])"), "a: Chance 0/1 moving to 1/2 over bars 3 to 6 that a hit sounds" + same},
-      {{"in"}, law(R"("keep": "1/2", "in": {"ref": "f"})"), "a: Chance 1/2 that a hit sounds, for the hits on f" + same, law(R"("keep": "1/2", "in": {"meter": "beat"})"), "a: Chance 1/2 that a hit sounds, for the hits on each beat of the meter" + same},
+      {{"in"}, law(R"("keep": "1/2", "in": {"ref": "f"})"), "a: Chance 1/2 that a hit sounds, for the hits on f" + same, law(R"("keep": "1/2", "in": {"meter": "beat"})"), "a: Chance 1/2 that a hit sounds, for the hits on the start of each beat" + same},
       {{"loop"}, law(R"("keep": "1/2", "loop": {"bars": 1})"), "a: Chance 1/2 that a hit sounds; in a loop of 1 bar" + same, law(R"("keep": "1/2", "loop": {"bars": 2})"), "a: Chance 1/2 that a hit sounds; in a loop of 2 bars" + same},
       {{"voice"}, law(R"("voice": {"rim": 2, "body": 1})"), "a: Sound, by chance: rim (weight 2), body (weight 1)" + same, law(R"("voice": {"bell": 3})"), "a: Sound, by chance: bell (weight 3)" + same},
-      {{"pitch"}, law(R"("pitch": "any")"), "a: Pitch, in steps, by chance: any, all alike" + same, law(R"("pitch": {"-3": 1, "4": 0})"), "a: Pitch, in steps, by chance: -3 (weight 1), 4 (weight 0)" + same},
-      {{"from", "then"}, law(R"("pitch": {"1": 5}, "from": {"ref": "f"})"), "a: Pitch, in members of the scale f counted from step 0, by chance: 1 (weight 5)" + same,
-       law(R"("pitch": "any", "from": {"ref": "g"}, "then": [{"at": 4, "from": {"ref": "f"}}])"), "a: Pitch, in members of the scale g counted from step 0, by chance: any, all alike" + same + " / from bar 5: the scale f"},
+      {{"pitch"}, law(R"("pitch": "any")"), "a: Pitch, in steps, by chance: any step, each as likely as the others" + same, law(R"("pitch": {"-3": 1, "4": 0})"), "a: Pitch, in steps, by chance: -3 (weight 1), 4 (weight 0)" + same},
+      {{"from", "then"}, law(R"("pitch": {"1": 5}, "from": {"ref": "f"})"), "a: Pitch, by place in the scale f, where 0 is its first step from step 0 up, by chance: 1 (weight 5)" + same,
+       law(R"("pitch": "any", "from": {"ref": "g"}, "then": [{"at": 4, "from": {"ref": "f"}}])"), "a: Pitch, from the scale g, by chance: any step, each as likely as the others" + same + " / from bar 5: the scale f"},
       {{"length"}, law(R"("length": {"1/4": 2, "1/2": 7})"), "a: Length, by chance: 1/4 (weight 2), 1/2 (weight 7)" + same, law(R"("length": {"1/8": 1})"), "a: Length, by chance: 1/8 (weight 1)" + same},
       {{"dynamic"}, law(R"("dynamic": {"mf": 2, "pp": 7})"), "a: Loudness, by chance: mf (weight 2), pp (weight 7)" + same, law(R"("dynamic": {"f": 1})"), "a: Loudness, by chance: f (weight 1)" + same},
   };
   if (passage)
     told.push_back({{"again", "again=repeat", "again=redraw", "like"}, law(R"("keep": "1/2")"), "a: Chance 1/2 that a hit sounds" + same,
-                    R"({"law": {"lane": "a", "keep": "1/2", "again": "redraw", "like": "B"}})", "a: Chance 1/2 that a hit sounds; drawn anew each time the passage plays; drawn as in passage B"});
+                    R"({"law": {"lane": "a", "keep": "1/2", "again": "redraw", "like": "B"}})", "a: Chance 1/2 that a hit sounds; chosen anew each time the passage plays; chosen as in passage B"});
   for (Told& each : told)
     for (std::string& key : each.keys) key = (passage ? "passageLaw." : "law.") + key;
   told[0].keys.push_back(passage ? "passageLaw.lane" : "law.lane");
@@ -955,10 +955,11 @@ void expectDrawn(const std::string& where, const Page& page, const std::vector<S
         if (lane.unit) {
           EXPECT_LE(std::abs(middles.emplace(hit->step, 2 * b.y + b.height).first->second - 2 * b.y - b.height), 1) << where;
           if (!hit->length) continue;
-          // As long as the note, or until the next that sounds or the end of the row, with a gap of a tenth of a pulse.
+          // As long as the note, or until the next that sounds, for a silent one any next, or the end of the row, with a gap of a tenth of a pulse.
           Wide lasts = Wide(hit->length->num) / Wide(hit->length->den) / unit / pulse;
           std::int64_t next = p + 1;
-          while (Wide(next) < Wide(p) + lasts && Wide(next) * pulse < to - 1e-9L && !groovespec::heard(lane, next, playing, law)) ++next;
+          const auto ends = [&](std::int64_t q) { return heard ? groovespec::heard(lane, q, playing, law).has_value() : groovespec::hitAt(whole, q, playing).has_value(); };
+          while (Wide(next) < Wide(p) + lasts && Wide(next) * pulse < to - 1e-9L && !ends(next)) ++next;
           lasts = std::min(lasts, Wide(next - p));
           const Wide is = Wide(b.width) / wide / pulse;
           EXPECT_TRUE(is <= lasts && (is > lasts - 0.21L || b.x + b.width == width || b.width == 1)) << where << ", " << lane.name << ", pulse " << p << " is " << static_cast<double>(is) << " long and not " << static_cast<double>(lasts);
