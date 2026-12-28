@@ -598,22 +598,22 @@ colours that it takes.
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Plan:** M015-S02-plan.md
 **Evidence:** evidence/M015-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The pages have the type and colours of Poly's guide, in light and dark, and headings are 2 to 4 points smaller than in the trial
-- [ ] The editor, the grid, its buttons and its messages have the same colours, and nothing is told by colour alone
-- [ ] The check for accessibility finds no fault in any page, in light or dark, with a piece playing and with a mistake
-- [ ] The fonts are served by the site itself, and a page without them can be read and loses nothing
-- [ ] One page says what the colours, type and sizes are and what each is for, and where ours differ from Poly's and why, and a change to the stylesheet without it is refused
-- [ ] The owner has looked at a chapter, the empty page and the references, in light, in dark and on a phone, and approved them
+- [x] The pages have the type and colours of Poly's guide, in light and dark, and headings are 2 to 4 points smaller than in the trial
+- [x] The editor, the grid, its buttons and its messages have the same colours, and nothing is told by colour alone
+- [x] The check for accessibility finds no fault in any page, in light or dark, with a piece playing and with a mistake
+- [x] The fonts are served by the site itself, and a page without them can be read and loses nothing
+- [x] One page says what the colours, type and sizes are and what each is for, and where ours differ from Poly's and why, and a change to the stylesheet without it is refused
+- [x] The owner has looked at a chapter, the empty page and the references, in light, in dark and on a phone, and approved them
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG81 | The colours and type of Poly's guide, modern and academic (the owner's request) | `web/site/` | Token `guide`, the accessibility check in both schemes; the owner's approval, recorded in `M015-decisions.md` | `open` |
-| GG82 | Smaller headings (the owner's answer) | `web/site/` | Token `guide`, the sizes measured on a page | `open` |
-| GG83 | A style guide for the site and the tools | `docs/` | Check `doc-drift`, seen failing on a change to the stylesheet alone | `open` |
+| GG81 | The colours and type of Poly's guide, modern and academic (the owner's request) | `web/site/` | Token `guide`, the accessibility check in both schemes; the owner's approval, recorded in `M015-decisions.md` | `done` |
+| GG82 | Smaller headings (the owner's answer) | `web/site/` | Token `guide`, the sizes measured on a page | `done` |
+| GG83 | A style guide for the site and the tools | `docs/` | Check `doc-drift`, seen failing on a change to the stylesheet alone | `done` |
 
 ### Slice M015/S03 — The page of a spec
 
@@ -621,7 +621,7 @@ colours that it takes.
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance, wasm, guide
 **Plan:** M015-S03-plan.md
 **Evidence:** evidence/M015-S03.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

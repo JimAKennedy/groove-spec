@@ -12,16 +12,16 @@ class: gated
 
 - [x] Task 1 — The type and colours of the pages
 - [x] Task 2 — The live specs
-- [ ] Task 3 — The style guide, the owner's approval, and the slice closed
+- [x] Task 3 — The style guide, the owner's approval, and the slice closed
 
 ## Definition of Done
 
-- [ ] The pages have the type and colours of Poly's guide, in light and dark, and headings are 2 to 4 points smaller than in the trial
-- [ ] The editor, the grid, its buttons and its messages have the same colours, and nothing is told by colour alone
-- [ ] The check for accessibility finds no fault in any page, in light or dark, with a piece playing and with a mistake
-- [ ] The fonts are served by the site itself, and a page without them can be read and loses nothing
-- [ ] One page says what the colours, type and sizes are and what each is for, and where ours differ from Poly's and why, and a change to the stylesheet without it is refused
-- [ ] The owner has looked at a chapter, the empty page and the references, in light, in dark and on a phone, and approved them
+- [x] The pages have the type and colours of Poly's guide, in light and dark, and headings are 2 to 4 points smaller than in the trial
+- [x] The editor, the grid, its buttons and its messages have the same colours, and nothing is told by colour alone
+- [x] The check for accessibility finds no fault in any page, in light or dark, with a piece playing and with a mistake
+- [x] The fonts are served by the site itself, and a page without them can be read and loses nothing
+- [x] One page says what the colours, type and sizes are and what each is for, and where ours differ from Poly's and why, and a change to the stylesheet without it is refused
+- [x] The owner has looked at a chapter, the empty page and the references, in light, in dark and on a phone, and approved them
 
 ## Validation
 

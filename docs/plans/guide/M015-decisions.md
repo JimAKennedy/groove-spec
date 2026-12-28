@@ -30,3 +30,10 @@ Append-only. One section per planning or execution session.
 - **Decision:** the titles of two pages in the browser's tab are now those at the head of the page, "Write grooves as text" and "Your own spec" — **Why:** Starlight has one title for both. The list of chapters still says "Empty page".
 - **Decision:** what Starlight does badly is mended on our side: a dark page without JavaScript, a search button whose name leaves out its keys, and errors where the browser keeps nothing — **Why:** the old site had none of these faults. The build stops when Starlight no longer writes what is mended.
 - **Decision:** the site has a small plain icon, three bars — **Why:** Starlight's pages ask for one, and a page that asks for a missing file fails our tests. It is not a logo.
+
+## 2026-12-28 — executing M015/S02
+
+- **Q:** Do you approve this look? (Seven pictures of the site were sent, in light, in dark and on a phone, and the site was served on this machine.) — **A:** Approved; close S02 and start S03.
+- **Decision:** the colours are in a file of their own, `colours.css` — **Why:** the page of a spec is compared with it by a test.
+- **Decision:** what can be typed in, and buttons, have a colour of their own, a little lighter than the paper in light and darker in dark — **Why:** they are told from the page round them.
+- **Decision:** the live specs are light on a light page, where Poly's code is dark on both — **Why:** the editor and the grid are one box, and are read with the text.
