@@ -90,6 +90,13 @@ mappings:
       - "examples/*/README.md"
     doc: "docs/references.md"
     reason: "Each collection of pieces is made from published works, and the page has the entry of every work."
+  - sources:
+      - "examples/xenakis-studies/*.json"
+      - "examples/ancient-greek-and-byzantine/*.json"
+      - "examples/ancient-greek-and-byzantine-as-modes/*.json"
+      - "conformance/*psappha*.json"
+    doc: "docs/references.md"
+    reason: "A piece or a case taken from published music comes with its sources. A change that takes nothing new from a work says so in a trailer."
 
 cannot_drift:
   - doc: "docs/plans/guide/evidence/M014-S04.md"

@@ -10,7 +10,7 @@ class: gated
 
 - [x] Task 1 — A check of the citations that jk-standards cannot see
 - [x] Task 2 — A weekly report of the links that have died
-- [ ] Task 3 — Drift rules that tie the studies to the references
+- [x] Task 3 — Drift rules that tie the studies to the references
 - [ ] Task 4 — A page on how to cite a work, and the slice closed
 
 ## Definition of Done
