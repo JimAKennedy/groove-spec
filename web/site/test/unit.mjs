@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { describes, pageLink, refusedLicences } from "../build.mjs";
+import { describes, noticesOf, pageLink, refusedLicences } from "../build.mjs";
 import { chapterOf } from "../chapters.mjs";
 import { Clock } from "../src/clock.js";
 import { DRUMS, drumOf, loudnessOf, soundOf } from "../src/drums.js";
@@ -116,8 +116,24 @@ test("a licence that is not on the list is refused", () => {
     "": {}, "node_modules/a": { license: "GPL-3.0" }, "node_modules/b": { license: "MIT" },
     "node_modules/c": { license: "MPL-2.0" }, "node_modules/d": { license: "MPL-2.0", dev: true },
     "node_modules/e": {},
+    "node_modules/font": { license: "OFL-1.1" }, "node_modules/f": { license: "BlueOak-1.0.0" },
+    "node_modules/g": { license: "BlueOak-1.0.0", dev: true }, "node_modules/h": { license: "CC0-1.0", dev: true },
+    // sharp is let through by its name, and only to build with.
+    "node_modules/@img/sharp-x": { license: "LGPL-3.0-or-later", dev: true },
+    "node_modules/z/node_modules/@img/sharp-y": { license: "Apache-2.0 AND LGPL-3.0-or-later", dev: true },
+    "node_modules/@img/sharp-z": { license: "LGPL-3.0-or-later" }, "node_modules/i": { license: "LGPL-3.0-or-later", dev: true },
+    "node_modules/@img/sharp-w": { license: "GPL-3.0", dev: true },
   };
-  assert.deepEqual(refusedLicences({ packages }), ["a: GPL-3.0", "c: MPL-2.0", "e: undefined"]);
+  assert.deepEqual(refusedLicences({ packages }), ["a: GPL-3.0", "c: MPL-2.0", "e: undefined", "f: BlueOak-1.0.0",
+    "@img/sharp-z: LGPL-3.0-or-later", "i: LGPL-3.0-or-later", "@img/sharp-w: GPL-3.0"]);
+});
+
+test("the notices have the licence of every package named", () => {
+  const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url)));
+  const text = noticesOf(["@fontsource-variable/inter", "@codemirror/view"], lock);
+  assert.match(text, /@fontsource-variable\/inter [\d.]+ \(OFL-1\.1\)\n\n[^]*SIL OPEN FONT LICENSE/);
+  assert.match(text, /@codemirror\/view [\d.]+ \(MIT\)\n\nMIT License/);
+  assert.throws(() => noticesOf(["nothing"], lock), /nothing/);
 });
 
 const example = (path) => readFileSync(new URL(`../../../examples/${path}.json`, import.meta.url), "utf8");

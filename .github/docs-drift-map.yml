@@ -132,6 +132,8 @@ cannot_drift:
     reason: "Plan of one slice; its task boxes are its state, and the evidence says what ran."
   - doc: "docs/plans/guide/M015-S03-plan.md"
     reason: "Plan of one slice; its task boxes are its state, and the evidence says what ran."
+  - doc: "docs/plans/guide/evidence/M015-S01.md"
+    reason: "Append-only record of what ran and when; later changes to the code do not change it."
   - doc: "docs/plans/guide/M015-decisions.md"
     reason: "Append-only record of what was asked, answered and chosen while M015 was planned and built."
   - doc: "docs/plans/guide/M014-decisions.md"
