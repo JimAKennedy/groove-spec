@@ -30,10 +30,10 @@ A plus sign is a quarter tone up. The scale of 08 and 10 comes round at the fift
 ## What is inferred, and what does not fit
 
 - **01:** the song ends on E. A is counted as home because writers on the piece hear it as the centre.
-- **04:** the scale changes inside a line, so the passages are cut where it changes. The mode's B♭ is never sung. B natural and G♭ belong to neither scale, so each has a pattern of its own: `outside_b_natural`, 8:{2} × 9:{3}, and `outside_g_flat`, 8:{4} × 9:{0}.
+- **04:** [M] gives C as home. The scale changes inside a line, so the passages are cut where it changes. The mode's B♭ is never sung. B natural and G♭ belong to neither scale, so each has a pattern of its own: `outside_b_natural`, 8:{2} × 9:{3}, and `outside_g_flat`, 8:{4} × 9:{0}.
 - **05 and 06:** [M] leaves open whether A or E is home, since so little survives. A is used. The mode's F in 05, and F♯ in 06, do not occur in what is left.
 - **07 and 09:** the book's table of the first mode goes down from E to A. The F and G above it are taken from the chant. One F is marked a little high, so for that bar the scale is a second one that differs in that note alone. This uses `then`, so these two files are version 7.
-- **07 and 09, a doubt in the source:** the book also says that the second mode lies a whole tone above the first, which would make this F an F♯. The chant is followed.
+- **07 and 09, a doubt in the source:** the book also says that the second mode lies a whole tone above the first (p. 813, note 1), which would make this F an F♯. The chant is followed.
 
 ## How far the notes move
 
@@ -43,10 +43,10 @@ The rest were tuned in pure fifths there and go by equal semitones here, so thei
 
 | File | Against the first version, in cents | Largest move against the home note |
 | --- | --- | --- |
-| 01 | −13.2 to −1.9 | 7.3 |
-| 02, 03 | −7.5 to +3.8 | 9.6 |
+| 01 | −13.2 to −1.9 | 7.5 |
+| 02, 03 | −7.5 to +3.8 | 9.4 |
 | 04 | −9.4 to +11.3 | 11.3 |
-| 06 | −9.4 to +3.8 | 9.6 |
+| 06 | −9.4 to +3.8 | 9.4 |
 
 ## Why 72
 

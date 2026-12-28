@@ -10,7 +10,7 @@ class: gated
 
 - [x] Task 1 — The two printings of the second formula of *Psappha*
 - [x] Task 2 — The numbers of the Xenakis studies, against the pages they are cited from
-- [ ] Task 3 — The Greek and Byzantine pieces, against the pages they are cited from
+- [x] Task 3 — The Greek and Byzantine pieces, against the pages they are cited from
 - [ ] Task 4 — Every other statement about music, the provenance of each page, and the slice closed
 
 ## Definition of Done

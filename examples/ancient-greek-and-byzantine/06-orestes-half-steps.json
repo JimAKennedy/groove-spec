@@ -1,6 +1,6 @@
 {"schemaVersion": 6,
  "title": "Euripides, Orestes fragment, read in half steps",
- "comment": "Papyrus scrap in Vienna, about 200 BC, with music that may go back to Euripides (408 BC). Source: Karl von Jan, Musici scriptores graeci: Supplementum, melodiarum reliquiae, Leipzig (Teubner) 1899, public domain, pp. 4-7. Only the notes that survive are here: most of every line is torn away, and stays silent. Two instrument signs between phrases are left out, since the papyrus gives them no length. Tempo, octave and sound are not in the notation. This version reads the three close notes as half steps, the chromatic scale, as the edition prints them. Tuned in pure fifths (1/53 octave). 05 has the same signs in quarter tones.",
+ "comment": "Papyrus scrap in Vienna, 3rd century BC. Whether Euripides wrote this music, in 408 BC, is an open question. Source: Karl von Jan, Musici scriptores graeci: Supplementum, melodiarum reliquiae, Leipzig (Teubner) 1899, public domain, pp. 4-7. Only the notes that survive are here: most of every line is torn away, and stays silent. Two instrument signs between phrases are left out, since the papyrus gives them no length. Tempo, octave and sound are not in the notation. This version reads the three close notes as half steps, the chromatic scale, as the edition prints them. Tuned in pure fifths (1/53 octave). 05 has the same signs in quarter tones.",
  "ensemble": {"lanes": {"voice": {"pulse": "1/8",
     "pitch": {"unit": "1/53 octave", "origin": "C5", "range": [-22, 22]},
     "lengths": ["1/4", "1/8"]}}},

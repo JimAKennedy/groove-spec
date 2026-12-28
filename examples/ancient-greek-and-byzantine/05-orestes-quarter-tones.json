@@ -1,6 +1,6 @@
 {"schemaVersion": 6,
  "title": "Euripides, Orestes fragment, read in quarter tones",
- "comment": "Papyrus scrap in Vienna, about 200 BC, with music that may go back to Euripides (408 BC). Source: Karl von Jan, Musici scriptores graeci: Supplementum, melodiarum reliquiae, Leipzig (Teubner) 1899, public domain, pp. 4-7. Only the notes that survive are here: most of every line is torn away, and stays silent. Two instrument signs between phrases are left out, since the papyrus gives them no length. Tempo, octave and sound are not in the notation. This version reads the three close notes as quarter tones, the enharmonic scale. 06 has the same signs in half steps: scholars disagree, and the signs allow both.",
+ "comment": "Papyrus scrap in Vienna, 3rd century BC. Whether Euripides wrote this music, in 408 BC, is an open question. Source: Karl von Jan, Musici scriptores graeci: Supplementum, melodiarum reliquiae, Leipzig (Teubner) 1899, public domain, pp. 4-7. Only the notes that survive are here: most of every line is torn away, and stays silent. Two instrument signs between phrases are left out, since the papyrus gives them no length. Tempo, octave and sound are not in the notation. This version reads the three close notes as quarter tones, the enharmonic scale. 06 has the same signs in half steps: scholars disagree, and the signs allow both.",
  "ensemble": {"lanes": {"voice": {"pulse": "1/8",
     "pitch": {"unit": "1/24 octave", "origin": "C5", "range": [-10, 9]},
     "lengths": ["1/4", "1/8"]}}},

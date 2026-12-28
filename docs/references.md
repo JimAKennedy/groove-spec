@@ -61,8 +61,10 @@ a part of the work was opened, or only a record of it. A work that we did not op
   *Cited for:* the tone in twelve parts, in [the same pieces as modes](../examples/ancient-greek-and-byzantine-as-modes/README.md). **Checked on 2026-12-28** against the whole work. The page takes the translation from Strunk's *Source Readings in Music History*, pp. 34–46, which was not opened.
 - <span id="ref-phi-seikilos"></span>Packard Humanities Institute. "Tralles 150". *Greek Inscriptions*. <https://inscriptions.packhum.org/text/263000>\
   *Cited for:* the letters on the Seikilos stone, in the [Greek and Byzantine pieces](../examples/ancient-greek-and-byzantine/README.md). **Checked on 2026-12-28** against a record of the work: the Institute's page for the stone, which prints its letters. The stone itself was not seen, and the link refuses scripts.
+- <span id="ref-wikipedia-orestes"></span>"Orestes Papyrus". *Wikipedia*. <https://en.wikipedia.org/w/index.php?title=Orestes_Papyrus&oldid=1355636278>\
+  *Cited for:* the date of the papyrus, in the [Greek and Byzantine pieces](../examples/ancient-greek-and-byzantine/README.md). **Checked on 2026-12-28** against the whole work. The link is to the version that was read.
 - <span id="ref-wikipedia-seikilos"></span>"Seikilos epitaph". *Wikipedia*. <https://en.wikipedia.org/w/index.php?title=Seikilos_epitaph&oldid=1386614064>\
-  *Cited for:* what scholars say of the song's mode, in [the same pieces as modes](../examples/ancient-greek-and-byzantine-as-modes/README.md). **Checked on 2026-12-28** against the whole work. The link is to the version that was read.
+  *Cited for:* what scholars say of the song's mode, in [the same pieces as modes](../examples/ancient-greek-and-byzantine-as-modes/README.md), and of its dots, in the [Greek and Byzantine pieces](../examples/ancient-greek-and-byzantine/README.md). **Checked on 2026-12-28** against the whole work. The link is to the version that was read.
 
 ## Measuring and making rhythms by computer
 
