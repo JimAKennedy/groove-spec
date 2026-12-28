@@ -41,6 +41,9 @@ It comes next, so it stands before M007.
 **Changed on 2026-12-28:** M014 is new, the notice on the site and the audit of everything cited. The owner asked for it, and it is not
 in the source. It stands before M007. M007/S01 and M012/S03 now depend on it, since their chapters cite published work.
 
+**Also on 2026-12-28:** M015 is new, the move of the site to Astro and Starlight with the look of Poly's guide. The owner asked for it, and it is not in
+the source. It stands before M007. M007/S01, M007/S02 and M012/S01 now depend on its first slice, since it changes how a chapter becomes a page.
+
 ## Milestone M005 — Anyone can check a spec, and hear it
 
 **Vision:** A person with a spec in a file can find out whether it is right, what it plays, what an
@@ -531,6 +534,105 @@ would refuse every citation that S03 has yet to mend.
 | GG72 | Drift rules for the references (the owner's request) | `.github/docs-drift-map.yml` | Check `doc-drift`, seen failing on a study added without them | `done` |
 | GG73 | Fetching every link in the blocking checks. **Accepted:** sites refuse scripts and go down for reasons that say nothing of a citation, and such a gate gets switched off | — | The skill `research-provenance` of jk-standards | `accepted` |
 
+## Milestone M015 — The guide looks like Poly's
+
+**Vision:** A reader who comes from Poly's guide to this one knows where they are: the same way round the site, the same type and
+colours, modern and academic, on a screen, on a phone and in the dark. Nothing that the guide can do today is lost.
+**Branch:** milestone/M015-looks-like-poly
+**Status:** planned
+**Demo:** A reader opens a chapter from the sidebar, finds a word with the search, switches to dark, changes a spec and plays it. Then
+they open a page that `groovespec page` wrote, with no network, and it is plainly of the same family.
+
+The owner asked for this on 2026-12-28, once M014 was merged: "move the style of the website and the toolset to be consistent with
+poly", "starlight etc and the same style guide and look and feel", and "a color scheme that's similar to poly, with a nice modern, academic
+style". The source does not have it. The same day the owner saw a trial of chapter 2 and approved this shape:
+
+- **It comes before M007,** so that the chapters and reference pages to come are built and looked at once.
+- **The toolset** is Astro and Starlight, which Poly's guide is built with, and the page that `groovespec page` writes.
+- **Poly's guide is the model.** Its type is Source Serif 4 for text, Inter for menus and tables, and JetBrains Mono for code. Its colours
+  are warm paper and a deep teal. The design system of jk.digital is another style, dark only with a blue accent, and is not followed.
+- **The site has a search.**
+- **Headings are 2 to 4 points smaller than in the trial,** where on a wide window they were 42, 35 and 29 pixels at the first three levels.
+- **No code of Poly's is taken.** It is under the GPL. The values of its colours and the names of its fonts are used, and the stylesheet is written here.
+
+**What the trial found on 2026-12-28.** It was made outside this repository with the versions that Poly locks, Astro 7.5.2 and Starlight
+0.43.3, and is not kept. The eight chapters were built from their Markdown at the addresses they have now, under `/groove-spec`, and the live editor ran in
+them. Four things stand in the way:
+
+- **The policy of our pages** refuses Starlight's inline scripts, a font written into a stylesheet, and every request. The scripts can be named by their
+  hashes. The search has to fetch its index from our own site, so "nothing can be sent anywhere" becomes "nothing can be sent to any other site".
+- **Contrast.** Poly's lightest greys for text are at 2.0 and 3.3 to 1 on its paper, and its amber at 2.4, where our check asks for 4.5. Ours are darker.
+- **Licences.** The fonts are under the OFL. Among the packages for the build are some under the LGPL, BlueOak and CC0. The build accepts none of these today.
+- **Size.** The site was 2.8 MB, and is 1.0 MB now. The trial installed 283 packages, and the lock file has 57 now.
+
+**Why the slices run in this order.** S02 depends on S01, which makes the pages that it styles. S03 depends on S02, which settles the
+colours that it takes.
+
+### Slice M015/S01 — The guide is built with Starlight
+
+**Depends:** M006/S06, M014/S04
+**Validation:** format, doc-discipline, references, conformance, wasm, guide
+**Evidence:** evidence/M015-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Astro and Starlight build the site from the same files in `docs/`, which still read as plain Markdown on GitHub, and every address that the published site has today still leads to the same page and heading
+- [ ] Every page has the list of chapters, its own contents, the search and the switch between light and dark, and all can be used with the keyboard and on a phone
+- [ ] The search finds a word in a chapter and in the references, and asks nothing of any other site
+- [ ] The notice, the live specs, the exercises, the empty page, the references, the release described and the licences are all there, and every test of the guide that is not about the old frame passes unchanged
+- [ ] A page can still load nothing from another site and send nothing to one, and a test fails when the policy is loosened or a script that it does not name is added
+- [ ] Every licence among the packages is one that we accept by name, with the reason written down, and the notices have those of all that is served, the fonts among them
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG77 | The site is built with Astro and Starlight, as Poly's is (the owner's request) | `web/site/`, `tools/check_guide.py` | Token `guide`; every address of the site published before it opened on the new one | `open` |
+| GG78 | A search (the owner's answer) | `web/site/` | Token `guide`, a word searched for with every request written down | `open` |
+| GG79 | The page policy holds with Starlight's scripts | `web/site/` | Token `guide`, seen failing on an added script and on a request to another site | `open` |
+| GG80 | The licences of what is new | `web/site/` | Token `guide`, seen failing on a package whose licence is not accepted | `open` |
+
+### Slice M015/S02 — The look
+
+**Depends:** M015/S01
+**Validation:** format, doc-discipline, conformance, wasm, guide
+**Evidence:** evidence/M015-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The pages have the type and colours of Poly's guide, in light and dark, and headings are 2 to 4 points smaller than in the trial
+- [ ] The editor, the grid, its buttons and its messages have the same colours, and nothing is told by colour alone
+- [ ] The check for accessibility finds no fault in any page, in light or dark, with a piece playing and with a mistake
+- [ ] The fonts are served by the site itself, and a page without them can be read and loses nothing
+- [ ] One page says what the colours, type and sizes are and what each is for, and where ours differ from Poly's and why, and a change to the stylesheet without it is refused
+- [ ] The owner has looked at a chapter, the empty page and the references, in light, in dark and on a phone, and approved them
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG81 | The colours and type of Poly's guide, modern and academic (the owner's request) | `web/site/` | Token `guide`, the accessibility check in both schemes; the owner's approval, recorded in `M015-decisions.md` | `open` |
+| GG82 | Smaller headings (the owner's answer) | `web/site/` | Token `guide`, the sizes measured on a page | `open` |
+| GG83 | A style guide for the site and the tools | `docs/` | Check `doc-drift`, seen failing on a change to the stylesheet alone | `open` |
+
+### Slice M015/S03 — The page of a spec
+
+**Depends:** M015/S02
+**Validation:** format, doc-discipline, unit, asan, gcc, conformance, wasm, guide
+**Evidence:** evidence/M015-S03.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The page that `groovespec page` writes has the colours of the style guide, in light and dark, and serif text with fonts that the reader's machine has
+- [ ] It is still one file that runs no script and asks the network for nothing, and every test of M013 passes
+- [ ] In print it is still black on white, with no lane cut from its hits
+- [ ] The colours of the site and of the page are compared by a test, so that one cannot change without the other
+- [ ] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG84 | The page output has the look of the site (the owner's request) | `tools/groovespec/` | Tokens `unit` and `guide`, on a screen and in print; the owner's approval, recorded in `M015-decisions.md` | `open` |
+| GG85 | The fonts of the site inside that page. **Accepted:** they would make each file many times larger, and the machine's own serif will do | — | Stated under this milestone, 2026-12-28 | `accepted` |
+
 ## Milestone M007 — Anyone can write a piece, or build an engine
 
 **Vision:** A reader of the guide can plan and write a whole piece that evolves, and a programmer can
@@ -547,7 +649,7 @@ pages are linked from.
 
 ### Slice M007/S01 — Chapters 9 to 11: three whole pieces
 
-**Depends:** M005/S05, M006/S06, M014/S04
+**Depends:** M005/S05, M006/S06, M014/S04, M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
 **Evidence:** evidence/M007-S01.md
 **Status:** open
@@ -565,7 +667,7 @@ pages are linked from.
 
 ### Slice M007/S02 — Chapters 12 and 13: your own engine, JavaScript and Python
 
-**Depends:** M005/S04, M006/S06
+**Depends:** M005/S04, M006/S06, M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
 **Evidence:** evidence/M007-S02.md
 **Status:** open
@@ -621,7 +723,7 @@ because each starts from a spec that the one before it made.
 
 ### Slice M012/S01 — One drum, several sounds
 
-**Depends:** M006/S06
+**Depends:** M006/S06, M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M012-S01.md
 **Status:** open
