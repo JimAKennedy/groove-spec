@@ -10,7 +10,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — The type and colours of the pages
+- [x] Task 1 — The type and colours of the pages
 - [ ] Task 2 — The live specs
 - [ ] Task 3 — The style guide, the owner's approval, and the slice closed
 

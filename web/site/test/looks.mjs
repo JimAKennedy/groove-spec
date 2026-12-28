@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 
 import {
-  CHAPTER, PAGES, example, forEach, onPage, openAll, write,
+  CHAPTER, CHAPTERS, PAGES, SITE, browser, example, forEach, onPage, openAll, write,
 } from "./browser.mjs";
 
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -39,3 +39,59 @@ for (const colorScheme of ["light", "dark"])
       await page.getByRole("button", { name: "Check" }).click();
       await assertNoFaults(page, `${address}, checked`);
     }, { colorScheme })));
+
+/** The faces that Chrome draws the text of an element with, whatever its style asks for. */
+async function facesOf(page, selector) {
+  const client = await page.context().newCDPSession(page);
+  await client.send("DOM.enable");
+  await client.send("CSS.enable");
+  const { root } = await client.send("DOM.getDocument");
+  const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+  assert.ok(nodeId, selector);
+  const { fonts } = await client.send("CSS.getPlatformFontsForNode", { nodeId });
+  return [...new Set(fonts.map(({ familyName, isCustomFont }) => `${familyName}${isCustomFont ? "" : ", of this machine"}`))];
+}
+
+test("text is in Source Serif, menus and tables in Inter, and specs in JetBrains Mono", async () => {
+  const assertFaces = async (page, face, selectors) => {
+    for (const selector of selectors) assert.deepEqual((await facesOf(page, selector)).map((each) => each.replace(/ Variable$| (Regular|SemiBold)$/, "")), [face], selector);
+  };
+  await onPage(CHAPTERS[1].address, async (page) => {
+    await page.locator("html[data-ready]").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await assertFaces(page, "Source Serif 4", ["h1", ".sl-markdown-content h2", ".sl-markdown-content > p"]);
+    await assertFaces(page, "Inter", [".notice p", "nav.sidebar a", "starlight-toc a", ".header kbd kbd:last-child", ".about span", ".pagination-links a"]);
+    await assertFaces(page, "JetBrains Mono", [".sl-markdown-content > p code"]);
+  });
+  await onPage(`${SITE}/references.html`, async (page) => {
+    await page.evaluate(() => document.fonts.ready);
+    await assertFaces(page, "Source Serif 4", [".sl-markdown-content li em"]);
+  });
+});
+
+test("headings have the sizes of the style guide", async () => {
+  for (const [width, wanted] of [[1360, [38, 31, 25]], [390, [31, 25, 20]]])
+    await onPage(CHAPTER, async (page) => {
+      const sizes = await page.evaluate(() => {
+        document.querySelector(".sl-markdown-content").append(Object.assign(document.createElement("h3"), { textContent: "x" }));
+        return ["h1", ".sl-markdown-content h2", ".sl-markdown-content h3"].map((each) => parseFloat(getComputedStyle(document.querySelector(each)).fontSize));
+      });
+      assert.deepEqual(sizes, wanted, `${width} wide`);
+    }, { viewport: { width, height: 900 } });
+});
+
+test("a page whose fonts do not come can still be read", async () => {
+  for (const width of [1360, 360]) {
+    const context = await browser.newContext({ viewport: { width, height: 800 } });
+    const page = await context.newPage();
+    await page.route("**/*.woff2", (route) => route.abort());
+    await page.goto(CHAPTER);
+    await page.locator("html[data-ready]").waitFor();
+    assert.match((await facesOf(page, "h1")).join(), /of this machine/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    const cut = await page.evaluate(() => [...document.querySelectorAll("nav.sidebar a, .box button, .notice p, h1, h2")]
+      .filter((each) => each.checkVisibility() && each.scrollWidth > each.clientWidth + 1 && getComputedStyle(each).display !== "inline").map((each) => each.textContent));
+    assert.deepEqual(cut, []);
+    await context.close();
+  }
+});

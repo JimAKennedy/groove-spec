@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The colours of the guide and of the pages that `groovespec page` writes, each as light and then dark.
+   docs/site-style.md says what each is for. Nothing else belongs in this file: a test reads it. */
+:root {
+  --paper: light-dark(#f7f6f2, #1a1916);
+  --raised: light-dark(#f0edea, #252320);
+  --field: light-dark(#fdfcfa, #141210);
+  --line: light-dark(#d8d6d3, #3a3836);
+  --ink: light-dark(#28251d, #e0ddd8);
+  --quiet: light-dark(#5a5957, #a5a29e);
+  --accent: light-dark(#01696f, #4dbcc2);
+  --heading: light-dark(#0c4e54, #a9e0e3);
+  --tint: light-dark(#ebf4f4, #0c3b40);
+  --number: light-dark(#8a5300, #e3b04b);
+  --good: light-dark(#2f6b34, #8fd3a0);
+  --bad: light-dark(#a5281b, #ff9d94);
+}
