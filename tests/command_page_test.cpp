@@ -240,8 +240,9 @@ TEST(CommandPage, NoTextOfASpecIsMarkup) {
       "arrangement": [{"passage": "A", "pulses": 4, "of": "a"}]})";
   };
   const Page plain(run("page", spec("words")).out);
+  // In bytes, since MSVC turns a character given by its number into its own character set.
   for (const std::string& text : {std::string("<script>alert(1)</script>"), std::string("</title></style><img src=x onerror=y>"),
-                                  std::string("'&amp; &lt; -->]]>"), std::string("\u201cna\u00efve\u201d \U0001F941")}) {
+                                  std::string("'&amp; &lt; -->]]>"), std::string("\xE2\x80\x9Cna\xC3\xAFve\xE2\x80\x9D \xF0\x9F\xA5\x81")}) {
     const Page page(run("page", spec(text)).out);
     ASSERT_EQ(page.all().size(), plain.all().size()) << text;
     std::size_t found = 0;
@@ -256,7 +257,7 @@ TEST(CommandPage, NoTextOfASpecIsMarkup) {
   }
   // A quoted text keeps to its attribute, and a control character that HTML has no place for is told apart from nothing.
   EXPECT_EQ(Page(run("page", spec("say \\\"go\\\"")).out).of("h1")[0]->text, "say \"go\"");
-  EXPECT_EQ(Page(run("page", spec("a\\u0000b")).out).of("h1")[0]->text, "a\uFFFDb");
+  EXPECT_EQ(Page(run("page", spec("a\\u0000b")).out).of("h1")[0]->text, "a\xEF\xBF\xBD" "b");
   EXPECT_EQ(Page(run("page", spec("a\\r\\nb")).out).of("h1")[0]->text, "a\r\nb");
 }
 
