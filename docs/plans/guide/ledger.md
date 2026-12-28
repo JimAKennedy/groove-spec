@@ -398,7 +398,7 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 **Vision:** A reader of anything in this repository can tell what is taken from published work and from where, can open that work, and
 will find that it says what we say it does. Every page of the site says that it is unfinished and experimental.
 **Branch:** milestone/M014-everything-we-cite
-**Status:** planned
+**Status:** in-progress
 **Demo:** A reader opens any page of the site, sees the notice, follows it to the references, and from there opens a work and finds
 the page that a chapter cites. A citation with no entry, or an entry nobody has checked, is then added on purpose, and CI refuses it.
 
@@ -439,7 +439,8 @@ would refuse every citation that S03 has yet to mend.
 **Depends:** M006/S06
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M014-S01.md
-**Status:** open
+**Plan:** M014-S01-plan.md
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -461,7 +462,7 @@ would refuse every citation that S03 has yet to mend.
 ### Slice M014/S02 — Every work we cite is the work we say it is
 
 **Depends:** M014/S01
-**Waits for:** the owner's copies of the works in `M014-downloads.md`, or word of which could not be had
+**Waited for:** the owner's copies of the works in `M014-downloads.md`; they were in place on 2026-12-28, and the owner accepted the 2007 preprint of Demaine and others
 **Validation:** format, doc-discipline, references, guide
 **Evidence:** evidence/M014-S02.md
 **Status:** open

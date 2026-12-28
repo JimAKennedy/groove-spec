@@ -88,6 +88,8 @@ mappings:
     reason: "The README introduces the language a construct at a time, and the command that checks a spec."
 
 cannot_drift:
+  - doc: "docs/plans/guide/M014-S01-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/guide/M014-downloads.md"
     reason: "Working list for the owner's downloads, dated, and used only by M014; docs/references.md carries what is cited."
   - doc: "docs/plans/guide/M014-decisions.md"

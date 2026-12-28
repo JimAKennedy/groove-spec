@@ -19,3 +19,15 @@ and every choice made on the owner's behalf.
 - **Decision:** the copies are kept outside the repository — **Why:** it is public, and most of the works are in copyright. The evidence records each file's name and SHA-256, so that what was checked can be told later.
 - **Q:** Is Haynes (2009) recorded in place of Flint (1993), and its disagreement with Besada (2021) over the second formula of *Psappha* as a finding for S03? — **A:** Yes. It is GG76.
 - **Added by the owner:** Ariza's paper for the International Computer Music Conference stands in for Ariza (2005) — **Why it can:** the survey names Ariza only for the model behind music21's `sieve` module. That module's own file gives Ariza as its author and names no paper, so "after Ariza (2005)" goes, and the entry says that Ariza wrote the module and described the model.
+
+## 2026-12-28 — planning M014/S01
+
+- **Q:** Is the design right: a notice on every page from the template, printed too, a References page in the menu that lists every published work with what it is cited for, and every entry "Not yet checked" at first? Does the notice stand above the menu or below it? — **A:** Approve, notice at the top.
+- **Decision:** S02 to S04 are planned at their boundaries — **Why:** each is about what the one before it finds. Their questions are answered below and above.
+- **Decision:** the run stops when S01 is done, for `/jk:ship --slice M014/S01` — **Why:** S01 is a pull request of its own, and more work on the branch would be in it.
+- **Decision:** the references page lists published works. The programs and formats of the survey stay in §9 of the language design, which S02 links to their sources — **Why:** they are not works that are cited for a claim about music, and a survey is read as a table.
+
+## 2026-12-28 — answers for M014/S02 and M014/S04
+
+- **Q:** S02: can it start, once S01 is merged, with the copies now in the folder, and the 2007 arXiv preprint for Demaine and others (2009)? — **A:** Yes, cite the preprint, as recommended.
+- **Q:** S04: where does the weekly report of dead links go? — **A:** One GitHub issue, as recommended: opened when a link dies, updated each week, and closed when all are well.
