@@ -60,8 +60,8 @@ test("text is in Source Serif, menus and tables in Inter, and specs in JetBrains
     await page.locator("html[data-ready]").waitFor();
     await page.evaluate(() => document.fonts.ready);
     await assertFaces(page, "Source Serif 4", ["h1", ".sl-markdown-content h2", ".sl-markdown-content > p"]);
-    await assertFaces(page, "Inter", [".notice p", "nav.sidebar a", "starlight-toc a", ".header kbd kbd:last-child", ".about span", ".pagination-links a"]);
-    await assertFaces(page, "JetBrains Mono", [".sl-markdown-content > p code"]);
+    await assertFaces(page, "Inter", [".notice p", "nav.sidebar a", "starlight-toc a", ".header kbd kbd:last-child", ".box .play", ".box label", ".row .name span", ".where", ".ruler .bar", ".about span", ".pagination-links a"]);
+    await assertFaces(page, "JetBrains Mono", [".cm-line", ".cm-gutterElement", ".sl-markdown-content > p code"]);
   });
   await onPage(`${SITE}/references.html`, async (page) => {
     await page.evaluate(() => document.fonts.ready);
@@ -95,3 +95,13 @@ test("a page whose fonts do not come can still be read", async () => {
     await context.close();
   }
 });
+
+test("the strip of the line numbers is as tall as the empty page's editor, and adds nothing to scroll", () =>
+  onPage(`${SITE}/workspace.html`, async (page) => {
+    await page.locator("html[data-ready]").waitFor();
+    const [strip, editor, scrolled] = await page.evaluate(() => {
+      const scroller = document.querySelector(".cm-scroller");
+      return [document.querySelector(".cm-gutters").offsetHeight, scroller.offsetHeight, scroller.scrollHeight];
+    });
+    assert.deepEqual([strip, scrolled], [editor, editor]);
+  }));

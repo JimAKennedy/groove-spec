@@ -59,6 +59,7 @@ h1, .sl-markdown-content :is(h2, h3, h4) { color: var(--heading); }
 .notice { padding: 0.6rem var(--sl-content-pad-x); background: var(--tint); border-bottom: 1px solid var(--accent); font-size: 0.875rem; line-height: 1.5; }
 .notice p { max-width: var(--sl-content-width); margin: 0 auto; }
 .about { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 2rem; color: var(--quiet); font-size: 0.875rem; }
+.pagination-links .link-title { font-size: 1.125rem; }
 .notice a, .about a { color: var(--accent); }
 .sl-markdown-content :not(pre) > code { overflow-wrap: anywhere; }
 .sl-markdown-content summary { color: var(--accent); }
@@ -70,17 +71,17 @@ h1, .sl-markdown-content :is(h2, h3, h4) { color: var(--heading); }
 /* A live spec. */
 @media (min-width: 40rem) { .rows { --names: 8.5rem; } }
 .spec.open { background: none; border: 0; }
-.box { border: 1px solid var(--line); border-radius: 6px; background: var(--raised); }
+.box { border: 1px solid var(--line); border-radius: 6px; background: var(--raised); font-family: var(--sans); font-size: 0.875rem; line-height: 1.5; }
 .box button, .box input {
-  font: inherit; font-size: 0.875rem; color: var(--ink); background: var(--paper);
+  font: inherit; font-size: 0.875rem; color: var(--ink); background: var(--field);
   border: 1px solid var(--quiet); border-radius: 4px; padding: 0.25rem 0.65rem; min-height: 2rem;
 }
 .box button { cursor: pointer; }
 .box button:disabled { color: var(--quiet); border-color: var(--line); cursor: default; }
 .box input { width: 5rem; }
-.cm-editor { background: var(--paper); border-radius: 6px 6px 0 0; font-size: 0.875rem; }
+.cm-editor { background: var(--field); border-radius: 6px 6px 0 0; font-size: 0.875rem; }
 .cm-editor:focus-within { outline: 3px solid var(--accent); outline-offset: 0; }
-.cm-editor .cm-scroller { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; line-height: 1.5; }
+.cm-editor .cm-scroller { font-family: var(--mono); line-height: 1.55; }
 .cm-editor .cm-gutters { background: var(--raised); color: var(--quiet); border-right: 1px solid var(--line); }
 .cm-editor .cm-cursor { border-left-color: var(--ink); }
 .cm-editor .cm-tooltip { background: var(--raised); color: var(--ink); border-color: var(--line); }
@@ -128,3 +129,4 @@ h1, .sl-markdown-content :is(h2, h3, h4) { color: var(--heading); }
 .verdict:empty { display: none; }
 .verdict.right { color: var(--good); }
 .tall .cm-editor .cm-scroller { min-height: 16rem; max-height: 60vh; }
+.tall .cm-editor .cm-gutter { min-height: 16rem; } /* so that the strip of the line numbers goes all the way down */
