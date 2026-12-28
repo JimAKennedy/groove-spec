@@ -11,7 +11,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — The packages, and the licences they come under
-- [ ] Task 2 — The site is built with Starlight
+- [x] Task 2 — The site is built with Starlight
 - [ ] Task 3 — The policy and the search are held to what they may do, and the slice closed
 
 ## Definition of Done

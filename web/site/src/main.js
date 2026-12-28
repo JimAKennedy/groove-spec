@@ -7,6 +7,11 @@ import { exercise } from "./exercise.js";
 import { Player } from "./player.js";
 import { workspace } from "./workspace.js";
 
+// The keys that open the search are drawn on its button, so they belong in its name.
+const search = document.querySelector("button[data-open-modal]");
+const drawn = search?.innerText.replace(/\s+/g, " ").trim();
+if (drawn) search.setAttribute("aria-label", drawn);
+
 const groovespec = await load();
 const player = new Player();
 
@@ -29,7 +34,7 @@ function open(place) {
     ? exercise(groovespec, player, text, answers.get(name), options)
     : new Box(groovespec, player, text, options);
   place.replaceChildren(box.element);
-  place.classList.add("open");
+  place.classList.add("open", "not-content"); // Starlight then leaves its styles out
 }
 
 for (const place of document.querySelectorAll(".spec")) {

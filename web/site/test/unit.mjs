@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
 import { describes, noticesOf, pageLink, refusedLicences } from "../build.mjs";
+import { withPolicy } from "../policy.mjs";
 import { chapterOf } from "../chapters.mjs";
 import { Clock } from "../src/clock.js";
 import { DRUMS, drumOf, loudnessOf, soundOf } from "../src/drums.js";
@@ -98,6 +99,15 @@ test("a page says which release it describes", () => {
   assert.deepEqual(describes("v3.0.0-0-g1a2b3c4\n"), { says: "v3.0.0", commit: "1a2b3c4" });
   assert.deepEqual(describes("v3.0.0-12-g1a2b3c4"), { says: "v3.0.0 and later changes", commit: "1a2b3c4" });
   for (const not of ["", "1a2b3c4", "nightly-2-g1a2b3c4"]) assert.throws(() => describes(not), /cannot tell a release/);
+});
+
+test("a page may run only the scripts that are named", () => {
+  const page = (script) => `<!DOCTYPE html><html><head></head><body>${script}</body></html>`;
+  assert.match(withPolicy(page('<script type="module" src="/x.js"></script>')), /<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; /);
+  for (const script of ["<script>alert(1)</script>", '<script type="module">alert(1)</script>', "<script\naria-hidden=\"true\">alert(1)</script >"])
+    assert.throws(() => withPolicy(page(script)), /a script that policy\.mjs does not name/);
+  assert.throws(() => withPolicy(page('<a onclick="alert(1)">x</a>')), /onclick/);
+  assert.throws(() => withPolicy("<p>no head</p>"), /no head/);
 });
 
 test("links lead somewhere", () => {
