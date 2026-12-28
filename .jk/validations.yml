@@ -41,6 +41,7 @@ guide: python3 tools/check_guide.py
 # Random specs, valid and refused, which both evaluators must answer alike. Created by M008/S01.
 random: cmake -S . -B build-command -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUILD_TESTS=OFF && cmake --build build-command --parallel && python3 tools/compare_random.py build-command/tools/groovespec/groovespec
 
-# Every work cited has an entry in docs/references.md with a verdict. It uses no network.
+# Every work named in a document, a spec, a case or a comment has an entry in docs/references.md
+# with a verdict, and every entry is cited. It uses no network. Its own tests come first.
 # Created by M014/S02, and widened by M014/S04.
-references: python3 tools/check_references.py
+references: python3 tests/references_test.py && python3 tools/check_references.py

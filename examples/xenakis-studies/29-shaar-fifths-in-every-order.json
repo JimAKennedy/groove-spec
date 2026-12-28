@@ -1,6 +1,6 @@
 {"schemaVersion": 7,
  "title": "Shaar: a fifth cut up in every order",
- "comment": "Exarchos 2007 thesis, pages 300 to 302 and 163 to 165. Gamma cuts each fifth into 1, 2 and 4 and delta into 1, 1, 2 and 3, a new order each time, as the printed tables have it. The tables are written out as lists, since no operator reorders. Then delta as Xenakis has it, with its two departures. Walks, not the piece.",
+ "comment": "Exarchos 2007 thesis, pages 300 to 302 and 163 to 165. Gamma cuts each fifth into 1, 2 and 4 and delta into 1, 1, 2 and 3, in the orders of the printed tables. Delta's twelve all differ. Gamma has only six, so each comes twice. The tables are written out as lists, since no operator reorders. Then delta as Xenakis has it, with its two departures. Walks, not the piece.",
  "ensemble": {"lanes": {"strings": {"pulse": "1/16",
     "pitch": {"unit": "1/12 octave", "origin": "E1", "range": [0, 84]}}}},
  "patterns": {"gamma": {"cells": [4, 1, 2, 2, 1, 4, 1, 2, 4, 2, 4, 1, 4, 2, 1, 1, 4, 2, 2, 4, 1, 1, 2, 4, 1, 4, 2, 4,

@@ -6,8 +6,8 @@ class: gated
 
 **Path: Drums.** Everything here is for drums. You need nothing else to write them.
 
-Two players repeat one pattern. One of them gets a little ahead, a step at a time, and between them a third rhythm appears that neither is playing. Steve Reich built whole
-pieces on it.
+Two players repeat one pattern. One of them gets a little ahead, a step at a time, and between them a third rhythm appears that neither is playing. Steve Reich's
+*Piano Phase* (1967) is built on it: one player repeats a pattern, and the other moves through it for a full cycle, as [Cole (2010)](../references.md#ref-cole-2010) describes on pp. 86, 89 and 93.
 
 ## One pulse apart
 
@@ -29,7 +29,7 @@ A `phase-shift-lock` moves a lane against the others over a `span` of bars, and 
 
 For two bars they play as one. Then the clave is one pulse late, and stays so. A negative `offset` is earlier.
 
-The lane does not slide. It moves in whole pulses, and only where a bar begins. <!-- [verified: Conformance.AllCases] The case is shift-by-one. -->
+The lane does not slide from one place to the next, as Reich's players do. It moves in whole pulses, and only where a bar begins. <!-- [verified: Conformance.AllCases] The case is shift-by-one. -->
 
 ## Step by step
 

@@ -1,5 +1,6 @@
 ---
 class: gated
+provenance: research
 ---
 
 # Groove Spec — Language Design
@@ -13,6 +14,10 @@ semantics, strata and method *before* the schema is frozen;
 `schema/groove-spec.schema.json`, since nothing exists yet to generate it from. Why the
 language exists and in what order it is built is in
 `docs/plans/language-v1/vision.md`.
+
+The music theory and the published methods here are not original research.
+**Attribution:** what this document says of a work links to the work's entry in the [references](references.md), or in §9 to the source itself. The language,
+its names and rules, and the verdicts of §9 are ours.
 
 ## Changes from the July design
 
@@ -167,7 +172,7 @@ not part of it.
 | `{"moduli": [P, {"8": 7, …}]}` | P with other moduli in its `residue`s (version 7) | that of P so changed |
 
 `residue`, `union`, `intersect` and `complement` together express Xenakis's
-sieves.
+sieves, whose residue classes are joined by the same three operations ([Ariza, 2004](references.md#ref-ariza-2004)).
 
 **References.** A `ref` names a pattern in the `patterns` block, and references
 must not form a cycle. A cycle is a name met again while it is still being read:
@@ -190,7 +195,7 @@ reported is the first met reading depth-first and left to right, a reference bei
 read as its target at the point it is met.
 
 **Definition of `euclid`.** `euclid [k, n]` follows the sequence-pairing
-procedure [Toussaint (2005)](references.md#ref-toussaint-2005) describes for Bjorklund's algorithm. Start with *k*
+procedure [Toussaint (2005)](references.md#ref-toussaint-2005) describes for Bjorklund's algorithm, and whose rhythms he calls Euclidean. Start with *k*
 sequences `[1]` and *n* − *k* sequences `[0]`. While more than one remainder
 sequence is left, pair the remainders onto the leading sequences: the first
 *min(leading, remainder)* leading sequences each take the matching remainder
@@ -244,7 +249,7 @@ The first is `union [residue [7, [3, 4]], residue [6, [1]]]`.
 - A remainder that comes to one already there is the same class and counts once. A `residue` that loses every remainder is silent, and still has its modulus.
 - *P* is read first, with the arguments it is written with, so a fault in it is a fault still. Then it is refused to change nothing, with `{}`; to give a new modulus below 1; or to change a modulus that no `residue` in the formula of *P* has, which is likely a slip.
 
-It is a way to vary a sieve. It does not by itself give what Xenakis wrote when he changed one, since he changed remainders by hand as well (§10).
+It is a way to vary a sieve. It gives the second formula of *Psappha* as one of its two printings has it, and not the change in *Nomos Alpha*, where the remainders changed too (§10).
 
 **Reserved:** `archetype`, a reference into a shared pattern library (M-B).
 
@@ -438,7 +443,7 @@ its constructions and reductions, then its shifts, and breaks last. So pulse *p*
    hits of the pattern, wherever those have moved to.
 
 **Reserved — `transition`.** A process that moves between named sections with
-given probabilities, as in Xenakis's Markov "screens". The path is computed from
+given probabilities, as the screens of Xenakis's *Analogique A* follow each other ([Gibson, 2023](references.md#ref-gibson-2023)). The path is computed from
 the seed before playback, so position still determines output and playback can
 start anywhere. Because its statements are ordinary process records, reserving it
 costs only the name.
@@ -692,7 +697,7 @@ one period of the pattern alone (§3.4).
 
 ### 3.9 Tuning (version 4)
 
-A drum can be tuned round its own sound, as an 808's bass drum or a set of rototoms is. A lane says how finely and how far
+A drum can be tuned round its own sound, as toms or a set of rototoms are. A lane says how finely and how far
 with `pitch`, and a `pitch` statement gives each hit a **step**:
 
 <!-- example: document -->
@@ -876,9 +881,9 @@ An engine that starts the whole arrangement over at its end plays the same piece
 
 **How a draw is made.** Everything here is on whole numbers modulo 2^64, `>>` moves bits to the right, and constants are hexadecimal.
 
-- *S*(*k*, *i*) is output *i*, counting from 0, of the published generator SplitMix64 started from *k*. With *z* = *k* + (*i* + 1) · `9E3779B97F4A7C15`,
+- *S*(*k*, *i*) is output *i*, counting from 0, of the published generator SplitMix64 ([Steele, Lea and Flood, 2014](references.md#ref-steele-2014)) started from *k*. With *z* = *k* + (*i* + 1) · `9E3779B97F4A7C15`,
   *z* becomes (*z* xor (*z* >> 30)) · `BF58476D1CE4E5B9`, then (*z* xor (*z* >> 27)) · `94D049BB133111EB`, and the output is *z* xor (*z* >> 31).
-- The **key** of a law is a 64-bit FNV-1a hash: starting from `CBF29CE484222325`, each byte in turn is put into the hash by xor and the result
+- The **key** of a law is a 64-bit FNV-1a hash ([RFC 9923](references.md#ref-rfc-9923)): starting from `CBF29CE484222325`, each byte in turn is put into the hash by xor and the result
   multiplied by `100000001B3`. The bytes are the seed as eight, the lowest first; the name of the law's passage, or the one that `like` gives, and none at the root; a zero; the lane's name; a zero; and the word `keep`, `voice` or `pitch`.
 - The **draw** of pulse *n* in playing *r* is *S*(*S*(key, *r*), *n*). *r* is 0 at the root and with `repeat`. With a `loop` of *L* pulses, *n* is first taken modulo *L*, from 0 to *L* − 1 though *n* be below 0. Without one, a pulse before 0, which a shift can reach, is counted modulo 2^64
   here; whether a law concerns it is found as for any pulse, the lane repeating before pulse 0 as it does after.
@@ -1873,9 +1878,9 @@ The section number stays, so that references to later sections still hold.
 
 ## 9. Prior art and licensing
 
-Survey date 2026-07-23, with licenses verified at source on that date. **Verify
-again before vendoring anything.** Verdicts below assume this repository is
-Apache-2.0.
+First surveyed on 2026-07-23. On 2026-12-28 each system was looked up again at its own source: the link in its row leads
+there, its license is the one its source states, and what the row says of it is what that source says. The verdicts are ours.
+**Verify again before vendoring anything.** They assume that this repository is Apache-2.0.
 
 **This reverses some July verdicts.** July assumed the code would live in Poly,
 which is GPLv3, and so treated GPL code as reusable. GPL code cannot be copied
@@ -1883,55 +1888,52 @@ into an Apache-2.0 repository. TidalCycles, SuperCollider and Grids are therefor
 design references here, although Poly itself may still use their code. MIT, BSD
 and Apache-2.0 sources remain reusable with their notices kept.
 
-**Headline:** nobody has formalized Toussaint's geometry-of-rhythm operations
-as a coherent DSL or spec language, and no existing format combines
-cycle-relative shaped envelopes + temporal process records + section timelines
-in one spec. The groove spec's *combination* is novel. Each stratum, however,
-has strong ancestors to borrow from — several license-compatible.
+**What the survey found:** none of the systems below describes a groove as this language does, with cyclic patterns, envelopes
+relative to a cycle, processes over time and a timeline of sections in one text. That is a statement about this list and not
+about everything that exists. Each part has ancestors to borrow from, several of them under a license that allows it.
 
 ### 9.1 Pattern algebra / rhythm DSLs
 
 | System | License | Relevance | Verdict |
 | --- | --- | --- | --- |
-| **TidalCycles** (Haskell; repo moved to Codeberg) | GPL-3.0 | The only serious formal combinator algebra over cyclic rhythm: patterns as pure functions of rational cycle time; `euclid`, `euclidInv` (= our complement), `rotL/rotR`, polymeter `{..}%n`, stacking; mini-notation descends from Bel's Bol Processor. [McLean (2021)](references.md#ref-mclean-2021) formalizes the semantics. | **Primary design reference** for §3.1 semantics; do not copy code here |
-| **Strudel** (JS port of Tidal, `@strudel/core`) | AGPL-3.0 | Faithful JS pattern algebra + mini-notation parser — closest existing thing to our WebUI needs. | **Design reference only**; do not vendor |
-| **total-serialism** (JS) | MIT | Euclid/clave generators (explicitly Toussaint-derived), rotation, transforms. | **Reusable (MIT)** for WebUI-side utilities; API-naming reference |
-| **Sonic Pi** (`spread`/`ring`) | MIT (core) | Euclid + rotation on ring buffers; ergonomics reference only. | Design reference |
-| **Nestup** (nested-tuplets DSL, JS) | MIT | A small published rhythm DSL with grammar+parser; subdivision-oriented, not circle-geometry. | Grammar-ergonomics reference |
-| **Bol Processor BP3** (C) | BSD-style (verify exact text) | Formal generative grammars for tabla rhythm; ancestor of Tidal mini-notation. | Design reference |
-| Euclidean micro-libraries (npm/crates/PyPI) | MIT etc. | Single-function Bjorklund implementations. | Ignore — we already have `euclidean()` |
-| [Toussaint (2005)](references.md#ref-toussaint-2005) and [Demaine and others (2007)](references.md#ref-demaine-2007) | n/a (published math) | Theorems for §3.1 laws: necklace/rotation equivalence, evenness, distances. | **Implement from the papers** (already the M-A plan) |
+| [**TidalCycles**](https://codeberg.org/uzu/tidal) (Haskell; its GitHub repository is archived) | GPL-3.0 | Patterns are functions of time, and time is a rational number of cycles: `euclid`, `euclidInv` (our complement), `rotL` and `rotR`, stacking, and polymeter with `%` in the mini-notation, which was inspired by Bel's Bol Processor. [McLean (2021)](references.md#ref-mclean-2021) says so, and discusses how rhythms might be represented beside such functions. | **Primary design reference** for §3.1 semantics; do not copy code here |
+| [**Strudel**](https://codeberg.org/uzu/strudel) (JavaScript, `@strudel/core`) | AGPL-3.0-or-later | A port of Tidal to JavaScript, with its mini-notation: the nearest thing here to what a web interface needs. | **Design reference only**; do not vendor |
+| [**total-serialism**](https://github.com/tmhglnd/total-serialism) (JavaScript) | MIT | Euclidean and clave generators, both of which its README traces to papers by Toussaint, and transforms. | **Reusable (MIT)** for utilities of a web interface; reference for names |
+| [**Sonic Pi**](https://github.com/sonic-pi-net/sonic-pi) (`spread`, `ring`) | AGPL-3.0-or-later since the survey of July, which had MIT; parts are still MIT | `spread` gives a ring of booleans, as evenly as possible, after [Toussaint (2005)](references.md#ref-toussaint-2005). | Design reference; do not copy code here |
+| [**Nestup**](https://github.com/cutelabnyc/nested-tuplets) (JavaScript) | MIT | A small language for nested tuplets. It divides time, and has no circle. | Reference for the ergonomics of a grammar |
+| [**Bol Processor**](https://github.com/bolprocessor/bolprocessor) (BP3, C) | BSD-style, with three clauses | Makes music from the rules of a [grammar](https://bolprocessor.org/). Tidal's mini-notation was inspired by it. | Design reference |
+| [Toussaint (2005)](references.md#ref-toussaint-2005) and [Demaine and others (2007)](references.md#ref-demaine-2007) | Published mathematics | Necklaces and rotation, and a proof that Euclidean rhythms are the most even by one measure of distance: for the laws of §3.1. | **Implement from the papers** |
 
 ### 9.2 Envelope / modulation / timeline formats
 
 | Format | License | Relevance | Verdict |
 | --- | --- | --- | --- |
-| **SuperCollider `Env`** | GPL-3.0 | Cleanest breakpoint-envelope abstraction found: parallel `levels` / `times` / per-segment `curve` arrays, where curve is a *numeric curvature factor* or shape name — subsumes our Ramp/Sine/Triangle/Curve/StepList enum. Deterministic client-side evaluation. | **Strongest design model for the envelope record**; design reference only here |
-| **DAWproject** (Bitwig/PreSonus) | MIT, with formal XSD | `Points` automation: `Target` + `RealPoint{time, value, interpolation}` with `timeUnit: beats` — beats-domain automation points, exactly our problem minus richer shapes. `Arrangement → Lanes → Clips` + markers + tempo lanes = a section-timeline backbone. | **Reuse schema shapes (MIT)** for envelopes-in-beats and the M-G timeline |
-| **OpenTimelineIO** | Apache-2.0 | Composable timeline containers (Track/Clip/Gap/Stack) and — especially — the per-record `"SCHEMA": "Name.version"` versioned-typed-JSON idiom. | **Adopt the versioned-record idiom** for spec/process records (matches our `kStateVersion` culture) |
-| **Web Audio `AudioParam`** | W3C (permissive) | The litigated segment-type taxonomy (step/linear/exp/target/sampled-curve) with exact interpolation math. | Borrow the interpolation definitions for determinism |
-| **Tone.js** | MIT | The only surveyed format with native musical time: `bars:beats:sixteenths` strings + note-value notation. | **Adopt time-literal conventions (MIT)** |
-| SFZ / SoundFont 2 / DLS / CLAP / VST3 | CC0 / proprietary / MIT | SF2's modulator tuple (source→dest→amount→curve) and CLAP's additive non-destructive modulation semantics are good models for how envelopes combine with base values. VST3 is MIT as of 3.8. | Design references only |
-| MNX / MusicXML, Ableton `.als`, MIDI 2.0/MPE, note-seq | various | Score notation, proprietary project files, wire protocols, rendered-event lists — none specify generative structure. note-seq (Apache-2.0) is a good model for the *rendered-output* golden representation, not the spec. | Ignore for the spec itself |
+| [**SuperCollider `Env`**](https://doc.sccode.org/Classes/Env.html) | GPL-3.0 | An envelope as arrays of `levels`, `times` and `curve`, where a curve is the name of a shape or a number for its curvature. | **Strongest design model for the envelope record**; design reference only here |
+| [**DAWproject**](https://github.com/bitwig/dawproject) (Bitwig) | MIT, with an XML schema | Automation as `Points` that hold `RealPoint`s, in a `timeUnit` that can be beats; an `Arrangement` with `Lanes`, markers and tempo automation. | **Reuse schema shapes (MIT)** for envelopes in beats and for the timeline |
+| [**OpenTimelineIO**](https://github.com/AcademySoftwareFoundation/OpenTimelineIO) | Apache-2.0 | Timeline containers that nest, and an `"OTIO_SCHEMA": "Name.version"` key in [every object](https://github.com/AcademySoftwareFoundation/OpenTimelineIO/blob/main/docs/tutorials/otio-file-format-specification.md). | **Adopt the versioned-record idiom** for spec and process records |
+| [**Web Audio `AudioParam`**](https://www.w3.org/TR/webaudio/#AudioParam) | W3C document license | Kinds of segment: a step, linear, exponential, towards a target, and a sampled curve, each with its formula. | Borrow the definitions of interpolation, so that engines agree |
+| [**Tone.js**](https://github.com/Tonejs/Tone.js) | MIT | Musical time as `bars:beats:sixteenths`, and note values such as `4n`. | **Adopt time-literal conventions (MIT)** |
+| [SFZ](https://sfzformat.com/), [SoundFont 2](https://www.synthfont.com/sfspec24.pdf), [DLS](https://midi.org/dls), [CLAP](https://github.com/free-audio/clap), [VST 3](https://github.com/steinbergmedia/vst3sdk) | SFZ: the site that documents it is CC0. SoundFont 2 and DLS: published specifications, whose terms were not checked. CLAP and VST 3: MIT | A modulator in SoundFont 2 has a source, a destination, an amount and a transform. In CLAP a modulation is added to a parameter's value and does not replace it. Both are models for how an envelope joins a base value. | Design references only |
+| [MNX](https://w3c-cg.github.io/mnx/docs/), [MusicXML](https://www.w3.org/2021/06/musicxml40/), [Ableton Live Sets](https://www.ableton.com/en/manual/managing-files-and-sets/), [MIDI 2.0](https://midi.org/midi-2-0), [MPE](https://midi.org/mpe-midi-polyphonic-expression), [note-seq](https://github.com/magenta/note-seq) | MNX and MusicXML: W3C community agreements. note-seq: Apache-2.0, and archived. The others were not checked | Notation, project files, protocols and lists of notes. note-seq is a good model for a *rendered* groove, and not for the spec. | Ignore for the spec itself |
 
 ### 9.3 Analysis metrics and constraint systems
 
 | System | License | Relevance | Verdict |
 | --- | --- | --- | --- |
-| **GrooveToolbox** ([Bruford and others, 2020](references.md#ref-bruford-2020); Python) | Apache-2.0 | Mono + polyphonic (Witek-weighted) LHL syncopation, density, swing ratio, microtiming, and rhythm similarity (weighted/fuzzy Hamming, structural). | **Best license+coverage source for M-A** — port to C++ directly |
-| **SynPy** ([Song, Pearce and Harte, 2015](references.md#ref-song-2015)) | CC-BY-3.0 (code-unfriendly) | Seven syncopation models (LHL, Pressing, Keith, Sioros-Guedes, WNBD, Toussaint metric complexity + off-beatness) — the best *map* of the metric landscape. | Reimplement from the published model definitions; don't copy code |
-| **rhythmtoolbox** ([Gómez-Marín and others, 2020](references.md#ref-gomez-marin-2020)) | **No license** | 18+ descriptors (balance, evenness, per-band syncopation) *perceptually validated* against human similarity judgments — directly informs which descriptors deserve `targetable: yes`. | Design reference only; implement from the papers |
-| **XronoMorph** ([Milne and others, 2016](references.md#ref-milne-2016)) | Closed (math published) | Perfect balance + well-formedness — the strongest prior art for our balance/evenness targets. | Implement from the NIME/papers |
-| **music21** | BSD-3-Clause | A `sieve` module by Christopher Ariza, who describes his model in [Ariza (2004)](references.md#ref-ariza-2004). Also meter hierarchy / `beatStrength` (L&J metric weights — the substrate LHL needs). | **Independent check for `residue`, `union`, `intersect` and `complement`** in tests; design reference for the metric-weight model |
-| **Strasheela** (Anders; Oz) | GPL-2.0-only (dead platform) | *The* prior art for declaratively constraining rhythmic structure — esp. its constraint-scope mechanism ("apply rule R to all pairs of simultaneous events"), which anticipates our relation predicates. | Design reference (license-incompatible, platform dead) |
-| **Cluster Engine** (Sandred; Common Lisp) | BSD-2-Clause (declared in .asd; confirm) | Multi-voice solver where each voice's rhythm is a separately constrainable sequence with cross-voice rules — structurally the closest system to our lane-relational model. | Design reference; study its rule-accessor model for §3.2 |
-| **Mutable Instruments Grids** (C++ firmware) | GPL-3.0 (AVR projects) | Canonical open drum-pattern generator; its interpolated density-map data is embeddable (license-identical) — a candidate *style prior* for M-C mutation in the house/techno space. | Reusable in Poly, not here; fixed-grid model differs from our variable lanes |
-| OpenMusic / OM# | GPL-3.0 | IRCAM constraint libs; Lisp visual-patching doesn't transfer. | Algorithm reference only |
+| [**GrooveToolbox**](https://github.com/fredbru/GrooveToolbox) ([Bruford and others, 2020](references.md#ref-bruford-2020); Python) | Apache-2.0 | Syncopation of one part, after Longuet-Higgins and Lee, and between parts, after Witek; density, swing ratio, microtiming; and similarity by weighted Hamming, fuzzy Hamming and structural distance. | **Best license and coverage** of the measures; may be ported to C++ |
+| **SynPy** ([Song, Pearce and Harte, 2015](references.md#ref-song-2015)) | The paper is CC BY 3.0. Its code was not found: the site the paper names did not answer on 2026-12-28 | Seven models of syncopation: Longuet-Higgins and Lee, Pressing, Keith, Sioros and Guedes, WNBD, and Toussaint's metric complexity and off-beatness. | Reimplement from the published definitions; don't copy code |
+| [**rhythmtoolbox**](https://github.com/danielgomezmarin/rhythmtoolbox) ([Gómez-Marín and others, 2020](references.md#ref-gomez-marin-2020)) | **None stated** | Descriptors of a drum pattern, balance and evenness among them. The paper compared descriptors with how alike listeners find two patterns. Those it settled on measure density and syncopation in the low, middle and high instruments; it did not test balance or evenness. | Design reference only; implement from the papers |
+| [**XronoMorph**](https://www.dynamictonality.com/xronomorph.htm) ([Milne and others, 2016](references.md#ref-milne-2016)) | Free to download; its page states no license | Makes perfectly balanced and well-formed rhythms: the nearest thing here to our targets for balance and evenness. | Implement from the papers |
+| [**music21**](https://github.com/cuthbertLab/music21) | BSD-3-Clause | A `sieve` module by Christopher Ariza, who describes a model of the sieve in [Ariza (2004)](references.md#ref-ariza-2004). `beatStrength` gives the metrical accent of a note. | **Independent check for `residue`, `union`, `intersect` and `complement`** in tests; design reference for the metric-weight model |
+| [**Strasheela**](https://github.com/tanders/strasheela) (Anders; Oz) | GPL-2.0-or-later | Music from rules that its user states: what is known, what is not, and what must hold between them. No commit since 2014. | Design reference; do not copy code here |
+| [**Cluster Engine**](https://github.com/tanders/cluster-engine) (Sandred; Common Lisp) | BSD-2-Clause ("Simplified BSD", in its `.asd` file) | Solves for the pitch and rhythm of several voices under any number of rules, within a voice and between voices: the closest system here to our lane relations. | Design reference; study its rules for §3.2 |
+| [**Mutable Instruments Grids**](https://github.com/pichenettes/eurorack/tree/master/grids) (C++ firmware) | GPL-3.0 (AVR projects) | Makes drum patterns by interpolating between stored maps of density. | Reusable in Poly, not here; its fixed grid differs from our variable lanes |
+| [OpenMusic](https://github.com/openmusic-project/openmusic), [OM#](https://github.com/cac-t-u-s/om-sharp) | GPL-3.0 | Visual programming in Lisp, with [libraries](https://openmusic-project.github.io/libraries.html) for constraints. | Reference for algorithms only |
 
 ### 9.4 Recommendations
 
-1. **Build the spec language ourselves** — the survey confirms no adoptable
-   existing language; the strata borrow *shapes*, not implementations:
+1. **Build the spec language ourselves** — nothing in the survey could be adopted
+   whole; the strata borrow *shapes*, not implementations:
    - §3.1 semantics validated against TidalCycles' pattern algebra (and its
      rational-cycle-time model);
    - envelope record modeled on SuperCollider `Env` (numeric curvature
@@ -1942,14 +1944,15 @@ has strong ancestors to borrow from — several license-compatible.
 2. **For M-A implementation**: port GrooveToolbox (Apache-2.0) where it
    covers a metric; implement the rest (off-beatness, balance, evenness,
    distances) from Toussaint/Milne/SynPy *papers*, never from unlicensed or
-   CC-licensed code. Use Gómez-Marín's perceptual-validation results to
-   choose the `targetable` descriptor set.
-3. **Do not vendor Strudel** (AGPL) despite it being the closest JS pattern
+   CC-licensed code. What [Gómez-Marín and others](references.md#ref-gomez-marin-2020)
+   found of listeners speaks for density and syncopation as `targetable`, and says
+   nothing of balance or evenness.
+3. **Do not vendor Strudel** (AGPL) although it is the nearest JavaScript pattern
    algebra; treat as design reference. total-serialism (MIT) covers the
    WebUI-side utility needs.
 4. **Consider embedding the Grids density maps** (GPL-3.0, so Poly only)
    in Poly as an M-C style prior for the house/techno space — the one piece of
-   third-party *data* that is both useful and cleanly licensed.
+   third-party *data* in the survey that would be useful to it.
 5. Record all borrowings in a `THIRD_PARTY.md` with upstream commit hashes
    and license texts at vendoring time.
 
@@ -1971,11 +1974,13 @@ has strong ancestors to borrow from — several license-compatible.
 5. **Crescendos.** Accents are graded by a list of patterns, and dynamics (§3.11) give each
    note a mark. A mark that grows over time, as a process or otherwise, is undecided.
 6. **Changing a sieve's moduli.** Answered: from version 7 there is an operator, `moduli` (§3.1), as a way to vary a sieve, and not as a transcription of what Xenakis did. Two published examples decided it:
-   - *Psappha*, from pulse 40, goes from moduli 8 and 5 to 7 and 6. [Besada, Barthel-Calvet and Pagán Cánovas (2021)](references.md#ref-besada-2021), p. 9, give the formula after [Flint (1993)](references.md#ref-flint-1993). The remainders are kept as they were, the old 7 being written 7 modulo 7, which is
-     the class of 0. So a remainder without room wraps. But one, 6 where it stood with 5, was taken out though it fits. The formula has 24 onsets in 42 pulses, and the operator gives those and three more, at 20, 27 and 34.
+   - *Psappha*, from pulse 40, goes from moduli 8 and 5 to 7 and 6. [Besada, Barthel-Calvet and Pagán Cánovas (2021)](references.md#ref-besada-2021), p. 9, give the formula after [Flint (1993)](references.md#ref-flint-1993). [Haynes (2009)](references.md#ref-haynes-2009), pp. 17–19, gives it after Flint's dissertation. In both, the
+     remainders are kept as they were, and the old 7 is the class of 0 modulo 7. So a remainder without room wraps. The two differ in one term, where Haynes has the remainders 5 and 6 and Besada and others have 5 alone.
+     Haynes's formula has 27 onsets in 42 pulses, which are what the operator gives. The other has 24, without 20, 27 and 34. Both works print the score from pulse 40, one to pulse 70 and the other to 80. There drum B2 plays at 60, 67 and 74, which are 20, 27 and 34.
+     So the shorter formula has most likely lost a remainder in print. That is our reading, and neither work mentions the difference. The score leaves out 15, which both formulas have. The cases are `moduli-psappha-haynes` and `moduli-psappha-published`.
    - *Nomos Alpha* exchanges the moduli 11 and 13 between two sieves. [Besada (2022)](references.md#ref-besada-2022), §5.12 to §5.14, after [Xenakis (1992)](references.md#ref-xenakis-1992), 230–231, shows that the remainders changed too: 3, 5, 7 and 9 modulo 13 became 2, 4, 7 and 9 modulo 11.
 
-   Both keep the operations and change the numbers. Neither changes remainders by a rule that could be found, so such a change is still written as a second formula. The new pattern takes its place with `then` (§3.5).
+   Both keep the operations and change the numbers. The change of remainders in *Nomos Alpha* follows no rule that we could find, so such a change is still written as a second formula. The new pattern takes its place with `then` (§3.5).
 7. **Irregular pulses.** `pulse` assumes equal steps. Poly's `subdivisionProfile`
    does not. Whether unevenness belongs to the pulse or to a later feel layer is
    undecided.

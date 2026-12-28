@@ -1,6 +1,6 @@
 {"schemaVersion": 7,
  "title": "Persephassa: six players, six tempi, twice",
- "comment": "The tempi reported for bars 222 and 250 (Santana and Santana 2005, footnotes 16 and 19), for 30 seconds each at 60 quarter notes a minute. Steady beats only: the parts themselves aren't here. A lane has one pulse for the whole document, so each player needs a lane for each tempo.",
+ "comment": "The tempi reported for bars 222 and 250 (Santana and Santana 2005, notes 16 and 19), for 30 seconds each at 60 quarter notes a minute. Steady beats only: the parts themselves aren't here. A lane has one pulse for the whole document, so each player needs a lane for each tempo.",
  "ensemble": {"lanes": {"A_bar_222": {"pulse": "3/8"},
    "B_bar_222": {"pulse": "5/14"},
    "C_bar_222": {"pulse": "5/26"},

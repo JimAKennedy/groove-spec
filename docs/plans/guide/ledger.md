@@ -398,7 +398,7 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 **Vision:** A reader of anything in this repository can tell what is taken from published work and from where, can open that work, and
 will find that it says what we say it does. Every page of the site says that it is unfinished and experimental.
 **Branch:** milestone/M014-everything-we-cite
-**Status:** in-progress
+**Status:** done
 **Demo:** A reader opens any page of the site, sees the notice, follows it to the references, and from there opens a work and finds
 the page that a chapter cites. A citation with no entry, or an entry nobody has checked, is then added on purpose, and CI refuses it.
 
@@ -464,68 +464,71 @@ would refuse every citation that S03 has yet to mend.
 **Depends:** M014/S01
 **Waited for:** the owner's copies of the works in `M014-downloads.md`; they were in place on 2026-12-28, and the owner accepted the 2007 preprint of Demaine and others
 **Validation:** format, doc-discipline, references, guide
+**Plan:** M014-S02-plan.md
 **Evidence:** evidence/M014-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every entry has been compared with the work itself, in the owner's stored copy wherever there is one: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
-- [ ] Every entry records its verdict, the date, what was opened, and whether that was the work, a part of it or only a record of it
-- [ ] Every entry's link leads to the work or, where that cannot be opened, says what it leads to. The two dead links to Goldsmiths are replaced
-- [ ] No entry is cited as read that was not. One known through another work is cited as quoted there
-- [ ] Every system in the survey of §9 is linked, with its licence and description checked at its own source on a date given
-- [ ] No text or figure of a work, and no copy of one, is added to the repository
+- [x] Every entry has been compared with the work itself, in the owner's stored copy wherever there is one: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
+- [x] Every entry records its verdict, the date, what was opened, and whether that was the work, a part of it or only a record of it
+- [x] Every entry's link leads to the work or, where that cannot be opened, says what it leads to. The two dead links to Goldsmiths are replaced
+- [x] No entry is cited as read that was not. One known through another work is cited as quoted there
+- [x] Every system in the survey of §9 is linked, with its licence and description checked at its own source on a date given
+- [x] No text or figure of a work, and no copy of one, is added to the repository
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG64 | Every reference is audited against the work it names (the owner's request) | `docs/references.md` | Token `references`, which refuses an entry without a verdict; the record of what was opened, in the evidence | `open` |
-| GG75 | The works are checked offline, from the copies the owner stored (the owner's request) | `docs/references.md` | The evidence names the file and its SHA-256 for each work that was opened | `open` |
-| GG65 | Links that no longer lead anywhere are replaced | `docs/references.md`, `examples/` | The record of each link opened, in the evidence | `open` |
-| GG66 | The survey of other systems is checked again and linked | `docs/language-design.md` | The record of each source opened, in the evidence | `open` |
+| GG64 | Every reference is audited against the work it names (the owner's request) | `docs/references.md` | Token `references`, which refuses an entry without a verdict; the record of what was opened, in the evidence | `done` |
+| GG75 | The works are checked offline, from the copies the owner stored (the owner's request) | `docs/references.md` | The evidence names the file and its SHA-256 for each work that was opened | `done` |
+| GG65 | Links that no longer lead anywhere are replaced | `docs/references.md`, `examples/` | The record of each link opened, in the evidence | `done` |
+| GG66 | The survey of other systems is checked again and linked | `docs/language-design.md` | The record of each source opened, in the evidence | `done` |
 
 ### Slice M014/S03 — Every claim is what its source says
 
 **Depends:** M014/S02
 **Validation:** format, doc-discipline, references, unit, fixtures, schema, conformance, wasm, examples, guide
+**Plan:** M014-S03-plan.md
 **Evidence:** evidence/M014-S03.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
-- [ ] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
-- [ ] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
-- [ ] The two published readings of the second formula of *Psappha* are both cited, their difference is stated, and the design, the cases `moduli-psappha` and `moduli-psappha-published` and study 13 claim no more than they support
-- [ ] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
-- [ ] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours
+- [x] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
+- [x] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
+- [x] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
+- [x] The two published readings of the second formula of *Psappha* are both cited, their difference is stated, and the design, the cases `moduli-psappha` and `moduli-psappha-published` and study 13 claim no more than they support
+- [x] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
+- [x] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG67 | Every claim in the guide and the documents is traced to its source (the owner's request) | `docs/`, `README.md` | Check `research-provenance`; the list of claims in the evidence | `open` |
-| GG68 | Every claim and number in the examples, the cases and the code is traced to its source (the owner's request) | `examples/`, `conformance/`, `python/`, `tools/` | Tokens `conformance`, `fixtures` and `examples`; the list of claims in the evidence | `open` |
-| GG76 | Besada (2021, p. 9) and Haynes (2009, p. 17), both after Flint, differ in one term of the second formula of *Psappha*. Haynes has 7₆ beside 7₅, which gives 27 onsets in 42 pulses and not 24, and is what `moduli` gives. The design says Xenakis took that term out | `docs/language-design.md`, `conformance/`, `examples/xenakis-studies/` | Token `conformance`, with a case for each reading | `open` |
-| GG69 | Claims that nothing supports are removed, the claims to be first among them | `docs/language-design.md` | The list of claims in the evidence | `open` |
+| GG67 | Every claim in the guide and the documents is traced to its source (the owner's request) | `docs/`, `README.md` | Check `research-provenance`; the list of claims in the evidence | `done` |
+| GG68 | Every claim and number in the examples, the cases and the code is traced to its source (the owner's request) | `examples/`, `conformance/`, `python/`, `tools/` | Tokens `conformance`, `fixtures` and `examples`; the list of claims in the evidence | `done` |
+| GG76 | Besada (2021, p. 9) and Haynes (2009, p. 17), both after Flint, differ in one term of the second formula of *Psappha*. Haynes has 7₆ beside 7₅, which gives 27 onsets in 42 pulses and not 24, and is what `moduli` gives. The design says Xenakis took that term out | `docs/language-design.md`, `conformance/`, `examples/xenakis-studies/` | Token `conformance`, with a case for each reading | `done` |
+| GG69 | Claims that nothing supports are removed, the claims to be first among them | `docs/language-design.md` | The list of claims in the evidence | `done` |
 
 ### Slice M014/S04 — It stays that way
 
 **Depends:** M014/S03
 **Validation:** format, doc-discipline, references, guide
+**Plan:** M014-S04-plan.md
 **Evidence:** evidence/M014-S04.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] CI refuses a work named in a document, a spec, a case or a comment that has no entry, an entry without a verdict, and an entry that nothing cites, and each has been seen to fail
-- [ ] That check uses no network, and an exception to it carries its reason in the same place
-- [ ] Each week a report says which links no longer lead to a page, telling a site that refuses scripts from a page that is gone. It blocks nothing
-- [ ] The drift map ties the references to the examples and cases that cite them, so that a new study cannot arrive without its sources
-- [ ] A page says how to add a citation and what counts as having checked it
+- [x] CI refuses a work named in a document, a spec, a case or a comment that has no entry, an entry without a verdict, and an entry that nothing cites, and each has been seen to fail
+- [x] That check uses no network, and an exception to it carries its reason in the same place
+- [x] Each week a report says which links no longer lead to a page, telling a site that refuses scripts from a page that is gone. It blocks nothing
+- [x] The drift map ties the references to the examples and cases that cite them, so that a new study cannot arrive without its sources
+- [x] A page says how to add a citation and what counts as having checked it
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG70 | A check finds the citations that jk-standards cannot see | `tools/`, `.jk/validations.yml`, `.github/workflows/` | Token `references`, seen failing on each fault | `open` |
-| GG71 | A weekly report of links that have died | `.github/workflows/`, `tools/` | A run of it by hand, on a dead link and on one that answers 403 | `open` |
-| GG72 | Drift rules for the references (the owner's request) | `.github/docs-drift-map.yml` | Check `doc-drift`, seen failing on a study added without them | `open` |
+| GG70 | A check finds the citations that jk-standards cannot see | `tools/`, `.jk/validations.yml`, `.github/workflows/` | Token `references`, seen failing on each fault | `done` |
+| GG71 | A weekly report of links that have died | `.github/workflows/`, `tools/` | A run of it by hand, on a dead link and on one that answers 403 | `done` |
+| GG72 | Drift rules for the references (the owner's request) | `.github/docs-drift-map.yml` | Check `doc-drift`, seen failing on a study added without them | `done` |
 | GG73 | Fetching every link in the blocking checks. **Accepted:** sites refuse scripts and go down for reasons that say nothing of a citation, and such a gate gets switched off | — | The skill `research-provenance` of jk-standards | `accepted` |
 
 ## Milestone M007 — Anyone can write a piece, or build an engine

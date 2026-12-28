@@ -37,3 +37,27 @@ and every choice made on the owner's behalf.
 - **Decision:** Haynes (2009), and the works proposed for chapters 2 and 7, have no entry yet — **Why:** nothing cites them. S03 adds each with the claim it bears.
 - **Decision:** the two dead links to Goldsmiths went in S01, with the lists they stood in — **Why:** the entries needed an address, and the university's present site has both papers. S02 still opens and compares them.
 - **Decision:** the README's list of documents names the references — **Why:** someone who reads on GitHub does not see the site's notice.
+
+## 2026-12-28 — planning M014/S02
+
+- **Decision:** a verdict says whether the whole work, a part of it or only a record of it was opened — **Why:** the slice asks for it, and "checked" alone would hide the difference.
+- **Decision:** S02 checks the work and its subject, and S03 whether each claim is on the page it is cited from — **Why:** they fail in different ways, and the page of references says which one its verdict means.
+
+## 2026-12-28 — executing M014/S02
+
+- **Decision:** the row of small Euclidean libraries left the survey — **Why:** it named none, so there was nothing to link or check, and its verdict was to ignore them.
+- **Decision:** the survey says which licenses were not checked: SoundFont 2, DLS, Live Sets, MIDI 2.0 and MPE — **Why:** they are read for ideas and nothing would be copied from them. Saying so is truer than the "proprietary" and "various" that stood there.
+- **Decision:** the works that the survey's own sources cite, such as Witek's, got no entry — **Why:** what the row says is what the tool's own source says of itself.
+
+## 2026-12-28 — executing M014/S03
+
+- **Decision:** study 13 follows Haynes's printing of the second formula of *Psappha*, and its MIDI file was made again — **Why:** the score that both works print has the three hits which the other printing lacks. The case `moduli-psappha-published` keeps the other printing, and says so.
+- **Decision:** the 808 is gone from the examples of drums that are tuned — **Why:** nothing we had read says that its bass drum is, and toms make the same point.
+- **Decision:** a remark that cites nothing, on what drummers usually play or on how a rhythm feels, is said to be ours in one place, on the references page — **Why:** a note at each of them would bury the lessons, and none of them is a claim about a work, a place or a tradition.
+- **Decision:** two pages of Wikipedia are cited, for the scholars on the Seikilos epitaph and for the date of the *Orestes* papyrus — **Why:** they are what was read. Each link is to the version that was read, and the entry says that it is Wikipedia.
+
+## 2026-12-28 — planning M014/S04
+
+- **Decision:** a citation is a surname and a year, or the address of a paper — **Why:** a search of the tree found that every work is named so, and a check that guessed at titles would cry wolf and be switched off. What it cannot see is said on the page about citing.
+- **Decision:** a site that does not answer three times counts as dead in the weekly report, under a heading of its own, and one that refuses scripts does not — **Why:** a server that was switched off never says 404, and a page behind a 403 is there for a reader.
+- **Decision:** the report runs only by its schedule and by hand from `main`. The run by hand that the row asks for is made on this machine, without an issue — **Why:** GitHub offers a workflow to be started only once it is on the default branch, and opening an issue is for the owner to see first.

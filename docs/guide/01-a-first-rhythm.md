@@ -34,7 +34,8 @@ Pulses are counted from 0, so the first is pulse 0.
 `{"euclid": [4, 16]}` means 4 hits in 16 pulses, spread as evenly as they can be, with one on pulse 0. Sixteen divides by four, so the kick
 lands on pulses 0, 4, 8 and 12. After 16 pulses the pattern starts again. <!-- [verified: Euclid.MatchesTableTo64] -->
 
-It gets interesting when the numbers do not divide. Three hits in eight pulses cannot be evenly spaced, and what comes out is a rhythm you have heard many times:
+It gets interesting when the numbers do not divide. Three hits in eight pulses cannot be evenly spaced, and what comes out is
+the Cuban *tresillo*, which [Toussaint (2005)](../references.md#ref-toussaint-2005) calls one of the most famous rhythms on the planet:
 
 <!-- live: three-in-eight -->
 ```json

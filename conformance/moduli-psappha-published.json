@@ -1,6 +1,7 @@
 {
   "case": "moduli-psappha-published",
-  "description": "The formula published for what follows pulse 40 of Psappha, by Besada, Barthel-Calvet and Pagan Canovas (2021), doi:10.3389/fpsyg.2020.611316, p. 9.",
+  "description": "The second formula of Psappha as Besada, Barthel-Calvet and Pagan Canovas print it: 24 onsets. The case moduli-psappha-haynes has the other printing.",
+  "source": "Besada, J. L., Barthel-Calvet, A.-S., & Pagán Cánovas, C. (2021), doi:10.3389/fpsyg.2020.611316, p. 9, after Flint (1993), p. 232. The onsets are computed from the formula, since the paper does not list them.",
   "document": {
     "schemaVersion": 7,
     "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},

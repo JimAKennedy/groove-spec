@@ -53,7 +53,7 @@ test("the references have every entry, and every citation of a page leads to one
     assert.match(await page.locator("main").innerText(), /not original research[^]*rely on the works themselves, and not on this site/);
     for (const { id, says } of await page.locator('li:has([id^="ref-"])').evaluateAll((all) =>
       all.map((each) => ({ id: each.querySelector("[id]").id, says: each.innerText }))))
-      assert.match(says, /Not yet checked|Checked on \d{4}-\d{2}-\d{2}|As quoted in/, id);
+      assert.match(says, /Checked on \d{4}-\d{2}-\d{2}|As quoted in/, id);
   });
   await forEach(PAGES, (address) => onPage(address, async (page) => {
     const cited = await page.locator('a[href*="#ref-"]').evaluateAll((all) => all.map((each) => each.getAttribute("href")));

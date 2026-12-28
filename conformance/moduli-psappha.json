@@ -1,6 +1,6 @@
 {
   "case": "moduli-psappha",
-  "description": "The sieve of Psappha on 8 and 5 changed to 7 and 6. It has the 24 onsets of the published formula and three more, at 20, 27 and 34.",
+  "description": "The sieve of Psappha on 8 and 5 changed to 7 and 6. It gives the 27 onsets of the case moduli-psappha-haynes.",
   "document": {
     "schemaVersion": 7,
     "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
