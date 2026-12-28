@@ -55,3 +55,9 @@ and every choice made on the owner's behalf.
 - **Decision:** the 808 is gone from the examples of drums that are tuned — **Why:** nothing we had read says that its bass drum is, and toms make the same point.
 - **Decision:** a remark that cites nothing, on what drummers usually play or on how a rhythm feels, is said to be ours in one place, on the references page — **Why:** a note at each of them would bury the lessons, and none of them is a claim about a work, a place or a tradition.
 - **Decision:** two pages of Wikipedia are cited, for the scholars on the Seikilos epitaph and for the date of the *Orestes* papyrus — **Why:** they are what was read. Each link is to the version that was read, and the entry says that it is Wikipedia.
+
+## 2026-12-28 — planning M014/S04
+
+- **Decision:** a citation is a surname and a year, or the address of a paper — **Why:** a search of the tree found that every work is named so, and a check that guessed at titles would cry wolf and be switched off. What it cannot see is said on the page about citing.
+- **Decision:** a site that does not answer three times counts as dead in the weekly report, under a heading of its own, and one that refuses scripts does not — **Why:** a server that was switched off never says 404, and a page behind a 403 is there for a reader.
+- **Decision:** the report runs only by its schedule and by hand from `main`. The run by hand that the row asks for is made on this machine, without an issue — **Why:** GitHub offers a workflow to be started only once it is on the default branch, and opening an issue is for the owner to see first.

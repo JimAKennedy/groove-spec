@@ -512,8 +512,9 @@ would refuse every citation that S03 has yet to mend.
 
 **Depends:** M014/S03
 **Validation:** format, doc-discipline, references, guide
+**Plan:** M014-S04-plan.md
 **Evidence:** evidence/M014-S04.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

@@ -9,6 +9,7 @@ The file numbers are those of a longer study, so some are missing. That study is
 
 ## What each file holds
 
+<!-- reference-ok: the years are those of Xenakis's pieces, as the works under Sources give them -->
 | File | From the source | Drawn by chance or written here | Source |
 | --- | --- | --- | --- |
 | 02 Achorripsis (1956–57) | Seven kinds of sound in 28 sections of about 6.5 bars, and how many sounds a bar each of the 196 cells has | Every note, drawn by chance. The glissandi are plain notes | [G], [G2] p. 2 |

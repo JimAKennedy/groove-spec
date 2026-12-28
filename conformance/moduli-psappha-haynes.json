@@ -1,7 +1,7 @@
 {
   "case": "moduli-psappha-haynes",
   "description": "The second formula of Psappha as Haynes prints it, with the remainders 5 and 6 modulo 7 in one term: 27 onsets.",
-  "source": "Haynes, C. (2009), https://hdl.handle.net/1808/32765, p. 17, after Flint's dissertation, p. 235. The onsets are the list on pp. 18-19.",
+  "source": "Haynes, W. G., II (2009), https://hdl.handle.net/1808/32765, p. 17, after Flint's dissertation, p. 235. The onsets are the list on pp. 18-19.",
   "document": {
     "schemaVersion": 7,
     "ensemble": {"lanes": {"rim": {"pulse": "1/16"}}},
