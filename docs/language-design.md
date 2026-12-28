@@ -244,7 +244,7 @@ The first is `union [residue [7, [3, 4]], residue [6, [1]]]`.
 - A remainder that comes to one already there is the same class and counts once. A `residue` that loses every remainder is silent, and still has its modulus.
 - *P* is read first, with the arguments it is written with, so a fault in it is a fault still. Then it is refused to change nothing, with `{}`; to give a new modulus below 1; or to change a modulus that no `residue` in the formula of *P* has, which is likely a slip.
 
-It is a way to vary a sieve. It does not by itself give what Xenakis wrote when he changed one, since he changed remainders by hand as well (§10).
+It is a way to vary a sieve. It gives the second formula of *Psappha* as one of its two printings has it, and not the change in *Nomos Alpha*, where the remainders changed too (§10).
 
 **Reserved:** `archetype`, a reference into a shared pattern library (M-B).
 
@@ -1969,11 +1969,13 @@ about everything that exists. Each part has ancestors to borrow from, several of
 5. **Crescendos.** Accents are graded by a list of patterns, and dynamics (§3.11) give each
    note a mark. A mark that grows over time, as a process or otherwise, is undecided.
 6. **Changing a sieve's moduli.** Answered: from version 7 there is an operator, `moduli` (§3.1), as a way to vary a sieve, and not as a transcription of what Xenakis did. Two published examples decided it:
-   - *Psappha*, from pulse 40, goes from moduli 8 and 5 to 7 and 6. [Besada, Barthel-Calvet and Pagán Cánovas (2021)](references.md#ref-besada-2021), p. 9, give the formula after [Flint (1993)](references.md#ref-flint-1993). The remainders are kept as they were, the old 7 being written 7 modulo 7, which is
-     the class of 0. So a remainder without room wraps. But one, 6 where it stood with 5, was taken out though it fits. The formula has 24 onsets in 42 pulses, and the operator gives those and three more, at 20, 27 and 34.
+   - *Psappha*, from pulse 40, goes from moduli 8 and 5 to 7 and 6. [Besada, Barthel-Calvet and Pagán Cánovas (2021)](references.md#ref-besada-2021), p. 9, give the formula after [Flint (1993)](references.md#ref-flint-1993). [Haynes (2009)](references.md#ref-haynes-2009), pp. 17–19, gives it after Flint's dissertation. In both, the
+     remainders are kept as they were, and the old 7 is the class of 0 modulo 7. So a remainder without room wraps. The two differ in one term, where Haynes has the remainders 5 and 6 and Besada and others have 5 alone.
+     Haynes's formula has 27 onsets in 42 pulses, which are what the operator gives. The other has 24, without 20, 27 and 34. Both works print the score from pulse 40, one to pulse 70 and the other to 80. There drum B2 plays at 60, 67 and 74, which are 20, 27 and 34.
+     So the shorter formula has most likely lost a remainder in print. That is our reading, and neither work mentions the difference. The score leaves out 15, which both formulas have. The cases are `moduli-psappha-haynes` and `moduli-psappha-published`.
    - *Nomos Alpha* exchanges the moduli 11 and 13 between two sieves. [Besada (2022)](references.md#ref-besada-2022), §5.12 to §5.14, after [Xenakis (1992)](references.md#ref-xenakis-1992), 230–231, shows that the remainders changed too: 3, 5, 7 and 9 modulo 13 became 2, 4, 7 and 9 modulo 11.
 
-   Both keep the operations and change the numbers. Neither changes remainders by a rule that could be found, so such a change is still written as a second formula. The new pattern takes its place with `then` (§3.5).
+   Both keep the operations and change the numbers. The change of remainders in *Nomos Alpha* follows no rule that we could find, so such a change is still written as a second formula. The new pattern takes its place with `then` (§3.5).
 7. **Irregular pulses.** `pulse` assumes equal steps. Poly's `subdivisionProfile`
    does not. Whether unevenness belongs to the pulse or to a later feel layer is
    undecided.

@@ -38,6 +38,8 @@ a part of the work was opened, or only a record of it. A work that we did not op
   *Cited for:* a Byzantine scale that Xenakis wrote as a sieve, in [the same pieces as modes](../examples/ancient-greek-and-byzantine-as-modes/README.md). **Checked on 2026-12-28** against the whole work.
 - <span id="ref-gibson-2023"></span>Gibson, Benoît (2023). "Stochastic Music". *A Xenakis Dictionary*. <https://www.iannis-xenakis.org/en/stochastic-music/>\
   *Cited for:* the plan of *Achorripsis*, in the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against the whole work.
+- <span id="ref-haynes-2009"></span>Haynes, Winston Gregory, II (2009). *An Explanation and Exploration of Iannis Xenakis's Works for Solo Percussion: Rebonds and Psappha in Performance and Analysis*. DMA document, University of Kansas. <https://hdl.handle.net/1808/32765>\
+  *Cited for:* the second sieve of *Psappha*, in the [language design, §10](language-design.md#10-open-questions), a conformance case and the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against the whole work. It follows Flint's dissertation, and so is no witness apart from Flint.
 - <span id="ref-santana-2005"></span>Santana, Helena, and Rosário Santana (2005). "Persephassa – Métamorphose, resurgissement et incarnation sonore d'une idée première". *Definitive Proceedings of the International Symposium Iannis Xenakis*, Athens, May 2005, edited by Makis Solomos, Anastasia Georgaki and Giorgos Zervos. In French. <https://cicm.univ-paris8.fr/ColloqueXenakis/papers/Santana.pdf>\
   *Cited for:* six tempi in *Persephassa*, in the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against the whole work.
 - <span id="ref-sluchin-2005"></span>Sluchin, Benny (2005). "Linaia-Agon: Towards an Interpretation Based on the Theory". The same proceedings. <https://cicm.univ-paris8.fr/ColloqueXenakis/papers/Sluchin.pdf>\
@@ -78,7 +80,7 @@ a part of the work was opened, or only a record of it. A work that we did not op
 These were not read here. What we say of them is what the work named says.
 
 - <span id="ref-flint-1993"></span>Flint, Ellen Rennie (1993). "Metabolae, arborescences and the reconstruction of time in Iannis Xenakis' *Psappha*". *Contemporary Music Review* 7.2, 221–248. <https://doi.org/10.1080/07494469300640131>\
-  *As quoted in* [Besada and others (2021)](#ref-besada-2021), for both sieves of *Psappha*.
+  *As quoted in* [Besada and others (2021)](#ref-besada-2021), for both sieves of *Psappha*. [Haynes (2009)](#ref-haynes-2009) quotes Flint's dissertation of 1989 for the same.
 - <span id="ref-xenakis-1992"></span>Xenakis, Iannis (1992). *Formalized Music: Thought and Mathematics in Composition*, revised edition. Pendragon Press.\
   *As quoted in* [Besada (2022)](#ref-besada-2022), for the sieves of *Nomos Alpha*, and in [Exarchos and Hoffmann (2023)](#ref-exarchos-hoffmann-2023), for the Byzantine scale.
 - <span id="ref-squibbs"></span>Squibbs, Ronald (2002). "Some Observations on Pitch, Texture, and Form in Xenakis' *Mists*". *Contemporary Music Review* 21.2–3, 91–108. <https://doi.org/10.1080/07494460216653>\

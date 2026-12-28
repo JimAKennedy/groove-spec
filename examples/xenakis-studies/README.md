@@ -19,7 +19,7 @@ The file numbers are those of a longer study, so some are missing. That study is
 | 10 Persephassa (1969) | Six tempi at once, in bars 222 and 250 | Everything else: these are steady beats | [SS] notes 16 and 19 |
 | 11 Linaïa-Agon (1972) | The best odds for two of its games | The moves, drawn by chance, and the notes that stand for them | [SL] |
 | 12 Horos (1986) | Rule 4200410 of a cellular automaton, from one cell | The rows are places in the scale and not notes | [SO] |
-| 13 Psappha (1975) | Two formulas for rhythm, on 8 and 5 and then on 7 and 6 | The drums' notes | [P], after Flint |
+| 13 Psappha (1975) | Two formulas for rhythm, on 8 and 5 and then on 7 and 6 | The drums' notes, and that the outer drums keep to the pattern of the middle one after pulse 40 | [P] p. 9, [H] pp. 14–19, both after Flint |
 | 16 Aïs (1980) | A scale of 37 notes on 2 and 43, from A0 | Two lines, drawn by chance | [E2] p. 150 |
 | 17 Akea (1986) | The scale, from C1. It is the one in 05 | Two lines, drawn by chance: one from the scale and one from the notes it leaves out | [E1], [E2] pp. 104–111, 187 |
 | 18 Waarg (1988) | A scale from 18 classes, from D♯1 | The walk | [E2] pp. 171, 315 |
@@ -42,9 +42,10 @@ A walk goes up a scale from its lowest note, one note a sixteenth. The pieces do
 - **18:** the text counts 37 notes, but its formula and its printed scale both have the same 36.
 - **19:** the third scale repeats after 16 semitones, where the text says an octave and a tritone, which is 18.
 - **16:** the text calls F♯5 point 54. By its own formula and its printed scale it is 57.
+- **13:** [P] and [H] print the second formula differently. [P] has three hits fewer in 42 pulses. The file follows [H], since the score, as [H] prints it on p. 19, has all three.
 - **27:** the text calls point 28 of the first scale E4. In print it is E3.
 
-Each is written as the formula and the printed scale have it. The slips are in [E2].
+But for 13, each is written as the formula and the printed scale have it, and the slip is in [E2].
 
 ## What the language could not do
 
@@ -63,6 +64,7 @@ The full entries, with their links, are in the [references](../../docs/reference
 - **[E2]** [Exarchos (2007), the thesis](../../docs/references.md#ref-exarchos-2007-thesis)
 - **[EJ]** [Exarchos and Jones (2011)](../../docs/references.md#ref-exarchos-jones-2011)
 - **[G]** [Gibson (2023)](../../docs/references.md#ref-gibson-2023)
+- **[H]** [Haynes (2009)](../../docs/references.md#ref-haynes-2009)
 - **[P]** [Besada, Barthel-Calvet and Pagán Cánovas (2021)](../../docs/references.md#ref-besada-2021)
 - **[SL]** [Sluchin (2005)](../../docs/references.md#ref-sluchin-2005)
 - **[SO]** [Solomos (2005)](../../docs/references.md#ref-solomos-2005)

@@ -48,3 +48,7 @@ and every choice made on the owner's behalf.
 - **Decision:** the row of small Euclidean libraries left the survey — **Why:** it named none, so there was nothing to link or check, and its verdict was to ignore them.
 - **Decision:** the survey says which licenses were not checked: SoundFont 2, DLS, Live Sets, MIDI 2.0 and MPE — **Why:** they are read for ideas and nothing would be copied from them. Saying so is truer than the "proprietary" and "various" that stood there.
 - **Decision:** the works that the survey's own sources cite, such as Witek's, got no entry — **Why:** what the row says is what the tool's own source says of itself.
+
+## 2026-12-28 — executing M014/S03
+
+- **Decision:** study 13 follows Haynes's printing of the second formula of *Psappha*, and its MIDI file was made again — **Why:** the score that both works print has the three hits which the other printing lacks. The case `moduli-psappha-published` keeps the other printing, and says so.
