@@ -16,6 +16,7 @@ import { chapterOf } from "./chapters.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
 const GUIDE = join(ROOT, "docs/guide");
+const REFERENCES = join(ROOT, "docs/references.md");
 const GITHUB = "https://github.com/JimAKennedy/groove-spec";
 
 /** What a link in the chapter at `from` is on the page. Throws when it leads nowhere. */
@@ -26,7 +27,7 @@ export function pageLink(target, from = join(GUIDE, "x.md")) {
   if (!file.startsWith(ROOT) || !existsSync(file))
     throw new Error(`${basename(from)}: there is nothing at ${target}`);
   const end = part ? `#${part}` : "";
-  if (dirname(file) === GUIDE) return basename(file).replace(/\.md$/, ".html") + end;
+  if (dirname(file) === GUIDE || file === REFERENCES) return basename(file).replace(/\.md$/, ".html") + end;
   const kind = statSync(file).isDirectory() ? "tree" : "blob";
   return `${GITHUB}/${kind}/main/${relative(ROOT, file)}${end}`;
 }
@@ -77,6 +78,12 @@ const POLICY =
   "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
+// The first thing on every page. The owner chose the words.
+const NOTICE = `<aside class="notice" aria-label="About this site">
+<p>Under construction and subject to change. Any music theory here is included for experimental purposes: always refer
+to <a href="references.html">the references</a>.</p>
+</aside>`;
+
 function page({ title, main, chapters, version, here = "" }) {
   const links = chapters
     .map(({ file, title: name }, i) => {
@@ -97,6 +104,7 @@ function page({ title, main, chapters, version, here = "" }) {
 <script type="module" src="main.js"></script>
 </head>
 <body>
+${NOTICE}
 <header>
 <a class="home" href="index.html">Groove spec</a>
 <nav aria-label="Guide">
@@ -107,6 +115,7 @@ ${links}
 </ol>
 </details>
 <a href="workspace.html"${here === "workspace.html" ? ' aria-current="page"' : ""}>Empty page</a>
+<a href="references.html"${here === "references.html" ? ' aria-current="page"' : ""}>References</a>
 </nav>
 </header>
 <main>
@@ -166,6 +175,8 @@ ${paths.join("\n")}
 <p>What you write here is kept in this browser and sent nowhere. Save it as a file to keep it for good.</p>
 <div id="workspace"><noscript>This page needs JavaScript.</noscript></div>
 </article>` }));
+  const { title, html } = chapterOf(readFileSync(REFERENCES, "utf8"), (target) => pageLink(target, REFERENCES));
+  write("references.html", pageOf({ title, here: "references.html", main: `<article class="references">${html}</article>` }));
   write("notices.txt", notices(lock));
 
   for (const name of ["groovespec.mjs", "groovespec-wasm.mjs"])

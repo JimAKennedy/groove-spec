@@ -102,6 +102,7 @@ test("a page says which release it describes", () => {
 
 test("links lead somewhere", () => {
   assert.equal(pageLink("01-a-first-rhythm.md#try-it"), "01-a-first-rhythm.html#try-it");
+  assert.equal(pageLink("../references.md#ref-besada-2021"), "references.html#ref-besada-2021");
   assert.match(pageLink("../library.md"), /^https:\/\/github\.com\/.*\/blob\/main\/docs\/library\.md$/);
   assert.match(pageLink("../../examples/specs"), /\/tree\/main\/examples\/specs$/);
   assert.equal(pageLink("https://example.org/"), "https://example.org/");

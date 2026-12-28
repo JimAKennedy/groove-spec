@@ -10,16 +10,16 @@ class: gated
 ## Task status
 
 - [x] Task 1 — The bibliography, and the check that citations lead to it
-- [ ] Task 2 — The references page and the notice on the site, and the slice closed
+- [x] Task 2 — The references page and the notice on the site, and the slice closed
 
 ## Definition of Done
 
-- [ ] Every page of the site, the first page, the empty page and the references among them, shows the approved notice above its content, with a link to the references, and a page added later has it without anyone remembering
-- [ ] The notice can be read without JavaScript, by a screen reader, in light and dark, on a phone and on paper, and does not cover what is under it
-- [ ] The site has a page of references. It lists every work cited in the guide, the README, the language design, the examples, the conformance cases and the code, each marked as checked or not yet checked
-- [ ] The page says that nothing there is original research, and that the works and not this site are to be relied on
-- [ ] `M014-downloads.md` lists every work and link on that page, with where to get each and the file name to save it under, and says which cannot be had, so that the owner can download them
-- [ ] `research-provenance` runs in CI over the documents, the README and the examples' READMEs, and has been seen to fail on a citation with no entry
+- [x] Every page of the site, the first page, the empty page and the references among them, shows the approved notice above its content, with a link to the references, and a page added later has it without anyone remembering
+- [x] The notice can be read without JavaScript, by a screen reader, in light and dark, on a phone and on paper, and does not cover what is under it
+- [x] The site has a page of references. It lists every work cited in the guide, the README, the language design, the examples, the conformance cases and the code, each marked as checked or not yet checked
+- [x] The page says that nothing there is original research, and that the works and not this site are to be relied on
+- [x] `M014-downloads.md` lists every work and link on that page, with where to get each and the file name to save it under, and says which cannot be had, so that the owner can download them
+- [x] `research-provenance` runs in CI over the documents, the README and the examples' READMEs, and has been seen to fail on a citation with no entry
 
 ## Validation
 

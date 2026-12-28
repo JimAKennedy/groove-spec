@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  CHAPTER, CHAPTERS, SITE, barsOf, boxOf, drawn, editorOf, example, forEach, groovespec, inOrder, onPage, openAll, played, rounded, underlined, upToDate, write,
+  CHAPTER, CHAPTERS, PAGES, SITE, barsOf, boxOf, drawn, editorOf, example, forEach, groovespec, inOrder, onPage, openAll, played, rounded, underlined, upToDate, write,
 } from "./browser.mjs";
 
 test("a chapter can be read without JavaScript", () =>
@@ -15,6 +15,55 @@ test("a chapter can be read without JavaScript", () =>
     await page.getByText("Hint").click();
     assert.ok(await page.getByText("how many hits there are").isVisible());
   }, { javaScriptEnabled: false }));
+
+const NOTICE = "Under construction and subject to change. Any music theory here is included for experimental purposes: " +
+  "always refer to the references.";
+
+test("every page starts with the notice, on a screen, on a phone, on paper and without JavaScript", async () => {
+  assert.ok(PAGES.length >= CHAPTERS.length + 3, String(PAGES));
+  const ways = [{}, { viewport: { width: 360, height: 740 } }, { javaScriptEnabled: false }, { print: true }];
+  await forEach(PAGES.flatMap((address) => ways.map((way) => [address, way])), ([address, { print, ...options }]) =>
+    onPage(address, async (page) => {
+      if (print) await page.emulateMedia({ media: "print" });
+      const notice = page.locator("body > :first-child");
+      assert.equal((await notice.innerText()).trim(), NOTICE, address);
+      assert.ok(await notice.isVisible());
+      const { bottom, top, width } = await notice.evaluate((each) => {
+        const { bottom, top, width } = each.getBoundingClientRect();
+        return { bottom, top, width };
+      });
+      const next = await page.locator("body > header").evaluate((each) => each.getBoundingClientRect().top);
+      assert.ok(top >= 0 && bottom <= next + 0.5, `${address}: the notice ends at ${bottom}, and the menu starts at ${next}`);
+      assert.ok(width <= (await page.evaluate(() => innerWidth)));
+      assert.equal(await notice.getByRole("button").count(), 0);
+      assert.equal(await notice.getByRole("link").getAttribute("href"), "references.html");
+    }, options));
+});
+
+test("the references have every entry, and every citation of a page leads to one", async () => {
+  const markdown = readFileSync(new URL("../../../docs/references.md", import.meta.url), "utf8");
+  const ids = [...markdown.matchAll(/<span id="(ref-[^"]+)">/g)].map(([, id]) => id);
+  assert.ok(ids.length > 20);
+  await onPage(`${SITE}/`, async (page) => {
+    await page.locator("body > :first-child").getByRole("link").click();
+    assert.equal(await page.title(), "References - Groove spec");
+    assert.equal(await page.locator('nav a[aria-current="page"]').innerText(), "References");
+    const here = await page.locator('[id^="ref-"]').evaluateAll((all) => all.map(({ id }) => id));
+    assert.deepEqual(here, ids);
+    assert.match(await page.locator("main").innerText(), /not original research[^]*rely on the works themselves, and not on this site/);
+    for (const { id, says } of await page.locator('li:has([id^="ref-"])').evaluateAll((all) =>
+      all.map((each) => ({ id: each.querySelector("[id]").id, says: each.innerText }))))
+      assert.match(says, /Not yet checked|Checked on \d{4}-\d{2}-\d{2}|As quoted in/, id);
+  });
+  await forEach(PAGES, (address) => onPage(address, async (page) => {
+    const cited = await page.locator('a[href*="#ref-"]').evaluateAll((all) => all.map((each) => each.getAttribute("href")));
+    for (const href of cited) {
+      const [file, id] = href.split("#");
+      assert.ok(["references.html", address.endsWith("/references.html") ? "" : "references.html"].includes(file), href);
+      assert.ok(ids.includes(id), href);
+    }
+  }));
+});
 
 test("the pages lead to each other", () =>
   onPage(`${SITE}/`, async (page) => {

@@ -440,24 +440,24 @@ would refuse every citation that S03 has yet to mend.
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M014-S01.md
 **Plan:** M014-S01-plan.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every page of the site, the first page, the empty page and the references among them, shows the approved notice above its content, with a link to the references, and a page added later has it without anyone remembering
-- [ ] The notice can be read without JavaScript, by a screen reader, in light and dark, on a phone and on paper, and does not cover what is under it
-- [ ] The site has a page of references. It lists every work cited in the guide, the README, the language design, the examples, the conformance cases and the code, each marked as checked or not yet checked
-- [ ] The page says that nothing there is original research, and that the works and not this site are to be relied on
-- [ ] `M014-downloads.md` lists every work and link on that page, with where to get each and the file name to save it under, and says which cannot be had, so that the owner can download them
-- [ ] `research-provenance` runs in CI over the documents, the README and the examples' READMEs, and has been seen to fail on a citation with no entry
+- [x] Every page of the site, the first page, the empty page and the references among them, shows the approved notice above its content, with a link to the references, and a page added later has it without anyone remembering
+- [x] The notice can be read without JavaScript, by a screen reader, in light and dark, on a phone and on paper, and does not cover what is under it
+- [x] The site has a page of references. It lists every work cited in the guide, the README, the language design, the examples, the conformance cases and the code, each marked as checked or not yet checked
+- [x] The page says that nothing there is original research, and that the works and not this site are to be relied on
+- [x] `M014-downloads.md` lists every work and link on that page, with where to get each and the file name to save it under, and says which cannot be had, so that the owner can download them
+- [x] `research-provenance` runs in CI over the documents, the README and the examples' READMEs, and has been seen to fail on a citation with no entry
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG60 | A notice on each page that the site is under construction and subject to change (the owner's request) | `web/site/` | Token `guide`, every file of the built site opened and the notice found | `open` |
-| GG61 | A note that music theory is here for experimental purposes, and to refer to the references (the owner's request) | `web/site/` | Token `guide`, the link followed from every page | `open` |
-| GG62 | One bibliography, as a page of the site | `docs/references.md`, `web/site/` | Token `guide`; check `research-provenance` | `open` |
-| GG63 | The provenance check and skill of jk-standards are in use (the owner's request) | `jk-standards.yaml`, `skills-lock.json` | Token `doc-discipline`, seen failing on a dangling citation | `open` |
-| GG74 | A list of all the links we reference, for the owner to download and store (the owner's request) | `docs/plans/guide/M014-downloads.md` | Every entry of the references page found on the list, and the reverse | `open` |
+| GG60 | A notice on each page that the site is under construction and subject to change (the owner's request) | `web/site/` | Token `guide`, every file of the built site opened and the notice found | `done` |
+| GG61 | A note that music theory is here for experimental purposes, and to refer to the references (the owner's request) | `web/site/` | Token `guide`, the link followed from every page | `done` |
+| GG62 | One bibliography, as a page of the site | `docs/references.md`, `web/site/` | Token `guide`; check `research-provenance` | `done` |
+| GG63 | The provenance check and skill of jk-standards are in use (the owner's request) | `jk-standards.yaml`, `skills-lock.json` | Token `doc-discipline`, seen failing on a dangling citation | `done` |
+| GG74 | A list of all the links we reference, for the owner to download and store (the owner's request) | `docs/plans/guide/M014-downloads.md` | Every entry of the references page found on the list, and the reverse | `done` |
 
 ### Slice M014/S02 — Every work we cite is the work we say it is
 

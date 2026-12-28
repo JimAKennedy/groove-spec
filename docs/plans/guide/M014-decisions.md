@@ -31,3 +31,9 @@ and every choice made on the owner's behalf.
 
 - **Q:** S02: can it start, once S01 is merged, with the copies now in the folder, and the 2007 arXiv preprint for Demaine and others (2009)? — **A:** Yes, cite the preprint, as recommended.
 - **Q:** S04: where does the weekly report of dead links go? — **A:** One GitHub issue, as recommended: opened when a link dies, updated each week, and closed when all are well.
+
+## 2026-12-28 — executing M014/S01
+
+- **Decision:** Haynes (2009), and the works proposed for chapters 2 and 7, have no entry yet — **Why:** nothing cites them. S03 adds each with the claim it bears.
+- **Decision:** the two dead links to Goldsmiths went in S01, with the lists they stood in — **Why:** the entries needed an address, and the university's present site has both papers. S02 still opens and compares them.
+- **Decision:** the README's list of documents names the references — **Why:** someone who reads on GitHub does not see the site's notice.
