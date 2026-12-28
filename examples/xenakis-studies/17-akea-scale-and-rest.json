@@ -1,6 +1,6 @@
 {"schemaVersion": 7,
  "title": "Akea: a scale against the notes it leaves out",
- "comment": "Akea's scale is the one Ata uses, counted from C1 (Exarchos 2007 thesis, pages 104 to 111), here by its classes. The thesis says the piano opens with the scale while the strings play its complement. Both are drawn here; the last part gives the piano the stretch E2 to C5, first where it is and then as it sounds with the whole scale an octave lower. The notes are not Xenakis's.",
+ "comment": "Akea's scale is the one Ata uses, counted from C1 (Exarchos 2007 thesis, page 104), here by its classes. Page 184 says the piano opens with the scale while the strings play its complement. Both are drawn here; the last part gives the piano the stretch E2 to C5, first where it is and then as it sounds with the whole scale an octave lower. The notes are not Xenakis's.",
  "seed": 1986,
  "meter": "4/4",
  "ensemble": {"lanes": {"piano": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "C1", "range": [0, 80]}},

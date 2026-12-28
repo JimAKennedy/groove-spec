@@ -1,6 +1,6 @@
 {"schemaVersion": 7,
  "title": "Nomos Alpha: the first sieve and the one it turns into",
- "comment": "Quarter tones above the lowest C of the piano. The formulas are those Besada (2022) gives after Xenakis. The document walks up each sieve, one note a sixteenth; the piece itself doesn't.",
+ "comment": "The formulas are those Besada (2022) gives after Xenakis, counted here in quarter tones from the lowest C of the piano. Besada says that Xenakis's own division of the octave was unequal. The document walks up each sieve, one note a sixteenth; the piece itself doesn't.",
  "ensemble": {"lanes": {"cello": {"pulse": "1/16",
     "pitch": {"unit": "1/24 octave", "origin": "C1", "range": [0, 142]}}}},
  "patterns": {"first": {"union": [{"intersect": [{"complement": {"residue": [13, [3, 5, 7, 9]]}},

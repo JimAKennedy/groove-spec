@@ -1,6 +1,6 @@
 {"schemaVersion": 7,
  "title": "Linaia-Agon: how often each player should make each move",
- "comment": "The best odds Sluchin (2005) prints for the choice of combat and for combat gamma. Every move is drawn by itself, which is what those odds mean. Nobody reacts to anybody and no score is kept: the language can't do that.",
+ "comment": "The best odds Sluchin (2005) prints for the choice of combat, and for combat gamma in the first two versions of the score. Every move is drawn by itself, which is what those odds mean. Nobody reacts to anybody and no score is kept: the language can't do that.",
  "seed": 1972,
  "ensemble": {"lanes": {"linos_choice": {"pulse": "1/1", "voices": ["alpha", "beta", "gamma"]},
    "apollo_choice": {"pulse": "1/1", "voices": ["alpha", "beta", "gamma"]},

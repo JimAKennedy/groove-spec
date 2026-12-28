@@ -1,6 +1,6 @@
 {"schemaVersion": 7,
  "title": "Achorripsis: the published grid of 196 cells",
- "comment": "Seven kinds of sound by 28 sections of 6.5 bars, 15 seconds each. Each cell's chance is its published number of sounds a bar over 32 thirty-seconds (Gibson 2023). The notes are drawn here and are not Xenakis's. Glissandi are plain notes.",
+ "comment": "Seven kinds of sound by 28 sections of about 6.5 bars (Gibson 2022). Each cell's chance is its published number of sounds a bar (Gibson 2023) over 32 thirty-seconds. The notes are drawn here and are not Xenakis's. Glissandi are plain notes.",
  "seed": 1957,
  "meter": "4/4",
  "ensemble": {"lanes": {"flute": {"pulse": "1/32",
