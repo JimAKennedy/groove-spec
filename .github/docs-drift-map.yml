@@ -98,6 +98,11 @@ mappings:
     doc: "docs/references.md"
     reason: "A piece or a case taken from published music comes with its sources. A change that takes nothing new from a work says so in a trailer."
   - sources:
+      - "web/site/src/colours.css"
+      - "web/site/src/style.css"
+    doc: "docs/site-style.md"
+    reason: "The page has the value of every colour and the size of every heading, and says what each is for."
+  - sources:
       - "tools/check_references.py"
       - "tools/report_links.py"
     doc: "docs/citing.md"

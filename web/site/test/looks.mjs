@@ -105,3 +105,11 @@ test("the strip of the line numbers is as tall as the empty page's editor, and a
     });
     assert.deepEqual([strip, scrolled], [editor, editor]);
   }));
+
+test("the style guide has the value of every colour, in light and in dark", () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const used = [...read("../src/colours.css").matchAll(/--([a-z]+): light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\);/g)].map(([, ...each]) => each);
+  const told = [...read("../../../docs/site-style.md").matchAll(/^\| `([a-z]+)` \|.*\| `(#[0-9a-f]{6})` \| `(#[0-9a-f]{6})` \|$/gm)].map(([, ...each]) => each);
+  assert.ok(used.length > 8);
+  assert.deepEqual(told, used);
+});
