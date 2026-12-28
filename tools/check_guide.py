@@ -107,7 +107,8 @@ def main():
                            capture_output=True, text=True, encoding="utf-8").stdout
     json.loads(specs)
     run("node", "--test", "--test-reporter=spec", *(SITE / "test" / name for name in TESTS),
-        env={**os.environ, "GROOVESPEC": str(command()), "GROOVESPEC_MODULE": str(module), "GUIDE_SPECS": specs, "SITE": address})
+        env={**os.environ, "GROOVESPEC": str(command()), "GROOVESPEC_MODULE": str(module), "GUIDE_SPECS": specs, "SITE": address,
+             "SITE_FOLDER": str(BUILT / "site")})
     return 0
 
 

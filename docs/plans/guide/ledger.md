@@ -398,7 +398,7 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 **Vision:** A reader of anything in this repository can tell what is taken from published work and from where, can open that work, and
 will find that it says what we say it does. Every page of the site says that it is unfinished and experimental.
 **Branch:** milestone/M014-everything-we-cite
-**Status:** planned
+**Status:** in-progress
 **Demo:** A reader opens any page of the site, sees the notice, follows it to the references, and from there opens a work and finds
 the page that a chapter cites. A citation with no entry, or an entry nobody has checked, is then added on purpose, and CI refuses it.
 
@@ -439,29 +439,30 @@ would refuse every citation that S03 has yet to mend.
 **Depends:** M006/S06
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Evidence:** evidence/M014-S01.md
-**Status:** open
+**Plan:** M014-S01-plan.md
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every page of the site, the first page, the empty page and the references among them, shows the approved notice above its content, with a link to the references, and a page added later has it without anyone remembering
-- [ ] The notice can be read without JavaScript, by a screen reader, in light and dark, on a phone and on paper, and does not cover what is under it
-- [ ] The site has a page of references. It lists every work cited in the guide, the README, the language design, the examples, the conformance cases and the code, each marked as checked or not yet checked
-- [ ] The page says that nothing there is original research, and that the works and not this site are to be relied on
-- [ ] `M014-downloads.md` lists every work and link on that page, with where to get each and the file name to save it under, and says which cannot be had, so that the owner can download them
-- [ ] `research-provenance` runs in CI over the documents, the README and the examples' READMEs, and has been seen to fail on a citation with no entry
+- [x] Every page of the site, the first page, the empty page and the references among them, shows the approved notice above its content, with a link to the references, and a page added later has it without anyone remembering
+- [x] The notice can be read without JavaScript, by a screen reader, in light and dark, on a phone and on paper, and does not cover what is under it
+- [x] The site has a page of references. It lists every work cited in the guide, the README, the language design, the examples, the conformance cases and the code, each marked as checked or not yet checked
+- [x] The page says that nothing there is original research, and that the works and not this site are to be relied on
+- [x] `M014-downloads.md` lists every work and link on that page, with where to get each and the file name to save it under, and says which cannot be had, so that the owner can download them
+- [x] `research-provenance` runs in CI over the documents, the README and the examples' READMEs, and has been seen to fail on a citation with no entry
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG60 | A notice on each page that the site is under construction and subject to change (the owner's request) | `web/site/` | Token `guide`, every file of the built site opened and the notice found | `open` |
-| GG61 | A note that music theory is here for experimental purposes, and to refer to the references (the owner's request) | `web/site/` | Token `guide`, the link followed from every page | `open` |
-| GG62 | One bibliography, as a page of the site | `docs/references.md`, `web/site/` | Token `guide`; check `research-provenance` | `open` |
-| GG63 | The provenance check and skill of jk-standards are in use (the owner's request) | `jk-standards.yaml`, `skills-lock.json` | Token `doc-discipline`, seen failing on a dangling citation | `open` |
-| GG74 | A list of all the links we reference, for the owner to download and store (the owner's request) | `docs/plans/guide/M014-downloads.md` | Every entry of the references page found on the list, and the reverse | `open` |
+| GG60 | A notice on each page that the site is under construction and subject to change (the owner's request) | `web/site/` | Token `guide`, every file of the built site opened and the notice found | `done` |
+| GG61 | A note that music theory is here for experimental purposes, and to refer to the references (the owner's request) | `web/site/` | Token `guide`, the link followed from every page | `done` |
+| GG62 | One bibliography, as a page of the site | `docs/references.md`, `web/site/` | Token `guide`; check `research-provenance` | `done` |
+| GG63 | The provenance check and skill of jk-standards are in use (the owner's request) | `jk-standards.yaml`, `skills-lock.json` | Token `doc-discipline`, seen failing on a dangling citation | `done` |
+| GG74 | A list of all the links we reference, for the owner to download and store (the owner's request) | `docs/plans/guide/M014-downloads.md` | Every entry of the references page found on the list, and the reverse | `done` |
 
 ### Slice M014/S02 — Every work we cite is the work we say it is
 
 **Depends:** M014/S01
-**Waits for:** the owner's copies of the works in `M014-downloads.md`, or word of which could not be had
+**Waited for:** the owner's copies of the works in `M014-downloads.md`; they were in place on 2026-12-28, and the owner accepted the 2007 preprint of Demaine and others
 **Validation:** format, doc-discipline, references, guide
 **Evidence:** evidence/M014-S02.md
 **Status:** open
@@ -494,6 +495,7 @@ would refuse every citation that S03 has yet to mend.
 - [ ] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
 - [ ] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
 - [ ] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
+- [ ] The two published readings of the second formula of *Psappha* are both cited, their difference is stated, and the design, the cases `moduli-psappha` and `moduli-psappha-published` and study 13 claim no more than they support
 - [ ] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
 - [ ] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours
 
@@ -501,6 +503,7 @@ would refuse every citation that S03 has yet to mend.
 |---|---|---|---|---|
 | GG67 | Every claim in the guide and the documents is traced to its source (the owner's request) | `docs/`, `README.md` | Check `research-provenance`; the list of claims in the evidence | `open` |
 | GG68 | Every claim and number in the examples, the cases and the code is traced to its source (the owner's request) | `examples/`, `conformance/`, `python/`, `tools/` | Tokens `conformance`, `fixtures` and `examples`; the list of claims in the evidence | `open` |
+| GG76 | Besada (2021, p. 9) and Haynes (2009, p. 17), both after Flint, differ in one term of the second formula of *Psappha*. Haynes has 7₆ beside 7₅, which gives 27 onsets in 42 pulses and not 24, and is what `moduli` gives. The design says Xenakis took that term out | `docs/language-design.md`, `conformance/`, `examples/xenakis-studies/` | Token `conformance`, with a case for each reading | `open` |
 | GG69 | Claims that nothing supports are removed, the claims to be first among them | `docs/language-design.md` | The list of claims in the evidence | `open` |
 
 ### Slice M014/S04 — It stays that way

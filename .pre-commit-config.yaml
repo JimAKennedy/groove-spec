@@ -22,6 +22,7 @@ repos:
       - id: doc-taxonomy
       - id: status-prose
       - id: file-line-refs
+      - id: research-provenance
       # Pinned here rather than left to the doc-discipline validation token,
       # which resolves `jk-standards` from PATH and so gates against whatever
       # version happens to be installed.
@@ -31,4 +32,4 @@ ci:
   # The jk-standards hooks run in the doc-discipline CI job instead, which
   # checks out with fetch-depth: 0. pre-commit.ci uses a shallow clone, and
   # ledger resolves the commit SHAs its evidence files name.
-  skip: [doc-taxonomy, status-prose, file-line-refs, ledger]
+  skip: [doc-taxonomy, status-prose, file-line-refs, research-provenance, ledger]

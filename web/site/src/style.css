@@ -32,6 +32,8 @@ body {
   font: 1.0625rem/1.6 system-ui, sans-serif;
 }
 header, main, footer { max-width: 46rem; margin: 0 auto; padding: 0 1rem; }
+.notice { background: var(--raised); border-bottom: 2px solid var(--accent); font-size: 0.9375rem; line-height: 1.45; }
+.notice p { max-width: 46rem; margin: 0 auto; padding: 0.6rem 1rem; }
 header { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: baseline; padding-block: 1rem; }
 header .home { font-weight: 700; color: inherit; text-decoration: none; }
 header nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: baseline; }
@@ -51,6 +53,8 @@ article details { margin: 0.75rem 0; }
 summary { cursor: pointer; color: var(--accent); }
 table { border-collapse: collapse; display: block; overflow-x: auto; }
 th, td { border: 1px solid var(--line); padding: 0.35rem 0.7rem; text-align: left; vertical-align: top; }
+.references li { margin: 1rem 0; overflow-wrap: anywhere; }
+.references li:target, .references li:has(:target) { background: var(--raised); outline: 0.5rem solid var(--raised); }
 .next { margin-top: 3rem; font-weight: 700; }
 
 /* A live spec. */

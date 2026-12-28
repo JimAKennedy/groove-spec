@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // What the tests in Chrome share: the one that is installed, and ways to work a live spec.
-// tools/check_guide.py sets SITE to the address of the site and GROOVESPEC_MODULE to the module.
+// tools/check_guide.py sets SITE to the address of the site, SITE_FOLDER to where its files are,
+// and GROOVESPEC_MODULE to the module.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { after } from "node:test";
@@ -112,7 +113,8 @@ export function barsOf({ performance, length }) {
   return [...starts, length];
 }
 
-/** Every page of the site. */
-export const PAGES = [`${SITE}/`, ...CHAPTERS.map(({ address }) => address), `${SITE}/workspace.html`];
+/** Every page of the site, whichever they are. */
+export const PAGES = readdirSync(process.env.SITE_FOLDER).filter((name) => name.endsWith(".html")).sort()
+  .map((name) => `${SITE}/${name === "index.html" ? "" : name}`);
 export const openAll = (page) =>
   page.evaluate(() => document.querySelectorAll("details").forEach((each) => (each.open = true)));

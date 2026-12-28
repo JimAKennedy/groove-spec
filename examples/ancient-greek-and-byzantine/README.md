@@ -23,18 +23,15 @@ Start with 01. It is a complete song, and the gravestone it was cut in marks whi
 
 ## Sources
 
+The full entries, with their links, are in the [references](../../docs/references.md), which also say whether each has been checked.
+
 All of these are in the public domain.
 
-- **[J]** Karl von Jan, *Musici scriptores graeci: Supplementum, melodiarum reliquiae*, Leipzig: Teubner, 1899.
-  Jan died in 1899. <https://archive.org/details/musiciscriptores02jank>
-- **[V]** Guillaume-André Villoteau, "De l'état actuel de l'art musical en Égypte", in *Description de l'Égypte*,
-  État moderne, vol. 1, Paris: Imprimerie impériale, 1809. Villoteau died in 1839.
-  <https://archive.org/details/DescriptiondelE2Fran>
-- **[M]** D. B. Monro, *The Modes of Ancient Greek Music*, Oxford: Clarendon Press, 1894. Used to check 01 and for the
-  scales of the *Orestes* fragment. <https://www.gutenberg.org/files/40288/40288-h/40288-h.htm>
+- **[J]** [Jan (1899)](../../docs/references.md#ref-jan-1899). Jan died in 1899.
+- **[V]** [Villoteau (1809)](../../docs/references.md#ref-villoteau-1809). Villoteau died in 1839.
+- **[M]** [Monro (1894)](../../docs/references.md#ref-monro-1894). Used to check 01 and for the scales of the *Orestes* fragment.
 
-For 01, the letters on the stone were also compared with the Packard Humanities Institute's
-[Greek inscriptions](https://inscriptions.packhum.org/text/263000).
+For 01, the letters on the stone were also compared with the Packard Humanities Institute's [Greek inscriptions](../../docs/references.md#ref-phi-seikilos).
 
 ## What was chosen here
 

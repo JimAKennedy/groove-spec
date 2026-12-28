@@ -34,7 +34,7 @@ A walk goes up a scale from its lowest note, one note a sixteenth. The pieces do
 
 - **Xenakis's own books, as others quote them:** 03. 02 is the matrix of the piece as [G] transcribes it.
 - **His sketches, as others read them:** 05 to 07, 13, 16 to 19, 26, 27 and 29. [E2] p. 19 lists the pieces whose sketches its author read, and has the sketch for 07 from
-  Squibbs. [E2] does not say for each number whether it stands in a sketch as printed.
+  [Squibbs](../../docs/references.md#ref-squibbs). [E2] does not say for each number whether it stands in a sketch as printed.
 - **Figures in or about a score that are not notes:** the tempi of 10, the odds of 11, which stand beside the tables of a score, and the rule of 12, which the score and his computer printouts both name.
 
 ## What does not add up in the sources
@@ -56,27 +56,19 @@ Each is written as the formula and the printed scale have it. The slips are in [
 
 ## Sources
 
-- **[B]** José L. Besada, "Xenakis' Sieve Theory: A Remnant of Serial Music?", *Music Theory Online* 28.2, 2022. Paragraphs 5.12 to 6.3. <https://mtosmt.org/issues/mto.22.28.2/mto.22.28.2.besada.pdf>
-- **[E1]** Dimitris Exarchos, "Injecting Periodicities: Sieves as Timbres", 4th Sound and Music Computing Conference, Lefkada, 2007.
-  <https://eprints.goldsmiths.ac.uk/15756/1/SMC07%20Paper%2011.pdf>
-- **[E2]** Dimitrios Exarchos, *Iannis Xenakis and Sieve Theory: An Analysis of the Late Music (1984–1993)*, PhD thesis, Goldsmiths, University of London, 2007.
-  <https://doi.org/10.25602/GOLD.00028911>
-- **[EJ]** Dimitris Exarchos and Daniel Jones, "Sieve analysis and construction: Theory and implementation", *Proceedings of the Xenakis International Symposium*, London, 2011.
-  <https://eprints-gro.gold.ac.uk/15753/1/11.2-Dimitris-Exarchos-%26-Daniel-Jones.pdf>
-- **[G]** Benoît Gibson, "Stochastic Music", *A Xenakis Dictionary*, 2023. <https://www.iannis-xenakis.org/en/stochastic-music/>
-- **[P]** José L. Besada, Anne-Sylvie Barthel-Calvet and Cristóbal Pagán Cánovas, "Gearing Time Toward Musical Creativity: Conceptual Integration and Material Anchoring in
-  Xenakis' *Psappha*", *Frontiers in Psychology* 11, 2021. <https://pmc.ncbi.nlm.nih.gov/articles/PMC7849451>
-- **[SL]** Benny Sluchin, "Linaia-Agon: Towards an Interpretation Based on the Theory", in the proceedings below.
-  <https://cicm.univ-paris8.fr/ColloqueXenakis/papers/Sluchin.pdf>
-- **[SO]** Makis Solomos, "Cellular Automata in Xenakis' Music. Theory and Practice", in the proceedings below.
-  <https://cicm.univ-paris8.fr/ColloqueXenakis/papers/Solomos.pdf>
-- **[SS]** Helena Santana and Rosário Santana, "Persephassa – Métamorphose, resurgissement et incarnation sonore d'une idée première", in the proceedings below.
-  <https://cicm.univ-paris8.fr/ColloqueXenakis/papers/Santana.pdf>
+The full entries, with their links, are in the [references](../../docs/references.md), which also say whether each has been checked.
 
-The last three are in the *Definitive Proceedings of the International Symposium Iannis Xenakis*, Athens, May 2005, edited by Makis Solomos, Anastasia Georgaki and
-Giorgos Zervos.
+- **[B]** [Besada (2022)](../../docs/references.md#ref-besada-2022), paragraphs 5.12 to 6.3
+- **[E1]** [Exarchos (2007), the paper](../../docs/references.md#ref-exarchos-2007-smc)
+- **[E2]** [Exarchos (2007), the thesis](../../docs/references.md#ref-exarchos-2007-thesis)
+- **[EJ]** [Exarchos and Jones (2011)](../../docs/references.md#ref-exarchos-jones-2011)
+- **[G]** [Gibson (2023)](../../docs/references.md#ref-gibson-2023)
+- **[P]** [Besada, Barthel-Calvet and Pagán Cánovas (2021)](../../docs/references.md#ref-besada-2021)
+- **[SL]** [Sluchin (2005)](../../docs/references.md#ref-sluchin-2005)
+- **[SO]** [Solomos (2005)](../../docs/references.md#ref-solomos-2005)
+- **[SS]** [Santana and Santana (2005)](../../docs/references.md#ref-santana-2005)
 
-Xenakis's *Formalized Music* and Flint's 1993 study were not read for this. His scores are in copyright, and so are the writings above. [E2] is under a Creative Commons
+Xenakis's *Formalized Music* ([1992](../../docs/references.md#ref-xenakis-1992)) and Flint's study ([1993](../../docs/references.md#ref-flint-1993)) were not read for this. His scores are in copyright, and so are the writings above. [E2] is under a Creative Commons
 licence that allows neither commercial use nor altered copies. Only numbers and short facts were taken from any of them, with no figure and no text.
 
 ## Making the MIDI again

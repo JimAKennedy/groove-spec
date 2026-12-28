@@ -4,7 +4,7 @@ class: gated
 
 # Groove Spec — Language Design
 
-Status: current (2026-12-27)
+Status: current (2026-12-28)
 
 Revised from Poly's archived `docs/reviews/2026-07-23-groove-spec-design.md`,
 which stays unchanged as the dated record. This document fixes the language's
@@ -190,7 +190,7 @@ reported is the first met reading depth-first and left to right, a reference bei
 read as its target at the point it is met.
 
 **Definition of `euclid`.** `euclid [k, n]` follows the sequence-pairing
-procedure Toussaint (2005) describes for Bjorklund's algorithm. Start with *k*
+procedure [Toussaint (2005)](references.md#ref-toussaint-2005) describes for Bjorklund's algorithm. Start with *k*
 sequences `[1]` and *n* − *k* sequences `[0]`. While more than one remainder
 sequence is left, pair the remainders onto the leading sequences: the first
 *min(leading, remainder)* leading sequences each take the matching remainder
@@ -1754,10 +1754,9 @@ A 40-pulse sieve, its complement, and that complement one pulse earlier.
 ```
 
 It evaluates to 27 onsets per 40 pulses for the sieve and 13 for each other layer.
-The layer structure, period, moduli and onset count agree with Besada,
-Barthel-Calvet and Pagán Cánovas (2021), doi:10.3389/fpsyg.2020.611316.
+The layer structure, period, moduli and onset count agree with [Besada, Barthel-Calvet and Pagán Cánovas (2021)](references.md#ref-besada-2021).
 **The formula was checked against that paper,** which gives Flint's transcription
-of Xenakis's sieve (Flint 1993, p. 232) and lists its 27 onsets. The six terms
+of Xenakis's sieve ([Flint 1993](references.md#ref-flint-1993), p. 232) and lists its 27 onsets. The six terms
 expand to exactly that list, with the 22 the paper restores. The paper's account
 of the lower layer, its instrument B3, which "replicates the beat pattern of the
 upper one, but preceding it by one pulse", the upper one being its instrument B1,
@@ -1894,14 +1893,14 @@ has strong ancestors to borrow from — several license-compatible.
 
 | System | License | Relevance | Verdict |
 | --- | --- | --- | --- |
-| **TidalCycles** (Haskell; repo moved to Codeberg) | GPL-3.0 | The only serious formal combinator algebra over cyclic rhythm: patterns as pure functions of rational cycle time; `euclid`, `euclidInv` (= our complement), `rotL/rotR`, polymeter `{..}%n`, stacking; mini-notation descends from Bel's Bol Processor. McLean's "Alternate Timelines" paper formalizes the semantics. | **Primary design reference** for §3.1 semantics; do not copy code here |
+| **TidalCycles** (Haskell; repo moved to Codeberg) | GPL-3.0 | The only serious formal combinator algebra over cyclic rhythm: patterns as pure functions of rational cycle time; `euclid`, `euclidInv` (= our complement), `rotL/rotR`, polymeter `{..}%n`, stacking; mini-notation descends from Bel's Bol Processor. [McLean (2021)](references.md#ref-mclean-2021) formalizes the semantics. | **Primary design reference** for §3.1 semantics; do not copy code here |
 | **Strudel** (JS port of Tidal, `@strudel/core`) | AGPL-3.0 | Faithful JS pattern algebra + mini-notation parser — closest existing thing to our WebUI needs. | **Design reference only**; do not vendor |
 | **total-serialism** (JS) | MIT | Euclid/clave generators (explicitly Toussaint-derived), rotation, transforms. | **Reusable (MIT)** for WebUI-side utilities; API-naming reference |
 | **Sonic Pi** (`spread`/`ring`) | MIT (core) | Euclid + rotation on ring buffers; ergonomics reference only. | Design reference |
 | **Nestup** (nested-tuplets DSL, JS) | MIT | A small published rhythm DSL with grammar+parser; subdivision-oriented, not circle-geometry. | Grammar-ergonomics reference |
 | **Bol Processor BP3** (C) | BSD-style (verify exact text) | Formal generative grammars for tabla rhythm; ancestor of Tidal mini-notation. | Design reference |
 | Euclidean micro-libraries (npm/crates/PyPI) | MIT etc. | Single-function Bjorklund implementations. | Ignore — we already have `euclidean()` |
-| Toussaint / Demaine et al. papers | n/a (published math) | Theorems for §3.1 laws: necklace/rotation equivalence, evenness, distances. | **Implement from the papers** (already the M-A plan) |
+| [Toussaint (2005)](references.md#ref-toussaint-2005) and [Demaine and others (2007)](references.md#ref-demaine-2007) | n/a (published math) | Theorems for §3.1 laws: necklace/rotation equivalence, evenness, distances. | **Implement from the papers** (already the M-A plan) |
 
 ### 9.2 Envelope / modulation / timeline formats
 
@@ -1919,11 +1918,11 @@ has strong ancestors to borrow from — several license-compatible.
 
 | System | License | Relevance | Verdict |
 | --- | --- | --- | --- |
-| **GrooveToolbox** (Bruford et al., ISMIR 2020; Python) | Apache-2.0 | Mono + polyphonic (Witek-weighted) LHL syncopation, density, swing ratio, microtiming, and rhythm similarity (weighted/fuzzy Hamming, structural). | **Best license+coverage source for M-A** — port to C++ directly |
-| **SynPy** (Song/Pearce/Harte) | CC-BY-3.0 (code-unfriendly) | Seven syncopation models (LHL, Pressing, Keith, Sioros-Guedes, WNBD, Toussaint metric complexity + off-beatness) — the best *map* of the metric landscape. | Reimplement from the published model definitions; don't copy code |
-| **rhythmtoolbox** (Gómez-Marín) | **No license** | 18+ descriptors (balance, evenness, per-band syncopation) *perceptually validated* against human similarity judgments — directly informs which descriptors deserve `targetable: yes`. | Design reference only; implement from the papers |
-| **XronoMorph** (Milne) | Closed (math published) | Perfect balance + well-formedness — the strongest prior art for our balance/evenness targets. | Implement from the NIME/papers |
-| **music21** | BSD-3-Clause | A `sieve` module after Ariza (2005), "The Xenakis Sieve as Object". Also meter hierarchy / `beatStrength` (L&J metric weights — the substrate LHL needs). | **Independent check for `residue`, `union`, `intersect` and `complement`** in tests; design reference for the metric-weight model |
+| **GrooveToolbox** ([Bruford and others, 2020](references.md#ref-bruford-2020); Python) | Apache-2.0 | Mono + polyphonic (Witek-weighted) LHL syncopation, density, swing ratio, microtiming, and rhythm similarity (weighted/fuzzy Hamming, structural). | **Best license+coverage source for M-A** — port to C++ directly |
+| **SynPy** ([Song, Pearce and Harte, 2015](references.md#ref-song-2015)) | CC-BY-3.0 (code-unfriendly) | Seven syncopation models (LHL, Pressing, Keith, Sioros-Guedes, WNBD, Toussaint metric complexity + off-beatness) — the best *map* of the metric landscape. | Reimplement from the published model definitions; don't copy code |
+| **rhythmtoolbox** ([Gómez-Marín and others, 2020](references.md#ref-gomez-marin-2020)) | **No license** | 18+ descriptors (balance, evenness, per-band syncopation) *perceptually validated* against human similarity judgments — directly informs which descriptors deserve `targetable: yes`. | Design reference only; implement from the papers |
+| **XronoMorph** ([Milne and others, 2016](references.md#ref-milne-2016)) | Closed (math published) | Perfect balance + well-formedness — the strongest prior art for our balance/evenness targets. | Implement from the NIME/papers |
+| **music21** | BSD-3-Clause | A `sieve` module by Christopher Ariza, who describes his model in [Ariza (2004)](references.md#ref-ariza-2004). Also meter hierarchy / `beatStrength` (L&J metric weights — the substrate LHL needs). | **Independent check for `residue`, `union`, `intersect` and `complement`** in tests; design reference for the metric-weight model |
 | **Strasheela** (Anders; Oz) | GPL-2.0-only (dead platform) | *The* prior art for declaratively constraining rhythmic structure — esp. its constraint-scope mechanism ("apply rule R to all pairs of simultaneous events"), which anticipates our relation predicates. | Design reference (license-incompatible, platform dead) |
 | **Cluster Engine** (Sandred; Common Lisp) | BSD-2-Clause (declared in .asd; confirm) | Multi-voice solver where each voice's rhythm is a separately constrainable sequence with cross-voice rules — structurally the closest system to our lane-relational model. | Design reference; study its rule-accessor model for §3.2 |
 | **Mutable Instruments Grids** (C++ firmware) | GPL-3.0 (AVR projects) | Canonical open drum-pattern generator; its interpolated density-map data is embeddable (license-identical) — a candidate *style prior* for M-C mutation in the house/techno space. | Reusable in Poly, not here; fixed-grid model differs from our variable lanes |
@@ -1972,9 +1971,9 @@ has strong ancestors to borrow from — several license-compatible.
 5. **Crescendos.** Accents are graded by a list of patterns, and dynamics (§3.11) give each
    note a mark. A mark that grows over time, as a process or otherwise, is undecided.
 6. **Changing a sieve's moduli.** Answered: from version 7 there is an operator, `moduli` (§3.1), as a way to vary a sieve, and not as a transcription of what Xenakis did. Two published examples decided it:
-   - *Psappha*, from pulse 40, goes from moduli 8 and 5 to 7 and 6. Besada, Barthel-Calvet and Pagán Cánovas (2021), doi:10.3389/fpsyg.2020.611316, p. 9, give the formula after Flint (1993). The remainders are kept as they were, the old 7 being written 7 modulo 7, which is
+   - *Psappha*, from pulse 40, goes from moduli 8 and 5 to 7 and 6. [Besada, Barthel-Calvet and Pagán Cánovas (2021)](references.md#ref-besada-2021), p. 9, give the formula after [Flint (1993)](references.md#ref-flint-1993). The remainders are kept as they were, the old 7 being written 7 modulo 7, which is
      the class of 0. So a remainder without room wraps. But one, 6 where it stood with 5, was taken out though it fits. The formula has 24 onsets in 42 pulses, and the operator gives those and three more, at 20, 27 and 34.
-   - *Nomos Alpha* exchanges the moduli 11 and 13 between two sieves. Besada (2022), *Music Theory Online* 28.2, §5.12 to §5.14, after Xenakis (1992, 230–231), shows that the remainders changed too: 3, 5, 7 and 9 modulo 13 became 2, 4, 7 and 9 modulo 11.
+   - *Nomos Alpha* exchanges the moduli 11 and 13 between two sieves. [Besada (2022)](references.md#ref-besada-2022), §5.12 to §5.14, after [Xenakis (1992)](references.md#ref-xenakis-1992), 230–231, shows that the remainders changed too: 3, 5, 7 and 9 modulo 13 became 2, 4, 7 and 9 modulo 11.
 
    Both keep the operations and change the numbers. Neither changes remainders by a rule that could be found, so such a change is still written as a second formula. The new pattern takes its place with `then` (§3.5).
 7. **Irregular pulses.** `pulse` assumes equal steps. Poly's `subdivisionProfile`

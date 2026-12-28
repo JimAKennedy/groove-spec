@@ -45,3 +45,15 @@ count_drift:
     - 'pattern\s+operators\b'
     - 'kinds\s+of\s+refusals?\b'
     - 'chapters\s+(?:in|of)\s+(?:all|total|the\s+guide)'
+
+# A link to `#ref-...` leads to an entry of the one bibliography, and a page that summarises published
+# work says so. Whether an entry is right is a person's verdict, which the entry records.
+research_provenance:
+  bib_file: docs/references.md
+  doc_roots:
+    - path: docs
+      extensions: [".md"]
+    - path: README.md
+    - path: examples/ancient-greek-and-byzantine/README.md
+    - path: examples/ancient-greek-and-byzantine-as-modes/README.md
+    - path: examples/xenakis-studies/README.md
