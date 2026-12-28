@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "hits.h"
 #include "section.h"
 #include "times.h"
 #include "words.h"
@@ -33,7 +34,22 @@ h1 { font-size: 2.1rem; line-height: 1.15; margin: 0; }
 h2 { font-size: 1.3rem; margin: 2.75rem 0 0.75rem; padding-top: 0.6rem; border-top: 2px solid var(--ink); break-after: avoid; }
 h3 { font-size: 1.15rem; margin: 2rem 0 0.25rem; break-after: avoid; }
 .name { font-size: 1rem; margin: 0; }
-.lane { padding: 0.5rem 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.row { display: grid; grid-template-columns: minmax(14rem, 30%) minmax(0, 1fr); gap: 0 1.5rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.playing { margin-bottom: 1.75rem; }
+.heads { align-items: end; margin-top: 0.75rem; padding-bottom: 0; break-after: avoid; }
+.counts { display: grid; font-size: 0.8125rem; color: var(--quiet); }
+.counts span { border-left: 1px solid var(--quiet); padding-left: 0.25rem; }
+.times, .key { font-size: 0.875rem; color: var(--quiet); }
+.rules .note, .heads .note { margin: 0.15rem 0; }
+.key { list-style: none; padding: 0; margin: 0; }
+.drawing svg { display: block; width: 100%; }
+.sample { width: 0.625rem; height: 1.25rem; vertical-align: -0.3rem; }
+path { vector-effect: non-scaling-stroke; }
+.on { fill: var(--ink); }
+.off { fill: none; stroke: var(--quiet); stroke-width: 1; }
+.bar, .beat { fill: none; stroke: var(--quiet); stroke-width: 1; }
+.beat { stroke: var(--line); }
+@media (max-width: 44rem) { .row { grid-template-columns: minmax(0, 1fr); } }
 .rules { font-size: 0.875rem; line-height: 1.45; }
 .rules ul { margin: 0; padding-left: 1.1rem; }
 .facts { color: var(--quiet); margin: 0.35rem 0 1rem; }
@@ -235,8 +251,8 @@ std::vector<std::string> rulesOf(const Rules& all, const Lane& lane) {
 }
 
 // The lanes that some statement is about, each with its rules under a heading of level `heading`.
-std::string lanesOf(const Document& d, const Rules& all, const std::string& heading) {
-  std::string out;
+std::vector<Part::Beside> besideOf(const Document& d, const Rules& all, const std::string& heading) {
+  std::vector<Part::Beside> out;
   for (const Lane& lane : d.lanes) {
     const std::vector<std::string> rules = rulesOf(all, lane);
     if (rules.empty()) continue;
@@ -244,20 +260,28 @@ std::string lanesOf(const Document& d, const Rules& all, const std::string& head
     for (const std::string& each : rules) items += element("li", "rule", each) + "\n";
     const bool played = std::any_of(all.plays.begin(), all.plays.end(), [&](const Play& each) { return each.lane == lane.name; });
     if (!played) items += element("li", "", "It is not played here, so these change nothing.") + "\n";
-    out += "<div class=\"lane\">\n<div class=\"rules\">" + element(heading, "name", escaped(lane.name)) + "\n<ul>\n" + items + "</ul></div>\n</div>\n";
+    out.push_back(Part::Beside{lane.name, element(heading, "name", escaped(lane.name)), "\n<ul>\n" + items + "</ul>"});
   }
-  return out.empty() ? "<p>Nothing plays.</p>\n" : out;
+  return out;
 }
 
-std::string passages(const Document& d) {
-  if (d.passages.empty())
-    return section("passages", "What it plays", "<div class=\"passage\">\n" + lanesOf(d, Rules{d.plays, d.processes, d.choices, d.laws}, "h3") + "</div>\n");
-  std::string out;
-  for (const Passage& p : d.passages) {
+std::string passages(const Document& d, const Performance& performance) {
+  std::int64_t left = kMaxDrawn;
+  if (d.passages.empty()) {
+    const Part whole{performance.lanes, performance.meter, {}, true, besideOf(d, Rules{d.plays, d.processes, d.choices, d.laws}, "h3")};
+    return section("passages", "What it plays", keyToHits() + "<div class=\"passage\">\n" + playingsOf(whole, left) + "</div>\n");
+  }
+  std::string out = keyToHits();
+  for (std::size_t i = 0; i < d.passages.size(); ++i) {
+    const Passage& p = d.passages[i];
     out += "<div class=\"passage\">\n" + element("h3", "", escaped(p.name)) + "\n";
     if (p.meter) out += element("p", "facts", "meter " + wordsOf(*p.meter)) + "\n";
     if (p.comment) out += element("p", "comment", escaped(*p.comment)) + "\n";
-    out += lanesOf(d, Rules{p.plays, p.processes, p.choices, p.laws}, "h4") + "</div>\n";
+    const PerformedPassage& performed = performance.passages[i];
+    Part part{performed.lanes, performed.meter, {}, false, besideOf(d, Rules{p.plays, p.processes, p.choices, p.laws}, "h4")};
+    for (std::size_t e = 0; e < performance.arrangement.size(); ++e)
+      if (performance.arrangement[e].passage == p.name) part.entries.push_back(Part::Entry{e + 1, &performance.arrangement[e]});
+    out += playingsOf(part, left) + "</div>\n";
   }
   return section("passages", "Passages", out);
 }
@@ -298,7 +322,7 @@ std::string page(const Document& d, const Performance& p, const std::string& nam
   out += element("title", "", title) + "\n" + element("style", "", kStyle) + "\n</head>\n<body>\n<main>\n<header>\n";
   out += element("h1", "", title) + "\n" + element("p", "facts", facts(d, p, all)) + "\n";
   if (d.comment) out += element("p", "comment", escaped(*d.comment)) + "\n";
-  out += "</header>\n" + parts(d.lanes) + arrangement(p, all) + density(d) + passages(d) + patterns(d);
+  out += "</header>\n" + parts(d.lanes) + arrangement(p, all) + density(d) + passages(d, p) + patterns(d);
   return out + "</main>\n</body>\n</html>\n";
 }
 

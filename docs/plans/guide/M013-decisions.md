@@ -27,3 +27,7 @@ and every choice made on the owner's behalf.
 
 - **Decision:** a level of the meter is "each bar of the meter", and a scale is "in members of the scale *field* counted from step 0" — **Why:** the design left both open, and the member numbers mean nothing without where they count from.
 - **Decision:** the rules of a lane that its passage does not play are shown, with a line that they change nothing — **Why:** every statement is to be readable, and the rules alone would suggest that the lane sounds.
+- **Decision:** a note is drawn as long as it sounds, so the next hit of its lane that sounds cuts it short, and a row ends it too — **Why:** the language gives a lane one line. A note held into the next row of eight bars is not carried over, which its start and its rule still tell.
+- **Decision:** the playings of one passage share one scale, and each passage has its own — **Why:** it is within a passage that playings are compared.
+- **Decision:** a hollow mark stands at the height the hit would have had — **Why:** the voice, step and loudness of a silent hit are decided by the language as if it sounded.
+- **Decision:** a bar with very few pulses counts for more than them against the limit of 65,536 — **Why:** its row of drawings takes as much of a page as a full one.
