@@ -320,7 +320,7 @@ S06 publishes what the others made.
 **Vision:** A person can turn any valid groove spec into one web page that lays it out: its parts, its passages, its
 arrangement and its densities, to read, print or send to somebody who has none of these tools.
 **Branch:** milestone/M013-a-spec-as-a-page
-**Status:** in-progress
+**Status:** done
 **Demo:** `groovespec page examples/pieces/gathering.json > gathering.html`, opened in a browser with no network, and printed.
 
 The owner asked for this on 2026-12-27, while M011 was at its gate: "a groove-spec utility option that outputs a webpage laying out
