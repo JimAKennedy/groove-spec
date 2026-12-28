@@ -420,6 +420,49 @@ TEST(CommandPage, TheDensityTableIsTheGrid) {
   EXPECT_GT(idle, 0u);
 }
 
+// A grid of one lane and `entries` entries, whose chances are `keep`.
+std::string gridOf(std::size_t entries, const std::string& keep) {
+  std::string arrangement, chances;
+  for (std::size_t e = 0; e < entries; ++e) {
+    arrangement += std::string(e ? ", " : "") + R"({"passage": "A", "bars": 1})";
+    chances += std::string(e ? ", " : "") + "\"" + keep + "\"";
+  }
+  return R"({"schemaVersion": 7, "seed": 1, "meter": "4/4", "ensemble": {"lanes": {"a": {"pulse": "1/4"}}}, "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"euclid": [1, 4]}}}]}}, "arrangement": [)" +
+         arrangement + R"(], "grid": {"again": "repeat", "keep": {"a": [)" + chances + "]}}}";
+}
+
+// Paper does not scroll. A table with more entries than a sheet has room for is there again for it, in pieces.
+TEST(CommandPage, ADensityTableTooWideForPaperIsPrintedInPieces) {
+  const auto pieces = [](std::size_t entries, const std::string& keep) {
+    const Ran ran = run("page", gridOf(entries, keep));
+    EXPECT_EQ(ran.code, 0) << ran.err;
+    const Page page(ran.out);
+    std::vector<std::size_t> out;
+    std::size_t at = 0;
+    for (const Element* sheets : page.of("sheets"))
+      for (const Element* table : page.of("table", sheets)) {
+        const auto heads = page.of("th", page.of("thead", table).at(0));
+        const Element* body = page.of("tbody", table).at(0);
+        const auto cells = page.of("td", body);
+        EXPECT_EQ(page.of("th", body).at(0)->text, "a");
+        EXPECT_EQ(heads.size(), cells.size() + 1);
+        for (std::size_t i = 1; i < heads.size(); ++i) EXPECT_EQ(heads[i]->text, std::to_string(++at) + " A");
+        for (const Element* cell : cells) EXPECT_EQ(cell->text, keep);
+        out.push_back(cells.size());
+      }
+    if (!out.empty()) {
+      EXPECT_EQ(at, entries);
+    }
+    return out;
+  };
+  using Sizes = std::vector<std::size_t>;
+  EXPECT_EQ(pieces(8, "9/64"), Sizes{});
+  EXPECT_EQ(pieces(9, "9/64"), (Sizes{5, 4}));
+  EXPECT_EQ(pieces(28, "9/64"), (Sizes{7, 7, 7, 7}));
+  EXPECT_EQ(pieces(6, "123/1000"), (Sizes{3, 3}));
+  EXPECT_EQ(pieces(3, "1000000000/2000000001"), (Sizes{2, 1}));
+}
+
 
 // The rule of a lane that is only there because a spec with statements plays every lane it has.
 const std::string kPlain = "Plays 1 in 9, spread evenly";
@@ -480,6 +523,7 @@ const std::vector<Told>& patternsTold() {
   static const std::vector<Told> kTold = {
       {{"pattern.euclid"}, R"({"euclid": [5, 16]})", "5 in 16, spread evenly", R"({"euclid": [3, 8]})", "3 in 8, spread evenly"},
       {{"pattern.residue"}, R"({"residue": [8, [3, 4]]})", "counts 3 and 4 of every 8", R"({"residue": [8, [1, 3, 4]]})", "counts 1, 3 and 4 of every 8"},
+      {{"pattern.residue"}, R"({"residue": [1, [0]]})", "every pulse", R"({"union": [{"ref": "f"}, {"residue": [1, [0]]}]})", "f or (every count)"},
       {{"pattern.cells"}, R"({"cells": [3, 3, 2]})", "cells of 3 + 3 + 2", R"({"cells": [4]})", "cells of 4"},
       {{"pattern.fixed"}, R"({"fixed": [0, 6, 10], "steps": 16})", "0, 6, 10 of 16 steps", R"({"fixed": [], "steps": 16})", "none of 16 steps"},
       {{"pattern.steps"}, R"({"fixed": [0], "steps": 1})", "0 of 1 step", R"({"fixed": [0], "steps": 2})", "0 of 2 steps"},
@@ -756,6 +800,8 @@ void saidBy(const groovespec::json::Value& v, const std::string& key, std::vecto
 // The words and numbers of a text, each once.
 std::set<std::string> tokensOf(const std::string& text) {
   std::set<std::string> out;
+  // The words for count 0 of every 1.
+  if (text.find("every pulse") != std::string::npos || text.find("every count") != std::string::npos) out = {"0", "1"};
   std::string token;
   for (const char c : text + " ") {
     if (std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '/' || c == '-' || static_cast<unsigned char>(c) > 0x7f) {

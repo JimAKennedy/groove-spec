@@ -35,3 +35,10 @@ and every choice made on the owner's behalf.
 - **Decision:** left as they are, of what the reader found: entries stand under their passage and so not in order, a fraction may be a length or a chance, and which of several causes silenced a hit is not marked — **Why:** the first is the approved layout, the second is how a spec writes both, and the third is in the rules beside the lane.
 - **Decision:** in print the lanes of a row of bars stay together, but for the first of a passage, which has the rules beside it — **Why:** with its rules it is often most of a sheet.
 - **Q:** (deferred from planning) Are the real pages of `gathering.json` and the First Delphic Hymn approved as they are, with the two changes to the approved wording? — **A:** "yes, approved - close the slice and write the report".
+
+## 2026-12-27 — after the report of M013, before it ships
+
+- **Q:** Are three faults seen on the page of the Achorripsis study mended in this milestone, or does it ship as it is: a wide density table loses columns on paper, the strip cuts the numbers of its entries, and "count 0 of every 1" is not plain? — **A:** "yes", to mending them.
+- **Decision:** a table is in pieces only on paper, and only where its entries do not fit; the longest figure in it says how many do — **Why:** on a screen the table scrolls, and one table is easier to read across. The page holds such a table twice, once for each.
+- **Decision:** `{"residue": [1, [0]]}` is "every pulse" for what a lane plays, and "every count" elsewhere — **Why:** elsewhere it may be of the steps of a scale.
+- **Decision:** an entry too short for some of its passage's name has only its number in the strip — **Why:** the table below has the name, and a lone "…" says nothing.

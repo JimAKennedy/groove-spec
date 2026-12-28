@@ -26,7 +26,7 @@ approved by the owner on 2026-12-27 with mock-ups of three pieces. S01 makes the
 2. **Parts.** A row for each lane, and a column for each thing that some lane has: pulse, sounds, pitch, lengths, loudness, register, comment.
 3. **Arrangement.** A strip with a block for each entry, as wide as the entry is long, and below it a table of each entry's number, passage, start and length. A spec without an arrangement has a sentence in its place: it goes round for ever.
 4. **Density.** Only where there is a `grid`. A row for each lane of it and a column for each entry. A cell gives its chance in figures, `none` for `0/1` and `all` for `1/1`, and is filled to that height, with a slope where it moves. `null` is `as written`. A sentence
-   says what `again` says.
+   says what `again` says. On paper, a table with more entries than fit across is in pieces, one under another.
 5. **Passages.** For each, its name, comment and own meter, then its lanes. A spec with statements has one such block, called "What it plays".
 6. **Named patterns.** Each name with its rule.
 
@@ -40,6 +40,7 @@ A rule is written in words, on the lane it concerns. Every key of a statement ha
 |---|---|
 | `{"euclid": [5, 16]}` | 5 in 16, spread evenly |
 | `{"residue": [8, [3, 4]]}` | counts 3 and 4 of every 8 |
+| `{"residue": [1, [0]]}` | every pulse, for what a lane plays; every count, anywhere else |
 | `{"fixed": [0, 6, 10], "steps": 16}` | 0, 6, 10 of 16 steps |
 | `{"cells": [3, 3, 2]}` | cells of 3 + 3 + 2 |
 | `{"union": [{"ref": "a"}, {"residue": [5, [1]]}]}` | *a* or (count 1 of every 5) |

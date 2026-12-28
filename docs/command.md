@@ -165,6 +165,7 @@ groovespec page density.json > density.html
 - **Parts** has a row for each lane, with its pulse and whatever else the spec says of it.
 - **Arrangement** has the entries in order. Their bars are counted through the whole piece, as `--bars` of `show` counts them. <!-- [verified: CommandPage.TheArrangementIsInOrder] -->
 - **Density** is there where the spec has a `grid`. Each cell has its chance in figures, with `none` for `"0/1"` and `all` for `"1/1"`. The shading is as high as the chance, and slopes where it moves. <!-- [verified: CommandPage.TheDensityTableIsTheGrid] -->
+  A table with more entries than a sheet of paper has room for is printed in pieces, one under another, each with the names of the lanes. <!-- [verified: CommandPage.ADensityTableTooWideForPaperIsPrintedInPieces] -->
 - **Passages** has each lane's rules in words, such as "5 in 16, spread evenly". A spec without passages has them under "What it plays". <!-- [verified: CommandPage.EveryRuleHasItsWords] -->
   Beside them its hits are drawn, eight bars to a row. A solid mark sounds. A hollow one is in the lane's pattern and silent there, through a chance, a break, or a lane that fills in or thins out. <!-- [verified: CommandPage.TheHitsAreThoseThatAreHeard] -->
 - Each playing of a passage that sounds different is drawn once, under the numbers of the entries that sound so. <!-- [verified: CommandPage.PlayingsThatSoundAlikeAreDrawnOnce] -->

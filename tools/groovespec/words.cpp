@@ -54,10 +54,14 @@ std::string wordsOf(const Accent& a) {
   return a.pattern ? command::wordsOf(*a.pattern) : "the start of each " + escaped(a.level);
 }
 
-std::string changes(const std::vector<Then>& then, const std::string& before) {
+// Of what a lane plays. A pattern may be of the steps of a scale too, and only here is it known to be of pulses.
+std::string playedOn(const Pattern& p) { return p == Pattern::residue(1, {0}) ? "every pulse" : command::wordsOf(p); }
+std::string scaleOf(const Pattern& p) { return "the scale " + command::wordsOf(p); }
+
+std::string changes(const std::vector<Then>& then, std::string (*words)(const Pattern&)) {
   if (then.empty()) return "";
   std::string out;
-  for (const Then& t : then) out += "\n<li>from bar " + std::to_string(t.bar + 1) + ": " + before + command::wordsOf(t.pattern) + "</li>";
+  for (const Then& t : then) out += "\n<li>from bar " + std::to_string(t.bar + 1) + ": " + words(t.pattern) + "</li>";
   return "\n<ul>" + out.substr(1) + "</ul>";
 }
 
@@ -117,7 +121,9 @@ std::string wordsOf(const Pattern& p) {
   const auto number = [&](std::size_t i) { return std::to_string(p.ints().at(i)); };
   switch (p.op()) {
     case Op::Euclid: return number(0) + " in " + number(1) + ", spread evenly";
-    case Op::Residue: return (p.list().empty() ? "no count" : (p.list().size() == 1 ? "count " : "counts ") + listed(texts(p.list()))) + " of every " + number(0);
+    case Op::Residue:
+      if (p == Pattern::residue(1, {0})) return "every count";
+      return (p.list().empty() ? "no count" : (p.list().size() == 1 ? "count " : "counts ") + listed(texts(p.list()))) + " of every " + number(0);
     case Op::Cells: return "cells of " + joined(texts(p.list()), " + ");
     case Op::Fixed: return (p.list().empty() ? "none" : joined(texts(p.list()), ", ")) + " of " + number(0) + (p.ints()[0] == 1 ? " step" : " steps");
     case Op::Union: return joined(parts(p.operands()), " or ");
@@ -151,11 +157,11 @@ std::string wordsOf(const Meter& meter) {
 }
 
 std::string wordsOf(const Play& play) {
-  std::string out = "<b>Plays</b> " + wordsOf(play.pattern);
+  std::string out = "<b>Plays</b> " + playedOn(play.pattern);
   std::vector<std::string> accents;
   for (const Accent& a : play.accents) accents.push_back(wordsOf(a));
   if (!accents.empty()) out += (accents.size() == 1 ? "; accent on " : "; strongest accent on ") + joined(accents, ", then on ");
-  return out + changes(play.then, "");
+  return out + changes(play.then, playedOn);
 }
 
 std::string wordsOf(const Process& p) {
@@ -186,7 +192,7 @@ std::string wordsOf(const Choice& c, const Lane& lane) {
     for (const Choice::Place& place : c.where) each.push_back(name(place.use) + " on " + wordsOf(place.in));
     out += ": " + joined(each, "; ") + "; else " + name(c.otherwise);
   }
-  return out + changes(c.then, "the scale ");
+  return out + changes(c.then, scaleOf);
 }
 
 std::string wordsOf(const Law& law, const Lane& lane) {
@@ -207,7 +213,7 @@ std::string wordsOf(const Law& law, const Lane& lane) {
   if (law.loop) out += "; in a loop of " + counted(*law.loop, "bar");
   if (law.again) out += *law.again == Law::Again::Repeat ? "; the same choices each time the passage plays" : "; chosen anew each time the passage plays";
   if (!law.like.empty()) out += "; chosen as in passage " + escaped(law.like);
-  return out + changes(law.then, "the scale ");
+  return out + changes(law.then, scaleOf);
 }
 
 }  // namespace groovespec::command

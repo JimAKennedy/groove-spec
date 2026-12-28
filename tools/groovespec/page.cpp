@@ -61,7 +61,11 @@ th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.9rem 0.4rem 0;
 tr { break-inside: avoid; }
 thead th { font-size: 0.8125rem; color: var(--quiet); }
 .strip { display: flex; margin-bottom: 1rem; }
-.block { min-width: 2.25rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--ink); padding: 0.4rem 0.5rem; }
+.block { display: flex; flex-wrap: wrap; row-gap: 1rem; height: 2.4rem; overflow: clip; white-space: pre; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--ink); padding: 0.4rem 0.5rem; }
+.block b { flex: none; min-width: 0.75rem; }
+/* Where there is no room for some of the name, it goes to a second line, which is not shown. */
+.block span { flex: 1 1 1.5rem; width: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sheets { display: none; }
 .cell { position: relative; min-width: 6rem; height: 3.4rem; padding: 0; border: 1px solid var(--line); }
 .cell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cell polygon { fill: var(--shade); }
@@ -72,7 +76,11 @@ thead th { font-size: 0.8125rem; color: var(--quiet); }
   .strip { flex-wrap: wrap; }
   .wide { display: contents; }
   .cell { min-width: 3rem; }
-  #density, .stretch + .stretch, .playing + .playing > .stretch { break-inside: avoid; }
+  #density th { overflow-wrap: anywhere; }
+  .screen { display: none; }
+  .sheets { display: block; }
+  .sheets table { break-inside: avoid; margin-bottom: 1rem; }
+  #density:not(:has(.sheets)), .stretch + .stretch, .playing + .playing > .stretch { break-inside: avoid; }
   .key { break-inside: avoid; }
 }
 )css";
@@ -188,7 +196,7 @@ std::string arrangement(const Performance& p, const std::vector<Counted>& all) {
     const PlacedPassage& entry = p.arrangement[i];
     const std::string at = std::to_string(i + 1), name = escaped(entry.passage);
     const auto width = std::max<std::int64_t>(1, static_cast<std::int64_t>(length(entry) / longest * 1000));
-    strip += "<div class=\"block\" style=\"flex: " + std::to_string(width) + " 1 0\">" + element("b", "", at) + " " + name + "</div>";
+    strip += "<div class=\"block\" style=\"flex: " + std::to_string(width) + " 1 0\">" + element("b", "", at) + element("span", "", " " + name) + "</div>";
     rows += element("tr", "", element("th", "", at) + element("td", "passage", name) + element("td", "units", all[i].units) + element("td", "start", number(entry.start)) + element("td", "notes", number(entry.length))) + "\n";
   }
   // The table says all that the strip does.
@@ -206,30 +214,54 @@ std::string density(const Document& d) {
   std::map<std::string, std::set<std::string>> played;  // the lanes of each passage
   for (const Passage& passage : d.passages)
     for (const Play& play : passage.plays) played[passage.name].insert(play.lane);
-  std::string head = element("th", "", "Lane");
-  for (std::size_t e = 0; e < d.arrangement.size(); ++e) {
-    head += element("th", "", std::to_string(e + 1) + " " + escaped(d.arrangement[e].passage));
-  }
-  std::string rows;
+  const std::size_t entries = d.arrangement.size();
+  std::size_t longest = 5;  // of the figures, in characters
+  std::vector<std::string> heads;
+  for (std::size_t e = 0; e < entries; ++e) heads.push_back(element("th", "", std::to_string(e + 1) + " " + escaped(d.arrangement[e].passage)));
+  std::vector<std::vector<std::string>> rows;
   for (const Grid::Row& row : d.grid->rows) {
-    std::string cells = element("th", "", escaped(row.lane));
+    std::vector<std::string> cells;
     for (std::size_t e = 0; e < row.cells.size(); ++e) {
       const bool plays = played[d.arrangement[e].passage].count(row.lane) != 0;
       std::string cell;
       if (row.cells[e]) {
         const Chance from = row.cells[e]->keep, to = row.cells[e]->to.value_or(from);
+        longest = std::max({longest, figures(from).size(), figures(to).size()});
         cell = "<svg viewBox=\"0 0 1000 1000\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><polygon points=\"0,1000 0," + height(from) + " 1000," + height(to) + " 1000,1000\"/></svg>" +
                element("b", "", figures(from) + (row.cells[e]->to ? " → " + figures(to) : ""));
       } else if (plays) {
         cell = element("span", "", "as written");
       }
       if (!plays) cell += element("span", "", "not played here");
-      cells += element("td", "cell", cell);
+      cells.push_back(element("td", "cell", cell));
     }
-    rows += element("tr", "", cells) + "\n";
+    rows.push_back(std::move(cells));
+  }
+  // The columns of some entries, `from` and those before `to`.
+  const auto table = [&](std::size_t from, std::size_t to) {
+    const auto row = [&](const std::string& lane, const std::vector<std::string>& cells) {
+      std::string out = element("th", "", lane);
+      for (std::size_t e = from; e < to; ++e) out += cells[e];
+      return element("tr", "", out);
+    };
+    std::string body;
+    for (std::size_t r = 0; r < rows.size(); ++r) body += row(escaped(d.grid->rows[r].lane), rows[r]) + "\n";
+    return "<table><thead>" + row("Lane", heads) + "</thead>\n<tbody>" + body + "</tbody></table>";
+  };
+  std::string all = wide("Density", table(0, entries));
+  // Paper does not scroll. So many columns fit on a sheet, at 10 pixels a character and 16 beside them, and leave room for the lanes.
+  const std::size_t fit = 560 / (10 * longest + 16), sheets = (entries + fit - 1) / fit;
+  if (sheets > 1) {
+    std::string pieces;
+    for (std::size_t i = 0, from = 0; i < sheets; ++i) {
+      const std::size_t to = from + entries / sheets + (i < entries % sheets ? 1 : 0);
+      pieces += table(from, to) + "\n";
+      from = to;
+    }
+    all = element("div", "screen", all) + "\n" + element("div", "sheets", pieces) + "\n";
   }
   return section("density", "Density",
-                 wide("Density", "<table><thead>" + element("tr", "", head) + "</thead>\n<tbody>" + rows + "</tbody></table>") +
+                 all +
                      "<p class=\"note\">How likely each hit of a lane is to sound in each entry. The shading rises with the chance, and slopes where it moves. " +
                      (d.grid->again == Law::Again::Redraw ? "Which ones do is chosen anew each time a passage plays." : "Which ones do is the same each time a passage plays.") + "</p>\n");
 }

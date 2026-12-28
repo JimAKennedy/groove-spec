@@ -22,6 +22,7 @@ const SPECS = {
   gathering: example("pieces/gathering"),
   club: example("pieces/club"),
   hymn: example("ancient-greek-and-byzantine-as-modes/04-delphic-hymn"),
+  field: example("xenakis-studies/02-achorripsis-196-cells"),  // a grid of 28 entries
   drawn: example("specs/drawn"),  // no arrangement
   markup: JSON.stringify({
     schemaVersion: 7, title: markup, comment: markup,
@@ -73,11 +74,20 @@ for (const colorScheme of ["light", "dark"])
       forEach(Object.entries(SPECS), ([name, spec]) =>
         check(name, pageOf(spec), { colorScheme, viewport: { width, height: 800 } }, async (page) => {
           if (name === "markup") assert.equal(await page.title(), markup);
+          // The number of each entry in the strip, whole, however little room its name has.
+          assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".block")].filter((block) => {
+            const text = document.createRange();
+            text.selectNodeContents(block.querySelector("b"));
+            const { left, right } = text.getBoundingClientRect(), its = block.getBoundingClientRect();
+            // What ends in "…" may lose the end of the number to it, though there is room for the number alone.
+            const shortened = getComputedStyle(block).textOverflow === "ellipsis" && block.scrollWidth > block.clientWidth;
+            return shortened || left < its.left || right > its.right - 1;
+          }).map((block) => block.textContent)), [], `${name}: numbers cut in the strip`);
         })));
 
 // What a printed page keeps whole wherever a sheet has room for it: a lane with its rules and its hits, the lanes of a
 // row of bars but for the first, a table's row, the whole of the densities, and a heading with what it heads.
-const WHOLE = ["#density", "tbody tr", ".row", ".stretch + .stretch", ".playing + .playing > .stretch:first-child"];
+const WHOLE = ["#density:not(:has(.sheets))", ".sheets table", "tbody tr", ".row", ".stretch + .stretch", ".playing + .playing > .stretch:first-child"];
 
 /** Prints a page from `above` pixels down, and gives each block that is on two sheets though it would fit on one. */
 async function cutInPrint(html, above) {
@@ -100,7 +110,7 @@ async function cutInPrint(html, above) {
       };
       const blocks = document.querySelectorAll(whole.join());
       for (const block of blocks) {
-        if (block.getBoundingClientRect().height > 850) continue;
+        if (!block.checkVisibility() || block.getBoundingClientRect().height > 850) continue;
         block.style.position = "relative";
         const within = block.tagName === "TR" ? block.cells[0] : block;
         within.style.position = "relative";
@@ -109,7 +119,7 @@ async function cutInPrint(html, above) {
       }
       // A heading, and the first line of what it heads.
       for (const heading of document.querySelectorAll("h2, h3, .heads")) {
-        const next = heading.nextElementSibling;
+        const next = [...heading.parentElement.children].find((each) => heading.compareDocumentPosition(each) & Node.DOCUMENT_POSITION_FOLLOWING && getComputedStyle(each).display !== "none");
         for (const [each, end] of [[heading, "top"], [next, "bottom"]]) {
           const first = end === "bottom" ? next.querySelector(".heads, thead th, .strip, li") ?? next : each;
           first.style.position = "relative";
@@ -142,12 +152,31 @@ async function cutInPrint(html, above) {
 test("a printed page cuts nothing in two that fits on a sheet", async () => {
   // The space above moves everything against the edges of the sheets.
   const all = [];
-  await forEach(["gathering", "club", "hymn", "drawn"].flatMap((name) => [0, 150, 300, 450, 600, 750].map((above) => [name, above])), async ([name, above]) => {
+  await forEach(["gathering", "club", "hymn", "field", "drawn"].flatMap((name) => [0, 150, 300, 450, 600, 750].map((above) => [name, above])), async ([name, above]) => {
     const { sheets, cut } = await cutInPrint(pageOf(SPECS[name]), above);
     all.push(...cut.map((block) => `${name}, ${above} down, ${block}`));
     assert.ok(name === "drawn" || sheets > 2, `${name} is on ${sheets}`);
   });
   assert.deepEqual(all, []);
+});
+
+test("nothing of a printed page is off the side of the paper", async () => {
+  await forEach(Object.entries(SPECS), async ([name, spec]) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.setContent(pageOf(spec));
+      const cells = () => page.evaluate(() => [...document.querySelectorAll("#density td")].filter((each) => each.checkVisibility()).map((each) => each.textContent).sort());
+      const onScreen = await cells();
+      await page.emulateMedia({ media: "print" });
+      await page.setViewportSize({ width: 600, height: 960 });  // A4 with margins of an inch
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("main *")].filter((each) => each.checkVisibility() && each.getBoundingClientRect().right > innerWidth + 1)
+        .map((each) => `${each.closest("section")?.id}: ${each.tagName} ${each.textContent.slice(0, 40)}`).slice(0, 5)), [], name);
+      assert.deepEqual(await cells(), onScreen, `${name}: the densities`);
+    } finally {
+      await context.close();
+    }
+  });
 });
 
 test("the check of a page finds what it is for", async () => {
