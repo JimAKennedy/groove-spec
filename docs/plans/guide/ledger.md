@@ -464,8 +464,9 @@ would refuse every citation that S03 has yet to mend.
 **Depends:** M014/S01
 **Waited for:** the owner's copies of the works in `M014-downloads.md`; they were in place on 2026-12-28, and the owner accepted the 2007 preprint of Demaine and others
 **Validation:** format, doc-discipline, references, guide
+**Plan:** M014-S02-plan.md
 **Evidence:** evidence/M014-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

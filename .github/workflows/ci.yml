@@ -73,6 +73,8 @@ jobs:
         run: jk-standards all
       - name: No public name or option goes undocumented
         run: python3 tools/check_documented.py
+      - name: Every work on the page of references says how it was checked
+        run: python3 tools/check_references.py
 
   # gitleaks over the full history, so every commit on a branch is scanned,
   # not just its tip.

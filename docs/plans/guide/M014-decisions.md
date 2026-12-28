@@ -37,3 +37,8 @@ and every choice made on the owner's behalf.
 - **Decision:** Haynes (2009), and the works proposed for chapters 2 and 7, have no entry yet — **Why:** nothing cites them. S03 adds each with the claim it bears.
 - **Decision:** the two dead links to Goldsmiths went in S01, with the lists they stood in — **Why:** the entries needed an address, and the university's present site has both papers. S02 still opens and compares them.
 - **Decision:** the README's list of documents names the references — **Why:** someone who reads on GitHub does not see the site's notice.
+
+## 2026-12-28 — planning M014/S02
+
+- **Decision:** a verdict says whether the whole work, a part of it or only a record of it was opened — **Why:** the slice asks for it, and "checked" alone would hide the difference.
+- **Decision:** S02 checks the work and its subject, and S03 whether each claim is on the page it is cited from — **Why:** they fail in different ways, and the page of references says which one its verdict means.

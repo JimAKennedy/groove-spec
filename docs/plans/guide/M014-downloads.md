@@ -68,7 +68,7 @@ These are books or theses with no free copy that we know of. Without them, each 
 |---|---|---|
 | Xenakis, *Formalized Music*, revised edition, 1992 | 197 | [X], the article on sieves |
 | The same | 230–231 | Besada 2022 |
-| Squibbs, on the sketch for *Mists* | not given | Besada 2022, §6.3, and Exarchos's thesis |
+| Squibbs, "Some Observations on Pitch, Texture, and Form in Xenakis' *Mists*", 2002 | 91–108 | Besada 2022, §6.3 |
 | Mathiesen, Solomon, Palisca and Cosgrove, on the Seikilos epitaph | not given | Wikipedia |
 
 ## 5. Software, standards and their licences
