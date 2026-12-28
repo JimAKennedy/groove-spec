@@ -11,15 +11,15 @@ class: gated
 - [x] Task 1 — A check of the citations that jk-standards cannot see
 - [x] Task 2 — A weekly report of the links that have died
 - [x] Task 3 — Drift rules that tie the studies to the references
-- [ ] Task 4 — A page on how to cite a work, and the slice closed
+- [x] Task 4 — A page on how to cite a work, and the slice closed
 
 ## Definition of Done
 
-- [ ] CI refuses a work named in a document, a spec, a case or a comment that has no entry, an entry without a verdict, and an entry that nothing cites, and each has been seen to fail
-- [ ] That check uses no network, and an exception to it carries its reason in the same place
-- [ ] Each week a report says which links no longer lead to a page, telling a site that refuses scripts from a page that is gone. It blocks nothing
-- [ ] The drift map ties the references to the examples and cases that cite them, so that a new study cannot arrive without its sources
-- [ ] A page says how to add a citation and what counts as having checked it
+- [x] CI refuses a work named in a document, a spec, a case or a comment that has no entry, an entry without a verdict, and an entry that nothing cites, and each has been seen to fail
+- [x] That check uses no network, and an exception to it carries its reason in the same place
+- [x] Each week a report says which links no longer lead to a page, telling a site that refuses scripts from a page that is gone. It blocks nothing
+- [x] The drift map ties the references to the examples and cases that cite them, so that a new study cannot arrive without its sources
+- [x] A page says how to add a citation and what counts as having checked it
 
 ## Validation
 

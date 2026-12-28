@@ -514,21 +514,21 @@ would refuse every citation that S03 has yet to mend.
 **Validation:** format, doc-discipline, references, guide
 **Plan:** M014-S04-plan.md
 **Evidence:** evidence/M014-S04.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] CI refuses a work named in a document, a spec, a case or a comment that has no entry, an entry without a verdict, and an entry that nothing cites, and each has been seen to fail
-- [ ] That check uses no network, and an exception to it carries its reason in the same place
-- [ ] Each week a report says which links no longer lead to a page, telling a site that refuses scripts from a page that is gone. It blocks nothing
-- [ ] The drift map ties the references to the examples and cases that cite them, so that a new study cannot arrive without its sources
-- [ ] A page says how to add a citation and what counts as having checked it
+- [x] CI refuses a work named in a document, a spec, a case or a comment that has no entry, an entry without a verdict, and an entry that nothing cites, and each has been seen to fail
+- [x] That check uses no network, and an exception to it carries its reason in the same place
+- [x] Each week a report says which links no longer lead to a page, telling a site that refuses scripts from a page that is gone. It blocks nothing
+- [x] The drift map ties the references to the examples and cases that cite them, so that a new study cannot arrive without its sources
+- [x] A page says how to add a citation and what counts as having checked it
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG70 | A check finds the citations that jk-standards cannot see | `tools/`, `.jk/validations.yml`, `.github/workflows/` | Token `references`, seen failing on each fault | `open` |
-| GG71 | A weekly report of links that have died | `.github/workflows/`, `tools/` | A run of it by hand, on a dead link and on one that answers 403 | `open` |
-| GG72 | Drift rules for the references (the owner's request) | `.github/docs-drift-map.yml` | Check `doc-drift`, seen failing on a study added without them | `open` |
+| GG70 | A check finds the citations that jk-standards cannot see | `tools/`, `.jk/validations.yml`, `.github/workflows/` | Token `references`, seen failing on each fault | `done` |
+| GG71 | A weekly report of links that have died | `.github/workflows/`, `tools/` | A run of it by hand, on a dead link and on one that answers 403 | `done` |
+| GG72 | Drift rules for the references (the owner's request) | `.github/docs-drift-map.yml` | Check `doc-drift`, seen failing on a study added without them | `done` |
 | GG73 | Fetching every link in the blocking checks. **Accepted:** sites refuse scripts and go down for reasons that say nothing of a citation, and such a gate gets switched off | — | The skill `research-provenance` of jk-standards | `accepted` |
 
 ## Milestone M007 — Anyone can write a piece, or build an engine

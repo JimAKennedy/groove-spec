@@ -10,7 +10,7 @@ says what a rhythm is; any engine that supports it can perform it.
 - [The programs](docs/command.md): check a spec, see what it plays, and turn it into MIDI
 - [Using the library](docs/library.md): play specs in your own engine
 - [From JavaScript](docs/javascript.md): the same in a web page or under Node
-- [References](docs/references.md): the published works that the music theory here is taken from, and what is ours
+- [References](docs/references.md): the published works that the music theory here is taken from, and what is ours. [How to cite a work](docs/citing.md) says how to add one
 
 What exists:
 

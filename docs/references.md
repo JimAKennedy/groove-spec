@@ -11,7 +11,7 @@ experimental purposes. It may be misunderstood or out of date, so rely on the wo
 Each entry says what we cite the work for, and ends with how it was checked. **Checked on** a date means that we opened the work that
 day, compared its authors, title, year and place with the entry, and saw that it treats what we cite it for. It does not mean that every page was read. An entry says when only
 a part of the work was opened, or only a record of it. A work that we did not open is under
-[known only through another work](#known-only-through-another-work).
+[known only through another work](#known-only-through-another-work). [How to cite a work](citing.md) says how to add an entry.
 
 ## Even rhythms
 
