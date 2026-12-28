@@ -398,7 +398,7 @@ to them. S01 is of use alone: it says what a piece is made of and how it is laid
 **Vision:** A reader of anything in this repository can tell what is taken from published work and from where, can open that work, and
 will find that it says what we say it does. Every page of the site says that it is unfinished and experimental.
 **Branch:** milestone/M014-everything-we-cite
-**Status:** in-progress
+**Status:** done
 **Demo:** A reader opens any page of the site, sees the notice, follows it to the references, and from there opens a work and finds
 the page that a chapter cites. A citation with no entry, or an entry nobody has checked, is then added on purpose, and CI refuses it.
 
