@@ -9,16 +9,16 @@ class: gated
 ## Task status
 
 - [x] Task 1 — A check that refuses an entry without a verdict, and a verdict for every work
-- [ ] Task 2 — The survey of other systems, checked at its sources and linked, and the slice closed
+- [x] Task 2 — The survey of other systems, checked at its sources and linked, and the slice closed
 
 ## Definition of Done
 
-- [ ] Every entry has been compared with the work itself, in the owner's stored copy wherever there is one: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
-- [ ] Every entry records its verdict, the date, what was opened, and whether that was the work, a part of it or only a record of it
-- [ ] Every entry's link leads to the work or, where that cannot be opened, says what it leads to. The two dead links to Goldsmiths are replaced
-- [ ] No entry is cited as read that was not. One known through another work is cited as quoted there
-- [ ] Every system in the survey of §9 is linked, with its licence and description checked at its own source on a date given
-- [ ] No text or figure of a work, and no copy of one, is added to the repository
+- [x] Every entry has been compared with the work itself, in the owner's stored copy wherever there is one: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
+- [x] Every entry records its verdict, the date, what was opened, and whether that was the work, a part of it or only a record of it
+- [x] Every entry's link leads to the work or, where that cannot be opened, says what it leads to. The two dead links to Goldsmiths are replaced
+- [x] No entry is cited as read that was not. One known through another work is cited as quoted there
+- [x] Every system in the survey of §9 is linked, with its licence and description checked at its own source on a date given
+- [x] No text or figure of a work, and no copy of one, is added to the repository
 
 ## Validation
 

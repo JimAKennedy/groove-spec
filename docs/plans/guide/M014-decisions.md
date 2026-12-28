@@ -42,3 +42,9 @@ and every choice made on the owner's behalf.
 
 - **Decision:** a verdict says whether the whole work, a part of it or only a record of it was opened — **Why:** the slice asks for it, and "checked" alone would hide the difference.
 - **Decision:** S02 checks the work and its subject, and S03 whether each claim is on the page it is cited from — **Why:** they fail in different ways, and the page of references says which one its verdict means.
+
+## 2026-12-28 — executing M014/S02
+
+- **Decision:** the row of small Euclidean libraries left the survey — **Why:** it named none, so there was nothing to link or check, and its verdict was to ignore them.
+- **Decision:** the survey says which licenses were not checked: SoundFont 2, DLS, Live Sets, MIDI 2.0 and MPE — **Why:** they are read for ideas and nothing would be copied from them. Saying so is truer than the "proprietary" and "various" that stood there.
+- **Decision:** the works that the survey's own sources cite, such as Witek's, got no entry — **Why:** what the row says is what the tool's own source says of itself.

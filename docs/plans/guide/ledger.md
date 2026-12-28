@@ -466,23 +466,23 @@ would refuse every citation that S03 has yet to mend.
 **Validation:** format, doc-discipline, references, guide
 **Plan:** M014-S02-plan.md
 **Evidence:** evidence/M014-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every entry has been compared with the work itself, in the owner's stored copy wherever there is one: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
-- [ ] Every entry records its verdict, the date, what was opened, and whether that was the work, a part of it or only a record of it
-- [ ] Every entry's link leads to the work or, where that cannot be opened, says what it leads to. The two dead links to Goldsmiths are replaced
-- [ ] No entry is cited as read that was not. One known through another work is cited as quoted there
-- [ ] Every system in the survey of §9 is linked, with its licence and description checked at its own source on a date given
-- [ ] No text or figure of a work, and no copy of one, is added to the repository
+- [x] Every entry has been compared with the work itself, in the owner's stored copy wherever there is one: that it exists, its authors, title, year and place of publication, and that its subject can bear what it is cited for
+- [x] Every entry records its verdict, the date, what was opened, and whether that was the work, a part of it or only a record of it
+- [x] Every entry's link leads to the work or, where that cannot be opened, says what it leads to. The two dead links to Goldsmiths are replaced
+- [x] No entry is cited as read that was not. One known through another work is cited as quoted there
+- [x] Every system in the survey of §9 is linked, with its licence and description checked at its own source on a date given
+- [x] No text or figure of a work, and no copy of one, is added to the repository
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG64 | Every reference is audited against the work it names (the owner's request) | `docs/references.md` | Token `references`, which refuses an entry without a verdict; the record of what was opened, in the evidence | `open` |
-| GG75 | The works are checked offline, from the copies the owner stored (the owner's request) | `docs/references.md` | The evidence names the file and its SHA-256 for each work that was opened | `open` |
-| GG65 | Links that no longer lead anywhere are replaced | `docs/references.md`, `examples/` | The record of each link opened, in the evidence | `open` |
-| GG66 | The survey of other systems is checked again and linked | `docs/language-design.md` | The record of each source opened, in the evidence | `open` |
+| GG64 | Every reference is audited against the work it names (the owner's request) | `docs/references.md` | Token `references`, which refuses an entry without a verdict; the record of what was opened, in the evidence | `done` |
+| GG75 | The works are checked offline, from the copies the owner stored (the owner's request) | `docs/references.md` | The evidence names the file and its SHA-256 for each work that was opened | `done` |
+| GG65 | Links that no longer lead anywhere are replaced | `docs/references.md`, `examples/` | The record of each link opened, in the evidence | `done` |
+| GG66 | The survey of other systems is checked again and linked | `docs/language-design.md` | The record of each source opened, in the evidence | `done` |
 
 ### Slice M014/S03 — Every claim is what its source says
 
