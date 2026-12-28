@@ -574,23 +574,23 @@ colours that it takes.
 **Validation:** format, doc-discipline, references, conformance, wasm, guide
 **Plan:** M015-S01-plan.md
 **Evidence:** evidence/M015-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Astro and Starlight build the site from the same files in `docs/`, which still read as plain Markdown on GitHub, and every address that the published site has today still leads to the same page and heading
-- [ ] Every page has the list of chapters, its own contents, the search and the switch between light and dark, and all can be used with the keyboard and on a phone
-- [ ] The search finds a word in a chapter and in the references, and asks nothing of any other site
-- [ ] The notice, the live specs, the exercises, the empty page, the references, the release described and the licences are all there, and every test of the guide that is not about the old frame passes unchanged
-- [ ] A page can still load nothing from another site and send nothing to one, and a test fails when the policy is loosened or a script that it does not name is added
-- [ ] Every licence among the packages is one that we accept by name, with the reason written down, and the notices have those of all that is served, the fonts among them
+- [x] Astro and Starlight build the site from the same files in `docs/`, which still read as plain Markdown on GitHub, and every address that the published site has today still leads to the same page and heading
+- [x] Every page has the list of chapters, its own contents, the search and the switch between light and dark, and all can be used with the keyboard and on a phone
+- [x] The search finds a word in a chapter and in the references, and asks nothing of any other site
+- [x] The notice, the live specs, the exercises, the empty page, the references, the release described and the licences are all there, and every test of the guide that is not about the old frame passes unchanged
+- [x] A page can still load nothing from another site and send nothing to one, and a test fails when the policy is loosened or a script that it does not name is added
+- [x] Every licence among the packages is one that we accept by name, with the reason written down, and the notices have those of all that is served, the fonts among them
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG77 | The site is built with Astro and Starlight, as Poly's is (the owner's request) | `web/site/`, `tools/check_guide.py` | Token `guide`; every address of the site published before it opened on the new one | `open` |
-| GG78 | A search (the owner's answer) | `web/site/` | Token `guide`, a word searched for with every request written down | `open` |
-| GG79 | The page policy holds with Starlight's scripts | `web/site/` | Token `guide`, seen failing on an added script and on a request to another site | `open` |
-| GG80 | The licences of what is new | `web/site/` | Token `guide`, seen failing on a package whose licence is not accepted | `open` |
+| GG77 | The site is built with Astro and Starlight, as Poly's is (the owner's request) | `web/site/`, `tools/check_guide.py` | Token `guide`; every address of the site published before it opened on the new one | `done` |
+| GG78 | A search (the owner's answer) | `web/site/` | Token `guide`, a word searched for with every request written down | `done` |
+| GG79 | The page policy holds with Starlight's scripts | `web/site/` | Token `guide`, seen failing on an added script and on a request to another site | `done` |
+| GG80 | The licences of what is new | `web/site/` | Token `guide`, seen failing on a package whose licence is not accepted | `done` |
 
 ### Slice M015/S02 — The look
 
@@ -598,7 +598,7 @@ colours that it takes.
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Plan:** M015-S02-plan.md
 **Evidence:** evidence/M015-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

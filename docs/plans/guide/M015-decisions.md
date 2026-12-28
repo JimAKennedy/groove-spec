@@ -23,3 +23,10 @@ Append-only. One section per planning or execution session.
 - **Q:** When does the owner look, after S02 and again after S03, or once at the end? — **A:** Two stops, as recommended.
 - **Decision:** the five scripts that Starlight writes into a page are named by hand and not by whatever the build finds — **Why:** a list made by the build would let in any script, and prove nothing.
 - **Deferred:** the approval of the site's look waits at `M015/S02` task 3, and that of the page of a spec at `M015/S03` task 2 — **Why:** only the owner can say, and on real pages.
+
+## 2026-12-28 — executing M015/S01
+
+- **Decision:** the site has a page of its own for an address that is not there — **Why:** Starlight's has no list of chapters and no way on.
+- **Decision:** the titles of two pages in the browser's tab are now those at the head of the page, "Write grooves as text" and "Your own spec" — **Why:** Starlight has one title for both. The list of chapters still says "Empty page".
+- **Decision:** what Starlight does badly is mended on our side: a dark page without JavaScript, a search button whose name leaves out its keys, and errors where the browser keeps nothing — **Why:** the old site had none of these faults. The build stops when Starlight no longer writes what is mended.
+- **Decision:** the site has a small plain icon, three bars — **Why:** Starlight's pages ask for one, and a page that asks for a missing file fails our tests. It is not a logo.

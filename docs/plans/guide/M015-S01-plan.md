@@ -12,16 +12,16 @@ class: gated
 
 - [x] Task 1 — The packages, and the licences they come under
 - [x] Task 2 — The site is built with Starlight
-- [ ] Task 3 — The policy and the search are held to what they may do, and the slice closed
+- [x] Task 3 — The policy and the search are held to what they may do, and the slice closed
 
 ## Definition of Done
 
-- [ ] Astro and Starlight build the site from the same files in `docs/`, which still read as plain Markdown on GitHub, and every address that the published site has today still leads to the same page and heading
-- [ ] Every page has the list of chapters, its own contents, the search and the switch between light and dark, and all can be used with the keyboard and on a phone
-- [ ] The search finds a word in a chapter and in the references, and asks nothing of any other site
-- [ ] The notice, the live specs, the exercises, the empty page, the references, the release described and the licences are all there, and every test of the guide that is not about the old frame passes unchanged
-- [ ] A page can still load nothing from another site and send nothing to one, and a test fails when the policy is loosened or a script that it does not name is added
-- [ ] Every licence among the packages is one that we accept by name, with the reason written down, and the notices have those of all that is served, the fonts among them
+- [x] Astro and Starlight build the site from the same files in `docs/`, which still read as plain Markdown on GitHub, and every address that the published site has today still leads to the same page and heading
+- [x] Every page has the list of chapters, its own contents, the search and the switch between light and dark, and all can be used with the keyboard and on a phone
+- [x] The search finds a word in a chapter and in the references, and asks nothing of any other site
+- [x] The notice, the live specs, the exercises, the empty page, the references, the release described and the licences are all there, and every test of the guide that is not about the old frame passes unchanged
+- [x] A page can still load nothing from another site and send nothing to one, and a test fails when the policy is loosened or a script that it does not name is added
+- [x] Every licence among the packages is one that we accept by name, with the reason written down, and the notices have those of all that is served, the fonts among them
 
 ## Validation
 
