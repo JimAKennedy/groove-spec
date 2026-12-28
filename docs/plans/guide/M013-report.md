@@ -5,7 +5,7 @@ class: gated
 # M013 — report: A spec can be read as a page
 
 Written at the review gate of `/jk:auto`, from the ledger, git and the decisions file, on branch
-`milestone/M013-a-spec-as-a-page` at `a7673f0`. The next step is a person reading it and choosing whether
+`milestone/M013-a-spec-as-a-page` at `fb56320`. The next step is a person reading it and choosing whether
 to run `/jk:ship`.
 
 ## M013 — A spec can be read as a page
@@ -45,36 +45,36 @@ Ledger: `docs/plans/guide/ledger.md`
 
 ### Validation
 
-Every token, run on `a7673f0` with a clean tree. `fixtures`, `schema`, `examples` and `random` are not tokens of these slices, and were run too.
+Every token, run on `fb56320` with a clean tree. `fixtures`, `schema`, `examples` and `random` are not tokens of these slices, and were run too.
 
 | Token | Result |
 |---|---|
 | `format` | exit 0 |
 | `doc-discipline` | exit 0 |
-| `unit` | exit 0: 100% tests passed out of 364 |
-| `asan` | exit 0: 100% tests passed out of 364 |
-| `gcc` | exit 0: 100% tests passed out of 364 |
-| `wasm` | exit 0: 100% tests passed out of 365 |
+| `unit` | exit 0: 100% tests passed out of 365 |
+| `asan` | exit 0: 100% tests passed out of 365 |
+| `gcc` | exit 0: 100% tests passed out of 365 |
+| `wasm` | exit 0: 100% tests passed out of 366 |
 | `fixtures` | exit 0: tests/fixtures/euclid.json is up to date tests/fixtures/sieves.json is up to date |
 | `schema` | exit 0: check_schema: 50 examples, 33 documents and 2266 cases checked |
 | `conformance` | exit 0: run_conformance: 2266 cases passed, and 57 specs of the guide compare_command: 2381 cases agree |
 | `examples` | exit 0: 100% tests passed out of 1 |
-| `random` | exit 0: compare_random: 12000 specs, 0 differ; 4721 performs, 2396 malformed, 1780 missing-capability, 1218 unknown-name, 851 invalid-argument, 430 passage-length, 392 unsupported, 186 circular-name, 26 period-too-long |
-| `guide` | exit 0: ℹ pass 51 ℹ fail 0 |
+| `random` | exit 0: compare_random: 12000 specs, 0 differ; 4780 performs, 2388 malformed, 1779 missing-capability, 1229 unknown-name, 846 invalid-argument, 404 unsupported, 367 passage-length, 172 circular-name, 35 period-too-long |
+| `guide` | exit 0: ℹ pass 52 ℹ fail 0 |
 
 CI has not run on these commits, and the branch has not been pushed. The push that opens the pull request runs it, on Linux, macOS
 and Windows.
 
 ### To look at twice
 
-- **A density table too wide for the paper loses its last columns in print, and nothing says so.** Found after the owner's approval, on
-  `examples/xenakis-studies/02-achorripsis-196-cells.json`, which has 28 entries: printed on A4, the columns from entry 19 on are missing. On a
-  screen the table scrolls. The plan asked only that a table that fits on a page is not cut, and every piece tested did fit, so no test sees this. It
-  is not mended here, since the page was already approved. Of the examples in the repository, it is the only one this happens to.
-- **The same piece shows two smaller faults.** In the strip of the arrangement, 28 entries leave room for one digit, so entries 10 to 19 all read "1…". The table
-  under it has their numbers. And a lane that plays every pulse is said to play "count 0 of every 1", which is right and is not plain.
+- **Three faults were mended after the owner's approval and the first report**, at the owner's word. All were seen on
+  `examples/xenakis-studies/02-achorripsis-196-cells.json`, which has 28 entries. On paper its density table lost entries 19 to 28, and is now printed in
+  pieces, one under another. The strip cut the numbers of its entries, and shows them whole. "count 0 of every 1" is now "every pulse".
+- **The strip leaves out a passage's name where it has no room for some of it**, as in the First Delphic Hymn on a narrow window. The approved page
+  had a cut name there. The table below the strip has them all.
+- **This report replaces one written before that.** The commit of the first is in the list below.
 - **The branch was rebased at the last pause**, onto a `main` that had gained the sixteen studies of `examples/xenakis-studies/`. There was no conflict, and every token has
-  run since. `page` writes a page for each of the sixteen. The page of Achorripsis was looked at, and the others were only measured for their width in print.
+  run since. `page` writes a page for each of the sixteen. The page of Achorripsis was looked at, on a screen and in print. The others were only measured for their width in print.
 - **Two phrases differ from the approved design**: "counts 3 and 4 of every 8", and "with 7 in place of 8". The owner was shown both and approved.
 - **The tests of S02 tasks 1 and 2 were written after the code**, and not before as the plan asks. Faults were planted in the code to
   test them, and `evidence/M013-S02.md` says how many were caught.
@@ -91,6 +91,8 @@ and Windows.
 - `33efdf2` M013/S02: The page has every rule of a spec in words — M013/S02; GG56
 - `66cb60a` M013/S02: The page draws the hits of every playing that differs — M013/S02; GG55
 - `a7673f0` M013/S02: The page holds together on paper, and the owner has approved it — M013/S02; GG57
+- `83e9f4b` M013: The report of the milestone, for its review gate — M013/S02
+- `fb56320` M013/S02: A long piece keeps its densities on paper, and its numbers in the strip — M013/S02; GG57
 
 **Untraced commits:** none.
 
@@ -126,3 +128,10 @@ The contents of `M013-decisions.md`.
 - **Decision:** left as they are, of what the reader found: entries stand under their passage and so not in order, a fraction may be a length or a chance, and which of several causes silenced a hit is not marked — **Why:** the first is the approved layout, the second is how a spec writes both, and the third is in the rules beside the lane.
 - **Decision:** in print the lanes of a row of bars stay together, but for the first of a passage, which has the rules beside it — **Why:** with its rules it is often most of a sheet.
 - **Q:** (deferred from planning) Are the real pages of `gathering.json` and the First Delphic Hymn approved as they are, with the two changes to the approved wording? — **A:** "yes, approved - close the slice and write the report".
+
+### 2026-12-27 — after the report of M013, before it ships
+
+- **Q:** Are three faults seen on the page of the Achorripsis study mended in this milestone, or does it ship as it is: a wide density table loses columns on paper, the strip cuts the numbers of its entries, and "count 0 of every 1" is not plain? — **A:** "yes", to mending them.
+- **Decision:** a table is in pieces only on paper, and only where its entries do not fit; the longest figure in it says how many do — **Why:** on a screen the table scrolls, and one table is easier to read across. The page holds such a table twice, once for each.
+- **Decision:** `{"residue": [1, [0]]}` is "every pulse" for what a lane plays, and "every count" elsewhere — **Why:** elsewhere it may be of the steps of a scale.
+- **Decision:** an entry too short for some of its passage's name has only its number in the strip — **Why:** the table below has the name, and a lone "…" says nothing.
