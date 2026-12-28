@@ -44,3 +44,4 @@ Append-only. One section per planning or execution session.
 - **Decision:** the shading of the densities has a colour of its own, `shade`, and the figures over it are in the colour of the text — **Why:** the other tint is too faint to see as a height, and the figures were under the contrast that we ask for.
 - **Decision:** hits on the page of a spec stay in the colour of the text, accented or not — **Why:** the page tells an accent by its height, as it did, and its key says so.
 - **Decision:** one line of M013's tests changed, the one that named the old grey — **Why:** it makes that grey faint on purpose, and has to find it first.
+- **Correction:** the section on M015/S01 says that the build stops when Starlight no longer writes what is mended. That is so for one of the three, the dark page without JavaScript. The search button's name and the browser that keeps nothing are held by tests of the site.

@@ -109,6 +109,8 @@ mappings:
     reason: "The page tells what the two programs find, what they cannot, and what to do about it."
 
 cannot_drift:
+  - doc: "docs/plans/guide/M015-report.md"
+    reason: "Record of the milestone at its review gate, generated from the ledger, git and the decisions file at one commit; later work does not change what it records."
   - doc: "docs/plans/guide/M014-report.md"
     reason: "Record of the milestone at its review gate, generated from the ledger, git and the decisions file at one commit; later work does not change what it records."
   - doc: "docs/plans/guide/evidence/M014-S04.md"
