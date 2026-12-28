@@ -539,7 +539,7 @@ would refuse every citation that S03 has yet to mend.
 **Vision:** A reader who comes from Poly's guide to this one knows where they are: the same way round the site, the same type and
 colours, modern and academic, on a screen, on a phone and in the dark. Nothing that the guide can do today is lost.
 **Branch:** milestone/M015-looks-like-poly
-**Status:** in-progress
+**Status:** done
 **Demo:** A reader opens a chapter from the sidebar, finds a word with the search, switches to dark, changes a spec and plays it. Then
 they open a page that `groovespec page` wrote, with no network, and it is plainly of the same family.
 
