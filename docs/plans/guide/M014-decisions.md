@@ -1,0 +1,17 @@
+---
+class: gated
+---
+
+# M014 — decisions
+
+Append-only. Every question asked while planning and executing M014, its answer,
+and every choice made on the owner's behalf.
+
+## 2026-12-28 — the shape of M014
+
+- **Q:** Is the milestone right, before M007 and in four slices: notice and references page, check every work, trace every claim, checks that keep it so? — **A:** Yes, notice live first, as recommended. S01 is a pull request of its own and the other three follow in a second.
+- **Q:** What does the notice say? It is always shown, has no close button and links to the references. — **A:** Two sentences, as recommended: "Under construction and subject to change. Any music theory here is included for experimental purposes: always refer to the references."
+- **Q:** What happens to a claim whose source nobody can open, such as Xenakis's *Formalized Music* or Flint's 1993 study? — **A:** Cite what was read, as recommended, with "as quoted in". A claim with no source that can be opened is removed.
+- **Q:** What happens to the survey of other systems and their licences in §9 of the language design? — **A:** Check and link every row, as recommended. "Nobody has formalized" and "novel" become what the survey found, or go.
+- **Decision:** plans, reports, decisions and evidence are not audited — **Why:** they are dated records, and changing them would falsify what was thought at the time.
+- **Decision:** nothing that blocks a merge fetches a link — **Why:** the skill of jk-standards advises against it, and one of our own cited sites already answers a script with 403.
