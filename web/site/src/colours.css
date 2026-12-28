@@ -11,6 +11,7 @@
   --accent: light-dark(#01696f, #4dbcc2);
   --heading: light-dark(#0c4e54, #a9e0e3);
   --tint: light-dark(#ebf4f4, #0c3b40);
+  --shade: light-dark(#b5d5d6, #17555c);
   --number: light-dark(#8a5300, #e3b04b);
   --good: light-dark(#2f6b34, #8fd3a0);
   --bad: light-dark(#a5281b, #ff9d94);

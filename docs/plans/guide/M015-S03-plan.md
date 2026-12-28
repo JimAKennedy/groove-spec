@@ -10,7 +10,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — The colours and type
+- [x] Task 1 — The colours and type
 - [ ] Task 2 — The owner's approval, and the milestone's last slice closed
 
 ## Definition of Done

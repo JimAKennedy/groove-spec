@@ -18,22 +18,24 @@
 namespace groovespec::command {
 namespace {
 
-// It asks for no address, so that the page is the same wherever it is opened.
+// It asks for no address, so that the page is the same wherever it is opened. Its colours are those of docs/site-style.md.
 constexpr const char* kStyle = R"css(
-:root { color-scheme: light dark; --paper: #fdfcfa; --raised: #f3f0ea; --line: #cfc8bb; --ink: #23201b; --quiet: #5c564b; --shade: #e3c4af; }
+:root { color-scheme: light dark; --paper: #f7f6f2; --raised: #f0edea; --line: #d8d6d3; --ink: #28251d; --quiet: #5a5957; --accent: #01696f; --heading: #0c4e54; --shade: #b5d5d6; }
 @media (prefers-color-scheme: dark) {
-  :root { --paper: #1a1815; --raised: #26231f; --line: #4a453c; --ink: #ece7de; --quiet: #b0a899; --shade: #63391f; }
+  :root { --paper: #1a1916; --raised: #252320; --line: #3a3836; --ink: #e0ddd8; --quiet: #a5a29e; --accent: #4dbcc2; --heading: #a9e0e3; --shade: #17555c; }
 }
 @media print {
-  :root { color-scheme: light; --paper: #fff; --raised: #fff; --line: #999; --ink: #000; --quiet: #333; --shade: #ddd; }
+  :root { color-scheme: light; --paper: #fff; --raised: #fff; --line: #999; --ink: #000; --quiet: #333; --accent: #000; --heading: #000; --shade: #ddd; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; overflow-wrap: break-word; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.6 Charter, Georgia, serif; overflow-wrap: break-word; }
+.row, .key, .strip, table { font-family: system-ui, sans-serif; line-height: 1.5; }
+h1, h2, h3 { color: var(--heading); line-height: 1.2; }
 main { max-width: 76rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-h1 { font-size: 2.1rem; line-height: 1.15; margin: 0; }
-h2 { font-size: 1.3rem; margin: 2.75rem 0 0.75rem; padding-top: 0.6rem; border-top: 2px solid var(--ink); break-after: avoid; }
-h3 { font-size: 1.15rem; margin: 2rem 0 0.25rem; break-after: avoid; }
-.name { font-size: 1rem; margin: 0; }
+h1 { font-size: 2.375rem; margin: 0; }
+h2 { font-size: 1.5625rem; margin: 2.75rem 0 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--accent); break-after: avoid; }
+h3 { font-size: 1.25rem; margin: 2rem 0 0.25rem; break-after: avoid; }
+.name { font-size: 1rem; margin: 0; color: var(--ink); }
 .row { display: grid; grid-template-columns: minmax(14rem, 30%) minmax(0, 1fr); gap: 0 1.5rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
 .playing { margin-bottom: 1.75rem; }
 .heads { align-items: end; margin-top: 0.75rem; padding-bottom: 0; break-after: avoid; }
@@ -61,7 +63,7 @@ th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.9rem 0.4rem 0;
 tr { break-inside: avoid; }
 thead th { font-size: 0.8125rem; color: var(--quiet); }
 .strip { display: flex; margin-bottom: 1rem; }
-.block { display: flex; flex-wrap: wrap; row-gap: 1rem; height: 2.4rem; overflow: clip; white-space: pre; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--ink); padding: 0.4rem 0.5rem; }
+.block { display: flex; flex-wrap: wrap; row-gap: 1rem; height: 2.4rem; overflow: clip; white-space: pre; background: var(--raised); border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 0.4rem 0.5rem; }
 .block b { flex: none; min-width: 0.75rem; }
 /* Where there is no room for some of the name, it goes to a second line, which is not shown. */
 .block span { flex: 1 1 1.5rem; width: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -70,7 +72,7 @@ thead th { font-size: 0.8125rem; color: var(--quiet); }
 .cell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cell polygon { fill: var(--shade); }
 .cell span, .cell b { position: relative; display: block; padding: 0.35rem 0.5rem 0; }
-.cell span { font-size: 0.8125rem; color: var(--quiet); }
+.cell span { font-size: 0.8125rem; }
 @media print {
   main { max-width: none; padding: 0; }
   .strip { flex-wrap: wrap; }
