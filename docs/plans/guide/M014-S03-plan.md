@@ -11,16 +11,16 @@ class: gated
 - [x] Task 1 — The two printings of the second formula of *Psappha*
 - [x] Task 2 — The numbers of the Xenakis studies, against the pages they are cited from
 - [x] Task 3 — The Greek and Byzantine pieces, against the pages they are cited from
-- [ ] Task 4 — Every other statement about music, the provenance of each page, and the slice closed
+- [x] Task 4 — Every other statement about music, the provenance of each page, and the slice closed
 
 ## Definition of Done
 
-- [ ] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
-- [ ] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
-- [ ] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
-- [ ] The two published readings of the second formula of *Psappha* are both cited, their difference is stated, and the design, the cases `moduli-psappha` and `moduli-psappha-published` and study 13 claim no more than they support
-- [ ] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
-- [ ] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours
+- [x] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
+- [x] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
+- [x] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
+- [x] The two published readings of the second formula of *Psappha* are both cited, their difference is stated, and the design, the cases `moduli-psappha` and `moduli-psappha-published` and study 13 claim no more than they support
+- [x] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
+- [x] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours
 
 ## Validation
 

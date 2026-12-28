@@ -41,7 +41,8 @@ When a rhythm follows no rule, list it. `fixed` has the pulses that sound, and `
              "pattern": {"fixed": [0, 3, 6, 10, 12], "steps": 16}}}]}
 ```
 
-This is the son clave, which much Cuban music is built on. You can also give the gaps between the hits, and not where they fall:
+This is the son clave, known around the world from Cuba. [Toussaint (2002)](../references.md#ref-toussaint-2002), p. 157, adds that it is common in many
+African rhythms, and probably came to Cuba from Africa with the people who were enslaved. You can also give the gaps between the hits, and not where they fall:
 `{"cells": [3, 3, 4, 2, 4]}` is the same rhythm. <!-- [verified: Evaluate.Cells] --> Put it in the box in place of `fixed` and `steps`, and nothing on
 the grid moves.
 

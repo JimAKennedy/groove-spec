@@ -4,7 +4,7 @@ class: gated
 
 # A guide to groove specs — design
 
-Status: approved (2026-12-24)
+Status: current (2026-12-28). The owner approved it on 2026-12-24.
 
 **Input document for `/jk:assess`.** It says what is to be built, for whom and why. The
 assessment turns it into a ledger, and this document is not a plan.
@@ -135,7 +135,7 @@ Try it: make the toms arrive over 4 bars instead.   [check]
 | 6 | Building and thinning | bring a part in and take it away |
 | 7 | Shifting | move one part against another, and predict what processes do together |
 | 8 | Is it right? | use the command, read refusals, get completion from the schema in an editor, and check a spec against an engine |
-| 9 | **A piece: phasing** | write two cymbal parts that drift apart and lock again over toms that build, in the spirit of Reich |
+| 9 | **A piece: phasing** | write two cymbal parts that drift apart and lock again over toms that build, in the spirit of Reich's phase pieces ([Cole, 2010](../../references.md#ref-cole-2010)) |
 | 10 | **A piece: a club track** | write kick, hats and percussion that build, drop out before a change and return |
 | 11 | **A piece: polymetric** | write parts of different lengths over a steady timeline, with sections in different meters |
 | 12 | Your own engine | follow the example engine: read, refuse, declare, play ahead, play live |

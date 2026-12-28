@@ -1,5 +1,6 @@
 ---
 class: gated
+provenance: research
 ---
 
 # Groove Spec — Language Design
@@ -13,6 +14,10 @@ semantics, strata and method *before* the schema is frozen;
 `schema/groove-spec.schema.json`, since nothing exists yet to generate it from. Why the
 language exists and in what order it is built is in
 `docs/plans/language-v1/vision.md`.
+
+The music theory and the published methods here are not original research.
+**Attribution:** what this document says of a work links to the work's entry in the [references](references.md), or in §9 to the source itself. The language,
+its names and rules, and the verdicts of §9 are ours.
 
 ## Changes from the July design
 
@@ -167,7 +172,7 @@ not part of it.
 | `{"moduli": [P, {"8": 7, …}]}` | P with other moduli in its `residue`s (version 7) | that of P so changed |
 
 `residue`, `union`, `intersect` and `complement` together express Xenakis's
-sieves.
+sieves, whose residue classes are joined by the same three operations ([Ariza, 2004](references.md#ref-ariza-2004)).
 
 **References.** A `ref` names a pattern in the `patterns` block, and references
 must not form a cycle. A cycle is a name met again while it is still being read:
@@ -190,7 +195,7 @@ reported is the first met reading depth-first and left to right, a reference bei
 read as its target at the point it is met.
 
 **Definition of `euclid`.** `euclid [k, n]` follows the sequence-pairing
-procedure [Toussaint (2005)](references.md#ref-toussaint-2005) describes for Bjorklund's algorithm. Start with *k*
+procedure [Toussaint (2005)](references.md#ref-toussaint-2005) describes for Bjorklund's algorithm, and whose rhythms he calls Euclidean. Start with *k*
 sequences `[1]` and *n* − *k* sequences `[0]`. While more than one remainder
 sequence is left, pair the remainders onto the leading sequences: the first
 *min(leading, remainder)* leading sequences each take the matching remainder
@@ -438,7 +443,7 @@ its constructions and reductions, then its shifts, and breaks last. So pulse *p*
    hits of the pattern, wherever those have moved to.
 
 **Reserved — `transition`.** A process that moves between named sections with
-given probabilities, as in Xenakis's Markov "screens". The path is computed from
+given probabilities, as the screens of Xenakis's *Analogique A* follow each other ([Gibson, 2023](references.md#ref-gibson-2023)). The path is computed from
 the seed before playback, so position still determines output and playback can
 start anywhere. Because its statements are ordinary process records, reserving it
 costs only the name.
@@ -692,7 +697,7 @@ one period of the pattern alone (§3.4).
 
 ### 3.9 Tuning (version 4)
 
-A drum can be tuned round its own sound, as an 808's bass drum or a set of rototoms is. A lane says how finely and how far
+A drum can be tuned round its own sound, as toms or a set of rototoms are. A lane says how finely and how far
 with `pitch`, and a `pitch` statement gives each hit a **step**:
 
 <!-- example: document -->
@@ -876,9 +881,9 @@ An engine that starts the whole arrangement over at its end plays the same piece
 
 **How a draw is made.** Everything here is on whole numbers modulo 2^64, `>>` moves bits to the right, and constants are hexadecimal.
 
-- *S*(*k*, *i*) is output *i*, counting from 0, of the published generator SplitMix64 started from *k*. With *z* = *k* + (*i* + 1) · `9E3779B97F4A7C15`,
+- *S*(*k*, *i*) is output *i*, counting from 0, of the published generator SplitMix64 ([Steele, Lea and Flood, 2014](references.md#ref-steele-2014)) started from *k*. With *z* = *k* + (*i* + 1) · `9E3779B97F4A7C15`,
   *z* becomes (*z* xor (*z* >> 30)) · `BF58476D1CE4E5B9`, then (*z* xor (*z* >> 27)) · `94D049BB133111EB`, and the output is *z* xor (*z* >> 31).
-- The **key** of a law is a 64-bit FNV-1a hash: starting from `CBF29CE484222325`, each byte in turn is put into the hash by xor and the result
+- The **key** of a law is a 64-bit FNV-1a hash ([RFC 9923](references.md#ref-rfc-9923)): starting from `CBF29CE484222325`, each byte in turn is put into the hash by xor and the result
   multiplied by `100000001B3`. The bytes are the seed as eight, the lowest first; the name of the law's passage, or the one that `like` gives, and none at the root; a zero; the lane's name; a zero; and the word `keep`, `voice` or `pitch`.
 - The **draw** of pulse *n* in playing *r* is *S*(*S*(key, *r*), *n*). *r* is 0 at the root and with `repeat`. With a `loop` of *L* pulses, *n* is first taken modulo *L*, from 0 to *L* − 1 though *n* be below 0. Without one, a pulse before 0, which a shift can reach, is counted modulo 2^64
   here; whether a law concerns it is found as for any pulse, the lane repeating before pulse 0 as it does after.

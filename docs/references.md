@@ -16,14 +16,21 @@ a part of the work was opened, or only a record of it. A work that we did not op
 ## Even rhythms
 
 - <span id="ref-toussaint-2005"></span>Toussaint, Godfried (2005). "The Euclidean Algorithm Generates Traditional Musical Rhythms". *Proceedings of BRIDGES: Mathematical Connections in Art, Music and Science*. <https://archive.bridgesmathart.org/2005/bridges2005-47.pdf>\
-  *Cited for:* the procedure that defines `euclid`, in the [language design, §3.1](language-design.md#31-pattern-stratum--a-term-algebra). **Checked on 2026-12-28** against the whole work.
+  *Cited for:* the procedure that defines `euclid`, in the [language design, §3.1](language-design.md#31-pattern-stratum--a-term-algebra), and the *tresillo*, in [chapter 1](guide/01-a-first-rhythm.md). **Checked on 2026-12-28** against the whole work.
 - <span id="ref-demaine-2007"></span>Demaine, Erik D., Francisco Gomez-Martin, Henk Meijer, David Rappaport, Perouz Taslakian, Godfried T. Toussaint, Terry Winograd and David R. Wood (2007). "The Distance Geometry of Music". Preprint, arXiv:0705.4085. <https://arxiv.org/abs/0705.4085>\
   *Cited for:* theorems on even rhythms, in the [language design, §9.1](language-design.md#91-pattern-algebra--rhythm-dsls). **Checked on 2026-12-28** against the whole work.
+
+## Clave, and phase shifting
+
+- <span id="ref-toussaint-2002"></span>Toussaint, Godfried (2002). "A Mathematical Analysis of African, Brazilian, and Cuban Clave Rhythms". *Proceedings of BRIDGES: Mathematical Connections in Art, Music and Science*. <https://archive.bridgesmathart.org/2002/bridges2002-157.pdf>\
+  *Cited for:* the son clave and where it comes from, in [chapter 2](guide/02-patterns-from-parts.md). **Checked on 2026-12-28** against part of the work: its first two pages.
+- <span id="ref-cole-2010"></span>Cole, Ross Graham (2010). *Illusion / Anti-Illusion: the Music of Steve Reich in Context, 1965–1968*. Dissertation for the degree of Master of Arts by Research, University of York. <https://etheses.whiterose.ac.uk/id/eprint/1571/1/Ross_Cole_%28MRes%2C_2010%29.pdf>\
+  *Cited for:* how *Piano Phase* is made, in [chapter 7](guide/07-shifting.md). **Checked on 2026-12-28** against part of the work: its title page and abstract, and pp. 85, 86, 89 and 93.
 
 ## Sieves and the music of Iannis Xenakis
 
 - <span id="ref-ariza-2004"></span>Ariza, Christopher (2004). "An Object-Oriented Model of the Xenakis Sieve for Algorithmic Pitch, Rhythm, and Parameter Generation". *Proceedings of the International Computer Music Conference*. <https://www.academia.edu/64567217/An_Object_Oriented_Model_of_the_Xenakis_Sieve_for_Algorithmic_Pitch_Rhythm_and_Parameter_Generation>\
-  *Cited for:* the model of the sieve by the author of music21's `sieve` module, in the [language design, §9.3](language-design.md#93-analysis-metrics-and-constraint-systems), and the quarter tones of *Nomos Alpha*, in the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against the whole work. The link refuses scripts, and may ask a reader to sign in.
+  *Cited for:* the operations of a sieve, in the [language design, §3.1](language-design.md#31-pattern-stratum--a-term-algebra), the model by the author of music21's `sieve` module, in [§9.3](language-design.md#93-analysis-metrics-and-constraint-systems), and the quarter tones of *Nomos Alpha*, in the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against the whole work. The link refuses scripts, and may ask a reader to sign in.
 - <span id="ref-besada-2021"></span>Besada, José L., Anne-Sylvie Barthel-Calvet and Cristóbal Pagán Cánovas (2021). "Gearing Time Toward Musical Creativity: Conceptual Integration and Material Anchoring in Xenakis' *Psappha*". *Frontiers in Psychology* 11, 611316. <https://doi.org/10.3389/fpsyg.2020.611316>\
   *Cited for:* the two sieves of *Psappha*, in the [language design, §5.1](language-design.md#51-version-1-the-opening-of-psappha) and [§10](language-design.md#10-open-questions), the conformance cases named after the piece, and the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against the whole work.
 - <span id="ref-besada-2022"></span>Besada, José L. (2022). "Xenakis' Sieve Theory: A Remnant of Serial Music?". *Music Theory Online* 28.2. <https://mtosmt.org/issues/mto.22.28.2/mto.22.28.2.besada.pdf>\
@@ -39,7 +46,7 @@ a part of the work was opened, or only a record of it. A work that we did not op
 - <span id="ref-gibson-2022"></span>Gibson, Benoît (2022). "The Use of Stochastic Distributions in the Instrumental Works of Iannis Xenakis: Between Chance and Intuition". *Proceedings of the Xenakis 22: Centenary International Symposium*, Athens and Nafplio, 24–29 May 2022. <https://dspace.uevora.pt/rdpc/bitstream/10174/34491/1/GIBSON%2C%20Beno%C3%AEt.%20%282022%29.%20The%20Use%20of%20Stochastic%20Distributions%20in%20the%20Instrumental%20Works%20of%20Iannis%20Xenakis%20-%20Between%20Chance%20and%20Intuition.pdf>\
   *Cited for:* the length of a section of *Achorripsis* and what its numbers count, in the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against part of the work: section 1 up to its first table.
 - <span id="ref-gibson-2023"></span>Gibson, Benoît (2023). "Stochastic Music". *A Xenakis Dictionary*. <https://www.iannis-xenakis.org/en/stochastic-music/>\
-  *Cited for:* the plan of *Achorripsis*, in the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against the whole work.
+  *Cited for:* the plan of *Achorripsis*, in the [Xenakis studies](../examples/xenakis-studies/README.md), and the screens of *Analogique A*, in the [language design, §3.4](language-design.md#34-processes-version-3). **Checked on 2026-12-28** against the whole work.
 - <span id="ref-haynes-2009"></span>Haynes, Winston Gregory, II (2009). *An Explanation and Exploration of Iannis Xenakis's Works for Solo Percussion: Rebonds and Psappha in Performance and Analysis*. DMA document, University of Kansas. <https://hdl.handle.net/1808/32765>\
   *Cited for:* the second sieve of *Psappha*, in the [language design, §10](language-design.md#10-open-questions), a conformance case and the [Xenakis studies](../examples/xenakis-studies/README.md). **Checked on 2026-12-28** against the whole work. It follows Flint's dissertation, and so is no witness apart from Flint.
 - <span id="ref-santana-2005"></span>Santana, Helena, and Rosário Santana (2005). "Persephassa – Métamorphose, resurgissement et incarnation sonore d'une idée première". *Definitive Proceedings of the International Symposium Iannis Xenakis*, Athens, May 2005, edited by Makis Solomos, Anastasia Georgaki and Giorgos Zervos. In French. <https://cicm.univ-paris8.fr/ColloqueXenakis/papers/Santana.pdf>\
@@ -79,6 +86,13 @@ a part of the work was opened, or only a record of it. A work that we did not op
 - <span id="ref-song-2015"></span>Song, Chunyang, Marcus Pearce and Christopher Harte (2015). "SynPy: A Python Toolkit for Syncopation Modelling". *Proceedings of the Sound and Music Computing Conference*, Maynooth. <https://zenodo.org/records/851079>\
   *Cited for:* models of syncopation, in the [language design, §9.3](language-design.md#93-analysis-metrics-and-constraint-systems). **Checked on 2026-12-28** against the whole work.
 
+## Chance that can be repeated
+
+- <span id="ref-steele-2014"></span>Steele, Guy L., Jr., Doug Lea and Christine H. Flood (2014). "Fast Splittable Pseudorandom Number Generators". *Proceedings of OOPSLA '14*. <https://gee.cs.oswego.edu/dl/papers/oopsla14.pdf>\
+  *Cited for:* the generator that laws draw from, in the [language design, §3.10](language-design.md#310-laws-version-5). **Checked on 2026-12-28** against part of the work: its first page, and p. 465, which has the constants. The form with a fixed step, called SplitMix64, is that of Sebastiano Vigna's [program](https://prng.di.unimi.it/splitmix64.c), which was read too.
+- <span id="ref-rfc-9923"></span>Noll, L., K. Vo, D. Eastlake 3rd and T. Hansen (2026). "The FNV Non-Cryptographic Hash Algorithm". RFC 9923. <https://www.rfc-editor.org/rfc/rfc9923.txt>\
+  *Cited for:* the hash that makes the key of a law, in the [language design, §3.10](language-design.md#310-laws-version-5). **Checked on 2026-12-28** against part of the work: its first page, the 64-bit constants and the test values.
+
 ## Known only through another work
 
 These were not read here. What we say of them is what the work named says.
@@ -96,6 +110,6 @@ These were not read here. What we say of them is what the work named says.
 
 **Attribution:** what a page says a work contains is a **sourced claim**, and links to its entry here. How the language is defined,
 the names it uses, and every choice that a page calls a choice are **ours**. Where a page boils several works down to a rule of thumb,
-it says that this is **our summary**.
+it says that this is **our summary**. A remark that cites nothing, on what drummers usually play or on how a rhythm feels, is **ours** too, and only an opinion.
 
 The programs and file formats that were compared before the language was made are in the [language design, §9](language-design.md#9-prior-art-and-licensing).

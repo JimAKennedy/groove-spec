@@ -7,7 +7,7 @@
    "snare": {"pulse": "1/16"},
    "hat": {"pulse": "1/16", "voices": ["closed", "pedal", "open"]},
    "toms": {"pulse": "1/16", "voices": ["low", "mid", "high"]},
-   "bass": {"pulse": "1/16", "comment": "An 808's, say.",
+   "bass": {"pulse": "1/16", "comment": "One that can be tuned.",
             "pitch": {"unit": "1/12 octave", "range": [-5, 7]}}}},
  "patterns": {
    "backbeat": {"residue": [16, [4, 12]]},

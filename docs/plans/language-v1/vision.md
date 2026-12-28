@@ -4,7 +4,7 @@ class: gated
 
 # Groove spec — vision
 
-Status: current (2026-12-23)
+Status: current (2026-12-28)
 
 **Input document for `/jk:assess`.** Not a plan: the outcome, the current state
 measured rather than assumed, and the decisions an assessment will have to take.
@@ -48,14 +48,14 @@ design's planned relationships now have something to compile to.
 
 The opening of Xenakis's *Psappha* is a percussion rhythm defined by a formula: a
 40-pulse sieve with 27 onsets, a second layer that is its complement, and a third
-that is the complement one pulse later. It was rendered through Poly's engine
-over three cycles. (The formula still has to be checked against a published source
-before it becomes a conformance case; its period and onset count already agree.)
+that is the complement one pulse earlier. It was rendered through Poly's engine
+over three cycles. The formula has since been checked against [Besada and others (2021)](../../references.md#ref-besada-2021),
+and is the case `conformance/psappha.json`.
 
 | Layer | Entered as | Result |
 |---|---|---|
 | Sieve | fixed pattern | exact |
-| Delayed complement | fixed pattern | exact |
+| Shifted complement | fixed pattern | exact |
 | Complement | derived with `kotekanSourceLane` | 75 of 120 steps wrong |
 
 The engine can play this music. What failed was *saying* it: the first two layers
@@ -99,7 +99,8 @@ beneath it.
 ## Rules that keep later work possible
 
 Xenakis is the test of generality here because his methods span the range: exact
-formulas, probability laws, and probabilistic change between textures. Version 1
+formulas ([Ariza, 2004](../../references.md#ref-ariza-2004)), probability laws, and probabilistic change between textures
+([Gibson, 2023](../../references.md#ref-gibson-2023)). Version 1
 delivers the first and must not rule out the other two.
 
 | Rule | In version 1 |

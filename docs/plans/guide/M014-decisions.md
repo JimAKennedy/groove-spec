@@ -52,3 +52,6 @@ and every choice made on the owner's behalf.
 ## 2026-12-28 — executing M014/S03
 
 - **Decision:** study 13 follows Haynes's printing of the second formula of *Psappha*, and its MIDI file was made again — **Why:** the score that both works print has the three hits which the other printing lacks. The case `moduli-psappha-published` keeps the other printing, and says so.
+- **Decision:** the 808 is gone from the examples of drums that are tuned — **Why:** nothing we had read says that its bass drum is, and toms make the same point.
+- **Decision:** a remark that cites nothing, on what drummers usually play or on how a rhythm feels, is said to be ours in one place, on the references page — **Why:** a note at each of them would bury the lessons, and none of them is a claim about a work, a place or a tradition.
+- **Decision:** two pages of Wikipedia are cited, for the scholars on the Seikilos epitaph and for the date of the *Orestes* papyrus — **Why:** they are what was read. Each link is to the version that was read, and the entry says that it is Wikipedia.

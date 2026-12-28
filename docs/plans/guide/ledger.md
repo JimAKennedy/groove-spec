@@ -490,23 +490,23 @@ would refuse every citation that S03 has yet to mend.
 **Validation:** format, doc-discipline, references, unit, fixtures, schema, conformance, wasm, examples, guide
 **Plan:** M014-S03-plan.md
 **Evidence:** evidence/M014-S03.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
-- [ ] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
-- [ ] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
-- [ ] The two published readings of the second formula of *Psappha* are both cited, their difference is stated, and the design, the cases `moduli-psappha` and `moduli-psappha-published` and study 13 claim no more than they support
-- [ ] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
-- [ ] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours
+- [x] Every statement about music, its history or its theory in the guide, the README, the language design, the living parts of the visions, the examples, the conformance cases and the code cites a work with its page or section, is said to be our own choice or summary, or is gone
+- [x] Each cited place has been read in those copies, and a list in the evidence says for each claim what was found there
+- [x] The numbers in the specs of the Xenakis studies and the Greek and Byzantine pieces have been compared with the pages they are cited from, and whatever differed is mended or explained
+- [x] The two published readings of the second formula of *Psappha* are both cited, their difference is stated, and the design, the cases `moduli-psappha` and `moduli-psappha-published` and study 13 claim no more than they support
+- [x] A term is credited to whoever is known to have made it, and nothing about a living tradition claims more than its source does
+- [x] Every page that summarises published work declares `provenance: research` where it can carry front matter, and says which of its claims are sourced and which are ours
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG67 | Every claim in the guide and the documents is traced to its source (the owner's request) | `docs/`, `README.md` | Check `research-provenance`; the list of claims in the evidence | `open` |
-| GG68 | Every claim and number in the examples, the cases and the code is traced to its source (the owner's request) | `examples/`, `conformance/`, `python/`, `tools/` | Tokens `conformance`, `fixtures` and `examples`; the list of claims in the evidence | `open` |
-| GG76 | Besada (2021, p. 9) and Haynes (2009, p. 17), both after Flint, differ in one term of the second formula of *Psappha*. Haynes has 7₆ beside 7₅, which gives 27 onsets in 42 pulses and not 24, and is what `moduli` gives. The design says Xenakis took that term out | `docs/language-design.md`, `conformance/`, `examples/xenakis-studies/` | Token `conformance`, with a case for each reading | `open` |
-| GG69 | Claims that nothing supports are removed, the claims to be first among them | `docs/language-design.md` | The list of claims in the evidence | `open` |
+| GG67 | Every claim in the guide and the documents is traced to its source (the owner's request) | `docs/`, `README.md` | Check `research-provenance`; the list of claims in the evidence | `done` |
+| GG68 | Every claim and number in the examples, the cases and the code is traced to its source (the owner's request) | `examples/`, `conformance/`, `python/`, `tools/` | Tokens `conformance`, `fixtures` and `examples`; the list of claims in the evidence | `done` |
+| GG76 | Besada (2021, p. 9) and Haynes (2009, p. 17), both after Flint, differ in one term of the second formula of *Psappha*. Haynes has 7₆ beside 7₅, which gives 27 onsets in 42 pulses and not 24, and is what `moduli` gives. The design says Xenakis took that term out | `docs/language-design.md`, `conformance/`, `examples/xenakis-studies/` | Token `conformance`, with a case for each reading | `done` |
+| GG69 | Claims that nothing supports are removed, the claims to be first among them | `docs/language-design.md` | The list of claims in the evidence | `done` |
 
 ### Slice M014/S04 — It stays that way
 

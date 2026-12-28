@@ -4,7 +4,7 @@ class: gated
 
 # Voices, chance and pitch — vision
 
-Status: approved (2026-12-25)
+Status: current (2026-12-28). The owner approved it on 2026-12-25.
 
 **Input document for `/jk:assess`.** It says what is to be added to the language, for whom, and what must
 not change for someone who only writes drums. The syntax shown is a proposal, to be settled in the
@@ -19,7 +19,7 @@ The language grows in steps, and each step starts from a spec that already works
 | Step | What you add | What it is for |
 |---|---|---|
 | 1. Drums | nothing | kick, snare and hats, as now |
-| 2. Voices | a few sounds for one lane | open and closed hats, low and high toms, a tuned 808 |
+| 2. Voices | a few sounds for one lane | open and closed hats, low and high toms, a tuned tom |
 | 3. Chance | a seed, and how likely things are | hats that vary, ghost notes, clouds of hits |
 | 4. Pitch | a scale made by a sieve | Xenakis: pitch fields whose moduli change |
 
@@ -235,5 +235,6 @@ Measured on 2026-12-25 in a throwaway prototype, kept out of this repository:
 - The two evaluators were given 12,000 random specs. They differed on 16, each a period beyond the C++ library's
   own limit, which the language allows.
 
-What is said here of Xenakis's practice comes from memory and search results, and has to be checked against
-published sources before any of it becomes a conformance case.
+What is said here of Xenakis's practice was first written from memory. It has since been checked: changing moduli in
+[Besada (2022)](../../references.md#ref-besada-2022), and the grid of densities and the Poisson law of *Achorripsis* in
+[Gibson (2023)](../../references.md#ref-gibson-2023). The [Xenakis studies](../../../examples/xenakis-studies/README.md) have the details.

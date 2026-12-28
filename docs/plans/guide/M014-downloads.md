@@ -59,6 +59,10 @@ The addresses here were found by searching, and the works have still to be confi
 | `toussaint-2002.pdf` | Toussaint, "A Mathematical Analysis of African, Brazilian, and Cuban Clave Rhythms", 2002, for chapter 2 on the son clave | <https://archive.bridgesmathart.org/2002/bridges2002-157.pdf> | yes |
 | `cole-2010.pdf` | Cole, *Illusion / Anti-Illusion*, thesis, University of York, 2010, on Reich from 1965 to 1968, for chapter 7 on phasing | <https://etheses.whiterose.ac.uk/id/eprint/1571/1/Ross_Cole_%28MRes%2C_2010%29.pdf> | yes |
 | `haynes-2009.pdf` | Haynes, *An Explanation and Exploration of Iannis Xenakis's Works for Solo Percussion: Rebonds and Psappha in Performance and Analysis*, dissertation, University of Kansas, 2009, pp. 14–19. For both sieves of *Psappha*, beside Besada 2021 and in place of Flint, *Contemporary Music Review* 7.2, 1993, which is behind the publisher's payment page: <https://doi.org/10.1080/07494469300640131> | <https://hdl.handle.net/1808/32765> | yes |
+| `gibson-2022.pdf` | Gibson, "The Use of Stochastic Distributions in the Instrumental Works of Iannis Xenakis: Between Chance and Intuition", 2022, for the density of *Achorripsis* | The link in its entry in `docs/references.md` | yes |
+| `steele-2014.pdf`, `splitmix64.c` | Steele, Lea and Flood, "Fast Splittable Pseudorandom Number Generators", 2014, and Vigna's program, for the generator that laws draw from | <https://gee.cs.oswego.edu/dl/papers/oopsla14.pdf> and <https://prng.di.unimi.it/splitmix64.c> | yes |
+| `rfc9923.txt` | "The FNV Non-Cryptographic Hash Algorithm", 2026, for the key of a law | <https://www.rfc-editor.org/rfc/rfc9923.txt> | yes |
+| `orestes-papyrus-wikipedia.txt` | "Orestes Papyrus", Wikipedia, for the date of the papyrus | <https://en.wikipedia.org/w/index.php?title=Orestes_Papyrus&oldid=1355636278> | yes |
 
 ## 4. Known only through other works
 
