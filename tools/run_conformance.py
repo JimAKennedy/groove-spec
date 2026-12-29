@@ -21,6 +21,7 @@ if sys.version_info < (3, 10):
 
 import json  # noqa: E402
 import re  # noqa: E402
+import subprocess  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -493,6 +494,7 @@ def example_cases():
     ] + [
         {"case": "guide-%s-%s-%s" % (spec["chapter"], spec["kind"], spec["name"]), "documentText": spec["text"]}
         for spec in guide_specs.specs()[0]
+        if (spec["chapter"], spec["name"]) not in guide_specs.LIMITED
     ]
 
 
@@ -656,9 +658,13 @@ def main():
             passed += 1
 
     of_guide, wrong = guide_specs.faults(perform)
-    failures += ["FAIL docs/guide/" + each for each in wrong]
+    failures += ["FAIL a page of the guide: " + each for each in wrong]
     if not of_guide:
         failures.append("FAIL docs/guide: no specs")
+
+    example = subprocess.run([sys.executable, "-B", str(ROOT / "python" / "example.py")], capture_output=True, text=True)
+    if example.returncode != 0:
+        failures.append("FAIL python/example.py\n" + example.stderr)
 
     failures += ["FAIL coverage: no case covers %s" % name for name in coverage(cases)]
 

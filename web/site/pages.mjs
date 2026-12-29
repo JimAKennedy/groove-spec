@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// What the site is made of: the chapters of docs/guide/, the references, and two pages of its own.
+// What the site is made of: the chapters of docs/guide/, the pages of docs/reference/, the references, and two pages of its own.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -9,6 +9,7 @@ import { chapterOf } from "./chapters.mjs";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const GUIDE = join(ROOT, "docs/guide");
+const REFERENCE = join(ROOT, "docs/reference");
 const REFERENCES = join(ROOT, "docs/references.md");
 export const BASE = "/groove-spec"; // where GitHub Pages has the site
 export const GITHUB = "https://github.com/JimAKennedy/groove-spec";
@@ -21,7 +22,7 @@ export function pageLink(target, from = join(GUIDE, "x.md")) {
   if (!file.startsWith(ROOT) || !existsSync(file))
     throw new Error(`${basename(from)}: there is nothing at ${target}`);
   const end = part ? `#${part}` : "";
-  if (dirname(file) === GUIDE || file === REFERENCES) return basename(file).replace(/\.md$/, ".html") + end;
+  if ([GUIDE, REFERENCE].includes(dirname(file)) || file === REFERENCES) return basename(file).replace(/\.md$/, ".html") + end;
   const kind = statSync(file).isDirectory() ? "tree" : "blob";
   return `${GITHUB}/${kind}/main/${relative(ROOT, file)}${end}`;
 }
@@ -54,6 +55,16 @@ function read(path) {
 /** The chapters in their order: { id, title, path, html, headings }. */
 export const chapters = () =>
   readdirSync(GUIDE).filter((name) => name.endsWith(".md")).sort().map((name) => read(join(GUIDE, name)));
+
+const IN_ORDER = ["declaration", "refusals", "cpp-interface", "javascript-interface"];
+
+/** The pages under "Reference", which tools/make_reference.py makes, likewise. */
+export function reference() {
+  const there = readdirSync(REFERENCE).filter((name) => name.endsWith(".md")).map((name) => basename(name, ".md"));
+  const odd = [...there, ...IN_ORDER].filter((id) => !there.includes(id) || !IN_ORDER.includes(id));
+  if (odd.length > 0) throw new Error(`docs/reference/ and the order of its pages differ in ${odd.join(", ")}`);
+  return IN_ORDER.map((id) => read(join(REFERENCE, `${id}.md`)));
+}
 
 function front(all) {
   const paths = [...new Set(all.map(({ path }) => path.name))].map((name) => {
@@ -92,5 +103,5 @@ const NOWHERE = {
 /** Every page of the site. */
 export function pages() {
   const all = chapters();
-  return [front(all), ...all, EMPTY, read(REFERENCES), NOWHERE];
+  return [front(all), ...all, ...reference(), EMPTY, read(REFERENCES), NOWHERE];
 }

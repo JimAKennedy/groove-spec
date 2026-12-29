@@ -55,6 +55,7 @@
 h1, .sl-markdown-content :is(h2, h3, h4) { color: var(--heading); }
 .header, .header kbd, .sidebar, starlight-toc, mobile-starlight-toc, .notice, .pagination-links, .about, .sl-markdown-content table { font-family: var(--sans); }
 .sl-markdown-content table { font-size: 0.9375rem; line-height: 1.55; }
+.sl-markdown-content td:first-child code { white-space: nowrap; } /* a name is not broken in two on a phone */
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .notice { padding: 0.6rem var(--sl-content-pad-x); background: var(--tint); border-bottom: 1px solid var(--accent); font-size: 0.875rem; line-height: 1.5; }
 .notice p { max-width: var(--sl-content-width); margin: 0 auto; }

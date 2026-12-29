@@ -89,6 +89,8 @@ std::string keyText(std::uint64_t key);
 
 struct ChangedLane;
 
+// All that a lane plays: its hits over one period, and beside them what processes, laws and changes do to them.
+// Ask `heard` or `hitAt` what sounds at a pulse, since they take all of it into account.
 struct PerformedLane {
   std::string name;
   Pulse pulse;                         // the length of one pulse, reduced
@@ -149,7 +151,7 @@ std::optional<Sounding> hitAt(const PerformedLane& lane, std::int64_t pulse, std
 std::optional<std::int32_t> heard(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0,
                                   const PerformedLaw* law = nullptr);
 
-// Whether it sounds at all.
+// Whether pulse `pulse` of `lane` sounds, at any level: see `heard`.
 bool sounds(const PerformedLane& lane, std::int64_t pulse, std::int64_t playing = 0,
             const PerformedLaw* law = nullptr);
 
@@ -197,6 +199,7 @@ struct Performance {
   std::vector<PlacedPassage> arrangement;
 };
 
+// One reason why a document is not performed, and where in its text that is.
 struct Refusal {
   // "malformed", "unsupported", "invalid-argument", "unknown-name",
   // "circular-name", "passage-length", "period-too-long", "too-much-work" or
@@ -215,12 +218,15 @@ struct Refusal {
   std::string reason;                    // for a person, on its own; never compared
 };
 
+// What the document in `json` plays, or every reason why it does not that the stage it failed at gives. With `capabilities`, what
+// that engine cannot play is refused as well. `limits` bounds the work. It throws nothing.
 // `seed`, from 0 to 9007199254740991, takes the place of the document's own. It does not stand in for
 // one: a document with a law and no seed is malformed.
 std::variant<Performance, std::vector<Refusal>> perform(
     std::string_view json, const std::optional<Capabilities>& capabilities = {},
     Limits limits = {}, std::optional<std::int64_t> seed = {});
 
+// One hit of a lane, with its time in the arrangement.
 struct TimedHit {
   Time at;             // in whole notes from the start of the arrangement
   std::int32_t level;  // as in Hits: 1 for the strongest accent, 0 for none
@@ -232,10 +238,10 @@ struct TimedHit {
 
 // Every hit of `lane` that sounds while `entry` plays, in order. `lane` is one of the lanes of the
 // passage `entry` names, both as `perform` gave them. An arrangement can last far
-// longer than its text suggests, so more hits than `limits.maxWork`, silent ones
-// included, is TooMuchWork,
+// longer than its text suggests, so more pulses than `limits.maxWork`, silent ones
+// included, is `TooMuchWork`,
 // found before any memory is allocated; a time whose working
-// 64 bits do not hold is PeriodTooLong. With maxWork INT64_MAX the caller must be able to
+// 64 bits do not hold is `PeriodTooLong`. With a `maxWork` of `INT64_MAX` the caller must be able to
 // hold them all.
 // Allocates, in proportion to the hits; not for an audio thread.
 Result<std::vector<TimedHit>> hitsOf(const PlacedPassage& entry, const PerformedLane& lane,

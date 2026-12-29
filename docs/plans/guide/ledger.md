@@ -4,7 +4,7 @@ class: gated
 
 # A guide to groove specs — delivery ledger
 
-Status: current (2026-12-28)
+Status: current (2026-12-29)
 
 **Source:** docs/plans/guide/vision.md
 
@@ -641,7 +641,7 @@ colours that it takes.
 **Vision:** A reader of the guide can plan and write a whole piece that evolves, and a programmer can
 take groove specs into an engine of their own from code that is known to work.
 **Branch:** milestone/M007-pieces-and-engines
-**Status:** planned
+**Status:** done
 **Demo:** A reader builds one of the three pieces a part at a time and hears it whole; a programmer
 finds in the guide the code to read a spec, refuse one and play one, and every line of it is
 from a program that CI builds.
@@ -654,54 +654,59 @@ pages are linked from.
 
 **Depends:** M005/S05, M006/S06, M014/S04, M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Plan:** M007-S01-plan.md
 **Evidence:** evidence/M007-S01.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Each chapter makes its approved piece as a composer works: a plan of the sections, one part at a time, listening between, with a mistake made and found on the way
-- [ ] Every stage of each piece is a spec that performs, except the mistake, which is refused or sounds as the text says
-- [ ] Each can be read without the other two
-- [ ] If a piece changed while its chapter was written, the owner has heard it again and approved it
+- [x] Each chapter makes its approved piece as a composer works: a plan of the sections, one part at a time, listening between, with a mistake made and found on the way
+- [x] Every stage of each piece is a spec that performs, except the mistake, which is refused or sounds as the text says
+- [x] Each can be read without the other two
+- [x] If a piece changed while its chapter was written, the owner has heard it again and approved it
+- [x] The test of a tempo that changes fails for a lost beat and not for a busy machine
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG34 | Three chapters that each make a piece of about 64 bars | `docs/guide/` | Tokens `guide` and `conformance` over every stage; the owner's approval, recorded in `M007-decisions.md` | `open` |
+| GG34 | Three chapters that each make a piece of about 64 bars | `docs/guide/` | Tokens `guide` and `conformance` over every stage; the owner's approval, recorded in `M007-decisions.md` | `done` |
+| GG86 | The sound test of a tempo that changes is as strict as the other, and no stricter on a slow machine (found while shipping M015) | `web/site/test/` | Token `guide`, seen failing for a lost hit and passing with the page held up | `done` |
 
 ### Slice M007/S02 — Chapters 12 and 13: your own engine, JavaScript and Python
 
 **Depends:** M005/S04, M006/S06, M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Plan:** M007-S02-plan.md
 **Evidence:** evidence/M007-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Chapter 12 follows the example engine through reading, refusing, declaring, playing ahead and playing live, and says which calls are safe in an audio callback
-- [ ] Chapter 13 calls the JavaScript module and the Python evaluator, and says what the second leaves out
-- [ ] Every excerpt is copied from code that CI compiles and runs, and none is typed into the page
+- [x] Chapter 12 follows the example engine through reading, refusing, declaring, playing ahead and playing live, and says which calls are safe in an audio callback
+- [x] Chapter 13 calls the JavaScript module and the Python evaluator, and says what the second leaves out
+- [x] Every excerpt is copied from code that CI compiles and runs, and none is typed into the page
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG35 | A chapter on using the library in an engine other than Poly | `docs/guide/`, `examples/midi-engine/` | Check `generated-freshness` over its excerpts; token `examples` | `open` |
-| GG36 | A chapter on calling it from JavaScript and Python | `docs/guide/` | Check `generated-freshness` over its excerpts; tokens `wasm` and `conformance` | `open` |
+| GG35 | A chapter on using the library in an engine other than Poly | `docs/guide/`, `examples/midi-engine/` | Check `generated-freshness` over its excerpts; token `examples` | `done` |
+| GG36 | A chapter on calling it from JavaScript and Python | `docs/guide/` | Check `generated-freshness` over its excerpts; tokens `wasm` and `conformance` | `done` |
 
 ### Slice M007/S03 — Reference pages
 
 **Depends:** M007/S02
 **Validation:** format, doc-discipline, conformance, wasm, guide
+**Plan:** M007-S03-plan.md
 **Evidence:** evidence/M007-S03.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] There is a page for the C++ interface, made from the headers' own comments, and one for the JavaScript interface
-- [ ] There is a page of every kind of refusal, each with a spec that causes it and the sentence it gives, and one of what a declaration can say
-- [ ] All are generated, and each public name appears on one
+- [x] There is a page for the C++ interface, made from the headers' own comments, and one for the JavaScript interface
+- [x] There is a page of every kind of refusal, each with a spec that causes it and the sentence it gives, and one of what a declaration can say
+- [x] All are generated, and each public name appears on one
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG37 | Generated reference pages for both interfaces, refusals and declarations | `docs/guide/`, `tools/` | Check `generated-freshness`; the check for undocumented names from M005/S04 | `open` |
+| GG37 | Generated reference pages for both interfaces, refusals and declarations | `docs/reference/`, `tools/` | Check `generated-freshness`; the check for undocumented names from M005/S04 | `done` |
 | GG38 | A graphical editor. **Accepted:** the guide teaches the text, and an editor is another product | — | Stated under "Limits on the work" in the source | `accepted` |
 | GG39 | Accounts, and sharing a spec by link. **Accepted:** the page has no server, and a spec is a file to send | — | Stated under "Limits on the work" in the source | `accepted` |
 | GG40 | Samples, and MIDI written by the page. **Accepted:** the example engine writes MIDI, and a DAW has the samples | — | Stated under "Limits on the work" in the source | `accepted` |

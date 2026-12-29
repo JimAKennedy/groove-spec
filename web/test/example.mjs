@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The code that docs/javascript.md shows. It is run as a test, so what the page says works.
+// The code that chapter 13 of the guide shows. It is run as a test, so what the chapter says works.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";

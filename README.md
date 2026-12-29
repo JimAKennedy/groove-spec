@@ -8,9 +8,11 @@ says what a rhythm is; any engine that supports it can perform it.
 - [Vision](docs/plans/language-v1/vision.md): why this exists and what is built first
 - [Language design](docs/language-design.md): what a spec can say and what it means
 - [The programs](docs/command.md): check a spec, see what it plays, and turn it into MIDI
-- [Using the library](docs/library.md): play specs in your own engine
-- [From JavaScript](docs/javascript.md): the same in a web page or under Node
+- [Your own engine](docs/guide/12-your-own-engine.md): play specs in an engine that you write, and [what lies beyond drums](docs/library.md)
+- [From JavaScript and Python](docs/guide/13-from-javascript-and-python.md): the same in a web page, under Node or in a script
 - [References](docs/references.md): the published works that the music theory here is taken from, and what is ours. [How to cite a work](docs/citing.md) says how to add one
+- [The C++ interface](docs/reference/cpp-interface.md), [the JavaScript interface](docs/reference/javascript-interface.md), [every kind of refusal](docs/reference/refusals.md)
+  and [what a declaration can say](docs/reference/declaration.md)
 - [The look of the guide](docs/site-style.md): its colours, type and sizes, and what each is for
 
 What exists:
@@ -1191,7 +1193,7 @@ groovespec page toms-build.json > toms-build.html
 
 [The programs](docs/command.md) covers the rest: what an engine needs to play a spec, checking
 one against an engine, and hearing it as MIDI. With no compiler, the Python evaluator in
-`python/groovespec/` performs a spec too; [Using the library](docs/library.md) says how.
+`python/groovespec/` performs a spec too; [chapter 13 of the guide](docs/guide/13-from-javascript-and-python.md) says how.
 
 To serve the guide from a copy of the repository, you need Emscripten, Node and Chrome:
 

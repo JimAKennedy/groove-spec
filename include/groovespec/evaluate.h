@@ -57,6 +57,7 @@ struct Limits {
     std::int64_t maxWork = std::int64_t{1} << 24;
 };
 
+// Why something cannot be evaluated.
 struct Error {
     enum class Kind {
         InvalidArgument,
@@ -82,6 +83,7 @@ struct Error {
     std::string lane = {};
 };
 
+// What a function gives when it can fail: the value, or an `Error`.
 template <class T>
 using Result = std::variant<T, Error>;
 

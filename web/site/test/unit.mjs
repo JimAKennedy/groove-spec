@@ -25,11 +25,13 @@ const chapters = readdirSync(GUIDE)
     return { name: name.replace(".md", ""), markdown, ...chapterOf(markdown) };
   });
 
+const refusals = chapterOf(readFileSync(new URL("../reference/refusals.md", GUIDE), "utf8"));
+
 test("the page has the specs that the evaluators run", () => {
   const python = JSON.parse(process.env.GUIDE_SPECS);
-  const here = chapters.flatMap(({ name, specs }) => specs.map((s) => ({ chapter: name, ...s })));
+  const here = [...chapters, { name: "refusals", ...refusals }].flatMap(({ name, specs }) => specs.map((s) => ({ chapter: name, ...s })));
   assert.ok(here.length > 0);
-  const inOrder = ({ chapter, name, kind, text }) => [chapter, name, kind, text];
+  const inOrder = ({ chapter, name, kind, text, tempo }) => [chapter, name, kind, text, tempo ?? null];
   assert.deepEqual(here.map(inOrder), python.map(inOrder));
 });
 
@@ -59,6 +61,13 @@ test("a chapter becomes a page", () => {
   assert.match(html, /<div class="spec" data-kind="live" data-name="x"><pre tabindex="0"><code>\{&quot;a&quot;: &quot;&lt;&quot;\}/);
   assert.match(html, /href="to:\.\.\/b\.md"/);
   assert.doesNotMatch(html, /verified|gated|<!--/);
+});
+
+test("a marker can say the tempo that a box opens with, and that a spec is a whole piece", () => {
+  const { specs, html } = chapterOf('# A\n\n<!-- live: x tempo 112 piece phasing -->\n```json\n{}\n```\n\n<!-- live: y refused tempo 90 -->\n```json\n{}\n```\n');
+  assert.deepEqual(specs.map(({ name, kind, tempo }) => [name, kind, tempo]), [["x", "live", 112], ["y", "refused", 90]]);
+  assert.match(html, /data-kind="live" data-name="x" data-tempo="112">/);
+  assert.doesNotMatch(html, /phasing/);
 });
 
 test("a comment at the start of a line of text is refused, because Markdown reads the line as HTML", () => {
@@ -110,9 +119,16 @@ test("a page may run only the scripts that are named", () => {
   assert.throws(() => withPolicy("<p>no head</p>"), /no head/);
 });
 
+test("two parts of a page with one name have an address each", () => {
+  const { html } = chapterOf("# A\n\n## `x.h`\n\n### `reduce`\n\n## y\n\n### `reduce`\n\n### `reduce`\n");
+  assert.deepEqual([...html.matchAll(/<(h\d) id="([^"]+)"/g)].map(([, tag, id]) => [tag, id]),
+    [["h2", "x-h"], ["h3", "reduce"], ["h2", "y"], ["h3", "reduce-1"], ["h3", "reduce-2"]]);
+});
+
 test("links lead somewhere", () => {
   assert.equal(pageLink("01-a-first-rhythm.md#try-it"), "01-a-first-rhythm.html#try-it");
   assert.equal(pageLink("../references.md#ref-besada-2021"), "references.html#ref-besada-2021");
+  assert.equal(pageLink("../reference/refusals.md#malformed"), "refusals.html#malformed");
   assert.match(pageLink("../library.md"), /^https:\/\/github\.com\/.*\/blob\/main\/docs\/library\.md$/);
   assert.match(pageLink("../../examples/specs"), /\/tree\/main\/examples\/specs$/);
   assert.equal(pageLink("https://example.org/"), "https://example.org/");

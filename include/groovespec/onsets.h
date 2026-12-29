@@ -14,6 +14,7 @@
 
 namespace groovespec {
 
+// Which pulses of one period are hit.
 struct Onsets {
     // At least 1.
     std::int64_t period;

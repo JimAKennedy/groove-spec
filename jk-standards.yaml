@@ -17,10 +17,20 @@ generated:
     command: python3 tools/fill_docs.py docs/command.md
   - doc: docs/library.md
     command: python3 tools/fill_docs.py docs/library.md
-  - doc: docs/javascript.md
-    command: python3 tools/fill_docs.py docs/javascript.md
   - doc: docs/guide/08-is-it-right.md
     command: python3 tools/fill_docs.py docs/guide/08-is-it-right.md
+  - doc: docs/guide/12-your-own-engine.md
+    command: python3 tools/fill_docs.py docs/guide/12-your-own-engine.md
+  - doc: docs/guide/13-from-javascript-and-python.md
+    command: python3 tools/fill_docs.py docs/guide/13-from-javascript-and-python.md
+  - doc: docs/reference/cpp-interface.md
+    command: python3 tools/make_reference.py docs/reference/cpp-interface.md
+  - doc: docs/reference/javascript-interface.md
+    command: python3 tools/make_reference.py docs/reference/javascript-interface.md
+  - doc: docs/reference/refusals.md
+    command: python3 tools/make_reference.py docs/reference/refusals.md
+  - doc: docs/reference/declaration.md
+    command: python3 tools/make_reference.py docs/reference/declaration.md
 
 # The regions of code that a document names exist.
 snippet_regions:
@@ -29,6 +39,8 @@ snippet_regions:
       extensions: [".cpp", ".h", ".txt"]
     - path: web/test
       extensions: [".mjs"]
+    - path: python
+      extensions: [".py"]
 
 # A sentence about behaviour cites a test as [verified: Suite.Name], in a comment where the
 # reader need not see it. The test must exist.

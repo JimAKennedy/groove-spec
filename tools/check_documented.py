@@ -3,8 +3,8 @@
 
     python3 tools/check_documented.py
 
-The names come from the headers in include/groovespec/, from __all__ of the Python
-evaluator, from web/groovespec.mjs, and from what the two programs print for --help. Each must stand in backquotes
+The names come from the headers in include/groovespec/ and from web/groovespec.mjs, whose pages make_reference.py makes, from
+__all__ of the Python evaluator, and from what the two programs print for --help. Each must stand in backquotes
 in the text of its page. A code block does not count: it shows a name and does not
 explain it. The programs are those the doc-discipline token builds.
 """
@@ -17,7 +17,8 @@ from fill_docs import PROGRAMS, ROOT
 
 LIBRARY = "docs/library.md"
 COMMAND = "docs/command.md"
-JAVASCRIPT = "docs/javascript.md"
+CPP = "docs/reference/cpp-interface.md"
+JAVASCRIPT = "docs/reference/javascript-interface.md"
 # What the regular expressions below take for a function and is not one.
 NOT_FUNCTIONS = {"if", "for", "while", "return", "switch", "sizeof", "defined"}
 
@@ -51,7 +52,7 @@ def expected():
     """[(name, where it is from, the page it must be on)]"""
     for header in sorted((ROOT / "include/groovespec").glob("*.h")):
         for name in sorted(header_names(header.read_text(encoding="utf-8"))):
-            yield name, header.name, LIBRARY
+            yield name, header.name, CPP
     python = (ROOT / "python/groovespec/__init__.py").read_text(encoding="utf-8")
     for name in re.findall(r'"(\w+)"', python[python.index("__all__") :]):
         yield name, "the Python evaluator", LIBRARY
@@ -59,6 +60,8 @@ def expected():
     for name in sorted(module_names(module)):
         yield name, "groovespec.mjs", JAVASCRIPT
     for program, path in PROGRAMS.items():
+        if program == "drums":
+            continue  # it takes files and no options
         text = subprocess.run([path, "--help"], capture_output=True, text=True, check=True).stdout
         for option in sorted(set(re.findall(r"--[a-z][a-z-]*", text))):
             yield option, program, COMMAND
@@ -67,7 +70,7 @@ def expected():
 
 
 def main():
-    pages = {page: mentioned(page) for page in (LIBRARY, COMMAND, JAVASCRIPT)}
+    pages = {page: mentioned(page) for page in (LIBRARY, COMMAND, CPP, JAVASCRIPT)}
     names = list(expected())
     missing = [each for each in names if each[0] not in pages[each[2]]]
     for name, where, page in missing:
