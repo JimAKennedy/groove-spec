@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Whether two pieces sound the same: the same lanes, at the same times, at the same accent
-// levels, for the same length. How they are written does not matter.
+// levels, with the same voices and steps, for the same length. How they are written does not matter.
 import { Fraction } from "./fraction.js";
 
 const BLOCK = 8; // whole notes compared at once
@@ -25,12 +25,24 @@ function courseOf({ performance: { lanes } }) {
   return { settled, round };
 }
 
+/** What tells two hits at one time apart, or null. `firsts` are the first voice that the lane of each names, if any. */
+function unlikeness(one, other, firsts) {
+  if (!other) return "hit";
+  if (one.level !== other.level) return "accent";
+  // A lane that nothing chooses for plays its first voice, and step 0.
+  const [mine, its] = [one.voice ?? firsts[0], other.voice ?? firsts[1]];
+  const unnamed = (mine === undefined && its === firsts[1]) || (its === undefined && mine === firsts[0]);
+  if (mine !== its && !unnamed) return "voice";
+  return (one.step ?? 0) === (other.step ?? 0) ? null : "step";
+}
+
 /**
- * null when they sound the same, or { lane, at, accent }, where they first do not: `accent`
- * says that both have the hit, at another level. Or { lengths }, when one goes on longer;
+ * null when they sound the same, or { lane, at, what }, where they first do not: `what` is
+ * "hit" when only one has it, and else what differs, "accent", "voice" or "step". `voices` are what
+ * the lanes of each name, as voicesOf gives them. Or { lengths }, when one goes on longer;
  * or { unsure: at }, when they agree up to there and it is too much to go on.
  */
-export function difference(a, b) {
+export function difference(a, b, voices = [{}, {}]) {
   const loops = [a, b].map(({ length }) => length === null);
   let end;
   if (loops[0] && loops[1]) {
@@ -50,9 +62,11 @@ export function difference(a, b) {
       return { unsure: from };
     }
     const unlike = [];
-    for (const [mine, others] of [hits, hits.toReversed()])
-      for (const [key, { lane, at, level }] of mine)
-        if (others.get(key)?.level !== level) unlike.push({ lane, at, accent: others.has(key) });
+    for (const [mine, others, named] of [[...hits, voices], [...hits.toReversed(), voices.toReversed()]])
+      for (const [key, hit] of mine) {
+        const what = unlikeness(hit, others.get(key), named.map((each) => each[hit.lane]?.[0]));
+        if (what) unlike.push({ lane: hit.lane, at: hit.at, what });
+      }
     if (unlike.length > 0) return unlike.reduce((first, each) => (each.at < first.at ? each : first));
   }
   return a.length === b.length ? null : { lengths: [a.length, b.length] };

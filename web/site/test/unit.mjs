@@ -12,8 +12,10 @@ import { chapterOf } from "../chapters.mjs";
 import { Clock } from "../src/clock.js";
 import { DRUMS, VOICES, drumOf, loudnessOf, soundOf, soundsOf, speedOf, voicesOf } from "../src/drums.js";
 import { difference } from "../src/same.js";
+import { labelsOf } from "../src/labels.js";
 import { placeOf } from "../src/place.js";
 import { Timeline } from "../src/timeline.js";
+import { verdict } from "../src/verdict.js";
 
 const { load } = await import(pathToFileURL(process.env.GROOVESPEC_MODULE));
 const groovespec = await load();
@@ -329,12 +331,43 @@ test("what sounds the same is the same, however it is written", () => {
 
   const [low, high] = [{ residue: [16, [0]] }, { residue: [16, [8]] }];
   const accented = (accent) => grooveOf({ kick: ["1/16", { euclid: [4, 16] }, accent] });
-  assert.deepEqual(difference(four, accented(low)), { lane: "kick", at: 0, accent: true });
-  assert.deepEqual(difference(accented([low, high]), accented([high, low])), { lane: "kick", at: 0, accent: true });
+  assert.deepEqual(difference(four, accented(low)), { lane: "kick", at: 0, what: "accent" });
+  assert.deepEqual(difference(accented([low, high]), accented([high, low])), { lane: "kick", at: 0, what: "accent" });
   assert.equal(difference(accented(low), accented({ meter: "bar" })), null);
   assert.deepEqual(difference(four, grooveOf({ kick: ["1/16", { fixed: [0, 4, 8, 13], steps: 16 }] })),
-    { lane: "kick", at: 0.75, accent: false });
+    { lane: "kick", at: 0.75, what: "hit" });
   assert.deepEqual(difference(four, grooveOf({ snare: ["1/16", { euclid: [4, 16] }] })).at, 0);
+});
+
+test("a label is the shortest that tells a voice from the others", () => {
+  const labels = (...names) => names.map((name) => labelsOf(names)[name]);
+  assert.deepEqual(labels("closed", "pedal", "open"), ["c", "p", "o"]);
+  assert.deepEqual(labels("low", "low_mid", "hi_mid", "high"), ["l", "lm", "hm", "h"]);
+  assert.deepEqual(labels("low", "mute", "mid"), ["l", "mu", "mi"]);
+  assert.deepEqual(labels("a", "ab"), ["a", "ab"]);
+  assert.deepEqual(labels("only"), ["o"]);
+});
+
+test("a voice or a step makes two pieces differ, and naming voices alone does not", () => {
+  const toms = (extra, ...statements) => JSON.stringify({
+    schemaVersion: 4, meter: "4/4",
+    ensemble: { lanes: { toms: { pulse: "1/16", ...extra } } },
+    statements: [{ play: { lane: "toms", pattern: { euclid: [4, 16] } } }, ...statements],
+  });
+  const told = (mine, its) => {
+    const { piece, timeline } = timelineOf(mine);
+    return verdict(piece, pieceOf(its), timeline, [mine, its].map(voicesOf));
+  };
+  const voices = { voices: ["low", "high"] };
+  const cycle = (...items) => ({ voice: { lane: "toms", cycle: items } });
+  const steps = { pitch: { unit: "1/12 octave", range: [-5, 5] } };
+  const tuned = (...items) => ({ pitch: { lane: "toms", cycle: items } });
+  assert.ok(told(toms(voices), toms({})).right);
+  assert.ok(told(toms(voices), toms(voices, cycle("low"))).right);
+  assert.ok(told(toms(steps), toms(steps, tuned(0))).right);
+  assert.equal(told(toms(voices), toms(voices, cycle("low", "high"))).says, "Not yet. In bar 1, the sounds of toms are different.");
+  assert.equal(told(toms(voices, cycle("low", "low", "low", "low", "high")), toms(voices)).says, "Not yet. In bar 2, the sounds of toms are different.");
+  assert.equal(told(toms(steps, tuned(0, 3)), toms(steps)).says, "Not yet. In bar 1, the tuning of toms is different.");
 });
 
 test("a loop is compared until all of it has come round", () => {
@@ -343,7 +376,7 @@ test("a loop is compared until all of it has come round", () => {
   assert.equal(difference(build(8), build(8)), null);
   assert.ok(difference(build(8), build(9)).at > 0);
   const breakAt = (every) => ({ type: "break", lanes: ["toms"], every: { bars: every }, length: { bars: 1 } });
-  assert.deepEqual(difference(grooveOf(toms, breakAt(64)), grooveOf(toms)), { lane: "toms", at: 63, accent: false });
+  assert.deepEqual(difference(grooveOf(toms, breakAt(64)), grooveOf(toms)), { lane: "toms", at: 63, what: "hit" });
   const shift = (from) => ({ type: "phase-shift-lock", lane: "toms", span: [from, from + 1], offset: 1 });
   assert.equal(difference(grooveOf(toms, shift(40)), grooveOf(toms)).at, 41);
   // Two that part only where long patterns meet: 13 against 16, in the last bar of the round.

@@ -144,7 +144,7 @@ export class Box {
       this.#piece = piece;
       this.#voices = voicesOf(this.editor.text);
       this.timeline = new Timeline(piece);
-      this.grid.use(piece, this.timeline);
+      this.grid.use(piece, this.timeline, this.#voices);
       before?.close();
       this.#button.disabled = this.timeline.bars === 0;
       if (this.#plays) this.#player.mute(this.muted);
