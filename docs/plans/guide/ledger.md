@@ -719,34 +719,35 @@ pages are linked from.
 **Vision:** A reader who can write drums can give one drum several sounds, let a rhythm vary, and draw pitches
 from a sieve, always knowing which of these a page is about and how to go back to drums alone.
 **Branch:** milestone/M012-later-paths
-**Status:** planned
+**Status:** in-progress
 **Demo:** A reader opens a drum spec from chapter 1, gives its hat an open sound, then lets it vary, and hears one passage
 played twice, first with `repeat` and then with `redraw`.
 
 **Each slice waits for the other ledger.** `Depends` can name only slices in this one, so whoever starts a slice must
-check: S01 needs M008 of `docs/plans/voices-and-chance/ledger.md`, S02 needs its M009, and S03 its M010.
+check: S01 needs M008 of `docs/plans/voices-and-chance/ledger.md`, S02 needs its M009, S03 its M010, and S04 its M011.
 
 **Why the slices run in this order.** S01 needs the published page. S02 depends on S01 and S03 on S02
-because each starts from a spec that the one before it made.
+because each starts from a spec that the one before it made. S04 depends on S03, whose scales it changes. The owner added it on 2026-12-29.
 
 ### Slice M012/S01 — One drum, several sounds
 
 **Depends:** M006/S06, M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide
+**Plan:** M012-S01-plan.md
 **Evidence:** evidence/M012-S01.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
 - [ ] A reader can name a lane's sounds, choose between them by position and in turn, and tune a drum by a few steps
-- [ ] A chapter takes one drum machine's instruments and their options, writes them as lanes, and maps them to MIDI notes
+- [ ] A chapter takes the instruments of the General MIDI drum map and their sounds, writes them as lanes, and maps them to MIDI notes
 - [ ] Each chapter starts from a drum spec it names, and a test shows that its first spec without the additions gives that spec's onsets
 - [ ] The page plays the voices of its own drums, and shows which one each hit has without relying on colour
 - [ ] Each chapter ends with an exercise, and its model answer passes
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG46 | The path on voices and tuning, with a drum machine worked through | `docs/guide/` | Tokens `guide` and `conformance` over its specs and exercises | `open` |
+| GG46 | The path on voices and tuning, with the drum map of General MIDI worked through | `docs/guide/` | Tokens `guide` and `conformance` over its specs and exercises | `open` |
 | GG47 | A later chapter builds on a drum spec, and a test proves it | `tools/`, `docs/guide/` | Token `guide`, seen failing on a chapter whose first spec has other onsets | `open` |
 
 ### Slice M012/S02 — Chance, and whether it repeats
@@ -784,3 +785,21 @@ because each starts from a spec that the one before it made.
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG49 | The chapters on pitch sieves, and a piece | `docs/guide/`, `examples/pieces/` | Tokens `guide` and `conformance`; the owner's approval, recorded in `M012-decisions.md` | `open` |
+
+### Slice M012/S04 — A field that changes
+
+**Depends:** M012/S03
+**Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Evidence:** evidence/M012-S04.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] A reader can change the moduli of a sieve from a bar on within a passage, and say what happens to the notes chosen from it
+- [ ] A reader can move a chance over a span of bars, and give chances by lane and by section in a grid
+- [ ] The chapter ends with a whole piece written as densities, which the owner has heard and approved
+- [ ] It starts from a spec the reader has met, and ends with an exercise whose model answer passes
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| GG87 | The chapter on fields and densities that change, of version 7 | `docs/guide/` | Tokens `guide` and `conformance` over its specs; the piece is the one approved in M011 | `open` |
