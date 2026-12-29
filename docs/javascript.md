@@ -4,11 +4,11 @@ class: gated
 
 # Using the library from JavaScript
 
-Status: current (2026-12-27)
+Status: current (2026-12-28)
 
 The library runs in a web page and under Node, as a module of two files with nothing to install. It performs a spec, says
 what is wrong with one, and tells your player which hits sound between two times. It is the same C++ library, compiled to WebAssembly,
-so it gives the same answers as [the command](command.md) and as [an engine in C++](library.md).
+so it gives the same answers as [the command](command.md) and as [an engine in C++](guide/12-your-own-engine.md).
 
 The code on this page is copied from a program that the tests run.
 
@@ -42,7 +42,7 @@ if (piece.refused) {
 ```
 
 - `perform` takes the text of a spec, and as a second argument, if you have one, the text of
-  [your engine's declaration](library.md#say-what-you-can-play). What your engine cannot play is then refused as well.
+  [your engine's declaration](guide/12-your-own-engine.md#say-what-you-can-play). What your engine cannot play is then refused as well.
 - A spec that is wrong is not an exception. It gives a piece whose `refused` lists what is wrong, each with a `line`, a `column`,
   a `kind`, and a `reason` to show a person. Only a declaration that is itself wrong throws, with a sentence that says why.
 - `load` compiles the library once, however often you call it.

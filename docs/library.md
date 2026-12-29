@@ -6,192 +6,16 @@ class: gated
 
 Status: current (2026-12-28)
 
-This page takes you from an engine that knows nothing of groove specs to one that reads a spec, refuses what it cannot
-play, and plays the rest. It starts with drums alone, one sound for each lane, which is all that most engines need.
-[Voices and tuning](#add-voices-and-tuning) come after, and you can leave them out.
+[Chapter 12 of the guide](guide/12-your-own-engine.md) takes an engine that knows nothing of groove specs to one that reads a spec, refuses what it cannot play, and
+plays drums, one sound for each lane. Most engines need no more. **Start there.** It has how to add the library to your build, declare what you can play, read a spec, and play
+it ahead or live.
 
-The code is from [`examples/midi-engine/`](../examples/midi-engine), which CI builds and
-checks against a second evaluator on Linux, macOS and Windows. `drums.cpp` there is the
-engine for drums alone, in one file, and `engine.cpp` the one that adds voices, tuning and chance.
+This page goes on from it. It adds what lies beyond drums, each part on its own, so take those you want and leave the rest:
+[voices and tuning](#add-voices-and-tuning), [lanes that change](#lanes-that-change) and [chance](#add-chance). At the end is [everything there is](#everything-there-is).
 
-[The language design](language-design.md) says what a spec means. The headers in `include/groovespec/` say what
+The code is from `engine.cpp` in [`examples/midi-engine/`](../examples/midi-engine), which CI builds and checks against a second evaluator on Linux, macOS and Windows. It is the engine of
+the chapter, `drums.cpp`, with all of these added and a MIDI file at the end. [The language design](language-design.md) says what a spec means, and the headers in `include/groovespec/` what
 each function promises.
-
-## Add it to your build
-
-<!-- from: examples/midi-engine/CMakeLists.txt region:fetch -->
-```cmake
-include(FetchContent)
-FetchContent_Declare(groovespec
-  GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
-  GIT_TAG v7.0.0)
-FetchContent_MakeAvailable(groovespec)
-```
-
-<!-- from: examples/midi-engine/CMakeLists.txt region:link -->
-```cmake
-target_link_libraries(engine PUBLIC groovespec::groovespec_json)
-```
-
-It needs C++17, brings in nothing else, and does not build its tests or its programs inside your project.
-`groovespec::groovespec_json` reads specs. An engine that only builds patterns in code can link
-`groovespec::groovespec`, which has no JSON in it.
-
-## Say what you can play
-
-An engine need not play the whole language. It declares what it can, and the library compares each spec with that, so
-that your engine never plays a spec wrongly without saying so.
-
-<!-- from: examples/midi-engine/drums.cpp region:declare -->
-```cpp
-std::string_view declaration() {
-  return R"({"capabilitiesVersion": 3,
- "operators": ["euclid", "residue", "cells", "fixed", "union", "intersect",
-               "complement", "rotate", "ref"],
- "accentLevels": 3,
- "processes": ["break", "construction", "reduction", "phase-shift-lock"],
- "arrangement": true,
- "maxLanes": 16,
- "maxPeriod": 4096}
-)";
-}
-```
-
-Leave out `maxLanes`, `maxPeriod`, `maxPassages`, `maxEntries` or `pulses` where you have no limit. Anything else you leave out means that you lack it, or have one
-of it: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none. This engine says nothing of voices, tuning, laws or lanes that change, so a spec that needs them is refused.
-Section 4.1 of the language design defines every member.
-
-## Read a spec, or refuse it
-
-`perform` does it all: it reads the text, works out every lane, and checks it against your declaration. You get a
-`Performance` or a list of `Refusal`s, never an exception.
-
-<!-- from: examples/midi-engine/drums.cpp region:include -->
-```cpp
-#include <groovespec/capabilities.h>
-#include <groovespec/perform.h>
-```
-
-<!-- from: examples/midi-engine/drums.cpp region:read -->
-```cpp
-// The declaration is the engine's own, so it always reads.
-const auto engine = std::get<groovespec::Capabilities>(groovespec::readCapabilities(declaration()));
-
-const auto result = groovespec::perform(json, engine);
-if (const auto* refusals = std::get_if<std::vector<groovespec::Refusal>>(&result)) {
-  for (const groovespec::Refusal& r : *refusals) {
-    std::cout << name << ":";
-    // What this engine lacks has no place in the text; what is wrong with the spec has.
-    if (r.line != 0) std::cout << r.line << ":" << r.column << ":";
-    std::cout << " " << r.reason << "\n";
-  }
-  return 1;
-}
-const auto& piece = std::get<groovespec::Performance>(result);
-```
-
-- `reason` is a sentence to show a person. `kind`, `pointer` and the rest are for your program.
-- Everything your engine lacks is listed at once. <!-- [verified: Perform.MissingCapabilities] -->
-- What is wrong with the spec comes before what your engine lacks. <!-- [verified: Perform.EvaluationBeforeCapabilities] -->
-- A small text can ask for a great deal of work. `Limits`, the last argument of `perform`, bounds it, and has safe
-  defaults for specs from strangers. <!-- [verified: Perform.HostileChainIsRefusedByDefault] -->
-
-## Know what you have
-
-A `Performance` is one of two things:
-
-- **A groove that loops for ever.** `lanes` has every lane, and `arrangement` is empty.
-- **A piece with a length.** `arrangement` lists its entries as `PlacedPassage`s, each with the name of a passage, a start,
-  a length and how often the passage has played before. `passages` has the lanes each one plays. A lane's pulses count from 0 again at the start of every entry.
-
-A `PerformedLane` has a `name`, to match with your sounds, a `pulse`, which is the length of one step as a fraction of a whole note, and its hits over one
-period. A lane may also have breaks, changes, shifts and laws, so do not play `hits` directly: ask one of the functions
-below, which take them into account. This goes through either, with a `play` of your own:
-
-<!-- from: examples/midi-engine/drums.cpp region:piece -->
-```cpp
-// A groove that loops has only `lanes`. This plays 64 pulses of each, from the start.
-for (const groovespec::PerformedLane& lane : piece.lanes) {
-  const groovespec::Time length{64 * lane.pulse.num, lane.pulse.den};
-  play(lane, groovespec::PlacedPassage{"", {0, 1}, length});
-}
-// A piece has entries, each of which plays the lanes of one passage.
-for (const groovespec::PlacedPassage& entry : piece.arrangement)
-  for (const groovespec::PerformedPassage& passage : piece.passages)
-    if (passage.name == entry.passage)
-      for (const groovespec::PerformedLane& lane : passage.lanes) play(lane, entry);
-```
-
-A `Time` is a fraction of a whole note. Keep it a fraction for as long as you can, and turn it into samples or ticks
-last, so that lanes do not drift apart:
-
-<!-- from: examples/midi-engine/drums.cpp region:samples -->
-```cpp
-// At 48000 samples a second and 120 quarter notes a minute.
-constexpr std::int64_t kSamplesPerWhole = 96000;
-
-std::int64_t sampleOf(groovespec::Time time) { return time.num * kSamplesPerWhole / time.den; }
-```
-
-## Play ahead
-
-`hitsOf` lists every hit of a lane in one entry, in order, each with its time from the start of the piece and its accent
-level. Use it to fill a sequence, draw a grid or write a file.
-
-<!-- from: examples/midi-engine/drums.cpp region:ahead -->
-```cpp
-groovespec::Result<std::vector<Hit>> playAhead(const groovespec::PerformedLane& lane,
-                                               const groovespec::PlacedPassage& entry) {
-  const auto hits = groovespec::hitsOf(entry, lane);
-  if (const auto* error = std::get_if<groovespec::Error>(&hits)) return *error;
-  std::vector<Hit> out;
-  for (const groovespec::TimedHit& hit : std::get<std::vector<groovespec::TimedHit>>(hits))
-    out.push_back({sampleOf(hit.at), hit.level});
-  return out;
-}
-```
-
-It allocates memory, so do not call it from an audio thread. It gives an `Error` for more hits than `Limits` allows,
-and for an entry whose length is not a whole number of the lane's pulses, which only one you made yourself can be.
-
-## Play live
-
-`heard` answers one question: does this pulse of this lane sound, and at which accent level? It allocates nothing and takes
-no lock, so an audio callback can ask it.
-
-<!-- from: examples/midi-engine/drums.cpp region:live -->
-```cpp
-// One lane, playing one entry.
-struct Playing {
-  const groovespec::PerformedLane* lane;
-  groovespec::Time start;  // when the entry starts
-  std::int64_t end;        // the sample at which it ends
-  std::int64_t pulse = 0;  // the next one, counted from the entry's start
-};
-
-// Plays what falls before sample `until`, from inside the audio callback.
-template <class Play>
-void playLive(Playing& p, std::int64_t until, Play play) {
-  for (;; ++p.pulse) {
-    // The start and the pulses before this one, added as fractions and rounded once.
-    const auto [num, den] = p.lane->pulse;
-    const std::int64_t sample =
-        sampleOf({p.start.num * den + p.pulse * num * p.start.den, p.start.den * den});
-    if (sample >= until || sample >= p.end) return;
-    if (const auto level = groovespec::heard(*p.lane, p.pulse)) play(sample, *level);
-  }
-}
-```
-
-The level is 1 for the strongest accent, 2 and up for weaker ones, and 0 for a hit with none, so it is not a loudness: the example engine
-plays 1, 2, 3 and 0 at MIDI velocities 120, 104, 88 and 72. A pulse that is silent gives nothing. A groove that loops has no `end`. `sounds` is the
-same question without the level.
-
-Both ways give the same hits. The examples' tests play specs both ways to prove it. That of the
-engine in `engine.cpp` also counts the memory allocated while playing live, which must be none.
-
-**If your engine fills a fixed number of steps,** use `reduce`, which gives a lane over the shortest period after which it
-repeats. <!-- [verified: Process.ReduceKeepsWhatIsHeard] -->
 
 ## Add voices and tuning
 
@@ -290,11 +114,6 @@ Where the chance moves, the law has a `Moving`: the chance it moves `to`, the ti
 A `grid` gives chances by lane and by section. Say that you perform it with `"grid": true` in your declaration, and that you perform a chance that moves with `"movingKeep": true`, both with
 `capabilitiesVersion` 7. Until then a spec that needs them is refused. `PlacedPassage::laws` holds a `GivenLaw` for each lane it concerns in that entry. `hitsOf` takes them from the entry itself. To ask about single pulses, find the
 lane's law with `lawOf` once, when the entry starts, and give the pointer to `hitAt`, `heard` or `sounds` after the `playing`; it is null where the grid says nothing of the lane.
-
-## Check your engine
-
-[`conformance/`](../conformance/README.md) holds specs with the result any correct engine must give. If your engine uses
-this library, they show that you use it rightly. If it does not, they are how you know it agrees.
 
 ## Everything there is
 

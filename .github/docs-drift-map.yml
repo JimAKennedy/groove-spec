@@ -97,6 +97,13 @@ mappings:
     doc: "docs/guide/11-a-piece-polymetric.md"
     reason: "The chapter makes this piece a section at a time, and says in which bar each change of it is heard."
   - sources:
+      - "examples/midi-engine/drums.cpp"
+      - "examples/midi-engine/CMakeLists.txt"
+      - "include/groovespec/perform.h"
+      - "include/groovespec/capabilities.h"
+    doc: "docs/guide/12-your-own-engine.md"
+    reason: "The chapter explains excerpts of the engine for drums, and says which calls are safe in an audio callback."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"
