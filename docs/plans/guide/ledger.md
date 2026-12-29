@@ -4,7 +4,7 @@ class: gated
 
 # A guide to groove specs — delivery ledger
 
-Status: current (2026-12-28)
+Status: current (2026-12-29)
 
 **Source:** docs/plans/guide/vision.md
 
@@ -641,7 +641,7 @@ colours that it takes.
 **Vision:** A reader of the guide can plan and write a whole piece that evolves, and a programmer can
 take groove specs into an engine of their own from code that is known to work.
 **Branch:** milestone/M007-pieces-and-engines
-**Status:** in-progress
+**Status:** done
 **Demo:** A reader builds one of the three pieces a part at a time and hears it whole; a programmer
 finds in the guide the code to read a spec, refuse one and play one, and every line of it is
 from a program that CI builds.
