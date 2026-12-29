@@ -29,6 +29,8 @@ snippet_regions:
       extensions: [".cpp", ".h", ".txt"]
     - path: web/test
       extensions: [".mjs"]
+    - path: python
+      extensions: [".py"]
 
 # A sentence about behaviour cites a test as [verified: Suite.Name], in a comment where the
 # reader need not see it. The test must exist.

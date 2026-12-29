@@ -33,7 +33,10 @@ TEMPOS = range(30, 301)  # those that a box can have
 LIKE_A_MARKER = re.compile(r"<!--\s*(live|exercise|answer)\b")
 
 # What a path says of itself, and the newest version of the language that its specs may be in.
-PATHS = {"Drums": ("Everything here is for drums. You need nothing else to write them.", 3)}
+PATHS = {
+    "Drums": ("Everything here is for drums. You need nothing else to write them.", 3),
+    "Your own engine": ("This is for programmers. You need to know what a spec is, and one of C++, JavaScript and Python.", 7),
+}
 PATH = re.compile(r"\*\*Path: ([^.*]+)\.\*\* (.*)")
 VERSION = re.compile(r'"schemaVersion"\s*:\s*(\d+)')
 

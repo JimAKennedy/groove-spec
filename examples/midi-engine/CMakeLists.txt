@@ -12,7 +12,7 @@ set(FETCHCONTENT_SOURCE_DIR_GROOVESPEC ${CMAKE_CURRENT_SOURCE_DIR}/../.. CACHE P
 include(FetchContent)
 FetchContent_Declare(groovespec
   GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
-  GIT_TAG v4.0.0)
+  GIT_TAG v7.0.0)
 FetchContent_MakeAvailable(groovespec)
 # endregion:fetch
 
@@ -41,3 +41,8 @@ target_link_libraries(ahead_and_live PRIVATE engine)
 add_test(NAME MidiEngine.PlaysEveryCase
   COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/test/check_midi.py
     $<TARGET_FILE:midi-engine> $<TARGET_FILE:ahead_and_live> $<TARGET_FILE:drums>)
+add_executable(drums_live test/drums_live.cpp)
+target_link_libraries(drums_live PRIVATE groovespec::groovespec_json)
+set(PIECES ${CMAKE_CURRENT_SOURCE_DIR}/../pieces)
+add_test(NAME Drums.AllocatesNothingLive
+  COMMAND drums_live ${PIECES}/phasing.json ${PIECES}/club.json ${PIECES}/polymetric.json)

@@ -124,6 +124,8 @@ mappings:
     reason: "The page tells what the two programs find, what they cannot, and what to do about it."
 
 cannot_drift:
+  - doc: "docs/plans/guide/evidence/M007-S02.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
   - doc: "docs/plans/guide/M007-S02-plan.md"
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/guide/evidence/M007-S01.md"

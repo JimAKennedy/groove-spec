@@ -10,7 +10,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — What the chapters stand on
+- [x] Task 1 — What the chapters stand on
 - [ ] Task 2 — Chapter 12, your own engine
 - [ ] Task 3 — Chapter 13, JavaScript and Python, and the slice closed
 

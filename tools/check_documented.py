@@ -59,6 +59,8 @@ def expected():
     for name in sorted(module_names(module)):
         yield name, "groovespec.mjs", JAVASCRIPT
     for program, path in PROGRAMS.items():
+        if program == "drums":
+            continue  # it takes files and no options
         text = subprocess.run([path, "--help"], capture_output=True, text=True, check=True).stdout
         for option in sorted(set(re.findall(r"--[a-z][a-z-]*", text))):
             yield option, program, COMMAND

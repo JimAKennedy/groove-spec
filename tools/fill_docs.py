@@ -27,6 +27,7 @@ BUILT = ROOT / "build-docs"
 PROGRAMS = {
     "groovespec": BUILT / "_deps/groovespec-build/tools/groovespec/groovespec",
     "midi-engine": BUILT / "midi-engine",
+    "drums": BUILT / "drums",
 }
 LANGUAGES = {".mjs": "js", ".cpp": "cpp", ".h": "cpp", ".json": "json", ".py": "python", ".txt": "cmake"}
 MARKER = re.compile(r"<!-- (runs|from|file): (.+?) -->$")

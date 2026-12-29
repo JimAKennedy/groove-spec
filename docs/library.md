@@ -4,7 +4,7 @@ class: gated
 
 # Using the library in your engine
 
-Status: current (2026-12-27)
+Status: current (2026-12-28)
 
 This page takes you from an engine that knows nothing of groove specs to one that reads a spec, refuses what it cannot
 play, and plays the rest. It starts with drums alone, one sound for each lane, which is all that most engines need.
@@ -24,7 +24,7 @@ each function promises.
 include(FetchContent)
 FetchContent_Declare(groovespec
   GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
-  GIT_TAG v4.0.0)
+  GIT_TAG v7.0.0)
 FetchContent_MakeAvailable(groovespec)
 ```
 
