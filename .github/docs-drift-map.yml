@@ -33,7 +33,6 @@ mappings:
       - "web/groovespec.mjs"
       - "web/binding.cpp"
       - "web/CMakeLists.txt"
-      - "web/test/example.mjs"
     doc: "docs/javascript.md"
     reason: "The page says how to use the module, what each name does and when it throws."
   - sources:
@@ -103,6 +102,13 @@ mappings:
       - "include/groovespec/capabilities.h"
     doc: "docs/guide/12-your-own-engine.md"
     reason: "The chapter explains excerpts of the engine for drums, and says which calls are safe in an audio callback."
+  - sources:
+      - "web/groovespec.mjs"
+      - "web/test/example.mjs"
+      - "python/example.py"
+      - "python/groovespec/__init__.py"
+    doc: "docs/guide/13-from-javascript-and-python.md"
+    reason: "The chapter shows excerpts of both examples, and says what the module promises and what the Python evaluator leaves out."
   - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"

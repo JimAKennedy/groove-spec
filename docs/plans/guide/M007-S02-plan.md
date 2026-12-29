@@ -12,13 +12,13 @@ class: gated
 
 - [x] Task 1 — What the chapters stand on
 - [x] Task 2 — Chapter 12, your own engine
-- [ ] Task 3 — Chapter 13, JavaScript and Python, and the slice closed
+- [x] Task 3 — Chapter 13, JavaScript and Python, and the slice closed
 
 ## Definition of Done
 
-- [ ] Chapter 12 follows the example engine through reading, refusing, declaring, playing ahead and playing live, and says which calls are safe in an audio callback
-- [ ] Chapter 13 calls the JavaScript module and the Python evaluator, and says what the second leaves out
-- [ ] Every excerpt is copied from code that CI compiles and runs, and none is typed into the page
+- [x] Chapter 12 follows the example engine through reading, refusing, declaring, playing ahead and playing live, and says which calls are safe in an audio callback
+- [x] Chapter 13 calls the JavaScript module and the Python evaluator, and says what the second leaves out
+- [x] Every excerpt is copied from code that CI compiles and runs, and none is typed into the page
 
 ## Validation
 

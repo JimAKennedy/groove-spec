@@ -677,18 +677,18 @@ pages are linked from.
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
 **Plan:** M007-S02-plan.md
 **Evidence:** evidence/M007-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Chapter 12 follows the example engine through reading, refusing, declaring, playing ahead and playing live, and says which calls are safe in an audio callback
-- [ ] Chapter 13 calls the JavaScript module and the Python evaluator, and says what the second leaves out
-- [ ] Every excerpt is copied from code that CI compiles and runs, and none is typed into the page
+- [x] Chapter 12 follows the example engine through reading, refusing, declaring, playing ahead and playing live, and says which calls are safe in an audio callback
+- [x] Chapter 13 calls the JavaScript module and the Python evaluator, and says what the second leaves out
+- [x] Every excerpt is copied from code that CI compiles and runs, and none is typed into the page
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG35 | A chapter on using the library in an engine other than Poly | `docs/guide/`, `examples/midi-engine/` | Check `generated-freshness` over its excerpts; token `examples` | `open` |
-| GG36 | A chapter on calling it from JavaScript and Python | `docs/guide/` | Check `generated-freshness` over its excerpts; tokens `wasm` and `conformance` | `open` |
+| GG35 | A chapter on using the library in an engine other than Poly | `docs/guide/`, `examples/midi-engine/` | Check `generated-freshness` over its excerpts; token `examples` | `done` |
+| GG36 | A chapter on calling it from JavaScript and Python | `docs/guide/` | Check `generated-freshness` over its excerpts; tokens `wasm` and `conformance` | `done` |
 
 ### Slice M007/S03 — Reference pages
 

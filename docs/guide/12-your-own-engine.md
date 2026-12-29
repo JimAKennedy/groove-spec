@@ -10,7 +10,7 @@ You have a program that makes sound, in C++, and it knows nothing of groove spec
 is all that most engines need.
 
 The code is from [`drums.cpp`](../../examples/midi-engine/drums.cpp), a whole engine of about 150 lines. The project's own checks build it on Linux, macOS and Windows and run it on every piece of this guide, so what you copy from here
-works.
+works. For JavaScript or Python, [the next chapter](13-from-javascript-and-python.md) is shorter.
 
 ## Get the library
 
