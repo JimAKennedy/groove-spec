@@ -641,7 +641,7 @@ colours that it takes.
 **Vision:** A reader of the guide can plan and write a whole piece that evolves, and a programmer can
 take groove specs into an engine of their own from code that is known to work.
 **Branch:** milestone/M007-pieces-and-engines
-**Status:** planned
+**Status:** in-progress
 **Demo:** A reader builds one of the three pieces a part at a time and hears it whole; a programmer
 finds in the guide the code to read a spec, refuse one and play one, and every line of it is
 from a program that CI builds.
@@ -654,8 +654,9 @@ pages are linked from.
 
 **Depends:** M005/S05, M006/S06, M014/S04, M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Plan:** M007-S01-plan.md
 **Evidence:** evidence/M007-S01.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -663,10 +664,12 @@ pages are linked from.
 - [ ] Every stage of each piece is a spec that performs, except the mistake, which is refused or sounds as the text says
 - [ ] Each can be read without the other two
 - [ ] If a piece changed while its chapter was written, the owner has heard it again and approved it
+- [ ] The test of a tempo that changes fails for a lost beat and not for a busy machine
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | GG34 | Three chapters that each make a piece of about 64 bars | `docs/guide/` | Tokens `guide` and `conformance` over every stage; the owner's approval, recorded in `M007-decisions.md` | `open` |
+| GG86 | The sound test of a tempo that changes is as strict as the other, and no stricter on a slow machine (found while shipping M015) | `web/site/test/` | Token `guide`, seen failing for a lost hit and passing with the page held up | `open` |
 
 ### Slice M007/S02 — Chapters 12 and 13: your own engine, JavaScript and Python
 
@@ -701,7 +704,7 @@ pages are linked from.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG37 | Generated reference pages for both interfaces, refusals and declarations | `docs/guide/`, `tools/` | Check `generated-freshness`; the check for undocumented names from M005/S04 | `open` |
+| GG37 | Generated reference pages for both interfaces, refusals and declarations | `docs/reference/`, `tools/` | Check `generated-freshness`; the check for undocumented names from M005/S04 | `open` |
 | GG38 | A graphical editor. **Accepted:** the guide teaches the text, and an editor is another product | — | Stated under "Limits on the work" in the source | `accepted` |
 | GG39 | Accounts, and sharing a spec by link. **Accepted:** the page has no server, and a spec is a file to send | — | Stated under "Limits on the work" in the source | `accepted` |
 | GG40 | Samples, and MIDI written by the page. **Accepted:** the example engine writes MIDI, and a DAW has the samples | — | Stated under "Limits on the work" in the source | `accepted` |
