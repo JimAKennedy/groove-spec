@@ -3,7 +3,7 @@
 // tools/guide_specs.py says how a chapter is written, and refuses one that is not.
 import MarkdownIt from "markdown-it";
 
-const MARKER = /^<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)?(?: tempo (\d+))?(?: piece [a-z0-9-]+)? -->\s*$/;
+const MARKER = /^<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)?(?: tempo (\d+))?(?: piece [a-z0-9-]+)?(?: builds on [a-z0-9-]+\/[a-z0-9-]+)? -->\s*$/;
 
 const PATH = /^\*\*Path: ([^.*]+)\.\*\* (.*)$/m; // guide_specs.py has the paths, and refuses others
 

@@ -657,7 +657,7 @@ def main():
         if run_case("README.md#" + case["case"], case, failures):
             passed += 1
 
-    of_guide, wrong = guide_specs.faults(perform)
+    of_guide, wrong = guide_specs.faults(perform, sounds)
     failures += ["FAIL a page of the guide: " + each for each in wrong]
     if not of_guide:
         failures.append("FAIL docs/guide: no specs")

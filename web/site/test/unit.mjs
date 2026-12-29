@@ -72,6 +72,11 @@ test("a marker can say the tempo that a box opens with, and that a spec is a who
   assert.doesNotMatch(html, /phasing/);
 });
 
+test("a marker can say which spec of another chapter it builds on", () => {
+  const { specs } = chapterOf("# T\n\n<!-- live: a tempo 90 builds on 01-x/b-c -->\n```json\n{}\n```\n");
+  assert.deepEqual(specs, [{ name: "a", kind: "live", tempo: 90, text: "{}\n" }]);
+});
+
 test("a comment at the start of a line of text is refused, because Markdown reads the line as HTML", () => {
   assert.throws(() => chapterOf("# A\n\nIt is.\n<!-- [verified: A.B] --> So `x` is.\n"), /starts a line of text/);
   assert.doesNotMatch(chapterOf("# A\n\n<!-- runs: a -->\n```console\n$ a\n```\n").html, /<!--/);

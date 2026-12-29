@@ -189,6 +189,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r tools/requirements.txt
+      - run: python3 tests/guide_specs_test.py
       - run: python3 tools/run_conformance.py
       - name: Build the command
         run: |
