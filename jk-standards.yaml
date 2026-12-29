@@ -23,6 +23,10 @@ generated:
     command: python3 tools/fill_docs.py docs/guide/12-your-own-engine.md
   - doc: docs/guide/13-from-javascript-and-python.md
     command: python3 tools/fill_docs.py docs/guide/13-from-javascript-and-python.md
+  - doc: docs/reference/cpp-interface.md
+    command: python3 tools/make_reference.py docs/reference/cpp-interface.md
+  - doc: docs/reference/javascript-interface.md
+    command: python3 tools/make_reference.py docs/reference/javascript-interface.md
 
 # The regions of code that a document names exist.
 snippet_regions:

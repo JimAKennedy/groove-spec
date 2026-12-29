@@ -71,6 +71,8 @@ jobs:
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
         run: jk-standards all
+      - name: The maker of the reference pages leaves nothing out
+        run: python3 tests/reference_test.py
       - name: No public name or option goes undocumented
         run: python3 tools/check_documented.py
       - name: Every work that is cited is on the page of references, with how it was checked

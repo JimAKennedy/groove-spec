@@ -46,6 +46,7 @@ struct Tunable {
   std::optional<std::pair<std::int32_t, std::int32_t>> notes = {};
 };
 
+// What an engine can play, as its declaration says (design §4.1).
 struct Capabilities {
   std::set<std::string> operators;           // the §3.1 names it performs
   bool accent = true;
@@ -67,6 +68,7 @@ struct Capabilities {
   bool grid = false;                         // whether it performs a grid of chances (§3.10)
 };
 
+// One thing that a document needs and an engine lacks.
 struct Missing {
   std::optional<std::size_t> statement;  // absent for "lanes", "arrangement",
                                          // "passages" and "entries"
@@ -90,12 +92,15 @@ inline bool operator!=(const Missing& a, const Missing& b) { return !(a == b); }
 
 // What is missing in one sentence for a person, naming the lane and the numbers:
 // "lane 'b2' needs a period of 77 pulses; this engine's limit is 64".
-std::string describe(const Missing&);
+std::string describe(const Missing& missing);
 
-Result<std::vector<Missing>> check(const Document&, const Capabilities&, Limits = {});
+// Everything that `document` needs and an engine with `capabilities` lacks, in the order given at the top. Empty when the engine
+// can play it.
+Result<std::vector<Missing>> check(const Document& document, const Capabilities& capabilities,
+                                   Limits limits = {});
 
-// Reads a declaration from JSON. Refusals are InvalidArgument, with the JSON
-// Pointer of the fault in the message.
+// Reads a declaration from JSON. What is wrong with one is an `InvalidArgument`, with the JSON
+// Pointer of the fault in its message.
 Result<Capabilities> readCapabilities(std::string_view json);
 
 }  // namespace groovespec

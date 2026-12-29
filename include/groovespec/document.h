@@ -3,7 +3,7 @@
 // Reading a document: the types a reader returns and the problems it reports.
 // Reading checks shape only and does not evaluate. Whether an operator's
 // arguments are legal, and whether a `ref` names a pattern that exists, is
-// decided by S01's `evaluate`, so there is one place that decides what an
+// decided by `evaluate`, so there is one place that decides what an
 // operator accepts. Reading allocates; it must not run on an audio thread.
 //
 // Reading stops at the first malformed fault, so a refused document holds that
@@ -30,7 +30,7 @@
 
 namespace groovespec {
 
-// "p/q", as a document writes it.
+// A pulse as a document writes it: "1/16".
 std::string toString(const Pulse&);
 
 // Where a value starts in the text, counting from 1; 0 when unknown, as in a
@@ -53,9 +53,10 @@ std::string noteName(std::int32_t semitones);
 // The marks of loudness (design §3.11), the softest first.
 enum class Dynamic { ppp, pp, p, mp, mf, f, ff, fff };
 
-// The mark as it is written: "mf".
+// A mark as a document writes it: "mf".
 std::string toString(Dynamic dynamic);
 
+// One lane of the ensemble, as it is declared.
 struct Lane {
   std::string name;
   Pulse pulse;
@@ -144,12 +145,12 @@ struct Weight {
   std::int64_t weight = 0;
 };
 
-// One `law` statement (design §3.10): what is drawn for its lane.
 // Bars `from` to `to` after the start, with `from` at least 0 and below `to`.
 struct Span {
   std::int64_t from = 0, to = 1;
 };
 
+// One `law` statement (design §3.10): what is drawn for its lane.
 struct Law {
   enum class Kind { Keep, Voice, Pitch, Length, Dynamic };
   enum class Again { Repeat, Redraw };
@@ -191,6 +192,7 @@ struct Grid {
   Position at = {};
 };
 
+// One level of a meter: its name, and the pulses that it holds.
 struct MeterLevel {
   std::string name;
   Pattern pattern;  // counted in the meter's pulse
@@ -227,7 +229,7 @@ struct Entry {
   Position at = {};
 };
 
-// A document has `plays`, or it has `passages` and an `arrangement` that is not empty.
+// A spec as it was written, with its parts in the order of the text. It has `plays`, or it has `passages` and an `arrangement` that is not empty.
 struct Document {
   std::int64_t version = 1;                 // `schemaVersion`: 1 to 7
   std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
@@ -248,6 +250,7 @@ struct Document {
   std::optional<Grid> grid;        // only beside an arrangement
 };
 
+// One reason why a text cannot be read as a document, and where it is.
 struct Problem {
   enum class Kind { Malformed, Unsupported };
   Kind kind = Kind::Malformed;

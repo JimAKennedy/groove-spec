@@ -31,6 +31,7 @@ function textOf(wasm, start, size) {
   return decoder.decode(wasm.HEAPU8.slice(start, start + size));
 }
 
+/** The library, once it is loaded: `load` promises one. */
 class Library {
   #wasm;
 
@@ -39,7 +40,8 @@ class Library {
   }
 
   /**
-   * Performs a spec. With an engine's declaration, refuses what that engine cannot play.
+   * Performs a spec. With an engine's declaration, refuses what that engine cannot play as well.
+   * Each text is a string, or a `Uint8Array` of UTF-8.
    * Close the piece when done with it. Throws when the declaration is itself wrong.
    */
   perform(text, declaration) {
@@ -74,12 +76,13 @@ class Library {
   }
 }
 
+/** What one spec plays, or why it is refused: `perform` gives one. */
 class Piece {
   #wasm;
   #at; // where the piece is in the library's memory, or 0
   #voices = []; // the names of each lane's voices
 
-  /** The exact text of the result. JSON.parse rounds a whole number past 2^53. */
+  /** The exact text of the result. `JSON.parse` rounds a whole number past 2^53. */
   json;
   /** What is wrong with the spec, or null: each with a line, a column and a reason. */
   refused = null;
@@ -110,7 +113,7 @@ class Piece {
 
   /**
    * The hits from `from` up to but not at `to`, both in whole notes from the start, in
-   * order: { lane, at, level, pulse }. The level is 1 for the strongest accent and 0 for
+   * order. Each has a `lane`, `at`, its time, a `level` and a `pulse`. The level is 1 for the strongest accent and 0 for
    * none, and pulses count from the start of the entry. A hit also has the `voice`, `step`,
    * `length`, in whole notes, and `dynamic` that it takes, each only where its lane gives one.
    * Blocks end to end give each hit once.
@@ -146,7 +149,7 @@ class Piece {
     return hits;
   }
 
-  /** Gives the piece's memory back. What it said can still be read. */
+  /** Gives the piece's memory back. What it said can still be read. Calling it again does nothing. */
   close() {
     if (this.#at !== 0) this.#wasm._gs_close(this.#at);
     this.#at = 0;

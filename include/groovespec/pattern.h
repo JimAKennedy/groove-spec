@@ -24,7 +24,8 @@
 
 namespace groovespec {
 
-// A moved-from Pattern may only be assigned to or destroyed.
+// A rhythm as it was written: an operator, its numbers, and the patterns it works on. The static functions make one, and the
+// rest take it apart. A moved-from Pattern may only be assigned to or destroyed.
 class Pattern {
 public:
     enum class Op { Euclid, Residue, Cells, Fixed, Union, Intersect, Complement, Rotate, Ref, Moduli };
@@ -80,6 +81,7 @@ private:
 bool operator==(const Pattern& a, const Pattern& b);
 bool operator!=(const Pattern& a, const Pattern& b);
 
+// The patterns that a document names, by name.
 using PatternTable = std::map<std::string, Pattern>;
 
 }  // namespace groovespec
