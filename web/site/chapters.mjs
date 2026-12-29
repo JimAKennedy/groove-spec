@@ -3,12 +3,12 @@
 // tools/guide_specs.py says how a chapter is written, and refuses one that is not.
 import MarkdownIt from "markdown-it";
 
-const MARKER = /^<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)? -->\s*$/;
+const MARKER = /^<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)?(?: tempo (\d+))?(?: piece [a-z0-9-]+)? -->\s*$/;
 
 const PATH = /^\*\*Path: ([^.*]+)\.\*\* (.*)$/m; // guide_specs.py has the paths, and refuses others
 
 /**
- * { title, path: { name, says }, html, specs: [{ name, kind, text }] }. `linkTo` turns the target of a link in
+ * { title, path: { name, says }, html, specs: [{ name, kind, text, tempo }] }. `linkTo` turns the target of a link in
  * the chapter into one for the page.
  */
 export function chapterOf(markdown, linkTo = (target) => target) {
@@ -25,7 +25,7 @@ export function chapterOf(markdown, linkTo = (target) => target) {
       token.attrSet("id", tokens[i + 1].content.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
     const found = token.type === "html_block" && token.content.match(MARKER);
     if (found) {
-      marker = { name: found[2], kind: found[3] ? "refused" : found[1] };
+      marker = { name: found[2], kind: found[3] ? "refused" : found[1], tempo: found[4] && Number(found[4]) };
       token.content = "";
     } else if (token.type === "html_block" && token.content.startsWith("<!--")) {
       // One for tools/fill_docs.py, alone on its line. Text after it would be read as HTML.
@@ -47,7 +47,7 @@ export function chapterOf(markdown, linkTo = (target) => target) {
     const { content, info, meta } = all[i];
     const code = `<pre tabindex="0"><code>${escapeHtml(content)}</code></pre>\n`;
     if (!meta) return `<div class="code" data-language="${escapeHtml(info)}">${code}</div>\n`;
-    return `<div class="spec" data-kind="${meta.kind}" data-name="${meta.name}">${code}</div>\n`;
+    return `<div class="spec" data-kind="${meta.kind}" data-name="${meta.name}"${meta.tempo ? ` data-tempo="${meta.tempo}"` : ""}>${code}</div>\n`;
   };
   const [, name, says] = text.match(PATH) ?? [];
   return { title, path: name && { name, says }, html: markdownIt.renderer.render(tokens, markdownIt.options, {}), specs };

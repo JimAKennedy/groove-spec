@@ -29,8 +29,8 @@ const answers = new Map(
   [...document.querySelectorAll('.spec[data-kind="answer"]')].map((place) => [place.dataset.name, place.textContent]));
 
 function open(place) {
-  const { kind, name } = place.dataset;
-  const options = { label: `${LABELS[kind]}: ${name.replaceAll("-", " ")}` };
+  const { kind, name, tempo } = place.dataset;
+  const options = { label: `${LABELS[kind]}: ${name.replaceAll("-", " ")}`, bpm: tempo && Number(tempo) };
   const text = place.querySelector("code").textContent.trimEnd();
   const box = kind === "exercise"
     ? exercise(groovespec, player, text, answers.get(name), options)

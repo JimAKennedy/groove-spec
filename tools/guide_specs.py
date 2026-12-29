@@ -10,6 +10,9 @@ A spec is a json block, on the line after one of these:
     <!-- exercise: name -->        where an exercise starts; it must perform
     <!-- answer: name -->          the model answer to it, which must perform
 
+Any of them may end in `tempo 112`, with which its box opens in place of 120. An example may end, after that, in
+`piece phasing`, and is then the text of examples/pieces/phasing.json to the letter.
+
 A chapter is on one of PATHS, and the line after its title says which:
 
     **Path: Drums.** Everything here is for drums. You need nothing else to write them.
@@ -23,8 +26,10 @@ import re
 import sys
 from pathlib import Path
 
-GUIDE = Path(__file__).resolve().parent.parent / "docs" / "guide"
-MARKER = re.compile(r"<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)? -->$")
+ROOT = Path(__file__).resolve().parent.parent
+GUIDE = ROOT / "docs" / "guide"
+MARKER = re.compile(r"<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)?(?: tempo (\d+))?(?: piece ([a-z0-9-]+))? -->$")
+TEMPOS = range(30, 301)  # those that a box can have
 LIKE_A_MARKER = re.compile(r"<!--\s*(live|exercise|answer)\b")
 
 # What a path says of itself, and the newest version of the language that its specs may be in.
@@ -48,8 +53,19 @@ def path_of(chapter, text):
     return said.group(1), []
 
 
+def piece_faults(chapter, marker, kind, body):
+    piece = ROOT / "examples" / "pieces" / (marker.group(5) + ".json")
+    if kind != "live":
+        return ["%s: only an example can be a piece: %s" % (chapter, marker.group(0))]
+    if not piece.is_file():
+        return ["%s: there is no piece %s" % (chapter, marker.group(5))]
+    if piece.read_text(encoding="utf-8") != body:
+        return ["%s: %s is not the text of %s" % (chapter, marker.group(2), piece.relative_to(ROOT))]
+    return []
+
+
 def chapter_specs(chapter, text):
-    """([{chapter, name, kind, text}], [what is wrong])"""
+    """([{chapter, name, kind, text, tempo}], [what is wrong])"""
     lines = text.splitlines()
     found, wrong = [], []
     i = 0
@@ -75,7 +91,12 @@ def chapter_specs(chapter, text):
                 wrong.append("%s: a whole spec has no marker: %s" % (chapter, lines[i + 1]))
         else:
             kind = "refused" if marker.group(3) else marker.group(1)
-            found.append({"chapter": chapter, "name": marker.group(2), "kind": kind, "text": body})
+            found.append({"chapter": chapter, "name": marker.group(2), "kind": kind, "text": body,
+                          "tempo": int(marker.group(4)) if marker.group(4) else None})
+            if marker.group(4) and int(marker.group(4)) not in TEMPOS:
+                wrong.append("%s: no box has the tempo of %s" % (chapter, marker.group(0)))
+            if marker.group(5):
+                wrong += piece_faults(chapter, marker, kind, body)
         i = end + 1
 
     path, no_path = path_of(chapter, text)

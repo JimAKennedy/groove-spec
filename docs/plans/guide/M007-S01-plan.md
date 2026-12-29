@@ -11,7 +11,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — The test of the tempo, on a busy machine
-- [ ] Task 2 — A tempo for a box, and a whole piece that is the one in the examples
+- [x] Task 2 — A tempo for a box, and a whole piece that is the one in the examples
 - [ ] Task 3 — Chapter 9, phasing
 - [ ] Task 4 — Chapter 10, a club track
 - [ ] Task 5 — Chapter 11, polymetric, and the slice closed
@@ -47,8 +47,9 @@ pauses that ended between two times on the audio clock.
 **Produces:** the markers `<!-- live: name tempo 112 -->` and `<!-- live: name piece phasing -->`, which can stand together in that order. Both also go with `exercise` and `answer`, but for `piece`, which goes with `live` alone.
 
 1. Tests, seen failing: `chapterOf` gives a spec its `tempo` and leaves the word out of its name; Python and JavaScript find the same; a box opens with its tempo, and Reset brings it back; a marker with a tempo
-   outside 20 to 300, or a piece that is not in `examples/pieces/`, is refused; a `piece` whose text differs from the file by one letter is refused.
+   outside 30 to 300, which are those of a box, or a piece that is not in `examples/pieces/`, is refused; a `piece` whose text differs from the file by one letter is refused.
 2. Both readers of a marker take the same expression. A fence gets `data-tempo`, and `main.js` hands it to the box as `bpm`.
+3. The test in a browser, that a box opens with its tempo and Reset brings it back, needs a chapter that has one. It comes with task 3.
 
 ## Task 3 — Chapter 9, phasing
 
