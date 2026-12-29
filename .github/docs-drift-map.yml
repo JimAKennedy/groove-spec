@@ -88,6 +88,12 @@ mappings:
     reason: "The chapter says which notes the example engine finds by itself, and which it must be told. What it prints is filled in."
   - sources:
       - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/16-chance.md"
+    reason: "The chapter teaches laws: the seed, a chance to keep a hit, which hits it is about, and weights over voices."
+  - sources:
+      - "schema/groove-spec.schema.json"
       - "tools/groovespec/command.cpp"
     doc: "docs/guide/08-is-it-right.md"
     reason: "The chapter teaches every command, and completion from the schema."
