@@ -11,6 +11,8 @@ says what a rhythm is; any engine that supports it can perform it.
 - [Your own engine](docs/guide/12-your-own-engine.md): play specs in an engine that you write, and [what lies beyond drums](docs/library.md)
 - [From JavaScript and Python](docs/guide/13-from-javascript-and-python.md): the same in a web page, under Node or in a script
 - [References](docs/references.md): the published works that the music theory here is taken from, and what is ours. [How to cite a work](docs/citing.md) says how to add one
+- [The C++ interface](docs/reference/cpp-interface.md), [the JavaScript interface](docs/reference/javascript-interface.md), [every kind of refusal](docs/reference/refusals.md)
+  and [what a declaration can say](docs/reference/declaration.md)
 - [The look of the guide](docs/site-style.md): its colours, type and sizes, and what each is for
 
 What exists:

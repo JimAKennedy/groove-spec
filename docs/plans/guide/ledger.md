@@ -696,17 +696,17 @@ pages are linked from.
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Plan:** M007-S03-plan.md
 **Evidence:** evidence/M007-S03.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] There is a page for the C++ interface, made from the headers' own comments, and one for the JavaScript interface
-- [ ] There is a page of every kind of refusal, each with a spec that causes it and the sentence it gives, and one of what a declaration can say
-- [ ] All are generated, and each public name appears on one
+- [x] There is a page for the C++ interface, made from the headers' own comments, and one for the JavaScript interface
+- [x] There is a page of every kind of refusal, each with a spec that causes it and the sentence it gives, and one of what a declaration can say
+- [x] All are generated, and each public name appears on one
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG37 | Generated reference pages for both interfaces, refusals and declarations | `docs/reference/`, `tools/` | Check `generated-freshness`; the check for undocumented names from M005/S04 | `open` |
+| GG37 | Generated reference pages for both interfaces, refusals and declarations | `docs/reference/`, `tools/` | Check `generated-freshness`; the check for undocumented names from M005/S04 | `done` |
 | GG38 | A graphical editor. **Accepted:** the guide teaches the text, and an editor is another product | — | Stated under "Limits on the work" in the source | `accepted` |
 | GG39 | Accounts, and sharing a spec by link. **Accepted:** the page has no server, and a spec is a file to send | — | Stated under "Limits on the work" in the source | `accepted` |
 | GG40 | Samples, and MIDI written by the page. **Accepted:** the example engine writes MIDI, and a DAW has the samples | — | Stated under "Limits on the work" in the source | `accepted` |

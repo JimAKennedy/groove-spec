@@ -12,13 +12,13 @@ class: gated
 
 - [x] Task 1 — The two interfaces, from their own comments
 - [x] Task 2 — Refusals, and what a declaration can say
-- [ ] Task 3 — On the site, in place of the old tables, and the slice closed
+- [x] Task 3 — On the site, in place of the old tables, and the slice closed
 
 ## Definition of Done
 
-- [ ] There is a page for the C++ interface, made from the headers' own comments, and one for the JavaScript interface
-- [ ] There is a page of every kind of refusal, each with a spec that causes it and the sentence it gives, and one of what a declaration can say
-- [ ] All are generated, and each public name appears on one
+- [x] There is a page for the C++ interface, made from the headers' own comments, and one for the JavaScript interface
+- [x] There is a page of every kind of refusal, each with a spec that causes it and the sentence it gives, and one of what a declaration can say
+- [x] All are generated, and each public name appears on one
 
 ## Validation
 

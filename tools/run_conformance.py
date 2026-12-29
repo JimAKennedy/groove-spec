@@ -494,6 +494,7 @@ def example_cases():
     ] + [
         {"case": "guide-%s-%s-%s" % (spec["chapter"], spec["kind"], spec["name"]), "documentText": spec["text"]}
         for spec in guide_specs.specs()[0]
+        if (spec["chapter"], spec["name"]) not in guide_specs.LIMITED
     ]
 
 
@@ -657,7 +658,7 @@ def main():
             passed += 1
 
     of_guide, wrong = guide_specs.faults(perform)
-    failures += ["FAIL docs/guide/" + each for each in wrong]
+    failures += ["FAIL a page of the guide: " + each for each in wrong]
     if not of_guide:
         failures.append("FAIL docs/guide: no specs")
 

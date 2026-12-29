@@ -67,11 +67,11 @@ REFUSED = [
             '{"schemaVersion": 2,\n "meter": "3/4",\n "ensemble": {"lanes": {\n   "kick": {"pulse": "1/2"}}},\n "passages": {\n   "A": {"statements": [\n'
             '     {"play": {"lane": "kick", "pattern": {"cells": [1]}}}]}},\n "arrangement": [{"passage": "A", "bars": 1}]}\n'),
     Refused("period-too-long", "never-comes-round",
-            "Patterns of several lengths are put together, and it takes too long until all of them start at once again. Use lengths that have a factor in common, or put each "
+            "This is a limit of the library and no rule of the language. Patterns of several lengths are put together, and it takes too long until all of them start at once again. Use lengths that have a factor in common, or put each "
             "pattern in a lane of its own: lanes may differ as they like.",
             lanes([play('{"union": [\n     {"residue": [251, [0]]},\n     {"residue": [256, [0]]},\n     {"residue": [255, [0]]}]}')])),
     Refused("too-much-work", "too-much-to-work-out",
-            "The spec is short, and what it asks for is not. The limit is there so that a spec from a stranger cannot hold a program for long. An engine sets its own, in `Limits`.",
+            "This is another limit of the library. The spec is short, and what it asks for is not. The limit is there so that a spec from a stranger cannot hold a program for long. An engine sets its own, in `Limits`.",
             lanes([play(FOUR), '{"process": {"type": "phase-shift-lock", "lane": "kick",\n                "span": [0, 20000000], "offset": 20000000}}'], '\n "meter": "4/4",', 3)),
     Refused("missing-capability", "more-than-the-engine-has",
             "The spec is right, and the engine that it was checked against cannot play it. Every such thing is listed at once. [What a declaration can say](declaration.md) has "

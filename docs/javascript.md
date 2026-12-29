@@ -7,7 +7,7 @@ class: gated
 Status: current (2026-12-28)
 
 [Chapter 13 of the guide](guide/13-from-javascript-and-python.md) shows how to get the module, perform a spec, play it, and mark a mistake in an editor. **Start there.** This
-page has the details that it leaves out.
+page has the details that it leaves out, and [the JavaScript interface](reference/javascript-interface.md) every name.
 
 The module is two files, `groovespec.mjs` and `groovespec-wasm.mjs`, for a page or for Node. It is the C++ library compiled to WebAssembly, so it gives the same answers as
 [the command](command.md) and as [an engine in C++](guide/12-your-own-engine.md).
@@ -43,17 +43,3 @@ pulse 2^53 of a lane, which a JavaScript number cannot count.
 ## A piece holds memory
 
 Call `close` when you are done with a piece. What a closed one said can still be read. A refused one holds nothing, and need not be closed.
-
-## Everything there is
-
-| Name | What it is |
-|---|---|
-| `load()` | A promise of the library |
-| `perform(text, declaration)` | A piece. Each text is a string, or a `Uint8Array` of UTF-8 |
-| `refused` | What is wrong, or `null` |
-| `performance` | What the spec plays, in the form of design §4.3, or `null` |
-| `json` | The exact text of either. JavaScript rounds a whole number past 2^53, and the text does not |
-| `lanes` | The names of the lanes, in the order of the spec |
-| `length` | The length of an arrangement in whole notes, or `null` for a groove that goes on for ever |
-| `hitsBetween(from, to)` | The hits between two times |
-| `close()` | Gives the piece's memory back. Calling it again does nothing |

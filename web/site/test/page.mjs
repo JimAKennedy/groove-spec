@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 import { chapterOf } from "../chapters.mjs";
 import {
-  CHAPTER, CHAPTERS, PAGES, SITE, barsOf, boxOf, drawn, editorOf, example, forEach, groovespec, inOrder, onPage, openAll, played, rounded, underlined, upToDate, write,
+  CHAPTER, CHAPTERS, PAGES, REFERENCES, SITE, barsOf, boxOf, drawn, editorOf, example, forEach, groovespec, inOrder, onPage, openAll, played, rounded, underlined, upToDate, write,
 } from "./browser.mjs";
 
 test("a chapter can be read without JavaScript", () =>
@@ -21,7 +21,7 @@ test("every heading and every entry is at the address it has always had", async 
   const references = readFileSync(new URL("../../../docs/references.md", import.meta.url), "utf8");
   const ids = (html) => [...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
   const places = [
-    ...CHAPTERS.map(({ address, html }) => ({ address, wanted: ids(html) })),
+    ...[...CHAPTERS, ...REFERENCES].map(({ address, html }) => ({ address, wanted: ids(html) })),
     { address: `${SITE}/references.html`, wanted: ids(chapterOf(references).html) },
     { address: `${SITE}/workspace.html`, wanted: ["workspace"] },
     { address: `${SITE}/index.html`, wanted: [] },
@@ -99,6 +99,22 @@ test("a box opens with the tempo that its chapter says, and Reset brings it back
   });
 });
 
+test("a refusal on the page of them can be mended in its box", async () => {
+  const [address, { specs }] = [`${SITE}/refusals.html`, REFERENCES[1]];
+  await onPage(address, async (page) => {
+    for (const { name, kind } of specs)
+      assert.equal(await boxOf(page, name).locator(".refusals li").count(), kind === "refused" ? 1 : 0, name);
+    const box = boxOf(page, "too-many-hits");
+    await write(page, box, specs.find(({ name }) => name === "too-many-hits").text.replace("[5, 4]", "[3, 4]"));
+    await box.locator(".refusals li").waitFor({ state: "detached" });
+    assert.ok(await box.getByRole("button", { name: "Play" }).isEnabled());
+  });
+  await onPage(`${SITE}/cpp-interface.html`, async (page) => {
+    assert.equal(await page.locator("h3#hitat + p").count(), 1);
+    assert.match(await page.locator("h3#hitat ~ .code").first().innerText(), /^std::optional<Sounding> hitAt\(/);
+  });
+});
+
 test("the pages lead to each other", () =>
   onPage(`${SITE}/`, async (page) => {
     await page.locator("main").getByRole("link", { name: "A first rhythm" }).click();
@@ -117,6 +133,7 @@ test("every page has the chapters, and each chapter its contents and its neighbo
     const listed = await page.locator("nav.sidebar a").evaluateAll((all) => all.filter((each) => each.checkVisibility()).map(({ href, textContent }) => [href, textContent.trim()]));
     assert.deepEqual(listed, [
       ...CHAPTERS.map((chapter, i) => [chapter.address, `${i + 1}. ${chapter.title}`]),
+      ...REFERENCES.map(({ address, title }) => [address, title]),
       [`${SITE}/workspace.html`, "Empty page"], [`${SITE}/references.html`, "References"],
     ], address);
     const open = await page.locator('nav.sidebar a[aria-current="page"]').evaluateAll((all) => all.map(({ href }) => href));

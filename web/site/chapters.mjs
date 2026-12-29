@@ -17,12 +17,16 @@ export function chapterOf(markdown, linkTo = (target) => target) {
   const text = markdown.replace(/^---\n[^]*?\n---\n/, "");
   const tokens = markdownIt.parse(text, {});
   const specs = [];
+  const headings = {}; // how often each address has been wanted
   let title = "";
   let marker = null;
   for (const [i, token] of tokens.entries()) {
     if (token.type === "heading_open" && token.tag === "h1") title = tokens[i + 1].content;
-    if (token.type === "heading_open" && token.tag === "h2")
-      token.attrSet("id", tokens[i + 1].content.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+    if (token.type === "heading_open" && /^h[23]$/.test(token.tag)) {
+      const id = tokens[i + 1].content.replace(/`/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      headings[id] = (headings[id] ?? -1) + 1;
+      token.attrSet("id", headings[id] ? `${id}-${headings[id]}` : id);
+    }
     const found = token.type === "html_block" && token.content.match(MARKER);
     if (found) {
       marker = { name: found[2], kind: found[3] ? "refused" : found[1], tempo: found[4] && Number(found[4]) };

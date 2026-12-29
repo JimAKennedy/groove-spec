@@ -11,7 +11,7 @@ plays drums, one sound for each lane. Most engines need no more. **Start there.*
 it ahead or live.
 
 This page goes on from it. It adds what lies beyond drums, each part on its own, so take those you want and leave the rest:
-[voices and tuning](#add-voices-and-tuning), [lanes that change](#lanes-that-change) and [chance](#add-chance). At the end is [everything there is](#everything-there-is).
+[voices and tuning](#add-voices-and-tuning), [lanes that change](#lanes-that-change) and [chance](#add-chance). [The C++ interface](reference/cpp-interface.md) has every type and function, and [What a declaration can say](reference/declaration.md) every member of a declaration.
 
 The code is from `engine.cpp` in [`examples/midi-engine/`](../examples/midi-engine), which CI builds and checks against a second evaluator on Linux, macOS and Windows. It is the engine of
 the chapter, `drums.cpp`, with all of these added and a MIDI file at the end. [The language design](language-design.md) says what a spec means, and the headers in `include/groovespec/` what
@@ -114,18 +114,6 @@ Where the chance moves, the law has a `Moving`: the chance it moves `to`, the ti
 A `grid` gives chances by lane and by section. Say that you perform it with `"grid": true` in your declaration, and that you perform a chance that moves with `"movingKeep": true`, both with
 `capabilitiesVersion` 7. Until then a spec that needs them is refused. `PlacedPassage::laws` holds a `GivenLaw` for each lane it concerns in that entry. `hitsOf` takes them from the entry itself. To ask about single pulses, find the
 lane's law with `lawOf` once, when the entry starts, and give the pointer to `hitAt`, `heard` or `sounds` after the `playing`; it is null where the grid says nothing of the lane.
-
-## Everything there is
-
-| Header | What it has |
-|---|---|
-| `perform.h` | `perform`, `heard`, `hitAt`, `sounds`, `hitsOf` and `reduce`. Their types: `Sounding`, `Performance`, `PerformedLane`, `PerformedPassage`, `PlacedPassage`, `TimedHit`, `Refusal`, `Break`, `Change` and `Shift` for what processes do to a lane, `ChangedLane` for what a lane becomes at a bar of its `then`, and `PerformedLaw` for what is drawn, whose key `keyText` writes, with a `Moving` where its chance moves. `lawOf` finds the `GivenLaw` that a grid gives a lane in an entry |
-| `capabilities.h` | `readCapabilities` reads a declaration into `Capabilities`, whose `pitch` is a `Tunable`. `check` compares a document with it and gives a `Missing` for each thing lacking, and `describe` puts one in a sentence. `perform` calls them for you |
-| `document.h` | `read` gives the spec as it was written, a `Document`, or a list of `Problem`s. Use it to show or edit a spec. It holds `Lane`, `Play`, `Then`, `Accent`, `Process`, `Tuning`, `Choice`, `Law` with its `Chance`, and the `Span` it moves over, or its `Weight`s, `Grid`, `Meter`, `MeterLevel`, `Passage` and `Entry`, each with its `Position` in the text. `toString` writes a pulse as `"1/16"` |
-| `pattern.h` | `Pattern`, to build patterns in code: `euclid`, `residue`, `cells`, `fixed`, `unite`, `intersect`, `complement`, `rotate`, `ref` and `moduli`. `op`, `ints`, `list`, `operands` and `name` take one apart. A `PatternTable` holds the named ones |
-| `evaluate.h` | `evaluate` gives the `Onsets` of a pattern and `evaluateLane` the `Hits` of a lane, each as a `Result`: the value or an `Error`. `weightAt` gives the metric weight of a pulse under an `EvaluatedMeter`. `Limits` bounds the work. `Evaluator` does the same for many patterns, evaluating each name once: `within`, the numbers of a range that a pattern contains, for a scale, `evaluate`, `lane`, `over`, `weights`, `inLanePulses`, `countWork`, `evaluateName` and `evaluatedNames` |
-| `onsets.h` | `Onsets`, a period and the pulses in it. `reduce` gives its shortest period, and `sameRhythm` compares two however they were written |
-| `pulse.h` | `Pulse` and `Time`, both fractions of a whole note |
 
 ## From Python
 

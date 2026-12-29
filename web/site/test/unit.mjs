@@ -25,9 +25,11 @@ const chapters = readdirSync(GUIDE)
     return { name: name.replace(".md", ""), markdown, ...chapterOf(markdown) };
   });
 
+const refusals = chapterOf(readFileSync(new URL("../reference/refusals.md", GUIDE), "utf8"));
+
 test("the page has the specs that the evaluators run", () => {
   const python = JSON.parse(process.env.GUIDE_SPECS);
-  const here = chapters.flatMap(({ name, specs }) => specs.map((s) => ({ chapter: name, ...s })));
+  const here = [...chapters, { name: "refusals", ...refusals }].flatMap(({ name, specs }) => specs.map((s) => ({ chapter: name, ...s })));
   assert.ok(here.length > 0);
   const inOrder = ({ chapter, name, kind, text, tempo }) => [chapter, name, kind, text, tempo ?? null];
   assert.deepEqual(here.map(inOrder), python.map(inOrder));
@@ -117,9 +119,16 @@ test("a page may run only the scripts that are named", () => {
   assert.throws(() => withPolicy("<p>no head</p>"), /no head/);
 });
 
+test("two parts of a page with one name have an address each", () => {
+  const { html } = chapterOf("# A\n\n## `x.h`\n\n### `reduce`\n\n## y\n\n### `reduce`\n\n### `reduce`\n");
+  assert.deepEqual([...html.matchAll(/<(h\d) id="([^"]+)"/g)].map(([, tag, id]) => [tag, id]),
+    [["h2", "x-h"], ["h3", "reduce"], ["h2", "y"], ["h3", "reduce-1"], ["h3", "reduce-2"]]);
+});
+
 test("links lead somewhere", () => {
   assert.equal(pageLink("01-a-first-rhythm.md#try-it"), "01-a-first-rhythm.html#try-it");
   assert.equal(pageLink("../references.md#ref-besada-2021"), "references.html#ref-besada-2021");
+  assert.equal(pageLink("../reference/refusals.md#malformed"), "refusals.html#malformed");
   assert.match(pageLink("../library.md"), /^https:\/\/github\.com\/.*\/blob\/main\/docs\/library\.md$/);
   assert.match(pageLink("../../examples/specs"), /\/tree\/main\/examples\/specs$/);
   assert.equal(pageLink("https://example.org/"), "https://example.org/");

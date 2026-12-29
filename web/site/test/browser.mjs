@@ -20,6 +20,12 @@ export const CHAPTERS = readdirSync(GUIDE).filter((name) => name.endsWith(".md")
   address: `${SITE}/${name.replace(".md", ".html")}`,
   ...chapterOf(readFileSync(new URL(name, GUIDE), "utf8")),
 }));
+const REFERENCE = new URL("../../../docs/reference/", import.meta.url);
+/** The pages under "Reference", in their order: the same. */
+export const REFERENCES = ["declaration", "refusals", "cpp-interface", "javascript-interface"].map((name) => ({
+  address: `${SITE}/${name}.html`,
+  ...chapterOf(readFileSync(new URL(`${name}.md`, REFERENCE), "utf8")),
+}));
 export const CHAPTER = `${SITE}/01-a-first-rhythm.html`;
 export const browser = await chromium.launch(
   process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" },

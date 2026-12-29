@@ -2,7 +2,7 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig, passthroughImageService } from "astro/config";
 
-import { BASE, GITHUB, chapters } from "./pages.mjs";
+import { BASE, GITHUB, chapters, reference } from "./pages.mjs";
 
 const all = chapters();
 const paths = [...new Set(all.map(({ path }) => path.name))];
@@ -35,6 +35,7 @@ export default defineConfig({
           label: name,
           items: all.flatMap(({ id, title, path }, i) => (path.name === name ? [{ label: `${i + 1}. ${title}`, slug: id }] : [])),
         })),
+        { label: "Reference", items: reference().map(({ id, title }) => ({ label: title, slug: id })) },
         { label: "Empty page", slug: "workspace" },
         { label: "References", slug: "references" },
       ],

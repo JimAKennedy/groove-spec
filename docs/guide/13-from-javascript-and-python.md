@@ -39,7 +39,7 @@ if (piece.refused) {
 ```
 
 - `perform` takes the text of a spec. If you have an engine with limits, give the text of [its declaration](12-your-own-engine.md#say-what-you-can-play) as a second argument, and what it cannot play is refused as well.
-- A spec that is wrong is not an exception. Its piece has a list in `refused`, each with a `kind`, a `reason` to show a person, and the `line` and `column` where it is. Only a declaration that is itself wrong throws.
+- A spec that is wrong is not an exception. Its piece has a list in `refused`, each with [a `kind`](../reference/refusals.md), a `reason` to show a person, and the `line` and `column` where it is. Only a declaration that is itself wrong throws.
 - `load` compiles the library once, however often you call it.
 
 **Close a piece when you are done with it.** JavaScript does not know how much of the library's memory a piece holds, so a page that performs a spec at every key would fill up.
@@ -74,7 +74,7 @@ function scheduler(piece, bpm, started, play) {
 }
 ```
 
-A hit has a `lane`, a time `at`, and a `level`: 1 for the strongest accent, higher for weaker ones, and 0 for none. For drums that is all you need. [Using the library from JavaScript](../javascript.md#what-a-hit-has) has the rest.
+A hit has a `lane`, a time `at`, and a `level`: 1 for the strongest accent, higher for weaker ones, and 0 for none. For drums that is all you need. [Using the library from JavaScript](../javascript.md#what-a-hit-has) has the rest, and [the JavaScript interface](../reference/javascript-interface.md) has every name.
 
 Do not call it inside an audio worklet: it allocates memory.
 
@@ -147,6 +147,7 @@ It exists to check the other one, and that is what it is good at:
 
 - **No sentences.** A refusal has its `kind` and says where it is: a `pointer` into the spec, the `line` and `column` of text that is not JSON, or the statement that needs what an engine lacks. It has no `reason`.
 - **No speed.** It is written to be read. Use it in a script, and not to make sound as it runs.
+- **No limits.** The library refuses a spec that would take [too long to work out](../reference/refusals.md#too-much-work). This one goes on until it is done. So do not give it specs from strangers.
 
 If you want the sentences in a script, run [the command](../command.md): `groovespec json` prints the same result, with a `reason` in each refusal.
 

@@ -65,6 +65,8 @@ This is the file that `groovespec check --engine` took in [chapter 8](08-is-it-r
 - Anything else that you leave out, you lack, or have one of: no processes, no arrangement, one accent level. The exception is `accent`: say `false` if you have none.
 - It says nothing of tuning or chance, so a spec that needs them is refused.
 
+[What a declaration can say](../reference/declaration.md) has each member, with a spec that needs it.
+
 Start small. An engine that declares `euclid` and nothing more is an honest one, and each thing you add is a line here.
 
 ## Read a spec, or refuse it
@@ -99,7 +101,7 @@ toms-wrong.json:15:43: euclid: more hits than steps
 tuned.json: lane 'bass' is tuned, which this engine does not support
 ```
 
-- `reason` is a sentence to show a person. `kind`, `pointer` and the rest are for your program.
+- `reason` is a sentence to show a person. `kind`, `pointer` and the rest are for your program. [Refusals](../reference/refusals.md) has every kind.
 - What is wrong with the spec comes first, one mistake at a time. <!-- [verified: Perform.EvaluationBeforeCapabilities] --> If nothing is, everything that your engine lacks is listed at once. <!-- [verified: Perform.MissingCapabilities] -->
 - A small text can ask for a great deal of work. `Limits`, the last argument but one of `perform`, bounds it, and its defaults are safe for specs from strangers. <!-- [verified: Perform.HostileChainIsRefusedByDefault] -->
 
@@ -233,4 +235,4 @@ cmake --build build-engine --config Release --parallel
 `build-engine/drums examples/pieces/phasing.json` says how many hits it played. Now delete `"phase-shift-lock"` from the declaration in `drums.cpp`, build again, and run it again. The piece is refused, with a sentence for each statement
 that needs what your engine no longer has.
 
-From here, [Using the library](../library.md) adds what lies beyond drums: several sounds in a lane, tuning, notes, lanes that change, and chance. Each is a line in the declaration and a little more in the loop.
+From here, [Using the library](../library.md) adds what lies beyond drums: several sounds in a lane, tuning, notes, lanes that change, and chance. Each is a line in the declaration and a little more in the loop. [The C++ interface](../reference/cpp-interface.md) has every type and function.

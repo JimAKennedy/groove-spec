@@ -158,7 +158,7 @@ Beside its `kind` and its `reason` it has `pointer`, `lane`, `name`, `line` and 
 
 ## `period-too-long`
 
-Patterns of several lengths are put together, and it takes too long until all of them start at once again. Use lengths that have a factor in common, or put each pattern in a lane of its own: lanes may differ as they like.
+This is a limit of the library and no rule of the language. Patterns of several lengths are put together, and it takes too long until all of them start at once again. Use lengths that have a factor in common, or put each pattern in a lane of its own: lanes may differ as they like.
 
 <!-- live: never-comes-round refused -->
 ```json
@@ -181,7 +181,7 @@ Beside its `kind` and its `reason` it has `pointer`, `needs`, `limit`, `line` an
 
 ## `too-much-work`
 
-The spec is short, and what it asks for is not. The limit is there so that a spec from a stranger cannot hold a program for long. An engine sets its own, in `Limits`.
+This is another limit of the library. The spec is short, and what it asks for is not. The limit is there so that a spec from a stranger cannot hold a program for long. An engine sets its own, in `Limits`.
 
 <!-- live: too-much-to-work-out refused -->
 ```json

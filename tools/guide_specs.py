@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The specs in the chapters of docs/guide/, and what is wrong with how they are marked.
+"""The specs in the chapters of docs/guide/ and in docs/reference/refusals.md, and what is wrong with how they are marked.
 
     python3 tools/guide_specs.py
 
@@ -28,6 +28,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs" / "guide"
+REFUSALS = ROOT / "docs" / "reference" / "refusals.md"
+# Those that the library refuses for its own `Limits`. The Python evaluator has none and plays them, slowly, so it is not
+# asked. make_reference.py and the tests of the page see the library refuse them.
+LIMITED = {("refusals", "never-comes-round"), ("refusals", "too-much-to-work-out")}
 MARKER = re.compile(r"<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)?(?: tempo (\d+))?(?: piece ([a-z0-9-]+))? -->$")
 TEMPOS = range(30, 301)  # those that a box can have
 LIKE_A_MARKER = re.compile(r"<!--\s*(live|exercise|answer)\b")
@@ -67,7 +71,7 @@ def piece_faults(chapter, marker, kind, body):
     return []
 
 
-def chapter_specs(chapter, text):
+def chapter_specs(chapter, text, on_a_path=True):
     """([{chapter, name, kind, text, tempo}], [what is wrong])"""
     lines = text.splitlines()
     found, wrong = [], []
@@ -102,7 +106,7 @@ def chapter_specs(chapter, text):
                 wrong += piece_faults(chapter, marker, kind, body)
         i = end + 1
 
-    path, no_path = path_of(chapter, text)
+    path, no_path = path_of(chapter, text) if on_a_path else (None, [])
     wrong += no_path
     for spec in found if path else []:
         for version in VERSION.findall(spec["text"]):
@@ -124,10 +128,10 @@ def chapter_specs(chapter, text):
 
 
 def specs():
-    """The same, over every chapter."""
+    """The same, over every chapter and then the page of refusals, which is on no path."""
     found, wrong = [], []
-    for path in sorted(GUIDE.glob("*.md")):
-        some, bad = chapter_specs(path.stem, path.read_text(encoding="utf-8"))
+    for path in [*sorted(GUIDE.glob("*.md")), REFUSALS]:
+        some, bad = chapter_specs(path.stem, path.read_text(encoding="utf-8"), path != REFUSALS)
         found += some
         wrong += bad
     return found, wrong
@@ -137,6 +141,8 @@ def faults(perform):
     """What is wrong with the chapters, `perform` being the Python evaluator's."""
     found, wrong = specs()
     for spec in found:
+        if (spec["chapter"], spec["name"]) in LIMITED:
+            continue
         result = perform(spec["text"].encode("utf-8"))
         if ("refused" in result) != (spec["kind"] == "refused"):
             wrong.append("%s: %s %s is %s" % (
