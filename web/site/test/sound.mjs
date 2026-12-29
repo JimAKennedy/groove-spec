@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  CHAPTER, barsOf, boxOf, editorOf, example, groovespec, onPage, write,
+  CHAPTER, barsOf, boxOf, editorOf, example, groovespec, onPage, pausesOf, watchPauses, write,
 } from "./browser.mjs";
 
 const soundsOf = (page) =>
@@ -50,16 +50,26 @@ test("the tempo changes while it plays, and no hit is lost", () =>
     const box = boxOf(page, "one-kick");
     await box.getByLabel("Tempo").fill("240");
     await box.getByRole("button", { name: "Play" }).click();
+    await soundsUntil(page, 1);
+    await watchPauses(page);
     await soundsUntil(page, 4);
     await box.getByLabel("Tempo").fill("300");
     await box.getByLabel("Tempo").press("Enter");
     const before = (await soundsOf(page)).length;
     await soundsUntil(page, before + 5);
-    const gaps = (await soundsOf(page)).map(({ when }) => when).map((when, i, all) => when - all[i - 1]).slice(1);
-    const near = (a, b) => Math.abs(a - b) < 0.001;
-    const turn = gaps.findIndex((gap) => !near(gap, 0.25)); // the one that has both tempos
-    assert.ok(turn >= 1 && gaps[turn] >= 0.199 && gaps[turn] <= 0.251, String(gaps));
-    assert.ok(gaps.slice(turn + 1).length >= 2 && gaps.slice(turn + 1).every((gap) => near(gap, 0.2)), String(gaps));
+    const whens = (await soundsOf(page)).map(({ when }) => when * 1000);
+    const heldUp = await pausesOf(page);
+    // Every gap is that of its tempo, or longer by no more than the page was held up in it.
+    const fits = (i, shortest, longest = shortest) => {
+      const gap = whens[i + 1] - whens[i];
+      return gap >= shortest - 1 && gap <= longest + 1 + heldUp(whens[i], whens[i + 1]);
+    };
+    const said = `${whens}; ${heldUp}`;
+    let turn = 0; // the gap that has both tempos
+    while (turn < whens.length - 1 && whens[turn + 1] - whens[turn] >= 249) assert.ok(fits(turn++, 250), said);
+    assert.ok(turn >= 1 && fits(turn, 200, 250), said);
+    assert.ok(whens.length - turn >= 4, said);
+    for (let i = turn + 1; i < whens.length - 1; i++) assert.ok(fits(i, 200), said);
     await box.getByLabel("Tempo").fill("9999");
     await box.getByLabel("Tempo").press("Enter");
     assert.equal(await box.getByLabel("Tempo").inputValue(), "300");
@@ -69,19 +79,9 @@ test("a lane is muted, and an edit is heard, while it plays", () =>
   onPage(CHAPTER, async (page) => {
     const box = boxOf(page, "kick-and-hat");
     await box.getByRole("button", { name: "Play" }).click();
+    await soundsUntil(page, 1);
+    await watchPauses(page);
     await soundsUntil(page, 4);
-    // Each time that a busy machine held the page up, on the clock of the audio. The player sends
-    // sounds out 0.15 s ahead, and leaves a gap when it is held up for longer.
-    await page.evaluate(() => {
-      const audio = window.sounds[0].node.context;
-      window.pauses = [];
-      let last = audio.currentTime;
-      setInterval(() => {
-        const now = audio.currentTime;
-        if (now - last > 0.1) window.pauses.push({ end: now, long: now - last });
-        last = now;
-      }, 10);
-    });
     const gainOf = (lane) => page.evaluate((name) => {
       const { node } = window.sounds.findLast((sound) => sound.lane === name);
       return node.to.to.gain.value;
@@ -98,14 +98,11 @@ test("a lane is muted, and an edit is heard, while it plays", () =>
     await write(page, box, "{"); // refused, so the last one that was right goes on
     await soundsUntil(page, count + 4);
     const whens = (await soundsOf(page)).filter(({ lane }) => lane !== "kick").map(({ when }) => Math.round(when * 1000));
-    const pauses = (await page.evaluate(() => window.pauses)).map(({ end, long }) => ({ end: end * 1000, long: long * 1000 }));
+    const heldUp = await pausesOf(page);
     // The eighths, of the hat and then the clap, have not lost a beat, and a kick at the same
-    // time does not stand in for one: every quarter of a second there is one. Only a
-    // pause that ended between two of them may put them further apart, and by no more than it lasted.
-    for (let i = 0; i < whens.length - 1; i++) {
-      const held = pauses.filter(({ end }) => end > whens[i] && end < whens[i + 1]).reduce((sum, { long }) => sum + long, 0);
-      assert.ok(whens[i + 1] - whens[i] <= 251 + held, `${whens}; held up: ${JSON.stringify(pauses)}`);
-    }
+    // time does not stand in for one: every quarter of a second there is one.
+    for (let i = 0; i < whens.length - 1; i++)
+      assert.ok(whens[i + 1] - whens[i] <= 251 + heldUp(whens[i], whens[i + 1]), `${whens}; ${heldUp}`);
   }));
 
 test("one box plays at a time, and a piece stops at its end", () =>

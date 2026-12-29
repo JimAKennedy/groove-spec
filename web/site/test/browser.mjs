@@ -71,6 +71,29 @@ export async function onPage(address, body, options = {}) {
   }
 }
 
+/**
+ * From now on, writes down each time that a busy machine holds the page up, on the clock of the audio, which must be
+ * running. The player sends sounds out 0.15 s ahead, and leaves a gap when it is held up for longer.
+ */
+export const watchPauses = (page) =>
+  page.evaluate(() => {
+    const audio = window.sounds[0].node.context;
+    window.pauses = [];
+    let last = audio.currentTime;
+    setInterval(() => {
+      const now = audio.currentTime;
+      if (now - last > 0.1) window.pauses.push({ end: now * 1000, long: (now - last) * 1000 });
+      last = now;
+    }, 10);
+  });
+/** A function: for how long the page was held up by pauses that ended between two times, all in milliseconds. */
+export async function pausesOf(page) {
+  const pauses = await page.evaluate(() => window.pauses);
+  const heldUp = (from, to) => pauses.filter(({ end }) => end > from && end < to).reduce((sum, { long }) => sum + long, 0);
+  heldUp.toString = () => `held up: ${JSON.stringify(pauses)}`;
+  return heldUp;
+}
+
 export const boxOf = (page, name, kind) =>
   page.locator(`.spec.open[data-name="${name}"]${kind ? `[data-kind="${kind}"]` : ""}`);
 export const editorOf = (box) => box.locator(".cm-content");

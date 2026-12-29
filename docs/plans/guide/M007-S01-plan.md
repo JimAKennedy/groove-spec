@@ -10,7 +10,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — The test of the tempo, on a busy machine
+- [x] Task 1 — The test of the tempo, on a busy machine
 - [ ] Task 2 — A tempo for a box, and a whole piece that is the one in the examples
 - [ ] Task 3 — Chapter 9, phasing
 - [ ] Task 4 — Chapter 10, a club track
