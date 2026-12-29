@@ -25,7 +25,7 @@ a part of the work was opened, or only a record of it. A work that we did not op
 - <span id="ref-toussaint-2002"></span>Toussaint, Godfried (2002). "A Mathematical Analysis of African, Brazilian, and Cuban Clave Rhythms". *Proceedings of BRIDGES: Mathematical Connections in Art, Music and Science*. <https://archive.bridgesmathart.org/2002/bridges2002-157.pdf>\
   *Cited for:* the son clave and where it comes from, in [chapter 2](guide/02-patterns-from-parts.md). **Checked on 2026-12-28** against part of the work: its first two pages.
 - <span id="ref-cole-2010"></span>Cole, Ross Graham (2010). *Illusion / Anti-Illusion: the Music of Steve Reich in Context, 1965–1968*. Dissertation for the degree of Master of Arts by Research, University of York. <https://etheses.whiterose.ac.uk/id/eprint/1571/1/Ross_Cole_%28MRes%2C_2010%29.pdf>\
-  *Cited for:* how *Piano Phase* is made, in [chapter 7](guide/07-shifting.md). **Checked on 2026-12-28** against part of the work: its title page and abstract, and pp. 85, 86, 89 and 93.
+  *Cited for:* how *Piano Phase* is made, in [chapter 7](guide/07-shifting.md) and [chapter 9](guide/09-a-piece-phasing.md). **Checked on 2026-12-28** against part of the work: its title page and abstract, and pp. 85, 86, 89 and 93.
 
 ## Sieves and the music of Iannis Xenakis
 

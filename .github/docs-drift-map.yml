@@ -82,6 +82,11 @@ mappings:
     doc: "docs/guide/08-is-it-right.md"
     reason: "The chapter teaches every command, and completion from the schema."
   - sources:
+      - "examples/pieces/phasing.json"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/09-a-piece-phasing.md"
+    reason: "The chapter makes this piece a section at a time, and says in which bar each change of it is heard."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"

@@ -87,6 +87,18 @@ test("the references have every entry, and every citation of a page leads to one
   }));
 });
 
+test("a box opens with the tempo that its chapter says, and Reset brings it back", async () => {
+  const [address, name, tempo] = CHAPTERS.flatMap(({ address, specs }) => specs.map(({ name, tempo }) => [address, name, tempo])).find(([, , each]) => each) ?? [];
+  assert.ok(tempo && tempo !== 120, "no chapter says a tempo");
+  await onPage(address, async (page) => {
+    const field = boxOf(page, name).getByLabel("Tempo");
+    assert.equal(await field.inputValue(), String(tempo));
+    await field.fill("60");
+    await boxOf(page, name).getByRole("button", { name: "Reset" }).click();
+    assert.equal(await field.inputValue(), String(tempo));
+  });
+});
+
 test("the pages lead to each other", () =>
   onPage(`${SITE}/`, async (page) => {
     await page.locator("main").getByRole("link", { name: "A first rhythm" }).click();
