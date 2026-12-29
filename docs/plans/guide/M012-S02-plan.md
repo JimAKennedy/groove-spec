@@ -10,7 +10,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — A path that leads back, and exercises with chance in them
+- [x] Task 1 — A path that leads back, and exercises with chance in them
 - [ ] Task 2 — Chapter 16, chance
 - [ ] Task 3 — Chapter 17, repeat or redraw, and the slice closed
 

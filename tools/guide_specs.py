@@ -47,6 +47,7 @@ PATHS = {
     "Drums": ("Everything here is for drums. You need nothing else to write them.", 3, False),
     "Your own engine": ("This is for programmers. You need to know what a spec is, and one of C++, JavaScript and Python.", 7, False),
     "One drum, several sounds": ("You know the drum path. This adds a choice of sound.", 4, True),
+    "Chance and sieves": ("This goes beyond a fixed drum rhythm. For drums alone, go back to [chapter 1](01-a-first-rhythm.md).", 7, True),
 }
 # What a later path adds to a spec: to a lane, as a statement, and at the root.
 ADDS = (("voices", "pitch", "lengths", "dynamics"), ("voice", "pitch", "length", "dynamic", "law"), ("seed", "grid"))

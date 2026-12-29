@@ -72,6 +72,11 @@ test("a marker can say the tempo that a box opens with, and that a spec is a who
   assert.doesNotMatch(html, /phasing/);
 });
 
+test("what a path says of itself can lead to another chapter", () => {
+  const { path } = chapterOf("# T\n\n**Path: On.** Go back to [chapter 1](01-x.md), & read.\n", (target) => `to:${target}`);
+  assert.deepEqual(path, { name: "On", html: 'Go back to <a href="to:01-x.md">chapter 1</a>, &amp; read.' });
+});
+
 test("a marker can say which spec of another chapter it builds on", () => {
   const { specs } = chapterOf("# T\n\n<!-- live: a tempo 90 builds on 01-x/b-c -->\n```json\n{}\n```\n");
   assert.deepEqual(specs, [{ name: "a", kind: "live", tempo: 90, text: "{}\n" }]);
@@ -393,6 +398,18 @@ test("a loop is compared until all of it has come round", () => {
   assert.deepEqual(Object.keys(difference(
     grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }),
     grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }))), ["unsure"]);
+});
+
+test("a loop with chance in it is compared for long enough", () => {
+  const drawn = (seed, keep) => pieceOf(JSON.stringify({
+    schemaVersion: 5, seed, meter: "4/4", ensemble: { lanes: { bell: { pulse: "1/4" } } },
+    statements: [{ play: { lane: "bell", pattern: { euclid: [1, 4] } } }, { law: { lane: "bell", keep } }],
+  }));
+  assert.equal(difference(drawn(7, "1/2"), drawn(7, "1/2")), null);
+  // Of the seeds, one whose draws agree at both chances for eight bars and then do not.
+  const late = Array.from({ length: 400 }, (_, seed) => difference(drawn(seed, "9/10"), drawn(seed, "1/1"))?.at).filter((at) => at >= 8);
+  const never = Array.from({ length: 400 }, (_, seed) => difference(drawn(seed, "9/10"), drawn(seed, "1/1"))).filter((d) => d === null);
+  assert.ok(late.length > 50 && never.length < 5, `${late.length}, ${never.length}`);
 });
 
 test("pieces are compared to their ends", () => {

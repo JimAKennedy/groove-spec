@@ -71,7 +71,7 @@ function front(all) {
     const on = all.filter(({ path }) => path.name === name);
     const list = on.map((each) => `<li value="${all.indexOf(each) + 1}"><a href="${each.id}.html">${each.title}</a></li>`);
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    return { slug, name, html: `<h2 id="${slug}">${name}</h2>\n<p>${on[0].path.says}</p>\n<ol class="chapters">\n${list.join("\n")}\n</ol>` };
+    return { slug, name, html: `<h2 id="${slug}">${name}</h2>\n<p>${on[0].path.html}</p>\n<ol class="chapters">\n${list.join("\n")}\n</ol>` };
   });
   return {
     id: "index",

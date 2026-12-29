@@ -8,7 +8,7 @@ const MARKER = /^<!-- (live|exercise|answer): ([a-z0-9-]+)( refused)?(?: tempo (
 const PATH = /^\*\*Path: ([^.*]+)\.\*\* (.*)$/m; // guide_specs.py has the paths, and refuses others
 
 /**
- * { title, path: { name, says }, html, specs: [{ name, kind, text, tempo }] }. `linkTo` turns the target of a link in
+ * { title, path: { name, html }, html, specs: [{ name, kind, text, tempo }] }. `linkTo` turns the target of a link in
  * the chapter into one for the page.
  */
 export function chapterOf(markdown, linkTo = (target) => target) {
@@ -54,5 +54,8 @@ export function chapterOf(markdown, linkTo = (target) => target) {
     return `<div class="spec" data-kind="${meta.kind}" data-name="${meta.name}"${meta.tempo ? ` data-tempo="${meta.tempo}"` : ""}>${code}</div>\n`;
   };
   const [, name, says] = text.match(PATH) ?? [];
-  return { title, path: name && { name, says }, html: markdownIt.renderer.render(tokens, markdownIt.options, {}), specs };
+  const said = name && markdownIt.parseInline(says, {});
+  for (const child of said?.[0].children ?? [])
+    if (child.type === "link_open") child.attrSet("href", linkTo(child.attrGet("href")));
+  return { title, path: name && { name, html: markdownIt.renderer.render(said, markdownIt.options, {}) }, html: markdownIt.renderer.render(tokens, markdownIt.options, {}), specs };
 }

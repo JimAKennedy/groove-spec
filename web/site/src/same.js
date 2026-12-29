@@ -4,6 +4,7 @@
 import { Fraction } from "./fraction.js";
 
 const BLOCK = 8; // whole notes compared at once
+const DRAWS = new Fraction(64n); // whole notes for which draws are compared, since they never come round
 const FARTHEST = 20000; // whole notes; two pieces that agree so far are not looked at beyond
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
@@ -15,8 +16,9 @@ const later = (a, b) => (a.lessThan(b) ? b : a);
 function courseOf({ performance: { lanes } }) {
   let settled = new Fraction(0n);
   let round = new Fraction(1n);
-  for (const { pulse, period, changes = [], shifts = [], breaks = [] } of Object.values(lanes)) {
+  for (const { pulse, period, laws = [], changes = [], shifts = [], breaks = [] } of Object.values(lanes)) {
     round = together(round, Fraction.of(pulse).times(period));
+    if (laws.length > 0) settled = later(settled, DRAWS);
     for (const { every } of breaks) round = together(round, Fraction.of(every));
     for (const { start, at } of changes)
       for (const time of [start, ...at]) settled = later(settled, Fraction.of(time));
