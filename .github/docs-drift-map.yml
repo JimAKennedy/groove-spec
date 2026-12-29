@@ -100,6 +100,12 @@ mappings:
     reason: "The chapter teaches what a law does when its passage plays again, and a loop of draws within one playing."
   - sources:
       - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/18-a-scale-from-a-sieve.md"
+    reason: "The chapter teaches origins, scales, drawing from one, `like`, lengths and dynamics."
+  - sources:
+      - "schema/groove-spec.schema.json"
       - "tools/groovespec/command.cpp"
     doc: "docs/guide/08-is-it-right.md"
     reason: "The chapter teaches every command, and completion from the schema."

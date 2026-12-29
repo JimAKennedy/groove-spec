@@ -12,7 +12,7 @@ class: gated
 
 - [x] Task 1 — The page plays notes, lengths and dynamics
 - [x] Task 2 — The grid shows them and says them, and exercises compare them
-- [ ] Task 3 — Chapter 18, a scale from a sieve
+- [x] Task 3 — Chapter 18, a scale from a sieve
 - [ ] Task 4 — Chapter 19, a piece in two fields, and the slice closed
 
 ## Definition of Done
