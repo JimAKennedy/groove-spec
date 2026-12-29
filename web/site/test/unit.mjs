@@ -469,6 +469,22 @@ test("the chapter's two playings are the same with repeat, and differ with redra
   assert.notDeepEqual(anew, again);
 });
 
+test("a loop is compared past the last change that it makes", () => {
+  const loop = (play, law) => pieceOf(JSON.stringify({
+    schemaVersion: 7, seed: 7, meter: "4/4", ensemble: { lanes: { bell: { pulse: "1/4" } } },
+    statements: [{ play: { lane: "bell", pattern: { euclid: [1, 4] }, ...play } }, ...(law ? [{ law: { lane: "bell", ...law } }] : [])],
+  }));
+  const turned = loop({ then: [{ at: 100, pattern: { residue: [7, [3]] } }] });
+  assert.ok(difference(turned, loop({})).at >= 100);
+  assert.equal(difference(turned, turned), null);
+  // A stretch has a period of its own, so the round takes it in.
+  const long = (last) => loop({ then: [{ at: 100, pattern: { fixed: [0, ...(last ? [60] : [])], steps: 61 } }] });
+  assert.ok(difference(long(true), long(false)).at >= 100);
+  const still = loop({}, { keep: "1/1" });
+  assert.equal(difference(still, loop({}, { keep: "1/1", to: "1/1", span: [100, 200] })), null);
+  assert.ok(difference(still, loop({}, { keep: "1/1", to: "0/1", span: [100, 200] })).at >= 100);
+});
+
 test("a loop with chance in it is compared for long enough", () => {
   const drawn = (seed, keep) => pieceOf(JSON.stringify({
     schemaVersion: 5, seed, meter: "4/4", ensemble: { lanes: { bell: { pulse: "1/4" } } },

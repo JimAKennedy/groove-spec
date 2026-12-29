@@ -17,9 +17,14 @@ const later = (a, b) => (a.lessThan(b) ? b : a);
 function courseOf({ performance: { lanes } }) {
   let settled = new Fraction(0n);
   let round = new Fraction(1n);
-  for (const { pulse, period, laws = [], changes = [], shifts = [], breaks = [] } of Object.values(lanes)) {
+  for (const { pulse, period, laws = [], changes = [], shifts = [], breaks = [], then = [] } of Object.values(lanes)) {
     round = together(round, Fraction.of(pulse).times(period));
     if (laws.length > 0) settled = later(settled, DRAWS);
+    for (const { span } of laws) if (span) settled = later(settled, Fraction.of(span[1]).plus(DRAWS));
+    for (const { at, lane } of then) {
+      settled = later(settled, laws.length > 0 ? Fraction.of(at).plus(DRAWS) : Fraction.of(at));
+      round = together(round, Fraction.of(lane.pulse).times(lane.period));
+    }
     for (const { every } of breaks) round = together(round, Fraction.of(every));
     for (const { start, at } of changes)
       for (const time of [start, ...at]) settled = later(settled, Fraction.of(time));

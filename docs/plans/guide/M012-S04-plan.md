@@ -10,7 +10,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — An exercise sees a change that comes late
+- [x] Task 1 — An exercise sees a change that comes late
 - [ ] Task 2 — Chapter 20, a field that changes, and the slice closed
 
 ## Definition of Done
