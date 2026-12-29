@@ -13,6 +13,7 @@ import { Clock } from "../src/clock.js";
 import { DRUMS, VOICES, drumOf, loudnessOf, soundOf, soundsOf, speedOf, voicesOf } from "../src/drums.js";
 import { difference } from "../src/same.js";
 import { labelsOf } from "../src/labels.js";
+import { frequencyOf, pluck } from "../src/notes.js";
 import { placeOf } from "../src/place.js";
 import { Timeline } from "../src/timeline.js";
 import { verdict } from "../src/verdict.js";
@@ -320,8 +321,32 @@ test("every drum makes a sound that dies away", () => {
     assert.ok(loudest(0) > 0.1 && loudest(0) <= 1.01, `${drum}: ${loudest(0)}`);
     assert.ok(loudest(-50) < 0.08 * loudest(0), `${drum} ends with a click`);
   }
-  const levels = [1, 2, 3, 9, 0].map(loudnessOf);
+  const levels = [1, 2, 3, 9, 0].map((level) => loudnessOf(level));
   assert.deepEqual(levels, [...levels].sort((a, b) => b - a));
+});
+
+test("a louder mark is louder, and so is an accent on it", () => {
+  const marks = ["ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"];
+  const plain = marks.map((mark) => loudnessOf(0, mark));
+  assert.deepEqual(plain, [...new Set(plain)].sort((a, b) => a - b));
+  assert.equal(loudnessOf(0, "mf"), loudnessOf(0));
+  for (const mark of marks) {
+    const levels = [1, 2, 3, 9].map((level) => loudnessOf(level, mark));
+    assert.deepEqual(levels, [...levels].sort((a, b) => b - a), mark);
+    assert.ok(levels.at(-1) > loudnessOf(0, mark) && levels[0] <= 1.25, mark);
+  }
+});
+
+test("a note has the pitch that its origin, unit and step give it", () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9 * b, `${a}, ${b}`);
+  near(frequencyOf("A4", "1/12", 0), 440);
+  near(frequencyOf("C4", "1/12", 9), 440); // middle C is C4, as in midi-engine
+  near(frequencyOf("C3", "1/24", 24), 2 * frequencyOf("C3", "1/12", 0));
+  near(frequencyOf("Bb3", "1/12", 0), frequencyOf("A#3", "1/12", 0));
+  near(frequencyOf("Cb4", "1/12", 0), frequencyOf("B3", "1/12", 0));
+  near(frequencyOf("C-1", "1/12", 69), 440);
+  const samples = pluck(8000);
+  assert.ok(samples.every((x) => Math.abs(x) <= 1) && Math.abs(samples.at(-1)) < 0.01);
 });
 
 const pieceOf = (text) => timelineOf(text).piece;

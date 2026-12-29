@@ -80,6 +80,34 @@ test("each voice has a sound, and a tuned drum the speed of its step", () =>
     assert.ok(new Set(tuned.hits.map(({ step }) => step)).size > 2);
   }));
 
+test("a note has its pitch, and lasts for its length or until the next of its lane", () =>
+  onPage(CHAPTER, async (page) => {
+    const box = boxOf(page, "one-kick");
+    await box.getByLabel("Tempo").fill("300");
+    const text = example("pieces/two-fields");
+    await write(page, box, text);
+    await box.getByRole("button", { name: "Play" }).click();
+    await soundsUntil(page, 60);
+    const notes = await page.evaluate(() => window.sounds.map(({ lane, when, node }) =>
+      ({ lane, when, ends: node.ends, speed: node.playbackRate.value, loud: node.to.gain.value })));
+    await box.getByRole("button", { name: "Stop" }).click();
+    const piece = groovespec.perform(text);
+    const hits = piece.hitsBetween(0, 8);
+    assertPlayed((await soundsOf(page)).slice(0, notes.length), piece, 0, 300);
+    const cello = notes.map((note, i) => ({ ...note, ...hits[i] })).filter(({ lane }) => lane === "cello");
+    assert.ok(cello.length > 8);
+    cello.slice(0, -1).forEach(({ when, ends, speed, step, length, at }, i) => {
+      const lasts = (Math.min(length, cello[i + 1].at - at) * 240) / 300;
+      assert.ok(ends - when > lasts && ends - when < lasts + 0.1, `note ${i} lasts ${ends - when}, not ${lasts}`);
+      assert.ok(Math.abs(speed / cello[0].speed - 2 ** ((step - cello[0].step) / 24)) < 1e-5, `note ${i}`);
+    });
+    // Its marks are heard: of two notes, the one marked louder is.
+    const loud = (mark) => cello.find(({ dynamic, level }) => dynamic === mark && level === 0).loud;
+    assert.ok(loud("p") < loud("mf") && loud("mf") < loud("f"));
+    // A drum with no lengths rings as its own sound decides.
+    assert.ok(notes.filter(({ lane }) => lane === "kick").every(({ ends }) => ends === undefined));
+  }));
+
 test("the tempo changes while it plays, and no hit is lost", () =>
   onPage(CHAPTER, async (page) => {
     const box = boxOf(page, "one-kick");

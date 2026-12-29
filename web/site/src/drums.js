@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // A drum for each lane and voice, worked out here and not recorded.
+import { pluck } from "./notes.js";
+
+/** What a lane with an origin plays in place of a drum. */
+export const NOTE = "note";
 
 /** The first word that is in a lane's name says its drum, by its number in General MIDI. */
 export const DRUMS = [
@@ -93,6 +97,7 @@ const both = (a, b) => (rate) => {
 };
 
 const SOUNDS = {
+  [NOTE]: pluck,
   36: falling(0.35, 0.11, 150, 48, 1),
   37: both(tones(0.06, 0.012, [1700, 0.35]), hiss(0.04, 0.008, 0.2, 2000)),
   38: both(hiss(0.2, 0.05, 0.4, 1200), tones(0.2, 0.05, [190, 0.4])),
@@ -122,5 +127,11 @@ const SOUNDS = {
 /** The samples of a drum, at `rate` samples a second. */
 export const soundOf = (drum, rate) => SOUNDS[drum](rate);
 
-/** How loud a hit is, by its accent level. */
-export const loudnessOf = (level) => (level === 0 ? 0.5 : Math.max(0.65, 1.15 - 0.15 * level));
+const ORDINARY = 0.5;
+const MARKS = { ppp: 0.1, pp: 0.17, p: 0.26, mp: 0.37, mf: ORDINARY, f: 0.65, ff: 0.8, fff: 0.98 };
+
+/** How loud a hit is, by its accent level and its dynamic, if it has one. */
+export function loudnessOf(level, dynamic) {
+  const accented = level === 0 ? ORDINARY : Math.max(0.65, 1.15 - 0.15 * level);
+  return dynamic === undefined ? accented : MARKS[dynamic] + (accented - ORDINARY) / 2;
+}

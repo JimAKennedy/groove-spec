@@ -68,6 +68,11 @@ export async function onPage(address, body, options = {}) {
         window.sounds.push({ lane: this.lane, when, asked: this.context.currentTime, node: this });
         return start.call(this, when);
       };
+      const { stop } = AudioBufferSourceNode.prototype;
+      AudioBufferSourceNode.prototype.stop = function (when) {
+        if (when !== undefined) this.ends = when;
+        return stop.call(this, when);
+      };
     });
     await page.goto(address);
     await body(page, context);
