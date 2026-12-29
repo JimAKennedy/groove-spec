@@ -109,6 +109,13 @@ mappings:
     doc: "docs/guide/19-a-piece-two-fields.md"
     reason: "The chapter makes this piece a section at a time, and ends with the whole of it."
   - sources:
+      - "examples/pieces/gathering.json"
+      - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/20-a-field-that-changes.md"
+    reason: "The chapter teaches `then`, `moduli`, a chance that moves and the grid, and ends with the whole of this piece."
+  - sources:
       - "schema/groove-spec.schema.json"
       - "tools/groovespec/command.cpp"
     doc: "docs/guide/08-is-it-right.md"

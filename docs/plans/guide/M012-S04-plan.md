@@ -11,14 +11,14 @@ class: gated
 ## Task status
 
 - [x] Task 1 — An exercise sees a change that comes late
-- [ ] Task 2 — Chapter 20, a field that changes, and the slice closed
+- [x] Task 2 — Chapter 20, a field that changes, and the slice closed
 
 ## Definition of Done
 
-- [ ] A reader can change the moduli of a sieve from a bar on within a passage, and say what happens to the notes chosen from it
-- [ ] A reader can move a chance over a span of bars, and give chances by lane and by section in a grid
-- [ ] The chapter ends with a whole piece written as densities, which the owner has heard and approved
-- [ ] It starts from a spec the reader has met, and ends with an exercise whose model answer passes
+- [x] A reader can change the moduli of a sieve from a bar on within a passage, and say what happens to the notes chosen from it
+- [x] A reader can move a chance over a span of bars, and give chances by lane and by section in a grid
+- [x] The chapter ends with a whole piece written as densities, which the owner has heard and approved
+- [x] It starts from a spec the reader has met, and ends with an exercise whose model answer passes
 
 ## Validation
 

@@ -38,3 +38,9 @@ class: gated
 - **Decision:** a step and an origin are compared as the pitch that they make — **Why:** a line in semitones and the same line in quarter tones sound alike.
 - **Decision:** chapter 18's sieves are in semitones, 5 and 4 and then 7 and 3, and not those of a piece by Xenakis — **Why:** a reader can find the notes on a piano, and nothing in the chapter has to be taken for his music.
 - **Approval:** chapter 19 ends with `examples/pieces/two-fields.json`, unchanged. The owner heard it on 2026-12-27, in M010, and said "the demo sounds right". On 2026-12-29 the owner chose it for this chapter for now, and issue #36 asks for a more interesting piece later.
+
+## 2026-12-29 — building M012/S04
+
+- **Decision:** the bass of the first example has a loop of one bar, and turns after two — **Why:** the grid shows three bars at the width of a chapter, so the phrase is seen twice as it was and once as it is.
+- **Decision:** a loop that turns, or whose chance moves, is compared past its last change — **Why:** an exercise would otherwise accept an answer without the change, when the change comes late.
+- **Approval:** chapter 20 ends with `examples/pieces/gathering.json`, unchanged. The owner heard it on 2026-12-27, in M011, and answered "yes" when asked whether it sounds right.

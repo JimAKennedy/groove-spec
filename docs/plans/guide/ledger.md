@@ -794,15 +794,15 @@ because each starts from a spec that the one before it made. S04 depends on S03,
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
 **Plan:** M012-S04-plan.md
 **Evidence:** evidence/M012-S04.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A reader can change the moduli of a sieve from a bar on within a passage, and say what happens to the notes chosen from it
-- [ ] A reader can move a chance over a span of bars, and give chances by lane and by section in a grid
-- [ ] The chapter ends with a whole piece written as densities, which the owner has heard and approved
-- [ ] It starts from a spec the reader has met, and ends with an exercise whose model answer passes
+- [x] A reader can change the moduli of a sieve from a bar on within a passage, and say what happens to the notes chosen from it
+- [x] A reader can move a chance over a span of bars, and give chances by lane and by section in a grid
+- [x] The chapter ends with a whole piece written as densities, which the owner has heard and approved
+- [x] It starts from a spec the reader has met, and ends with an exercise whose model answer passes
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG87 | The chapter on fields and densities that change, of version 7 | `docs/guide/` | Tokens `guide` and `conformance` over its specs; the piece is the one approved in M011 | `open` |
+| GG87 | The chapter on fields and densities that change, of version 7 | `docs/guide/` | Tokens `guide` and `conformance` over its specs; the piece is the one approved in M011 | `done` |
