@@ -675,8 +675,9 @@ pages are linked from.
 
 **Depends:** M005/S04, M006/S06, M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Plan:** M007-S02-plan.md
 **Evidence:** evidence/M007-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
