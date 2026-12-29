@@ -31,6 +31,11 @@ export const voicesOf = (text) =>
   Object.fromEntries(Object.entries(JSON.parse(text).ensemble.lanes)
     .filter(([, { voices }]) => voices).map(([lane, { voices }]) => [lane, voices]));
 
+/** How far each lane of notes can go, in steps from its origin: { cello: [-16, 24] }. */
+export const rangesOf = (text) =>
+  Object.fromEntries(Object.entries(JSON.parse(text).ensemble.lanes)
+    .filter(([, { pitch }]) => pitch?.origin !== undefined).map(([lane, { pitch }]) => [lane, pitch.range]));
+
 /** { drum, speed } for each of a lane's voices, by name. No two are the same. */
 export function soundsOf(lane, stratum, voices) {
   const own = drumOf(lane, stratum);

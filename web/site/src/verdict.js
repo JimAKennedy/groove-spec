@@ -7,6 +7,8 @@ const WHAT = {
   accent: (lane) => `the accents of ${lane} are`,
   voice: (lane) => `the sounds of ${lane} are`,
   step: (lane) => `the tuning of ${lane} is`,
+  length: (lane) => `the lengths of ${lane} are`,
+  dynamic: (lane) => `the dynamics of ${lane} are`,
 };
 
 /** What to tell someone whose `piece` is compared with the answer. It does not give it away.

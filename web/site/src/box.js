@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // A live spec: the editor, what is wrong, the grid, and what plays it.
 import { make } from "./dom.js";
-import { NOTE, drumOf, soundsOf, speedOf, voicesOf } from "./drums.js";
+import { NOTE, drumOf, rangesOf, soundsOf, speedOf, voicesOf } from "./drums.js";
 import { Editor } from "./editor.js";
 import { Fraction } from "./fraction.js";
 import { Grid } from "./grid.js";
@@ -149,7 +149,7 @@ export class Box {
       this.#piece = piece;
       this.#voices = voicesOf(this.editor.text);
       this.timeline = new Timeline(piece);
-      this.grid.use(piece, this.timeline, this.#voices);
+      this.grid.use(piece, this.timeline, this.#voices, rangesOf(this.editor.text));
       before?.close();
       this.#button.disabled = this.timeline.bars === 0;
       if (this.#plays) this.#player.mute(this.muted);

@@ -244,6 +244,35 @@ test("the grid says which voice or step each hit has, and shows it by a letter o
     assert.equal(await box.locator(".label, .key:visible, .row.told").count(), 0);
   }));
 
+test("a note is as high as its pitch and as wide as it is heard, and a louder one is thicker", () =>
+  onPage(CHAPTER, async (page) => {
+    const box = boxOf(page, "one-kick");
+    const text = example("pieces/two-fields");
+    await write(page, box, text);
+    const row = box.locator('.row[data-lane="cello"]');
+    const bars = await row.locator(".bar").count();
+    const marks = await row.locator(".hit").evaluateAll((all) => all.map((mark) => {
+      const { left, bottom, width, height } = mark.getBoundingClientRect();
+      const bar = mark.closest(".bar").getBoundingClientRect();
+      return { left, bottom, width, height, whole: bar.width, floor: bar.bottom, top: mark.getBoundingClientRect().top, ceiling: bar.top };
+    }));
+    const hits = groovespec.perform(text).hitsBetween(0, bars).filter(({ lane }) => lane === "cello");
+    assert.equal(marks.length, hits.length);
+    assert.ok(hits.length > 5);
+    hits.forEach(({ at, step, length }, i) => {
+      const lasts = Math.min(length, (hits[i + 1]?.at ?? bars) - at, bars - at);
+      assert.ok(Math.abs(marks[i].width - lasts * marks[i].whole) < 4, `note ${i}: ${marks[i].width}, ${lasts * marks[i].whole}`);
+      assert.ok(marks[i].top >= marks[i].ceiling - 0.5 && marks[i].bottom <= marks[i].floor + 0.5, `note ${i} is in its row`);
+      hits.forEach((other, j) => {
+        if (step > other.step) assert.ok(marks[i].bottom < marks[j].bottom - 0.5, `${step} is above ${other.step}`);
+      });
+    });
+    const thick = (mark) => marks[hits.findIndex(({ dynamic, level }) => dynamic === mark && level === 0)].height;
+    assert.ok(thick("p") < thick("mf") && thick("mf") < thick("f"));
+    const said = (await row.locator(".unseen").textContent()).split(". ")[1];
+    assert.match(said, /length 1\/4 on 0, 3 and 6; length 1\/8 on 5; f on 0; mf on 3 and 6; p on 5/);
+  }));
+
 test("the labels under the marks do not touch, on a screen or a phone, and can be read", async () => {
   const size = { screen: { width: 1280, height: 800 }, phone: { width: 360, height: 740 } };
   const text = (extra, statement) => JSON.stringify({

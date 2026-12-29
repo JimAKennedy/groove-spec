@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // The bars of a piece, a row for each lane. A taller mark is a stronger accent, and a dot is
 // a pulse on which nothing sounds. Where a lane has several sounds, or is tuned, a letter or a
-// number under a mark says which it has.
+// number under a mark says which it has. In a lane of notes a mark is as high as its pitch, as wide
+// as it is heard, and thicker where it is louder.
 import { make } from "./dom.js";
-import { Fraction } from "./fraction.js";
+import { loudnessOf } from "./drums.js";
+import { Fraction, asFraction } from "./fraction.js";
 import { labelOfStep, labelsOf } from "./labels.js";
 
 const MOST_BARS = 4;
@@ -24,6 +26,7 @@ export class Grid {
   #piece = null;
   #timeline = null;
   #labels = {}; // of the voices of each lane
+  #ranges = {}; // of each lane of notes
   #first = 0;
   #count = MOST_BARS;
   #bars = [];
@@ -67,8 +70,10 @@ export class Grid {
     return this.#muted;
   }
 
-  /** Shows another piece, at the bar where the last one was if it has it. `voices` are what its lanes name. */
-  use(piece, timeline, voices = {}) {
+  /** Shows another piece, at the bar where the last one was if it has it. `voices` are what its lanes
+   * name, and `ranges` how far its lanes of notes go. */
+  use(piece, timeline, voices = {}, ranges = {}) {
+    this.#ranges = ranges;
     this.#labels = Object.fromEntries(Object.entries(voices).map(([lane, names]) => [lane, labelsOf(names)]));
     this.#piece = piece;
     this.#timeline = timeline;
@@ -202,19 +207,22 @@ export class Grid {
         this.#onMute(this.#muted);
       },
     }, "Mute");
-    const bars = this.#bars.map((bar) => this.#bar(bar, lane, hits.filter(({ at }) => at >= bar.start && at < bar.end)));
+    const bars = this.#bars.map((bar) => this.#bar(bar, lane, hits.filter(({ at }) => at >= bar.start && at < bar.end),
+      hits.find(({ at }) => at >= bar.end)?.at ?? this.#bars.at(-1).end));
     const row = make("div", { class: "row", "data-lane": lane },
       make("span", { class: "name" }, make("span", { title: lane }, lane), mute),
       ...bars.map(({ element }) => element),
       make("span", { class: "unseen" }, `${lane}. ${bars.map(({ said }) => said).join(" ")}`));
     row.classList.toggle("muted", muted);
     row.classList.toggle("told", hits.some(({ voice, step }) => voice !== undefined || step !== undefined));
+    row.classList.toggle("notes", lane in this.#ranges);
     let count = 0;
     for (const label of row.querySelectorAll(".label")) label.classList.toggle("lower", count++ % 2 === 1);
     return row;
   }
 
-  #bar(bar, lane, hits) {
+  /** `next` is when the lane sounds next after the bar, or when what is shown ends. */
+  #bar(bar, lane, hits, next) {
     const at = (time) => `left:${((time - bar.start) / (bar.end - bar.start)) * 100}%`;
     const marks = bar.beats.map(({ at: beat, weight }) =>
       make("i", { class: weight > 1 ? "beat strong" : "beat", style: at(beat) }));
@@ -228,18 +236,31 @@ export class Grid {
         for (let p = from; p < to; p++)
           if (!sounding.has(p)) marks.push(make("i", { class: "rest", style: at(bar.from + p * pulse) }));
     }
-    for (const { at: time, level, voice, step } of hits) {
-      marks.push(make("i", { class: "hit", "data-level": Math.min(level, 3), style: at(time) }));
+    hits.forEach((hit, i) => {
+      const { at: time, level, voice, step, dynamic } = hit;
+      const style = [at(time)];
+      const loud = loudnessOf(level, dynamic);
+      if (lane in this.#ranges) {
+        const [low, high] = this.#ranges[lane];
+        const lasts = Math.min(hit.length ?? +Fraction.of(bar.lanes[lane].pulse), (hits[i + 1]?.at ?? next) - time);
+        style.push(`width:max(3px, ${(lasts / (bar.end - bar.start)) * 100}% - 2px)`,
+          `--high:${high === low ? 0 : ((step ?? 0) - low) / (high - low)}`, `--loud:${loud}`);
+      } else if (dynamic !== undefined) {
+        style.push(`--tall:${Math.min(1, loud) * 0.92}`);
+      }
+      marks.push(make("i", { class: "hit", "data-level": Math.min(level, 3), style: style.join(";") }));
       const label = [voice && this.#labels[lane][voice], step !== undefined && labelOfStep(step)].filter(Boolean).join(" ");
       if (label) marks.push(make("span", { class: "label", style: at(time) }, label));
-    }
+    });
     const accents = hits.filter(({ level }) => level > 0).map(({ pulse }) => pulse);
     const number = this.#first + this.#bars.indexOf(bar) + 1;
     const said = hits.length === 0
       ? `${number}: silent.`
       : `${number}: pulses ${listed(hits.map(({ pulse }) => pulse))}` +
         `${accents.length > 0 ? `, with accents on ${listed(accents)}` : ""}` +
-        `${chosen(hits, ({ voice }) => voice)}${chosen(hits, ({ step }) => (step === undefined ? undefined : `step ${step}`))}.`;
+        `${chosen(hits, ({ voice }) => voice)}${chosen(hits, ({ step }) => (step === undefined ? undefined : `step ${step}`))}` +
+        `${chosen(hits, ({ length }) => (length === undefined ? undefined : `length ${asFraction(length)}`))}` +
+        `${chosen(hits, ({ dynamic }) => dynamic)}.`;
     return { element: make("div", { class: "bar", "aria-hidden": "true" }, ...marks), said };
   }
 }

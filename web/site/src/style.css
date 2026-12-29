@@ -126,6 +126,10 @@ h1, .sl-markdown-content :is(h2, h3, h4) { color: var(--heading); }
 .row.told.close { height: 4.5rem; --under: 2.1rem; }
 .row.told .bar i { bottom: var(--under); }
 .row.told .beat { height: calc(100% - var(--under)); }
+/* A lane of notes: a mark's place is its pitch, and its thickness how loud it is. */
+.row.notes { height: 6.5rem; }
+.row.notes.told.close { height: 7.5rem; }
+.row.notes .bar .hit { margin-left: 0; height: calc(3px + 7px * var(--loud)); border-radius: 1px; bottom: calc(var(--under, 0rem) + var(--high) * (100% - var(--under, 0rem) - 12px)); }
 .row .label { position: absolute; bottom: calc(var(--under) - 1.05rem); margin-left: 1px; font-size: 0.6875rem; line-height: 1rem; white-space: nowrap; }
 .row.close .label.lower { bottom: 0; }
 .key { margin: 0.4rem 0 0; color: var(--quiet); }

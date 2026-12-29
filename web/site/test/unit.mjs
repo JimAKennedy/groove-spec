@@ -13,6 +13,7 @@ import { Clock } from "../src/clock.js";
 import { DRUMS, VOICES, drumOf, loudnessOf, soundOf, soundsOf, speedOf, voicesOf } from "../src/drums.js";
 import { difference } from "../src/same.js";
 import { labelsOf } from "../src/labels.js";
+import { asFraction } from "../src/fraction.js";
 import { frequencyOf, pluck } from "../src/notes.js";
 import { placeOf } from "../src/place.js";
 import { Timeline } from "../src/timeline.js";
@@ -406,6 +407,36 @@ test("a voice or a step makes two pieces differ, and naming voices alone does no
   assert.equal(told(toms(voices), toms(voices, cycle("low", "high"))).says, "Not yet. In bar 1, the sounds of toms are different.");
   assert.equal(told(toms(voices, cycle("low", "low", "low", "low", "high")), toms(voices)).says, "Not yet. In bar 2, the sounds of toms are different.");
   assert.equal(told(toms(steps, tuned(0, 3)), toms(steps)).says, "Not yet. In bar 1, the tuning of toms is different.");
+});
+
+test("an exercise compares notes by their pitch, their length and their dynamic", () => {
+  const cello = (extra, ...statements) => JSON.stringify({
+    schemaVersion: 6, meter: "4/4", ensemble: { lanes: { cello: { pulse: "1/8", ...extra } } },
+    statements: [{ play: { lane: "cello", pattern: { euclid: [4, 8] } } }, ...statements],
+  });
+  const at = (origin, unit) => ({ pitch: { ...(origin && { origin }), unit, range: [-24, 24] } });
+  const steps = (...cycle) => ({ pitch: { lane: "cello", cycle } });
+  const told = (mine, its) => {
+    const { piece, timeline } = timelineOf(mine);
+    return verdict(piece, pieceOf(its), timeline).says;
+  };
+  const right = "Right. It sounds just like the answer.";
+  const not = (what) => `Not yet. In bar 1, the ${what} of cello are different.`;
+  const tuning = "Not yet. In bar 1, the tuning of cello is different.";
+  const own = cello(at("C3", "1/12 octave"), steps(0, 3));
+  assert.equal(told(own, own), right);
+  assert.equal(told(cello(at("C3", "1/24 octave"), steps(0, 6)), own), right); // the same notes in smaller steps
+  assert.equal(told(cello(at("C3", "1/24 octave"), steps(0, 3)), own), tuning);
+  assert.equal(told(cello(at("D3", "1/12 octave"), steps(0, 3)), own), tuning);
+  assert.equal(told(cello(at(null, "1/12 octave"), steps(0, 3)), own), tuning);
+  const lengths = { lengths: ["1/8", "1/4"] };
+  assert.equal(told(cello(lengths, { length: { lane: "cello", cycle: ["1/8", "1/4"] } }), cello(lengths)), not("lengths"));
+  const dynamics = { dynamics: ["mf", "p"] };
+  assert.equal(told(cello(dynamics, { dynamic: { lane: "cello", cycle: ["mf", "p"] } }), cello(dynamics)), not("dynamics"));
+});
+
+test("a length is written as the fraction that it is", () => {
+  assert.deepEqual([1, 0.25, 3 / 16, 1 / 3, 5 / 2, 7 / 48].map(asFraction), ["1/1", "1/4", "3/16", "1/3", "5/2", "7/48"]);
 });
 
 test("a loop is compared until all of it has come round", () => {
