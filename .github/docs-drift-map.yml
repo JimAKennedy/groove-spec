@@ -77,6 +77,12 @@ mappings:
     reason: "The chapter teaches shifts, and the order in which processes on one lane act."
   - sources:
       - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/14-one-drum-several-sounds.md"
+    reason: "The chapter teaches voices and steps, the two ways to choose them, and what a break does to a turn."
+  - sources:
+      - "schema/groove-spec.schema.json"
       - "tools/groovespec/command.cpp"
     doc: "docs/guide/08-is-it-right.md"
     reason: "The chapter teaches every command, and completion from the schema."
