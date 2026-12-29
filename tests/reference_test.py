@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """What tools/make_reference.py takes from a header and a module, and what it refuses to leave out."""
 
+import copy
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.dont_write_bytecode = True
 
 import make_reference as make  # noqa: E402
+import reference_examples as examples  # noqa: E402
 
 HEADER = """// SPDX-License-Identifier: Apache-2.0
 //
@@ -112,6 +114,47 @@ class Piece {
     def test_a_member_without_a_comment_is_a_fault(self):
         with self.assertRaisesRegex(make.Fault, "json has no comment"):
             make.module(self.MODULE.replace("  /** Its text. */\n", ""))
+
+
+class Examples(unittest.TestCase):
+    """These run the command, which the doc-discipline token has built."""
+
+    def setUp(self):
+        self.refused, self.members = copy.deepcopy(examples.REFUSED), copy.deepcopy(examples.MEMBERS)
+
+    def test_the_kinds_are_those_that_the_library_gives(self):
+        self.assertIn("too-much-work", make.kinds())
+        self.assertIn("malformed", make.kinds())
+
+    def test_a_kind_without_an_example_is_a_fault(self):
+        left = [each for each in self.refused if each.kind != "circular-name"]
+        with self.assertRaisesRegex(make.Fault, "circular-name"):
+            make.refusals_page(left)
+
+    def test_an_example_of_another_kind_is_a_fault(self):
+        self.refused[0].spec = self.refused[-2].spec
+        with self.assertRaisesRegex(make.Fault, "not-json.*too-much-work"):
+            make.refusals_page(self.refused)
+
+    def member(self, name):
+        return next(each for each in self.members if each.name == name)
+
+    def test_a_member_without_an_example_is_a_fault(self):
+        with self.assertRaisesRegex(make.Fault, r"pitch\.notes"):
+            make.declaration_page([each for each in self.members if each.name != "pitch.notes"])
+
+    def test_a_wrong_version_is_a_fault_both_ways(self):
+        self.member("laws").since = 6
+        with self.assertRaisesRegex(make.Fault, "laws.*version 5"):
+            make.declaration_page(self.members)
+        self.member("laws").since = 4
+        with self.assertRaisesRegex(make.Fault, "laws.*version 4"):
+            make.declaration_page(self.members)
+
+    def test_a_spec_that_does_not_need_the_member_is_a_fault(self):
+        self.member("maxLanes").spec = self.member("maxPeriod").spec
+        with self.assertRaisesRegex(make.Fault, "maxLanes"):
+            make.declaration_page(self.members)
 
 
 if __name__ == "__main__":

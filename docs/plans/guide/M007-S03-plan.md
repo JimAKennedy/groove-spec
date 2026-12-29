@@ -11,7 +11,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — The two interfaces, from their own comments
-- [ ] Task 2 — Refusals, and what a declaration can say
+- [x] Task 2 — Refusals, and what a declaration can say
 - [ ] Task 3 — On the site, in place of the old tables, and the slice closed
 
 ## Definition of Done

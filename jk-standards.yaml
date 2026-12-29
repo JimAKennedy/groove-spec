@@ -27,6 +27,10 @@ generated:
     command: python3 tools/make_reference.py docs/reference/cpp-interface.md
   - doc: docs/reference/javascript-interface.md
     command: python3 tools/make_reference.py docs/reference/javascript-interface.md
+  - doc: docs/reference/refusals.md
+    command: python3 tools/make_reference.py docs/reference/refusals.md
+  - doc: docs/reference/declaration.md
+    command: python3 tools/make_reference.py docs/reference/declaration.md
 
 # The regions of code that a document names exist.
 snippet_regions:

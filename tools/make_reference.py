@@ -4,16 +4,22 @@
     python3 tools/make_reference.py docs/reference/cpp-interface.md
 
 The pages of the two interfaces are the comments of include/groovespec/ and of web/groovespec.mjs, in their order. So a
-name without a comment is a fault, and a comment that reads badly is mended where it is written. `generated-freshness`
-runs this for each page, and fails when the committed text is not what comes out.
+name without a comment is a fault, and a comment that reads badly is mended where it is written. The other two pages run
+the examples of reference_examples.py, with the command that the doc-discipline token builds. `generated-freshness` runs
+this for each page, and fails when the committed text is not what comes out.
 """
 
+import json
 import re
+import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import reference_examples as examples
+from fill_docs import PROGRAMS, ROOT
+
 HEADERS = ROOT / "include" / "groovespec"
 DESIGN = ROOT / "docs" / "language-design.md"
 # The headers in the order that someone who writes an engine meets them.
@@ -192,7 +198,103 @@ def javascript_page():
     return out
 
 
+def kinds():
+    """The kinds of refusal that the library gives, which are those that its source names."""
+    source = (ROOT / "src/perform.cpp").read_text(encoding="utf-8")
+    return set(re.findall(r'"([a-z]+(?:-[a-z]+)*)"', " ".join(re.findall(r"\bkind = ([^;]*);", source))))
+
+
+def asked(command, spec, engine=None):
+    """(the exit code, what `groovespec` prints) of a spec, against an engine if there is one."""
+    with tempfile.TemporaryDirectory() as scratch:
+        (Path(scratch) / "spec.json").write_text(spec, encoding="utf-8")
+        words = [command, "spec.json"]
+        if engine is not None:
+            (Path(scratch) / "engine.json").write_text(json.dumps(engine), encoding="utf-8")
+            words += ["--engine", "engine.json"]
+        ran = subprocess.run([PROGRAMS["groovespec"], *words], cwd=scratch, text=True, encoding="utf-8", timeout=60,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return ran.returncode, "$ groovespec %s\n" % " ".join(words), ran.stdout
+
+
+def listed(words):
+    words = ["`%s`" % each for each in words]
+    return words[0] if len(words) == 1 else "%s and %s" % (", ".join(words[:-1]), words[-1])
+
+
+def refusals_page(refused=None):
+    refused = examples.REFUSED if refused is None else refused
+    missing = kinds() ^ {each.kind for each in refused}
+    if missing:
+        raise Fault("a kind of refusal has no example, or an example no kind: %s" % ", ".join(sorted(missing)))
+    out = ["# Refusals", "",
+           "A spec that cannot be played is refused, and nothing of it is played. A refusal has a `kind`, for a program, and a `reason`, for a person. This page has "
+           "every kind, with a small spec that causes it. On the site you can mend each in its box.", "",
+           "A refusal also says where it is: a `line` and a `column` in the text, and a `pointer`, which is the same place as a path through the JSON. "
+           "[The design](../language-design.md#%s) says exactly when each is given." % SECTIONS["4.3"], ""]
+    before = None
+    for each in refused:
+        found = json.loads(asked("json", each.spec, each.engine)[2]).get("refused", [])
+        got = sorted({one["kind"] for one in found})
+        if got != [each.kind]:
+            raise Fault("%s is to be refused as %s, and gives: %s" % (each.name, each.kind, ", ".join(got) or "nothing"))
+        if each.kind != before:
+            out += ["## `%s`" % each.kind, ""]
+        before = each.kind
+        out += [each.says, ""]
+        out += ["<!-- live: %s%s -->" % (each.name, "" if each.engine else " refused"), fenced("json", each.spec), ""]
+        if each.engine:
+            out += ["In its box it plays, since no engine is named there. This is the declaration of one that has no `cells`:", "",
+                    fenced("json", json.dumps(each.engine)), ""]
+        _, typed, printed = asked("check", each.spec, each.engine)
+        out += [fenced("console", typed + printed), ""]
+        more = [name for name in found[0] if name not in ("kind", "reason")]
+        out += ["Beside its `kind` and its `reason` it has %s." % listed(more), ""]
+    return out
+
+
+def members_of_a_declaration():
+    schema = json.loads((ROOT / "schema/capabilities.schema.json").read_text(encoding="utf-8"))["properties"]
+    return set(schema) | {"pitch." + name for name in schema["pitch"]["properties"]}
+
+
+def declaration_page(members=None):
+    members = examples.MEMBERS if members is None else members
+    missing = members_of_a_declaration() ^ {each.name for each in members}
+    if missing:
+        raise Fault("a member of a declaration has no example, or an example no member: %s" % ", ".join(sorted(missing)))
+
+    def engine(each, version, own):
+        return {"capabilitiesVersion": version, "operators": ["euclid", "fixed"], **each.beside, **own}
+
+    out = ["# What a declaration can say", "",
+           "An engine declares what it can play, and the library refuses the rest for it. [Your own engine](../guide/12-your-own-engine.md#say-what-you-can-play) shows how. Here is each "
+           "member, with a spec that needs it and what is said to an engine that lacks it. [The design](../language-design.md#%s) has the exact rules." % SECTIONS["4.1"], "",
+           "`groovespec needs spec.json` prints the declaration that a spec asks for.", "",
+           "| Member | From version | Left out |", "|---|---|---|"]
+    out += ["| `%s` | %d | %s |" % (each.name, each.since, each.without) for each in members]
+    out.append("")
+    for each in members:
+        out += ["## `%s`" % each.name, "", "From version %d. %s" % (each.since, each.what), ""]
+        if each.spec is None:
+            continue
+        code, _, printed = asked("check", each.spec, engine(each, each.since, each.has))
+        if code != 0:
+            raise Fault("%s: an engine that has it in version %d does not play its spec: %s" % (each.name, each.since, printed))
+        if each.since > 1 and asked("check", each.spec, engine(each, each.since - 1, each.has))[0] != 2:
+            raise Fault("%s: a declaration may have it in version %d already" % (each.name, each.since - 1))
+        lacking = engine(each, each.since, each.lacks)
+        code, typed, printed = asked("check", each.spec, lacking)
+        if code != 1:
+            raise Fault("%s: an engine that lacks it is not refused its spec: %s" % (each.name, printed))
+        out += [fenced("json", each.spec), "", "An engine that says this cannot play it:", "", fenced("json", json.dumps(lacking)), "",
+                fenced("console", typed + printed), "", "With `%s` it can." % json.dumps(each.has)[1:-1], ""]
+    return out
+
+
 PAGES = {
+    "docs/reference/refusals.md": refusals_page,
+    "docs/reference/declaration.md": declaration_page,
     "docs/reference/cpp-interface.md": cpp_page,
     "docs/reference/javascript-interface.md": javascript_page,
 }
