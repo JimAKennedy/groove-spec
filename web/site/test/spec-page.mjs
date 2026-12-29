@@ -179,12 +179,56 @@ test("nothing of a printed page is off the side of the paper", async () => {
   });
 });
 
+/** Every colour that something on the page is drawn with, and one thing that has it. */
+const coloursOf = (page) => page.evaluate(() => {
+  const found = {};
+  for (const each of document.querySelectorAll("body, body *")) {
+    if (!each.checkVisibility()) continue;
+    const style = getComputedStyle(each), drawn = each.matches("path, polygon");
+    const has = [style.color, style.backgroundColor, ...(drawn ? [style.fill, style.stroke] : []),
+      ...["Top", "Right", "Bottom", "Left"].filter((side) => parseFloat(style[`border${side}Width`])).map((side) => style[`border${side}Color`])];
+    for (const colour of has) {
+      const [r, g, b, a = 1] = (colour.match(/[\d.]+/g) ?? [0, 0, 0, 0]).map(Number);
+      if (a) found[`#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`] ??= `${each.tagName}.${each.getAttribute("class")}`;
+    }
+  }
+  return found;
+});
+
+test("a page of a spec has the colours of the site, and in print only greys on white", async () => {
+  const css = readFileSync(new URL("../src/colours.css", import.meta.url), "utf8");
+  const site = [...css.matchAll(/--([a-z]+): light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\);/g)];
+  for (const [i, colorScheme] of ["light", "dark"].entries()) {
+    const values = Object.fromEntries(site.map(([, name, ...each]) => [name, each[i]]));
+    await check("gathering", pageOf(SPECS.gathering), { colorScheme }, async (page) => {
+      const found = await coloursOf(page);
+      assert.deepEqual(Object.entries(found).filter(([colour]) => !Object.values(values).includes(colour)), [], colorScheme);
+      const named = await page.evaluate((names) => Object.fromEntries(names.map((name) => [name, getComputedStyle(document.documentElement).getPropertyValue(`--${name}`)]).filter(([, value]) => value)), Object.keys(values));
+      assert.ok(Object.keys(named).length > 6);
+      for (const [name, value] of Object.entries(named)) assert.equal(value, values[name], `${name}, ${colorScheme}`);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("h1")).color === getComputedStyle(document.querySelector("h2")).color), true);
+      await page.emulateMedia({ media: "print" });
+      const printed = await coloursOf(page);
+      assert.deepEqual(Object.entries(printed).filter(([colour]) => !/^#(..)\1\1$/.test(colour)), [], "in print");
+      assert.deepEqual(await page.evaluate(() => [document.body, document.querySelector("h1")].map((each) => getComputedStyle(each)).map(({ color, backgroundColor }) => [color, backgroundColor])),
+        [["rgb(0, 0, 0)", "rgb(255, 255, 255)"], ["rgb(0, 0, 0)", "rgba(0, 0, 0, 0)"]]);
+    });
+  }
+});
+
+test("a page of a spec has its text in the machine's serif, and its labels and tables in its sans", () =>
+  check("gathering", pageOf(SPECS.gathering), { colorScheme: "light" }, async (page) => {
+    const faces = (selectors) => page.evaluate((all) => all.map((each) => getComputedStyle(document.querySelector(each)).fontFamily), selectors);
+    assert.deepEqual([...new Set(await faces(["body", "h1", "h2", "h3", ".facts", ".comment"]))], ["Charter, Georgia, serif"]);
+    assert.deepEqual([...new Set(await faces([".row", ".name", ".counts", ".key", ".strip", "table"]))], ["system-ui, sans-serif"]);
+  }));
+
 test("the check of a page finds what it is for", async () => {
   const html = pageOf(SPECS.gathering);
   const wrong = {
     image: ["</header>", '<img alt="" src="https://example.com/x.png"></header>'],
     script: ["</header>", "<script>console.log(1)</script></header>"],
-    faint: ["--quiet: #5c564b", "--quiet: #cccccc"],
+    faint: [/--quiet: #\w+/.exec(html)[0], "--quiet: #cccccc"],
     wide: ["</header>", '<p style="width: 200vw">x</p></header>'],
   };
   for (const [name, [from, to]] of Object.entries(wrong)) {

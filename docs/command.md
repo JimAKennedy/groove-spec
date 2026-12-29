@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-27)
+Status: current (2026-12-28)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -169,6 +169,7 @@ groovespec page density.json > density.html
 - **Passages** has each lane's rules in words, such as "5 in 16, spread evenly". A spec without passages has them under "What it plays". <!-- [verified: CommandPage.EveryRuleHasItsWords] -->
   Beside them its hits are drawn, eight bars to a row. A solid mark sounds. A hollow one is in the lane's pattern and silent there, through a chance, a break, or a lane that fills in or thins out. <!-- [verified: CommandPage.TheHitsAreThoseThatAreHeard] -->
 - Each playing of a passage that sounds different is drawn once, under the numbers of the entries that sound so. <!-- [verified: CommandPage.PlayingsThatSoundAlikeAreDrawnOnce] -->
+- It is light or dark as the reader's system is, and black and grey on white in print. [The look of the guide](site-style.md) has its colours.
 - A page draws up to 65,536 pulses. Past that it names the bars it leaves out, and `show --bars` prints those. <!-- [verified: CommandPage.ALongPieceIsDrawnAsFarAsAPageHolds] -->
 - **Named patterns** has the rule behind each name.
 - The title of the spec heads the page. Without one, the name of the file does.

@@ -11,6 +11,7 @@ says what a rhythm is; any engine that supports it can perform it.
 - [Using the library](docs/library.md): play specs in your own engine
 - [From JavaScript](docs/javascript.md): the same in a web page or under Node
 - [References](docs/references.md): the published works that the music theory here is taken from, and what is ours. [How to cite a work](docs/citing.md) says how to add one
+- [The look of the guide](docs/site-style.md): its colours, type and sizes, and what each is for
 
 What exists:
 

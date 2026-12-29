@@ -117,4 +117,4 @@ export function barsOf({ performance, length }) {
 export const PAGES = readdirSync(process.env.SITE_FOLDER).filter((name) => name.endsWith(".html")).sort()
   .map((name) => `${SITE}/${name === "index.html" ? "" : name}`);
 export const openAll = (page) =>
-  page.evaluate(() => document.querySelectorAll("details").forEach((each) => (each.open = true)));
+  page.evaluate(() => document.querySelectorAll(".sl-markdown-content details").forEach((each) => (each.open = true)));

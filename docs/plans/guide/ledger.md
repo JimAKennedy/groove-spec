@@ -539,7 +539,7 @@ would refuse every citation that S03 has yet to mend.
 **Vision:** A reader who comes from Poly's guide to this one knows where they are: the same way round the site, the same type and
 colours, modern and academic, on a screen, on a phone and in the dark. Nothing that the guide can do today is lost.
 **Branch:** milestone/M015-looks-like-poly
-**Status:** planned
+**Status:** done
 **Demo:** A reader opens a chapter from the sidebar, finds a word with the search, switches to dark, changes a spec and plays it. Then
 they open a page that `groovespec page` wrote, with no network, and it is plainly of the same family.
 
@@ -572,65 +572,68 @@ colours that it takes.
 
 **Depends:** M006/S06, M014/S04
 **Validation:** format, doc-discipline, references, conformance, wasm, guide
+**Plan:** M015-S01-plan.md
 **Evidence:** evidence/M015-S01.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Astro and Starlight build the site from the same files in `docs/`, which still read as plain Markdown on GitHub, and every address that the published site has today still leads to the same page and heading
-- [ ] Every page has the list of chapters, its own contents, the search and the switch between light and dark, and all can be used with the keyboard and on a phone
-- [ ] The search finds a word in a chapter and in the references, and asks nothing of any other site
-- [ ] The notice, the live specs, the exercises, the empty page, the references, the release described and the licences are all there, and every test of the guide that is not about the old frame passes unchanged
-- [ ] A page can still load nothing from another site and send nothing to one, and a test fails when the policy is loosened or a script that it does not name is added
-- [ ] Every licence among the packages is one that we accept by name, with the reason written down, and the notices have those of all that is served, the fonts among them
+- [x] Astro and Starlight build the site from the same files in `docs/`, which still read as plain Markdown on GitHub, and every address that the published site has today still leads to the same page and heading
+- [x] Every page has the list of chapters, its own contents, the search and the switch between light and dark, and all can be used with the keyboard and on a phone
+- [x] The search finds a word in a chapter and in the references, and asks nothing of any other site
+- [x] The notice, the live specs, the exercises, the empty page, the references, the release described and the licences are all there, and every test of the guide that is not about the old frame passes unchanged
+- [x] A page can still load nothing from another site and send nothing to one, and a test fails when the policy is loosened or a script that it does not name is added
+- [x] Every licence among the packages is one that we accept by name, with the reason written down, and the notices have those of all that is served, the fonts among them
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG77 | The site is built with Astro and Starlight, as Poly's is (the owner's request) | `web/site/`, `tools/check_guide.py` | Token `guide`; every address of the site published before it opened on the new one | `open` |
-| GG78 | A search (the owner's answer) | `web/site/` | Token `guide`, a word searched for with every request written down | `open` |
-| GG79 | The page policy holds with Starlight's scripts | `web/site/` | Token `guide`, seen failing on an added script and on a request to another site | `open` |
-| GG80 | The licences of what is new | `web/site/` | Token `guide`, seen failing on a package whose licence is not accepted | `open` |
+| GG77 | The site is built with Astro and Starlight, as Poly's is (the owner's request) | `web/site/`, `tools/check_guide.py` | Token `guide`; every address of the site published before it opened on the new one | `done` |
+| GG78 | A search (the owner's answer) | `web/site/` | Token `guide`, a word searched for with every request written down | `done` |
+| GG79 | The page policy holds with Starlight's scripts | `web/site/` | Token `guide`, seen failing on an added script and on a request to another site | `done` |
+| GG80 | The licences of what is new | `web/site/` | Token `guide`, seen failing on a package whose licence is not accepted | `done` |
 
 ### Slice M015/S02 — The look
 
 **Depends:** M015/S01
 **Validation:** format, doc-discipline, conformance, wasm, guide
+**Plan:** M015-S02-plan.md
 **Evidence:** evidence/M015-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The pages have the type and colours of Poly's guide, in light and dark, and headings are 2 to 4 points smaller than in the trial
-- [ ] The editor, the grid, its buttons and its messages have the same colours, and nothing is told by colour alone
-- [ ] The check for accessibility finds no fault in any page, in light or dark, with a piece playing and with a mistake
-- [ ] The fonts are served by the site itself, and a page without them can be read and loses nothing
-- [ ] One page says what the colours, type and sizes are and what each is for, and where ours differ from Poly's and why, and a change to the stylesheet without it is refused
-- [ ] The owner has looked at a chapter, the empty page and the references, in light, in dark and on a phone, and approved them
+- [x] The pages have the type and colours of Poly's guide, in light and dark, and headings are 2 to 4 points smaller than in the trial
+- [x] The editor, the grid, its buttons and its messages have the same colours, and nothing is told by colour alone
+- [x] The check for accessibility finds no fault in any page, in light or dark, with a piece playing and with a mistake
+- [x] The fonts are served by the site itself, and a page without them can be read and loses nothing
+- [x] One page says what the colours, type and sizes are and what each is for, and where ours differ from Poly's and why, and a change to the stylesheet without it is refused
+- [x] The owner has looked at a chapter, the empty page and the references, in light, in dark and on a phone, and approved them
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG81 | The colours and type of Poly's guide, modern and academic (the owner's request) | `web/site/` | Token `guide`, the accessibility check in both schemes; the owner's approval, recorded in `M015-decisions.md` | `open` |
-| GG82 | Smaller headings (the owner's answer) | `web/site/` | Token `guide`, the sizes measured on a page | `open` |
-| GG83 | A style guide for the site and the tools | `docs/` | Check `doc-drift`, seen failing on a change to the stylesheet alone | `open` |
+| GG81 | The colours and type of Poly's guide, modern and academic (the owner's request) | `web/site/` | Token `guide`, the accessibility check in both schemes; the owner's approval, recorded in `M015-decisions.md` | `done` |
+| GG82 | Smaller headings (the owner's answer) | `web/site/` | Token `guide`, the sizes measured on a page | `done` |
+| GG83 | A style guide for the site and the tools | `docs/` | Check `doc-drift`, seen failing on a change to the stylesheet alone | `done` |
 
 ### Slice M015/S03 — The page of a spec
 
 **Depends:** M015/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, conformance, wasm, guide
+**Plan:** M015-S03-plan.md
 **Evidence:** evidence/M015-S03.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The page that `groovespec page` writes has the colours of the style guide, in light and dark, and serif text with fonts that the reader's machine has
-- [ ] It is still one file that runs no script and asks the network for nothing, and every test of M013 passes
-- [ ] In print it is still black on white, with no lane cut from its hits
-- [ ] The colours of the site and of the page are compared by a test, so that one cannot change without the other
-- [ ] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
+- [x] The page that `groovespec page` writes has the colours of the style guide, in light and dark, and serif text with fonts that the reader's machine has
+- [x] It is still one file that runs no script and asks the network for nothing, and every test of M013 passes
+- [x] In print it is still black on white, with no lane cut from its hits
+- [x] The colours of the site and of the page are compared by a test, so that one cannot change without the other
+- [x] The owner has looked at the pages of `gathering.json` and of one of the Greek pieces, and approved them
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG84 | The page output has the look of the site (the owner's request) | `tools/groovespec/` | Tokens `unit` and `guide`, on a screen and in print; the owner's approval, recorded in `M015-decisions.md` | `open` |
+| GG84 | The page output has the look of the site (the owner's request) | `tools/groovespec/` | Tokens `unit` and `guide`, on a screen and in print; the owner's approval, recorded in `M015-decisions.md` | `done` |
 | GG85 | The fonts of the site inside that page. **Accepted:** they would make each file many times larger, and the machine's own serif will do | — | Stated under this milestone, 2026-12-28 | `accepted` |
 
 ## Milestone M007 — Anyone can write a piece, or build an engine

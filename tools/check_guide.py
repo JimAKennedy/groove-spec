@@ -4,9 +4,9 @@
     python3 tools/check_guide.py            build, and run every test
     python3 tools/check_guide.py --serve    build, and serve it to look at
 
-It needs Emscripten on the path, Node 20 or later with npm, and Chrome, which is the one
+It needs Emscripten on the path, Node 22.23.4 or later with npm, and Chrome, which is the one
 installed or the one that the environment variable CHROME names. It writes only in
-build-guide/ and web/site/node_modules/. Exit status: 0 when all passes.
+build-guide/, web/site/node_modules/ and web/site/.astro/. Exit status: 0 when all passes.
 """
 
 import functools
@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILT = ROOT / "build-guide"
 SITE = ROOT / "web" / "site"
-TESTS = ("unit.mjs", "page.mjs", "sound.mjs", "anyone.mjs", "looks.mjs", "spec-page.mjs")  # side by side
+TESTS = ("unit.mjs", "page.mjs", "sound.mjs", "anyone.mjs", "looks.mjs", "spec-page.mjs", "frame.mjs")  # side by side
 
 
 def run(*command, quiet=False, **more):

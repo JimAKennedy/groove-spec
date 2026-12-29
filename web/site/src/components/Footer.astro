@@ -1,0 +1,18 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+import Pagination from "@astrojs/starlight/components/Pagination.astro";
+
+import { GITHUB, described } from "../../pages.mjs";
+
+const { says, commit } = described();
+const notices = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/notices.txt`;
+---
+
+<footer data-pagefind-ignore>
+<Pagination />
+<p class="about">
+<span>This describes {says}, at <a href={`${GITHUB}/commit/${commit}`}>{commit}</a>.</span>
+<a href={GITHUB}>The repository</a>
+<a href={notices}>Licences</a>
+</p>
+</footer>

@@ -83,3 +83,6 @@ __pycache__/
 
 # Packages of the guide, from web/site/package-lock.json
 node_modules/
+
+# What Astro writes beside the site
+web/site/.astro/

@@ -145,7 +145,7 @@ jobs:
       # After Emscripten, which may put an older Node of its own first on the path.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
       - name: Build and test
         run: python3 tools/check_guide.py
       # The site that was tested is the one that is published.

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { chapterOf } from "../chapters.mjs";
 import {
   CHAPTER, CHAPTERS, PAGES, SITE, barsOf, boxOf, drawn, editorOf, example, forEach, groovespec, inOrder, onPage, openAll, played, rounded, underlined, upToDate, write,
 } from "./browser.mjs";
@@ -16,27 +17,48 @@ test("a chapter can be read without JavaScript", () =>
     assert.ok(await page.getByText("how many hits there are").isVisible());
   }, { javaScriptEnabled: false }));
 
+test("every heading and every entry is at the address it has always had", async () => {
+  const references = readFileSync(new URL("../../../docs/references.md", import.meta.url), "utf8");
+  const ids = (html) => [...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+  const places = [
+    ...CHAPTERS.map(({ address, html }) => ({ address, wanted: ids(html) })),
+    { address: `${SITE}/references.html`, wanted: ids(chapterOf(references).html) },
+    { address: `${SITE}/workspace.html`, wanted: ["workspace"] },
+    { address: `${SITE}/index.html`, wanted: [] },
+  ];
+  assert.ok(places[0].wanted.includes("try-it"), String(places[0].wanted));
+  await forEach(places, ({ address, wanted }) => onPage(address, async (page) => {
+    const here = await page.evaluate(() => [...document.querySelectorAll("main [id]")].map(({ id }) => id));
+    assert.deepEqual(wanted.filter((id) => !here.includes(id)), [], address);
+  }));
+});
+
 const NOTICE = "Under construction and subject to change. Any music theory here is included for experimental purposes: " +
   "always refer to the references.";
 
-test("every page starts with the notice, on a screen, on a phone, on paper and without JavaScript", async () => {
+test("every page has the notice above its title, on a screen, on a phone, on paper and without JavaScript", async () => {
   assert.ok(PAGES.length >= CHAPTERS.length + 3, String(PAGES));
   const ways = [{}, { viewport: { width: 360, height: 740 } }, { javaScriptEnabled: false }, { print: true }];
   await forEach(PAGES.flatMap((address) => ways.map((way) => [address, way])), ([address, { print, ...options }]) =>
     onPage(address, async (page) => {
       if (print) await page.emulateMedia({ media: "print" });
-      const notice = page.locator("body > :first-child");
+      const notice = page.locator("main > :first-child");
       assert.equal((await notice.innerText()).trim(), NOTICE, address);
       assert.ok(await notice.isVisible());
-      const { bottom, top, width } = await notice.evaluate((each) => {
-        const { bottom, top, width } = each.getBoundingClientRect();
-        return { bottom, top, width };
+      const boxOfThe = (place) => place.evaluate((each) => {
+        const { bottom, top, right } = each.getBoundingClientRect();
+        return { bottom, top, right };
       });
-      const next = await page.locator("body > header").evaluate((each) => each.getBoundingClientRect().top);
-      assert.ok(top >= 0 && bottom <= next + 0.5, `${address}: the notice ends at ${bottom}, and the menu starts at ${next}`);
-      assert.ok(width <= (await page.evaluate(() => innerWidth)));
+      const { bottom, top, right } = await boxOfThe(notice);
+      const title = await boxOfThe(page.locator("h1"));
+      assert.ok(bottom <= title.top + 0.5, `${address}: the notice ends at ${bottom}, and the title starts at ${title.top}`);
+      // On a phone the bar has a second row, with the contents of the page.
+      const bars = print ? [] : await page.locator("header.header, mobile-starlight-toc nav").all();
+      for (const bar of bars)
+        if (await bar.isVisible()) assert.ok(top >= (await boxOfThe(bar)).bottom - 0.5, `${address}: a bar covers the notice`);
+      assert.ok(right <= (await page.evaluate(() => innerWidth)));
       assert.equal(await notice.getByRole("button").count(), 0);
-      assert.equal(await notice.getByRole("link").getAttribute("href"), "references.html");
+      assert.equal(await notice.getByRole("link").evaluate((each) => each.href), `${SITE}/references.html`);
     }, options));
 });
 
@@ -45,7 +67,7 @@ test("the references have every entry, and every citation of a page leads to one
   const ids = [...markdown.matchAll(/<span id="(ref-[^"]+)">/g)].map(([, id]) => id);
   assert.ok(ids.length > 20);
   await onPage(`${SITE}/`, async (page) => {
-    await page.locator("body > :first-child").getByRole("link").click();
+    await page.locator("main > :first-child").getByRole("link").click();
     assert.equal(await page.title(), "References - Groove spec");
     assert.equal(await page.locator('nav a[aria-current="page"]').innerText(), "References");
     const here = await page.locator('[id^="ref-"]').evaluateAll((all) => all.map(({ id }) => id));
@@ -71,10 +93,42 @@ test("the pages lead to each other", () =>
     assert.equal(await page.title(), "A first rhythm - Groove spec");
     await page.getByRole("link", { name: "Empty page" }).click();
     assert.equal(await page.locator("h1").innerText(), "Your own spec");
-    assert.match(await page.locator("footer").innerText(), /^This describes v\d+\.\d+\.\d+( and later changes)?, at [0-9a-f]{7,}\./);
+    assert.match(await page.locator("footer").innerText(), /This describes v\d+\.\d+\.\d+( and later changes)?, at [0-9a-f]{7,}\./);
     const notices = await (await page.request.get(`${SITE}/notices.txt`)).text();
     assert.match(notices, /@codemirror\/view .*\(MIT\)\n\nMIT License/);
+    for (const served of ["@astrojs/starlight", "pagefind", "@pagefind/default-ui", "@fontsource-variable/inter"])
+      assert.ok(notices.includes(`\n${served} `), served);
   }));
+
+test("every page has the chapters, and each chapter its contents and its neighbours", async () => {
+  await forEach(PAGES, (address) => onPage(address, async (page) => {
+    const listed = await page.locator("nav.sidebar a").evaluateAll((all) => all.filter((each) => each.checkVisibility()).map(({ href, textContent }) => [href, textContent.trim()]));
+    assert.deepEqual(listed, [
+      ...CHAPTERS.map((chapter, i) => [chapter.address, `${i + 1}. ${chapter.title}`]),
+      [`${SITE}/workspace.html`, "Empty page"], [`${SITE}/references.html`, "References"],
+    ], address);
+    const open = await page.locator('nav.sidebar a[aria-current="page"]').evaluateAll((all) => all.map(({ href }) => href));
+    assert.deepEqual(open, listed.map(([href]) => href).filter((href) => href === address), address);
+  }));
+  await onPage(CHAPTERS[1].address, async (page) => {
+    const contents = page.locator("starlight-toc");
+    await contents.getByRole("link", { name: "Try it" }).click();
+    assert.equal(await page.evaluate(() => location.hash), "#try-it");
+    assert.ok(await page.locator("#try-it").evaluate((each) => each.getBoundingClientRect().top >= document.querySelector("header").offsetHeight));
+    await page.getByRole("link", { name: `Next 3. ${CHAPTERS[2].title}` }).click();
+    assert.equal(await page.locator("h1").innerText(), CHAPTERS[2].title);
+  });
+});
+
+test("without JavaScript the page is as light or dark as the system", async () => {
+  const paper = {};
+  for (const colorScheme of ["light", "dark"])
+    await onPage(CHAPTER, async (page) => {
+      const [red] = (await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).match(/\d+/g);
+      paper[colorScheme] = Number(red);
+    }, { javaScriptEnabled: false, colorScheme });
+  assert.ok(paper.light > 200 && paper.dark < 60, JSON.stringify(paper));
+});
 
 test("a mistake is marked at its place as it is typed, and cleared when it is put right", () =>
   onPage(CHAPTER, async (page) => {
@@ -254,7 +308,7 @@ test("the empty page keeps what is written, and opens and saves files as they ar
 test("the empty page works in a browser that keeps nothing, and says so", () =>
   onPage(WORKSPACE, async (page) => {
     await page.addInitScript(() =>
-      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("no", "SecurityError"); } }));
+      Object.defineProperty(window, "localStorage", { configurable: true, get() { throw new DOMException("no", "SecurityError"); } })); // as Chrome has it
     await page.reload();
     const box = page.locator("#workspace");
     await box.getByText("This browser does not keep what you write.").waitFor();
