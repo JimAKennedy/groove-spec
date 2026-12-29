@@ -13,7 +13,7 @@ class: gated
 - [x] Task 1 — The test of the tempo, on a busy machine
 - [x] Task 2 — A tempo for a box, and a whole piece that is the one in the examples
 - [x] Task 3 — Chapter 9, phasing
-- [ ] Task 4 — Chapter 10, a club track
+- [x] Task 4 — Chapter 10, a club track
 - [ ] Task 5 — Chapter 11, polymetric, and the slice closed
 
 ## Definition of Done

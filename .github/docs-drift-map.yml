@@ -87,6 +87,11 @@ mappings:
     doc: "docs/guide/09-a-piece-phasing.md"
     reason: "The chapter makes this piece a section at a time, and says in which bar each change of it is heard."
   - sources:
+      - "examples/pieces/club.json"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/10-a-piece-a-club-track.md"
+    reason: "The chapter makes this piece a section at a time, and says in which bar each change of it is heard."
+  - sources:
       - "schema/**"
       - "tools/groovespec/command.cpp"
     doc: "README.md"
