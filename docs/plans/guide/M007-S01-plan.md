@@ -14,15 +14,15 @@ class: gated
 - [x] Task 2 — A tempo for a box, and a whole piece that is the one in the examples
 - [x] Task 3 — Chapter 9, phasing
 - [x] Task 4 — Chapter 10, a club track
-- [ ] Task 5 — Chapter 11, polymetric, and the slice closed
+- [x] Task 5 — Chapter 11, polymetric, and the slice closed
 
 ## Definition of Done
 
-- [ ] Each chapter makes its approved piece as a composer works: a plan of the sections, one part at a time, listening between, with a mistake made and found on the way
-- [ ] Every stage of each piece is a spec that performs, except the mistake, which is refused or sounds as the text says
-- [ ] Each can be read without the other two
-- [ ] If a piece changed while its chapter was written, the owner has heard it again and approved it
-- [ ] The test of a tempo that changes fails for a lost beat and not for a busy machine
+- [x] Each chapter makes its approved piece as a composer works: a plan of the sections, one part at a time, listening between, with a mistake made and found on the way
+- [x] Every stage of each piece is a spec that performs, except the mistake, which is refused or sounds as the text says
+- [x] Each can be read without the other two
+- [x] If a piece changed while its chapter was written, the owner has heard it again and approved it
+- [x] The test of a tempo that changes fails for a lost beat and not for a busy machine
 
 ## Validation
 
@@ -87,7 +87,7 @@ pauses that ended between two times on the audio clock.
 
 ## Task 5 — Chapter 11, polymetric, and the slice closed
 
-**Files:** `docs/guide/11-a-piece-polymetric.md`, `docs/references.md`, `.github/docs-drift-map.yml`. **The piece:** `examples/pieces/polymetric.json`, at tempo 108.
+**Files:** `docs/guide/11-a-piece-polymetric.md`, `.github/docs-drift-map.yml`. **The piece:** `examples/pieces/polymetric.json`, at tempo 108.
 
 | Stage | What it has |
 |---|---|

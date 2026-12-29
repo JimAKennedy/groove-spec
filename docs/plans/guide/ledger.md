@@ -656,20 +656,20 @@ pages are linked from.
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
 **Plan:** M007-S01-plan.md
 **Evidence:** evidence/M007-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Each chapter makes its approved piece as a composer works: a plan of the sections, one part at a time, listening between, with a mistake made and found on the way
-- [ ] Every stage of each piece is a spec that performs, except the mistake, which is refused or sounds as the text says
-- [ ] Each can be read without the other two
-- [ ] If a piece changed while its chapter was written, the owner has heard it again and approved it
-- [ ] The test of a tempo that changes fails for a lost beat and not for a busy machine
+- [x] Each chapter makes its approved piece as a composer works: a plan of the sections, one part at a time, listening between, with a mistake made and found on the way
+- [x] Every stage of each piece is a spec that performs, except the mistake, which is refused or sounds as the text says
+- [x] Each can be read without the other two
+- [x] If a piece changed while its chapter was written, the owner has heard it again and approved it
+- [x] The test of a tempo that changes fails for a lost beat and not for a busy machine
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG34 | Three chapters that each make a piece of about 64 bars | `docs/guide/` | Tokens `guide` and `conformance` over every stage; the owner's approval, recorded in `M007-decisions.md` | `open` |
-| GG86 | The sound test of a tempo that changes is as strict as the other, and no stricter on a slow machine (found while shipping M015) | `web/site/test/` | Token `guide`, seen failing for a lost hit and passing with the page held up | `open` |
+| GG34 | Three chapters that each make a piece of about 64 bars | `docs/guide/` | Tokens `guide` and `conformance` over every stage; the owner's approval, recorded in `M007-decisions.md` | `done` |
+| GG86 | The sound test of a tempo that changes is as strict as the other, and no stricter on a slow machine (found while shipping M015) | `web/site/test/` | Token `guide`, seen failing for a lost hit and passing with the page held up | `done` |
 
 ### Slice M007/S02 — Chapters 12 and 13: your own engine, JavaScript and Python
 
