@@ -50,3 +50,5 @@ Append-only. One section per planning or execution session.
 
 - **Q:** The `guide` check failed on GitHub, on the search button as Linux and Windows show it. Mend it on this branch, run every check again, push, and merge if every check on GitHub passes? — **A:** Yes.
 - **Decision:** the page puts a space before each key on the button, and a test looks at the button as each of the three systems — **Why:** a Mac shows another key, so no run on this machine could find the fault.
+- **Q:** One of two runs of `guide` then failed on GitHub, in a test of what is heard, most likely because the machine held the page up. Change the test so that it allows a gap only where the page was held up, run every check again, push, and merge if every check on GitHub passes? — **A:** Yes.
+- **Decision:** the same test now looks at the hat and the clap alone — **Why:** a clap that was lost at the same time as a kick was not seen.

@@ -70,6 +70,18 @@ test("a lane is muted, and an edit is heard, while it plays", () =>
     const box = boxOf(page, "kick-and-hat");
     await box.getByRole("button", { name: "Play" }).click();
     await soundsUntil(page, 4);
+    // Each time that a busy machine held the page up, on the clock of the audio. The player sends
+    // sounds out 0.15 s ahead, and leaves a gap when it is held up for longer.
+    await page.evaluate(() => {
+      const audio = window.sounds[0].node.context;
+      window.pauses = [];
+      let last = audio.currentTime;
+      setInterval(() => {
+        const now = audio.currentTime;
+        if (now - last > 0.1) window.pauses.push({ end: now, long: now - last });
+        last = now;
+      }, 10);
+    });
     const gainOf = (lane) => page.evaluate((name) => {
       const { node } = window.sounds.findLast((sound) => sound.lane === name);
       return node.to.to.gain.value;
@@ -85,9 +97,15 @@ test("a lane is muted, and an edit is heard, while it plays", () =>
     const count = (await soundsOf(page)).length;
     await write(page, box, "{"); // refused, so the last one that was right goes on
     await soundsUntil(page, count + 4);
-    const whens = [...new Set((await soundsOf(page)).map(({ when }) => Math.round(when * 1000)))];
-    // The clap's eighths have not lost a beat: every quarter of a second there is one.
-    for (let i = 0; i < whens.length - 1; i++) assert.ok(whens[i + 1] - whens[i] <= 251, String(whens));
+    const whens = (await soundsOf(page)).filter(({ lane }) => lane !== "kick").map(({ when }) => Math.round(when * 1000));
+    const pauses = (await page.evaluate(() => window.pauses)).map(({ end, long }) => ({ end: end * 1000, long: long * 1000 }));
+    // The eighths, of the hat and then the clap, have not lost a beat, and a kick at the same
+    // time does not stand in for one: every quarter of a second there is one. Only a
+    // pause that ended between two of them may put them further apart, and by no more than it lasted.
+    for (let i = 0; i < whens.length - 1; i++) {
+      const held = pauses.filter(({ end }) => end > whens[i] && end < whens[i + 1]).reduce((sum, { long }) => sum + long, 0);
+      assert.ok(whens[i + 1] - whens[i] <= 251 + held, `${whens}; held up: ${JSON.stringify(pauses)}`);
+    }
   }));
 
 test("one box plays at a time, and a piece stops at its end", () =>
