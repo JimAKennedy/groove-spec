@@ -735,20 +735,20 @@ because each starts from a spec that the one before it made. S04 depends on S03,
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Plan:** M012-S01-plan.md
 **Evidence:** evidence/M012-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A reader can name a lane's sounds, choose between them by position and in turn, and tune a drum by a few steps
-- [ ] A chapter takes the instruments of the General MIDI drum map and their sounds, writes them as lanes, and maps them to MIDI notes
-- [ ] Each chapter starts from a drum spec it names, and a test shows that its first spec without the additions gives that spec's onsets
-- [ ] The page plays the voices of its own drums, and shows which one each hit has without relying on colour
-- [ ] Each chapter ends with an exercise, and its model answer passes
+- [x] A reader can name a lane's sounds, choose between them by position and in turn, and tune a drum by a few steps
+- [x] A chapter takes the instruments of the General MIDI drum map and their sounds, writes them as lanes, and maps them to MIDI notes
+- [x] Each chapter starts from a drum spec it names, and a test shows that its first spec without the additions gives that spec's onsets
+- [x] The page plays the voices of its own drums, and shows which one each hit has without relying on colour
+- [x] Each chapter ends with an exercise, and its model answer passes
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG46 | The path on voices and tuning, with the drum map of General MIDI worked through | `docs/guide/` | Tokens `guide` and `conformance` over its specs and exercises | `open` |
-| GG47 | A later chapter builds on a drum spec, and a test proves it | `tools/`, `docs/guide/` | Token `guide`, seen failing on a chapter whose first spec has other onsets | `open` |
+| GG46 | The path on voices and tuning, with the drum map of General MIDI worked through | `docs/guide/` | Tokens `guide` and `conformance` over its specs and exercises | `done` |
+| GG47 | A later chapter builds on a drum spec, and a test proves it | `tools/`, `docs/guide/` | Token `guide`, seen failing on a chapter whose first spec has other onsets | `done` |
 
 ### Slice M012/S02 — Chance, and whether it repeats
 

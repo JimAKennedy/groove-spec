@@ -82,6 +82,11 @@ mappings:
     doc: "docs/guide/14-one-drum-several-sounds.md"
     reason: "The chapter teaches voices and steps, the two ways to choose them, and what a break does to a turn."
   - sources:
+      - "examples/midi-engine/main.cpp"
+      - "examples/specs/general-midi.json"
+    doc: "docs/guide/15-the-drums-of-general-midi.md"
+    reason: "The chapter says which notes the example engine finds by itself, and which it must be told. What it prints is filled in."
+  - sources:
       - "schema/groove-spec.schema.json"
       - "tools/groovespec/command.cpp"
     doc: "docs/guide/08-is-it-right.md"

@@ -31,7 +31,7 @@ This is the hat from [chapter 5](05-breaks.md), which rests for a bar in every f
 Play it, and nothing has changed. Every hit has the first voice in the list, which is the lane's ordinary sound. <!-- [verified: Voice.ALaneWithoutAChoiceHasItsFirst] -->
 Voices need version 4 of the language, which is why the first line says so.
 
-The names are yours. This page has a sound for `closed` and `open` because it knows them. From any others it makes sounds out of the drum of the lane, each a little higher than the last, so that you can still tell them apart.
+The names are yours. This page has a sound for `closed` and `open` because it knows them. From any others it makes sounds out of the drum of the lane, one a little higher than the next, so that you can still tell them apart.
 Another engine may choose otherwise: a spec says which voice, and never how it sounds.
 
 ## Choose by position

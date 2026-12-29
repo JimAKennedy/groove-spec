@@ -14,15 +14,15 @@ class: gated
 - [x] Task 2 — The page shows them, says them and compares them
 - [x] Task 3 — A chapter that builds on a spec of another
 - [x] Task 4 — Chapter 14, one drum, several sounds
-- [ ] Task 5 — Chapter 15, the drums of General MIDI, and the slice closed
+- [x] Task 5 — Chapter 15, the drums of General MIDI, and the slice closed
 
 ## Definition of Done
 
-- [ ] A reader can name a lane's sounds, choose between them by position and in turn, and tune a drum by a few steps
-- [ ] A chapter takes the instruments of the General MIDI drum map and their sounds, writes them as lanes, and maps them to MIDI notes
-- [ ] Each chapter starts from a drum spec it names, and a test shows that its first spec without the additions gives that spec's onsets
-- [ ] The page plays the voices of its own drums, and shows which one each hit has without relying on colour
-- [ ] Each chapter ends with an exercise, and its model answer passes
+- [x] A reader can name a lane's sounds, choose between them by position and in turn, and tune a drum by a few steps
+- [x] A chapter takes the instruments of the General MIDI drum map and their sounds, writes them as lanes, and maps them to MIDI notes
+- [x] Each chapter starts from a drum spec it names, and a test shows that its first spec without the additions gives that spec's onsets
+- [x] The page plays the voices of its own drums, and shows which one each hit has without relying on colour
+- [x] Each chapter ends with an exercise, and its model answer passes
 
 ## Validation
 

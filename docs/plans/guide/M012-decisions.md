@@ -16,3 +16,11 @@ class: gated
 - **Decision:** the issue is number 36 of the repository — **Why:** asked for in that answer.
 - **Q:** When should the owner review? — **A:** At the end.
 - **Decision:** S02, S03 and S04 are planned when the slice before each is done — **Why:** their first specs come from the chapters before them.
+
+## 2026-12-29 — building M012/S01
+
+- **Decision:** the page reads the names of a lane's voices from the text of the spec — **Why:** a performance gives the voice of each hit and not the lane's list, and the public JavaScript interface need not change for it.
+- **Decision:** a voice for which General MIDI has no drum is the drum of its lane, lower or higher by its place in the list — **Why:** no two voices may sound alike, and a `floor` named before a `low` should be the lower.
+- **Decision:** chapter 14 starts from the hat of chapter 5, and chapter 15 from the kick and hat of chapter 3 — **Why:** the design asks for specs the reader has met, and those two have a hat with room to open.
+- **Decision:** the marker `piece` can also name a file of `examples/specs/` — **Why:** chapter 15 shows a spec that `midi-engine` runs, and the two must be one text.
+- **Decision:** the table of notes in `midi-engine` stays as it is, without a floor tom or a muted triangle — **Why:** the chapter uses both to show `--note`, and the program is not part of this slice.

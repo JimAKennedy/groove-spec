@@ -86,6 +86,11 @@ a part of the work was opened, or only a record of it. A work that we did not op
 - <span id="ref-song-2015"></span>Song, Chunyang, Marcus Pearce and Christopher Harte (2015). "SynPy: A Python Toolkit for Syncopation Modelling". *Proceedings of the Sound and Music Computing Conference*, Maynooth. <https://zenodo.org/records/851079>\
   *Cited for:* models of syncopation, in the [language design, §9.3](language-design.md#93-analysis-metrics-and-constraint-systems). **Checked on 2026-12-28** against the whole work.
 
+## MIDI
+
+- <span id="ref-hass-2026"></span>Hass, Jeffrey (2026). *Introduction to Computer Music*. Indiana University. <https://cmtext.com/MIDI/chapter3_non-code_MIDI_extensions.php>\
+  *Cited for:* the drum map of General MIDI, in [chapter 15](guide/15-the-drums-of-general-midi.md). **Checked on 2026-12-29** against part of the work: the page "Non-code MIDI Extensions" of its chapter on MIDI. The year is that of its copyright notice.
+
 ## Chance that can be repeated
 
 - <span id="ref-steele-2014"></span>Steele, Guy L., Jr., Doug Lea and Christine H. Flood (2014). "Fast Splittable Pseudorandom Number Generators". *Proceedings of OOPSLA '14*. <https://gee.cs.oswego.edu/dl/papers/oopsla14.pdf>\

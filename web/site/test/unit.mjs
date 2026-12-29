@@ -288,6 +288,9 @@ test("no two voices of a lane sound alike", () => {
     { closed: { drum: 42, speed: 1 }, pedal: { drum: 44, speed: 1 }, open: { drum: 46, speed: 1 } });
   // The first that has no drum of its own is the lane's, as in the example engine.
   assert.deepEqual(soundsOf("snare", undefined, ["full", "rim"]).full, { drum: 38, speed: 1 });
+  // One that is named before the drum of the lane is below it, and one after is above.
+  const { floor, low, top } = soundsOf("toms", undefined, ["floor", "low", "mid", "high", "top"]);
+  assert.ok(floor.drum === low.drum && floor.speed < low.speed && top.speed > low.speed);
   for (const voices of [["full", "rim", "ghost"], ["shut", "closed", "open"], ["a", "b", "low", "c"]])
     for (const lane of ["hat", "snare", "toms", "x"]) {
       const sounds = Object.values(soundsOf(lane, undefined, voices)).map(({ drum, speed }) => `${drum} ${speed}`);

@@ -31,9 +31,10 @@ export const voicesOf = (text) =>
 export function soundsOf(lane, stratum, voices) {
   const own = drumOf(lane, stratum);
   const known = voices.map((voice) => VOICES.find(([of, name]) => of === own && name === voice)?.[2]);
+  // The others are the lane's drum, lower or higher by how far they are named from the voice that has it.
+  const at = Math.max(0, known.indexOf(own));
   return Object.fromEntries(voices.map((voice, i) => [voice,
-    known[i] !== undefined ? { drum: known[i], speed: 1 }
-      : { drum: own, speed: i === 0 && !known.includes(own) ? 1 : 2 ** ((i + 1) / 6) }]));
+    known[i] === undefined ? { drum: own, speed: 2 ** ((i - at) / 6) } : { drum: known[i], speed: 1 }]));
 }
 
 /** How fast a drum is played to be `step` steps of `unit`, a fraction of an octave, above its own sound. */

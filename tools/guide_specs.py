@@ -11,7 +11,8 @@ A spec is a json block, on the line after one of these:
     <!-- answer: name -->          the model answer to it, which must perform
 
 Any of them may end in `tempo 112`, with which its box opens in place of 120. An example may end, after that, in
-`piece phasing`, and is then the text of examples/pieces/phasing.json to the letter.
+`piece phasing`, and is then the text of examples/pieces/phasing.json to the letter, or of the file of that name in
+examples/specs/ when there is no such piece.
 
 Last of all an example may say `builds on 01-a-first-rhythm/kick-and-hat`. Without the voices, steps, chances and so on that a
 later path adds, its lanes must then have the hits of that spec. On a path of additions the first spec of each chapter says it.
@@ -70,7 +71,8 @@ def path_of(chapter, text):
 
 
 def piece_faults(chapter, marker, kind, body):
-    piece = ROOT / "examples" / "pieces" / (marker.group(5) + ".json")
+    files = [ROOT / "examples" / folder / (marker.group(5) + ".json") for folder in ("pieces", "specs")]
+    piece = next((each for each in files if each.is_file()), files[0])
     if kind != "live":
         return ["%s: only an example can be a piece: %s" % (chapter, marker.group(0))]
     if not piece.is_file():
