@@ -773,8 +773,9 @@ because each starts from a spec that the one before it made. S04 depends on S03,
 
 **Depends:** M012/S02, M014/S04
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
+**Plan:** M012-S03-plan.md
 **Evidence:** evidence/M012-S03.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
