@@ -24,3 +24,9 @@ class: gated
 - **Decision:** chapter 14 starts from the hat of chapter 5, and chapter 15 from the kick and hat of chapter 3 — **Why:** the design asks for specs the reader has met, and those two have a hat with room to open.
 - **Decision:** the marker `piece` can also name a file of `examples/specs/` — **Why:** chapter 15 shows a spec that `midi-engine` runs, and the two must be one text.
 - **Decision:** the table of notes in `midi-engine` stays as it is, without a floor tom or a muted triangle — **Why:** the chapter uses both to show `--note`, and the program is not part of this slice.
+
+## 2026-12-29 — building M012/S02
+
+- **Decision:** chapter 16 starts from the hat of chapter 3, and chapter 17 from the loop of chapter 4 — **Why:** the first plays every pulse, so that something can be left out, and the second already plays one passage twice.
+- **Decision:** the passage that is played twice side by side is one bar long — **Why:** the grid shows three bars at the width of a chapter, so two playings of two bars would not both be seen.
+- **Decision:** an exercise with a law is compared for 64 whole notes — **Why:** its draws never come round, and the bars compared before were too few to find a small difference in a chance.

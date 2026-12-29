@@ -73,5 +73,22 @@ class BuildsOn(unittest.TestCase):
         self.assertEqual(guide_specs.unlike(arranged(("a", 2), ("b", 1)), arranged(*same), perform, sounds), "hat")
 
 
+class RepeatAndRedraw(unittest.TestCase):
+    def test_the_two_playings_of_chapter_17(self):
+        texts = {spec["name"]: spec["text"] for spec in guide_specs.specs()[0] if spec["chapter"] == "17-repeat-or-redraw"}
+
+        def playings(name):
+            result = perform(texts[name].encode("utf-8"))
+            lanes = result["passages"]["groove"]["lanes"]
+            return [[(lane, pulse) for lane in lanes for pulse in range(16) if sounds(lanes[lane], pulse, before)]
+                    for before in range(len(result["arrangement"]))]
+
+        first, second = playings("same-twice")
+        again, anew = playings("new-each-time")
+        self.assertEqual(first, second)
+        self.assertEqual(first, again)
+        self.assertNotEqual(again, anew)
+
+
 if __name__ == "__main__":
     unittest.main()

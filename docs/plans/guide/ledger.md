@@ -756,18 +756,18 @@ because each starts from a spec that the one before it made. S04 depends on S03,
 **Validation:** format, doc-discipline, conformance, wasm, guide
 **Plan:** M012-S02-plan.md
 **Evidence:** evidence/M012-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The path says at its start that it goes beyond a fixed drum rhythm, and links back to the drum path
-- [ ] One passage is played twice with `repeat` and twice with `redraw`, side by side on the grid, and a test shows that the two playings are equal in the first and differ in the second
-- [ ] A reader can say what `loop`, `again` and the seed each decide
-- [ ] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
+- [x] The path says at its start that it goes beyond a fixed drum rhythm, and links back to the drum path
+- [x] One passage is played twice with `repeat` and twice with `redraw`, side by side on the grid, and a test shows that the two playings are equal in the first and differ in the second
+- [x] A reader can say what `loop`, `again` and the seed each decide
+- [x] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG48 | The chapters on chance, and on repeat and redraw | `docs/guide/` | Tokens `guide` and `conformance` over their specs, both playings compared | `open` |
+| GG48 | The chapters on chance, and on repeat and redraw | `docs/guide/` | Tokens `guide` and `conformance` over their specs, both playings compared | `done` |
 
 ### Slice M012/S03 — A scale from a sieve, and a piece
 

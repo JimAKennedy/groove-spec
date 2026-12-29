@@ -400,6 +400,19 @@ test("a loop is compared until all of it has come round", () => {
     grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }))), ["unsure"]);
 });
 
+test("the chapter's two playings are the same with repeat, and differ with redraw", () => {
+  const { specs } = chapters.find(({ name }) => name === "17-repeat-or-redraw");
+  const playings = (which) => {
+    const piece = pieceOf(specs.find(({ name }) => name === which).text);
+    return [0, 1].map((bar) => piece.hitsBetween(bar, bar + 1).map(({ lane, pulse }) => `${lane} ${pulse}`));
+  };
+  const [first, second] = playings("same-twice");
+  const [again, anew] = playings("new-each-time");
+  assert.deepEqual(second, first);
+  assert.deepEqual(again, first);
+  assert.notDeepEqual(anew, again);
+});
+
 test("a loop with chance in it is compared for long enough", () => {
   const drawn = (seed, keep) => pieceOf(JSON.stringify({
     schemaVersion: 5, seed, meter: "4/4", ensemble: { lanes: { bell: { pulse: "1/4" } } },

@@ -12,14 +12,14 @@ class: gated
 
 - [x] Task 1 — A path that leads back, and exercises with chance in them
 - [x] Task 2 — Chapter 16, chance
-- [ ] Task 3 — Chapter 17, repeat or redraw, and the slice closed
+- [x] Task 3 — Chapter 17, repeat or redraw, and the slice closed
 
 ## Definition of Done
 
-- [ ] The path says at its start that it goes beyond a fixed drum rhythm, and links back to the drum path
-- [ ] One passage is played twice with `repeat` and twice with `redraw`, side by side on the grid, and a test shows that the two playings are equal in the first and differ in the second
-- [ ] A reader can say what `loop`, `again` and the seed each decide
-- [ ] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
+- [x] The path says at its start that it goes beyond a fixed drum rhythm, and links back to the drum path
+- [x] One passage is played twice with `repeat` and twice with `redraw`, side by side on the grid, and a test shows that the two playings are equal in the first and differ in the second
+- [x] A reader can say what `loop`, `again` and the seed each decide
+- [x] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
 
 ## Validation
 

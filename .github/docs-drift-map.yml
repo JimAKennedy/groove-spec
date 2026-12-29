@@ -94,6 +94,12 @@ mappings:
     reason: "The chapter teaches laws: the seed, a chance to keep a hit, which hits it is about, and weights over voices."
   - sources:
       - "schema/groove-spec.schema.json"
+      - "include/groovespec/document.h"
+      - "include/groovespec/perform.h"
+    doc: "docs/guide/17-repeat-or-redraw.md"
+    reason: "The chapter teaches what a law does when its passage plays again, and a loop of draws within one playing."
+  - sources:
+      - "schema/groove-spec.schema.json"
       - "tools/groovespec/command.cpp"
     doc: "docs/guide/08-is-it-right.md"
     reason: "The chapter teaches every command, and completion from the schema."
