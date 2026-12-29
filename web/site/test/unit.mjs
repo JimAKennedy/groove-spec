@@ -10,7 +10,7 @@ import { describes, noticesOf, pageLink, refusedLicences } from "../build.mjs";
 import { withPolicy } from "../policy.mjs";
 import { chapterOf } from "../chapters.mjs";
 import { Clock } from "../src/clock.js";
-import { DRUMS, drumOf, loudnessOf, soundOf } from "../src/drums.js";
+import { DRUMS, VOICES, drumOf, loudnessOf, soundOf, soundsOf, speedOf, voicesOf } from "../src/drums.js";
 import { difference } from "../src/same.js";
 import { placeOf } from "../src/place.js";
 import { Timeline } from "../src/timeline.js";
@@ -270,8 +270,36 @@ test("the drums are those of the example engine", () => {
   assert.equal(drumOf("x"), 76);
 });
 
+test("the drums of the voices are those of the example engine", () => {
+  const source = readFileSync(new URL("../../../examples/midi-engine/main.cpp", import.meta.url), "utf8");
+  const table = source.match(/kVoices = \{([^]*?)\};/)[1];
+  assert.deepEqual([...table.matchAll(/\{\{(\d+), "(\w+)"\}, (\d+)\}/g)].map(([, lane, voice, n]) => [Number(lane), voice, Number(n)]), VOICES);
+});
+
+test("no two voices of a lane sound alike", () => {
+  assert.deepEqual(soundsOf("hat", undefined, ["closed", "pedal", "open"]),
+    { closed: { drum: 42, speed: 1 }, pedal: { drum: 44, speed: 1 }, open: { drum: 46, speed: 1 } });
+  // The first that has no drum of its own is the lane's, as in the example engine.
+  assert.deepEqual(soundsOf("snare", undefined, ["full", "rim"]).full, { drum: 38, speed: 1 });
+  for (const voices of [["full", "rim", "ghost"], ["shut", "closed", "open"], ["a", "b", "low", "c"]])
+    for (const lane of ["hat", "snare", "toms", "x"]) {
+      const sounds = Object.values(soundsOf(lane, undefined, voices)).map(({ drum, speed }) => `${drum} ${speed}`);
+      assert.equal(new Set(sounds).size, voices.length, `${lane}: ${sounds}`);
+    }
+});
+
+test("a step changes how fast a drum is played", () => {
+  assert.deepEqual([0, 12, -12].map((step) => speedOf("1/12", step)), [1, 2, 0.5]);
+  assert.equal(speedOf("1/24", 24), 2);
+});
+
+test("the voices of a spec are read from its text", () => {
+  assert.deepEqual(voicesOf(example("specs/voices")), { hat: ["closed", "open"], toms: ["low", "high"] });
+  assert.deepEqual(voicesOf(example("specs/tuned")), {});
+});
+
 test("every drum makes a sound that dies away", () => {
-  for (const drum of new Set([...DRUMS.map(([, n]) => n), 76])) {
+  for (const drum of new Set([...DRUMS.map(([, n]) => n), ...VOICES.map(([, , n]) => n), 76])) {
     const samples = soundOf(drum, 48000);
     const loudest = (from, to) => samples.slice(from, to).reduce((m, x) => Math.max(m, Math.abs(x)), 0);
     assert.ok(loudest(0) > 0.1 && loudest(0) <= 1.01, `${drum}: ${loudest(0)}`);

@@ -137,6 +137,14 @@ mappings:
     reason: "The page tells what the two programs find, what they cannot, and what to do about it."
 
 cannot_drift:
+  - doc: "docs/plans/guide/evidence/M012-S01.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/guide/M012-design.md"
+    reason: "Design for M012, approved on a date; the chapters and pages it leads to are mapped by themselves."
+  - doc: "docs/plans/guide/M012-decisions.md"
+    reason: "Append-only record of what was asked, answered and chosen while M012 was planned and built."
+  - doc: "docs/plans/guide/M012-S01-plan.md"
+    reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/guide/M007-report.md"
     reason: "Record of the milestone at its review gate, generated from the ledger, git and the decisions file at one commit; later work does not change what it records."
   - doc: "docs/reference/refusals.md"

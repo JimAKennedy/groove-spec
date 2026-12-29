@@ -45,6 +45,41 @@ test("a piece is heard as the library plays it, from any bar", () =>
     assert.equal((await soundsOf(page)).length, sounds.length);
   }));
 
+test("each voice has a sound, and a tuned drum the speed of its step", () =>
+  onPage(CHAPTER, async (page) => {
+    const box = boxOf(page, "one-kick");
+    /** What it plays: each hit with a number for the sample it starts, and its speed. */
+    const heard = async (text, count) => {
+      await write(page, box, text);
+      await page.evaluate(() => (window.sounds.length = 0));
+      await box.getByRole("button", { name: "Play" }).click();
+      await soundsUntil(page, count);
+      const sounds = (await soundsOf(page)).slice(0, count);
+      const samples = await page.evaluate((n) => {
+        const made = [];
+        return window.sounds.slice(0, n).map(({ node }) => {
+          if (!made.includes(node.buffer)) made.push(node.buffer);
+          return [made.indexOf(node.buffer), node.playbackRate.value];
+        });
+      }, count);
+      await box.getByRole("button", { name: "Stop" }).click();
+      const piece = groovespec.perform(text);
+      assertPlayed(sounds, piece, 0, 300);
+      return { hits: piece.hitsBetween(0, 8).slice(0, count), samples };
+    };
+    await box.getByLabel("Tempo").fill("300");
+
+    const voiced = await heard(example("specs/voices"), 26);
+    const byVoice = new Map(voiced.hits.map(({ lane, voice }, i) => [`${lane}.${voice}`, voiced.samples[i][0]]));
+    assert.deepEqual([...byVoice.keys()].sort(), ["hat.closed", "hat.open", "toms.high", "toms.low"]);
+    assert.equal(new Set(byVoice.values()).size, 4);
+    voiced.hits.forEach(({ lane, voice }, i) => assert.equal(voiced.samples[i][0], byVoice.get(`${lane}.${voice}`)));
+
+    const tuned = await heard(example("specs/tuned"), 10);
+    tuned.hits.forEach(({ step }, i) => assert.ok(Math.abs(tuned.samples[i][1] - 2 ** (step / 12)) < 1e-6, `hit ${i}`));
+    assert.ok(new Set(tuned.hits.map(({ step }) => step)).size > 2);
+  }));
+
 test("the tempo changes while it plays, and no hit is lost", () =>
   onPage(CHAPTER, async (page) => {
     const box = boxOf(page, "one-kick");

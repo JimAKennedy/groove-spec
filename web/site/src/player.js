@@ -2,7 +2,7 @@
 // Plays one box at a time. A timer asks the library for the hits a little ahead of the
 // audio clock, and each is started at its exact time on that clock.
 import { Clock } from "./clock.js";
-import { drumOf, loudnessOf, soundOf } from "./drums.js";
+import { loudnessOf, soundOf } from "./drums.js";
 
 const AHEAD = 0.15; // seconds
 const AHEAD_UNSEEN = 1.6; // a page that is not looked at gets a timer once a second
@@ -28,7 +28,7 @@ export class Player {
 
   /**
    * Plays the piece of `box` from `place`, in whole notes. A box has `piece`, `muted`,
-   * `bpm`, its `drums`, `drum(lane, at)`, `moved(place)` for each picture while it plays, and `stopped(why)`.
+   * `bpm`, its `drums`, `sound(hit)`, its { drum, speed }, `moved(place)` for each picture while it plays, and `stopped(why)`.
    */
   play(box, place) {
     if (this.#playing && this.#playing.box !== box) this.stop();
@@ -101,8 +101,10 @@ export class Player {
     }
   }
 
-  #start(box, { lane, at, level }, when) {
-    const source = new AudioBufferSourceNode(this.#audio, { buffer: this.#soundOf(box.drum(lane, at)) });
+  #start(box, hit, when) {
+    const { lane, level } = hit;
+    const { drum, speed } = box.sound(hit);
+    const source = new AudioBufferSourceNode(this.#audio, { buffer: this.#soundOf(drum), playbackRate: speed });
     const loudness = new GainNode(this.#audio, { gain: loudnessOf(level) });
     source.connect(loudness).connect(this.#gainOf(lane, box.muted));
     source.lane = lane; // for a test to read

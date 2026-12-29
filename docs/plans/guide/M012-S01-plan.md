@@ -10,7 +10,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — The page plays voices and steps
+- [x] Task 1 — The page plays voices and steps
 - [ ] Task 2 — The page shows them, says them and compares them
 - [ ] Task 3 — A chapter that builds on a spec of another
 - [ ] Task 4 — Chapter 14, one drum, several sounds
