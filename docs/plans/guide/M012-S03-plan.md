@@ -13,14 +13,14 @@ class: gated
 - [x] Task 1 — The page plays notes, lengths and dynamics
 - [x] Task 2 — The grid shows them and says them, and exercises compare them
 - [x] Task 3 — Chapter 18, a scale from a sieve
-- [ ] Task 4 — Chapter 19, a piece in two fields, and the slice closed
+- [x] Task 4 — Chapter 19, a piece in two fields, and the slice closed
 
 ## Definition of Done
 
-- [ ] A reader can write a pitch sieve, choose from it, and move to other moduli in the next passage, and the page plays its pitches
-- [ ] What the chapters say of Xenakis cites a published source that has been read
-- [ ] The path ends with a whole piece, which the owner has heard and approved
-- [ ] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
+- [x] A reader can write a pitch sieve, choose from it, and move to other moduli in the next passage, and the page plays its pitches
+- [x] What the chapters say of Xenakis cites a published source that has been read
+- [x] The path ends with a whole piece, which the owner has heard and approved
+- [x] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
 
 ## Validation
 

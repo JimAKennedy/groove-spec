@@ -775,18 +775,18 @@ because each starts from a spec that the one before it made. S04 depends on S03,
 **Validation:** format, doc-discipline, conformance, wasm, guide, examples
 **Plan:** M012-S03-plan.md
 **Evidence:** evidence/M012-S03.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] A reader can write a pitch sieve, choose from it, and move to other moduli in the next passage, and the page plays its pitches
-- [ ] What the chapters say of Xenakis cites a published source that has been read
-- [ ] The path ends with a whole piece, which the owner has heard and approved
-- [ ] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
+- [x] A reader can write a pitch sieve, choose from it, and move to other moduli in the next passage, and the page plays its pitches
+- [x] What the chapters say of Xenakis cites a published source that has been read
+- [x] The path ends with a whole piece, which the owner has heard and approved
+- [x] Each chapter starts from a spec the reader has met, and ends with an exercise whose model answer passes
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| GG49 | The chapters on pitch sieves, and a piece | `docs/guide/`, `examples/pieces/` | Tokens `guide` and `conformance`; the owner's approval, recorded in `M012-decisions.md` | `open` |
+| GG49 | The chapters on pitch sieves, and a piece | `docs/guide/`, `examples/pieces/` | Tokens `guide` and `conformance`; the owner's approval, recorded in `M012-decisions.md` | `done` |
 
 ### Slice M012/S04 — A field that changes
 

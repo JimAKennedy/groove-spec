@@ -30,3 +30,11 @@ class: gated
 - **Decision:** chapter 16 starts from the hat of chapter 3, and chapter 17 from the loop of chapter 4 — **Why:** the first plays every pulse, so that something can be left out, and the second already plays one passage twice.
 - **Decision:** the passage that is played twice side by side is one bar long — **Why:** the grid shows three bars at the width of a chapter, so two playings of two bars would not both be seen.
 - **Decision:** an exercise with a law is compared for 64 whole notes — **Why:** its draws never come round, and the bars compared before were too few to find a small difference in a chance.
+
+## 2026-12-29 — building M012/S03
+
+- **Decision:** a lane of notes with no `lengths` holds each note for a pulse — **Why:** the example engine does the same, and a tone that rang on would be cut off at a different time on each page.
+- **Decision:** a louder mark is thicker in a lane of notes and taller in a lane of drums — **Why:** the design gave a dynamic no place in the grid, and a reader who changes one should see that something changed.
+- **Decision:** a step and an origin are compared as the pitch that they make — **Why:** a line in semitones and the same line in quarter tones sound alike.
+- **Decision:** chapter 18's sieves are in semitones, 5 and 4 and then 7 and 3, and not those of a piece by Xenakis — **Why:** a reader can find the notes on a piano, and nothing in the chapter has to be taken for his music.
+- **Approval:** chapter 19 ends with `examples/pieces/two-fields.json`, unchanged. The owner heard it on 2026-12-27, in M010, and said "the demo sounds right". On 2026-12-29 the owner chose it for this chapter for now, and issue #36 asks for a more interesting piece later.

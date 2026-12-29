@@ -105,6 +105,10 @@ mappings:
     doc: "docs/guide/18-a-scale-from-a-sieve.md"
     reason: "The chapter teaches origins, scales, drawing from one, `like`, lengths and dynamics."
   - sources:
+      - "examples/pieces/two-fields.json"
+    doc: "docs/guide/19-a-piece-two-fields.md"
+    reason: "The chapter makes this piece a section at a time, and ends with the whole of it."
+  - sources:
       - "schema/groove-spec.schema.json"
       - "tools/groovespec/command.cpp"
     doc: "docs/guide/08-is-it-right.md"
