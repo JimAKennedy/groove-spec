@@ -367,7 +367,7 @@ changes the same files.
 **Vision:** A person can lay out a piece in sections of any length without borrowing an instrument to measure them, and
 find the start of each section in a DAW.
 **Branch:** milestone/M016-sections
-**Status:** in-progress
+**Status:** done
 **Demo:** *Achorripsis* says that it has 28 sections of 13/2 whole notes in one line that names no instrument. Its MIDI file
 opens in a DAW with a marker and a bar line at each section, and has the notes it had before.
 
