@@ -26,3 +26,9 @@ and every choice made on the owner's behalf.
 - **Decision:** a spec that loops is written as before, though it may be cut within a bar — **Why:** it has no entry that ends, and nothing follows it.
 - **Q:** (asked at the pause of `M016/S01`) Are the sections of *Achorripsis* found by bar and by marker in Cubase? — **A:** Yes, once *Ignore Master Track Events on Merge* was off. Its first import kept the project's 4/4, so sections fell in the middle of bars. In the second, sections 2, 3 and 4 start at bars 8, 15 and 22, each at its marker.
 - **Q:** (asked by the owner) "We may need to note this somewhere in the guide so that users are aware that DAW specifics relating to MIDI file import / merge need taking into account." — **A:** It is in chapter 8, where the guide first says to take a file to a DAW, and `docs/command.md` links to it.
+
+## 2026-12-30 — building M016/S02
+
+- **Decision:** the page that draws a grid is mended in task 1 and not in task 2 — **Why:** its tests run over every case, so task 1 could not end green without it.
+- **Decision:** the programs go on saying "entry 3" for the third section, and count an entry with `times` as that many — **Why:** a spec that writes its entries out is then told the same, byte for byte, and `docs/command.md` says so.
+- **Decision:** a row beside a `times` that is too great for the library is `malformed`, and not `too-much-work` — **Why:** it is judged while reading, before anything is evaluated, and no row is so long.

@@ -1,0 +1,17 @@
+{
+  "case": "malformed-entry-length-beside-pulses-and-of",
+  "description": "So are a length and pulses of a lane.",
+  "document": {
+    "schemaVersion": 8,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "A", "length": "1/1", "pulses": 8, "of": "a"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/arrangement/1"}]
+  }
+}

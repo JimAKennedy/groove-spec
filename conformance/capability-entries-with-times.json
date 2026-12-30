@@ -1,0 +1,18 @@
+{
+  "case": "capability-entries-with-times",
+  "description": "An engine holds sections, so an entry with `times` counts as that many.",
+  "document": {
+    "schemaVersion": 8,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 3},
+      {"passage": "B", "bars": 1}
+    ]
+  },
+  "capabilities": {"capabilitiesVersion": 7, "operators": ["residue"], "arrangement": true, "laws": ["keep"], "grid": true, "maxEntries": 3},
+  "expect": {
+    "refused": [{"kind": "missing-capability", "unsupported": "entries", "name": "", "needs": 4, "limit": 3}]
+  }
+}

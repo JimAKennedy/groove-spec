@@ -502,9 +502,9 @@ def example_cases():
 
 
 def raised(text, oldest=1):
-    """The bytes of a document of version `oldest` to 6 with its version raised to 7, which must
+    """The bytes of a document of version `oldest` to 7 with its version raised to 8, which must
     change nothing that it plays (section 4); None for one of any other version."""
-    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-6](?![0-9])' % oldest, rb"\g<1>7", text, count=1)
+    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-7](?![0-9])' % oldest, rb"\g<1>8", text, count=1)
     return changed if count else None
 
 
@@ -531,14 +531,14 @@ def run_case(label, case, failures):
             "FAIL %s: %s: expected %s, got %s" % (label, path, _show(want), _show(got))
         )
         return False
-    # What is refused at version 3 to 6 is refused at 7, but for the cases named as what 7 allows.
+    # What is refused at version 3 to 7 is refused at 8, but for the cases named as what 8 allows.
     again = raised(text, 3 if "refused" in case["expect"] else 1)
-    if again is None or case["case"].endswith(("-in-version-3", "-in-version-4", "-in-version-5", "-in-version-6")):
+    if again is None or case["case"].endswith(("-in-version-3", "-in-version-4", "-in-version-5", "-in-version-6", "-in-version-7")):
         return True
-    at_7 = dict(case, documentHex=again.hex())
-    at_7.pop("document", None)
-    at_7.pop("documentText", None)
-    return run_case(label + ", raised to version 7", at_7, failures)
+    at_8 = dict(case, documentHex=again.hex())
+    at_8.pop("document", None)
+    at_8.pop("documentText", None)
+    return run_case(label + ", raised to version 8", at_8, failures)
 
 
 def coverage(cases):

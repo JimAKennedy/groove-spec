@@ -1,0 +1,18 @@
+{
+  "case": "malformed-grid-row-beside-a-great-times",
+  "description": "A row is judged however many sections there are.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 9223372036854775807}
+    ],
+    "grid": {"again": "redraw", "keep": {"a": ["1/2"]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid/keep/a"}]
+  }
+}

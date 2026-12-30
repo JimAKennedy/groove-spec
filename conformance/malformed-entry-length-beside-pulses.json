@@ -1,0 +1,16 @@
+{
+  "case": "malformed-entry-length-beside-pulses",
+  "description": "Nor does it stand beside pulses alone.",
+  "document": {
+    "schemaVersion": 8,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "length": "1/1", "pulses": 8}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/arrangement/0"}]
+  }
+}

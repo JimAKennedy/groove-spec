@@ -1,0 +1,17 @@
+{
+  "case": "passage-length-in-an-entry-with-times",
+  "description": "A section that does not fit is refused at its entry, counting entries as they are written.",
+  "document": {
+    "schemaVersion": 8,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 5},
+      {"passage": "B", "length": "3/8", "times": 3}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "passage-length", "pointer": "/arrangement/1", "name": "B", "lane": "b"}]
+  }
+}

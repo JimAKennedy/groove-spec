@@ -3,7 +3,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/JimAKennedy/groove-spec/schema/groove-spec.schema.json",
   "title": "Groove spec document",
-  "description": "Versions 1 to 7 of the groove spec language (docs/language-design.md section 4). Written by hand from the kernel.",
+  "description": "Versions 1 to 8 of the groove spec language (docs/language-design.md section 4). Written by hand from the kernel.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -145,6 +145,18 @@
               },
               "then": {
                 "$ref": "#/$defs/document7"
+              },
+              "else": {
+                "if": {
+                  "properties": {
+                    "schemaVersion": {
+                      "const": 8
+                    }
+                  }
+                },
+                "then": {
+                  "$ref": "#/$defs/document8"
+                }
               }
             }
           }
@@ -4246,7 +4258,7 @@
       }
     },
     "grid7": {
-      "$comment": "Section 3.10. That each lane is declared, that a row has a cell for each entry of the arrangement, that a chance is at most 1 and that no cell is beside a law with keep, a reader checks.",
+      "$comment": "Section 3.10. That each lane is declared, that a row has a cell for each section of the arrangement, that a chance is at most 1 and that no cell is beside a law with keep, a reader checks.",
       "type": "object",
       "properties": {
         "again": {
@@ -4287,6 +4299,248 @@
       "required": [
         "again",
         "keep"
+      ],
+      "additionalProperties": false
+    },
+    "document8": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": true,
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "comment": {
+          "$ref": "#/$defs/text"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "ensemble": {
+          "type": "object",
+          "properties": {
+            "lanes": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/name"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/lane6"
+              }
+            },
+            "template": {
+              "$ref": "#/$defs/reserved"
+            }
+          },
+          "required": [
+            "lanes"
+          ],
+          "additionalProperties": false
+        },
+        "patterns": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/pattern7Level4"
+          }
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/statement7"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/reserved"
+        },
+        "hints": {
+          "$ref": "#/$defs/reserved"
+        },
+        "meter": {
+          "$ref": "#/$defs/meter7"
+        },
+        "passages": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/passage7"
+          }
+        },
+        "arrangement": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/entry8"
+          }
+        },
+        "grid": {
+          "$ref": "#/$defs/grid7"
+        }
+      },
+      "required": [
+        "ensemble"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "statements"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "passages"
+                ]
+              },
+              {
+                "required": [
+                  "arrangement"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "passages",
+            "arrangement"
+          ],
+          "not": {
+            "required": [
+              "statements"
+            ]
+          }
+        }
+      ],
+      "dependentRequired": {
+        "grid": [
+          "arrangement",
+          "seed"
+        ]
+      }
+    },
+    "entry8": {
+      "$comment": "Section 3.7. That the passage and the lane are declared, and that bars has a meter in force, a reader checks.",
+      "type": "object",
+      "properties": {
+        "passage": {
+          "$ref": "#/$defs/name"
+        },
+        "bars": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/int64"
+            },
+            {
+              "minimum": 1
+            }
+          ]
+        },
+        "pulses": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/int64"
+            },
+            {
+              "minimum": 1
+            }
+          ]
+        },
+        "of": {
+          "$ref": "#/$defs/name"
+        },
+        "length": {
+          "$ref": "#/$defs/pulse"
+        },
+        "times": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/int64"
+            },
+            {
+              "minimum": 1
+            }
+          ]
+        }
+      },
+      "required": [
+        "passage"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "bars"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "pulses"
+                ]
+              },
+              {
+                "required": [
+                  "of"
+                ]
+              },
+              {
+                "required": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "pulses",
+            "of"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "bars"
+                ]
+              },
+              {
+                "required": [
+                  "length"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "length"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "bars"
+                ]
+              },
+              {
+                "required": [
+                  "pulses"
+                ]
+              },
+              {
+                "required": [
+                  "of"
+                ]
+              }
+            ]
+          }
+        }
       ],
       "additionalProperties": false
     }

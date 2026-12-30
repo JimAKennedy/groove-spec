@@ -206,7 +206,7 @@ TEST(Reserved, NewerSchemaVersionStopsReading) {
   const auto& ps = problemsOf(r);
   ASSERT_EQ(ps.size(), 1u);
   EXPECT_EQ(ps[0].kind, Problem::Kind::Unsupported);
-  EXPECT_EQ(ps[0].construct, "schemaVersion 8");
+  EXPECT_EQ(ps[0].construct, "schemaVersion 9");
   EXPECT_EQ(ps[0].pointer, std::optional<std::string>("/schemaVersion"));
 }
 

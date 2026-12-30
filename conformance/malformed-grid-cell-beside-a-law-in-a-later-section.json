@@ -1,0 +1,19 @@
+{
+  "case": "malformed-grid-cell-beside-a-law-in-a-later-section",
+  "description": "A cell is judged against the passage of its section.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "a", "keep": "1/2", "again": "redraw"}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "B", "bars": 1, "times": 2},
+      {"passage": "A", "bars": 1, "times": 2}
+    ],
+    "grid": {"again": "redraw", "keep": {"a": ["1/2", "1/2", "1/2", null]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid/keep/a/2"}]
+  }
+}

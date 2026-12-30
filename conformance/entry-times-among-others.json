@@ -1,0 +1,20 @@
+{
+  "case": "entry-times-among-others",
+  "description": "What comes after starts where the last section ends, and several entries may have it.",
+  "document": {
+    "schemaVersion": 8,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "B", "bars": 1},
+      {"passage": "A", "length": "5/8", "times": 3},
+      {"passage": "B", "pulses": 3, "of": "b", "times": 2},
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"a": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": []}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}, "B": {"lanes": {"b": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": []}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "B", "start": "0/1", "length": "1/1"}, {"passage": "A", "start": "1/1", "length": "5/8"}, {"passage": "A", "start": "13/8", "length": "5/8"}, {"passage": "A", "start": "9/4", "length": "5/8"}, {"passage": "B", "start": "23/8", "length": "3/4"}, {"passage": "B", "start": "29/8", "length": "3/4"}, {"passage": "A", "start": "35/8", "length": "1/1"}]
+  }
+}

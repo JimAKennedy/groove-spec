@@ -1,0 +1,17 @@
+{
+  "case": "malformed-entry-after-one-with-times",
+  "description": "Entries are counted as they are written, and not as they are played.",
+  "document": {
+    "schemaVersion": 8,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 9},
+      {"passage": "Z", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/arrangement/1/passage"}]
+  }
+}

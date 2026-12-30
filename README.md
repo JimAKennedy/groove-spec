@@ -445,7 +445,7 @@ root, in a lane and in a passage. They are for whoever reads it, and change noth
 {"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
 ```
 
-Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 7 at most.
+Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 8 at most.
 
 ### Voices
 

@@ -207,7 +207,7 @@ std::string arrangement(const Performance& p, const std::vector<Counted>& all) {
                      wide("Arrangement", "<table><thead><tr><th>Entry</th><th>Passage</th><th>Plays</th><th>Starts after, in whole notes</th><th>Lasts, in whole notes</th></tr></thead>\n<tbody>" + rows + "</tbody></table>"));
 }
 
-std::string density(const Document& d) {
+std::string density(const Document& d, const Performance& p) {
   if (!d.grid) return "";
   const auto figures = [](const Chance& q) {
     return q.num == 0 ? std::string("none") : q.num == q.den ? std::string("all") : std::to_string(q.num) + "/" + std::to_string(q.den);
@@ -216,15 +216,15 @@ std::string density(const Document& d) {
   std::map<std::string, std::set<std::string>> played;  // the lanes of each passage
   for (const Passage& passage : d.passages)
     for (const Play& play : passage.plays) played[passage.name].insert(play.lane);
-  const std::size_t entries = d.arrangement.size();
+  const std::size_t entries = p.arrangement.size();
   std::size_t longest = 5;  // of the figures, in characters
   std::vector<std::string> heads;
-  for (std::size_t e = 0; e < entries; ++e) heads.push_back(element("th", "", std::to_string(e + 1) + " " + escaped(d.arrangement[e].passage)));
+  for (std::size_t e = 0; e < entries; ++e) heads.push_back(element("th", "", std::to_string(e + 1) + " " + escaped(p.arrangement[e].passage)));
   std::vector<std::vector<std::string>> rows;
   for (const Grid::Row& row : d.grid->rows) {
     std::vector<std::string> cells;
     for (std::size_t e = 0; e < row.cells.size(); ++e) {
-      const bool plays = played[d.arrangement[e].passage].count(row.lane) != 0;
+      const bool plays = played[p.arrangement[e].passage].count(row.lane) != 0;
       std::string cell;
       if (row.cells[e]) {
         const Chance from = row.cells[e]->keep, to = row.cells[e]->to.value_or(from);
@@ -363,7 +363,7 @@ std::string page(const Document& d, const Performance& p, const std::string& nam
   out += element("title", "", title) + "\n" + element("style", "", kStyle) + "\n</head>\n<body>\n<main>\n<header>\n";
   out += element("h1", "", title) + "\n" + element("p", "facts", facts(d, p, all)) + "\n";
   if (d.comment) out += element("p", "comment", escaped(*d.comment)) + "\n";
-  out += "</header>\n" + parts(d.lanes) + arrangement(p, all) + density(d) + passages(d, p) + patterns(d);
+  out += "</header>\n" + parts(d.lanes) + arrangement(p, all) + density(d, p) + passages(d, p) + patterns(d);
   return out + "</main>\n</body>\n</html>\n";
 }
 

@@ -4,7 +4,7 @@ class: gated
 
 # Using the library in your engine
 
-Status: current (2026-12-28)
+Status: current (2026-12-30)
 
 [Chapter 12 of the guide](guide/12-your-own-engine.md) takes an engine that knows nothing of groove specs to one that reads a spec, refuses what it cannot play, and
 plays drums, one sound for each lane. Most engines need no more. **Start there.** It has how to add the library to your build, declare what you can play, read a spec, and play
@@ -98,7 +98,7 @@ every other engine does, so there is little to do:
 1. Add `"laws": ["keep", "voice", "pitch"]` to your declaration, or those of the three you want, with `capabilitiesVersion` 5. Until then a spec with a law is refused, by the name of the kind.
    <!-- [verified: Capabilities.ReadsAndDescribesTheKindsOfLaw] -->
 2. Where the spec has an arrangement, give `hitAt`, `heard` or `sounds` the `playing` of the entry after the pulse. A law may draw anew each time its
-   passage plays, and this says which time it is. Without it every entry sounds as the first. `hitsOf` takes it from the entry. <!-- [verified: Law.HitsOfAnEntryAreThoseOfItsPlaying] -->
+   passage plays, and this says which time it is. An entry that the spec plays several times, with `times`, is as many entries here. Without it every entry sounds as the first. `hitsOf` takes it from the entry. <!-- [verified: Law.HitsOfAnEntryAreThoseOfItsPlaying] -->
 3. Ask as before in every other way. A hit that is not kept is not there. The answer for one pulse needs nothing of those before it, and
    allocates nothing. <!-- [verified: Law.HitsOfAnEntryAreAsHitAt] -->
 4. A voice or a step that is drawn is in the `voice` and `step` of what `hitAt` and `hitsOf` give, as one a statement chose is. Do not read them from

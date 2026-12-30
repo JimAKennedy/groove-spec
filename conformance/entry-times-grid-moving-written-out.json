@@ -1,0 +1,21 @@
+{
+  "case": "entry-times-grid-moving-written-out",
+  "description": "The same with each section written as an entry.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "rim", "pattern": {"residue": [1, [0]]}}}, {"play": {"lane": "kick", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "length": "5/8"},
+      {"passage": "A", "length": "5/8"},
+      {"passage": "A", "length": "5/8"}
+    ],
+    "grid": {"again": "redraw", "keep": {"rim": [["0/1", "1/1"], null, ["1/1", "0/1"]], "kick": [null, ["1/4", "3/4"], "1/2"]}}
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"rim": {"pulse": "1/16", "period": 1, "onsets": [0], "accented": []}, "kick": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": []}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "5/8", "laws": {"rim": {"keep": "0/1", "to": "1/1", "span": ["0/1", "5/8"], "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 0, "sounds": {"rim": {"from": 0, "to": 10, "pulses": [2, 3, 4, 5, 7, 8]}}}, {"passage": "A", "start": "5/8", "length": "5/8", "laws": {"kick": {"keep": "1/4", "to": "3/4", "span": ["0/1", "5/8"], "again": "redraw", "key": "5c441350772fe2d0"}}, "playing": 1, "sounds": {"kick": {"from": 0, "to": 5, "pulses": [4]}}}, {"passage": "A", "start": "5/4", "length": "5/8", "laws": {"rim": {"keep": "1/1", "to": "0/1", "span": ["0/1", "5/8"], "again": "redraw", "key": "b2b059944d5edee4"}, "kick": {"keep": "1/2", "again": "redraw", "key": "5c441350772fe2d0"}}, "playing": 2, "sounds": {"rim": {"from": 0, "to": 10, "pulses": [0, 1, 3]}, "kick": {"from": 0, "to": 5, "pulses": [1, 2, 4]}}}]
+  }
+}

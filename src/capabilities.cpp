@@ -905,8 +905,8 @@ std::optional<detail::LocatedError> giveLaws(const Document& doc, const LanePuls
   if (doc.arrangement.empty() || !doc.seed) return refuse("a grid needs an arrangement and a seed");
   std::unordered_map<std::string, const Grid::Row*> rows;
   for (const Grid::Row& row : grid.rows)
-    if (!pulses.count(row.lane) || row.cells.size() != doc.arrangement.size() || !rows.emplace(row.lane, &row).second)
-      return refuse("a grid has one row at most for each lane, with a cell for each entry");
+    if (!pulses.count(row.lane) || row.cells.size() != out.arrangement.size() || !rows.emplace(row.lane, &row).second)
+      return refuse("a grid has one row at most for each lane, with a cell for each section");
   std::unordered_map<std::string, std::set<std::string_view>> played, kept;  // the lanes, by passage
   for (const Passage& passage : doc.passages) {
     for (const Play& play : passage.plays) played[passage.name].insert(play.lane);
@@ -916,28 +916,31 @@ std::optional<detail::LocatedError> giveLaws(const Document& doc, const LanePuls
   for (const Lane& lane : doc.lanes) {
     const auto row = rows.find(lane.name);
     if (row == rows.end()) continue;
-    for (std::size_t i = 0; i < doc.arrangement.size(); ++i) {
+    std::size_t e = 0;        // the entry that section `i` is of
+    std::int64_t before = 0;  // sections of it that are done
+    for (std::size_t i = 0; i < out.arrangement.size(); ++i, ++before) {
+      if (before == doc.arrangement[e].times) ++e, before = 0;
       const std::optional<Grid::Cell>& cell = row->second->cells[i];
       if (!cell) continue;
-      const Entry& entry = doc.arrangement[i];
+      const Entry& entry = doc.arrangement[e];
       if (!isChance(cell->keep) || (cell->to && !isChance(*cell->to)) || kept[entry.passage].count(lane.name))
         return refuse("a cell of a grid is a chance or two, for a lane whose hits its passage does not keep by a law");
       if (!played[entry.passage].count(lane.name)) continue;
       PlacedPassage& placed = out.arrangement[i];
       // Each holds the lane's name, and its key is made from both.
-      auto e = evaluator.countWork(static_cast<std::int64_t>(lane.name.size() + entry.passage.size()) + 32);
+      auto error = evaluator.countWork(static_cast<std::int64_t>(lane.name.size() + entry.passage.size()) + 32);
       PerformedLaw law;
       law.keep = cell->keep;
       law.again = grid.again;
       law.key = chance::key(static_cast<std::uint64_t>(*doc.seed), entry.passage, lane.name,
                             detail::kLawNames[static_cast<std::size_t>(Law::Kind::Keep)]);
-      if (cell->to && !e) {
+      if (cell->to && !error) {
         const detail::Steps steps(Pulse{placed.length.num, placed.length.den}, lane.pulse);
         const auto count = detail::product(steps.xa, steps.xb);
         if (count) law.moving = Moving{*cell->to, Time{}, placed.length, 1, 0, *count};
-        else e = entryError(Error::Kind::PeriodTooLong, "counting the pulses over which a chance moves takes more than 64 bits");
+        else error = entryError(Error::Kind::PeriodTooLong, "counting the pulses over which a chance moves takes more than 64 bits");
       }
-      if (e) return detail::LocatedError{*std::move(e), "/arrangement/" + std::to_string(i), entry.at};
+      if (error) return detail::LocatedError{*std::move(error), "/arrangement/" + std::to_string(e), entry.at};
       placed.laws.push_back(GivenLaw{lane.name, std::move(law)});
     }
   }
@@ -959,23 +962,28 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
     };
     const auto found = passages.find(entry.passage);
     const auto of = pulses.find(entry.of);
-    const bool inBars = entry.of.empty();
+    const bool inBars = entry.of.empty() && !entry.length;
     // `read` refuses all of these; a Document built in code may hold them.
-    if (found == passages.end() || entry.count < 1 || (!inBars && of == pulses.end()) ||
+    if (found == passages.end() || entry.count < 1 || entry.times < 1 ||
+        (entry.length ? entry.length->num < 1 || entry.length->den < 1 : !inBars && of == pulses.end()) ||
         (inBars && !out.parts[found->second].meter))
       return refuse(entryError(Error::Kind::InvalidArgument, "an entry needs a passage and a length"));
     const std::vector<Play>& plays = doc.passages[found->second].plays;
     if (auto e = evaluator.countWork(static_cast<std::int64_t>(plays.size()) + 1))
       return refuse(*std::move(e));
 
+    const std::int64_t shared = entry.length ? std::gcd(entry.length->num, entry.length->den) : 1;  // `read` leaves 1
     const std::optional<Time> length =
-        inBars ? inWholeNotes(*out.parts[found->second].meter, entry.count)
-               : detail::repeated(Time{of->second.num, of->second.den}, entry.count);
-    const std::optional<Time> end = length ? detail::added(start, *length) : std::nullopt;
-    if (!end)
+        entry.length ? std::optional<Time>(Time{entry.length->num / shared, entry.length->den / shared})
+        : inBars     ? inWholeNotes(*out.parts[found->second].meter, entry.count)
+                     : detail::repeated(Time{of->second.num, of->second.den}, entry.count);
+    std::optional<Time> end = length ? detail::added(start, *length) : std::nullopt;
+    const auto tooLate = [&] {
       return refuse(entryError(Error::Kind::PeriodTooLong,
                                "working out when the passage '" + entry.passage +
                                    "' ends takes more than 64 bits"));
+    };
+    if (!end) return tooLate();
     for (const Play& play : plays) {
       const auto pulse = pulses.find(play.lane);
       if (pulse == pulses.end() ||
@@ -989,8 +997,17 @@ std::optional<detail::LocatedError> placeEntries(const Document& doc, const Lane
       e.lane = play.lane;
       return refuse(std::move(e));
     }
-    out.arrangement.push_back(PlacedPassage{entry.passage, start, *length, playings[found->second]++, {}});
-    start = *end;
+    // A short text can ask for any number of sections, and each is held, with its passage's name.
+    constexpr std::int64_t kSection = 256;
+    if (entry.times > 1)
+      if (auto e = evaluator.countWork(detail::product(entry.times - 1, kSection).value_or(std::numeric_limits<std::int64_t>::max())))
+        return refuse(*std::move(e));
+    for (std::int64_t section = 0; section < entry.times; ++section) {
+      if (section > 0) end = detail::added(start, *length);
+      if (!end) return tooLate();
+      out.arrangement.push_back(PlacedPassage{entry.passage, start, *length, playings[found->second]++, {}});
+      start = *end;
+    }
   }
   return std::nullopt;
 }
@@ -1103,7 +1120,7 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
         missing.push_back(Missing{std::nullopt, "", what, "", needs, *limit});
     };
     atMost("passages", doc.passages.size(), caps.maxPassages);
-    atMost("entries", doc.arrangement.size(), caps.maxEntries);
+    atMost("entries", evaluated.arrangement.size(), caps.maxEntries);
     if (doc.grid && !caps.grid) missing.push_back(Missing{std::nullopt, "", "grid", "", 0, 0});
     if (doc.grid && caps.grid) {
       bool keeps = false, moves = false;  // whether any cell does

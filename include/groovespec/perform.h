@@ -175,7 +175,7 @@ struct GivenLaw {
   PerformedLaw law;
 };
 
-// One entry of an arrangement (design §3.7).
+// One section of an arrangement: an entry, or one playing of an entry that has `times` (design §3.7).
 struct PlacedPassage {
   std::string passage;
   Time start, length;  // in whole notes; it ends where the next one starts

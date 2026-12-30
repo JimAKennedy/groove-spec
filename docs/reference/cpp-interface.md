@@ -218,7 +218,7 @@ struct GivenLaw {
 
 ### `PlacedPassage`
 
-One entry of an arrangement (design [§3.7](../language-design.md#37-arrangement-version-2)).
+One section of an arrangement: an entry, or one playing of an entry that has `times` (design [§3.7](../language-design.md#37-arrangement-version-2)).
 
 ```cpp
 struct PlacedPassage {
@@ -637,17 +637,17 @@ struct Law {
 
 ### `Grid`
 
-Chances by lane and by entry of the arrangement (design [§3.10](../language-design.md#310-laws-version-5)), each a law with `Keep`.
+Chances by lane and by section of the arrangement (design [§3.10](../language-design.md#310-laws-version-5)), each a law with `Keep`. A section is one playing of an entry.
 
 ```cpp
 struct Grid {
   struct Cell {
     Chance keep = {};
-    std::optional<Chance> to = {};  // what it moves to over the whole entry, if it moves
+    std::optional<Chance> to = {};  // what it moves to over the whole section, if it moves
   };
   struct Row {
     std::string lane;
-    std::vector<std::optional<Cell>> cells;  // of each entry; empty where the lane is as its passage has it
+    std::vector<std::optional<Cell>> cells;  // of each section; empty where the lane is as its passage has it
   };
   std::vector<Row> rows;  // in the order written, one at most for each lane
   Law::Again again = Law::Again::Repeat;
@@ -699,7 +699,7 @@ struct Passage {
 
 ### `Entry`
 
-One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of the lane `of`.
+One entry of an arrangement: a passage, for `count` bars, or for `count` pulses of the lane `of`, or for `length` in whole notes; and as many times over as `times` says, each a section of its own (design [§3.7](../language-design.md#37-arrangement-version-2)).
 
 ```cpp
 struct Entry {
@@ -707,6 +707,8 @@ struct Entry {
   std::int64_t count = 1;
   std::string of = {};  // empty when the count is of bars
   Position at = {};
+  std::optional<Pulse> length = {};  // where there is one, `count` and `of` say nothing
+  std::int64_t times = 1;
 };
 ```
 
@@ -716,7 +718,7 @@ A spec as it was written, with its parts in the order of the text. It has `plays
 
 ```cpp
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1 to 7
+  std::int64_t version = 1;                 // `schemaVersion`: 1 to 8
   std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
   std::optional<std::int64_t> seed;         // of its laws, 0 to 9007199254740991; there when it has any
   std::optional<Meter> meter;

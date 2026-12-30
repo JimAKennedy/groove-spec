@@ -1,0 +1,17 @@
+{
+  "case": "entry-length-of-whole-notes",
+  "description": "Six whole notes are written with a denominator, as everywhere.",
+  "document": {
+    "schemaVersion": 8,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "length": "6/1"}
+    ]
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"a": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": []}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "6/1"}]
+  }
+}

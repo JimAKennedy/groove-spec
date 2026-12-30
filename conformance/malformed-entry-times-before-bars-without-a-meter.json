@@ -1,0 +1,15 @@
+{
+  "case": "malformed-entry-times-before-bars-without-a-meter",
+  "description": "Bars are judged against the meter when all the values have been read.",
+  "document": {
+    "schemaVersion": 8,
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"bars": 1, "passage": "A", "times": 0}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/arrangement/0/times"}]
+  }
+}

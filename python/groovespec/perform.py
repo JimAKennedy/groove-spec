@@ -253,8 +253,9 @@ def _evaluate(document, evaluator):
 
 
 def _evaluate_arrangement(document, pulses, meters):
-    """Return ([(passage name, start, length)], None) or (None, refusal), the times
-    Fractions of a whole note (section 3.7).
+    """Return ([(passage name, start, length, times)], None) or (None, refusal), an item for
+    each entry as it is written: when its first section starts and how long each of its
+    sections lasts, Fractions of a whole note, and how many they are (section 3.7).
 
     meters maps each passage's name to the EvaluatedMeter in force in it. An entry is
     refused for the first lane its passage plays, in statement order, that the length
@@ -265,7 +266,9 @@ def _evaluate_arrangement(document, pulses, meters):
     entries = []
     start = Fraction(0)
     for position, entry in enumerate(document.arrangement):
-        if entry.of is None:
+        if entry.length is not None:
+            length = Fraction(*entry.length)
+        elif entry.of is None:
             meter = meters[entry.passage]
             length = entry.count * meter.bar * Fraction(*meter.pulse)
         else:
@@ -278,8 +281,8 @@ def _evaluate_arrangement(document, pulses, meters):
                     "name": entry.passage,
                     "lane": lane,
                 }
-        entries.append((entry.passage, start, length))
-        start += length
+        entries.append((entry.passage, start, length, entry.times))
+        start += entry.times * length
     return entries, None
 
 
@@ -514,8 +517,8 @@ def perform(text, capabilities=None):
     For a document with an arrangement, returns instead {"passages": {name: {"lanes",
     "meter"}}, "arrangement": [{"passage", "start", "length"}]}: every passage in the
     order written, with the lanes it plays and only those, and with "meter" only when
-    one is in force in it; then each entry in order, start and length in whole notes
-    as a reduced "p/q".
+    one is in force in it; then each section in order, start and length in whole notes
+    as a reduced "p/q". An entry with times is that many sections (section 3.7).
 
     A lane that a voice statement names has beside those "voice": the voice of each of its
     onsets, by name, an empty list when it has none. One that a pitch statement names has
@@ -536,10 +539,10 @@ def perform(text, capabilities=None):
     too, and no "pitch". A law with a loop has "loop", the number of the lane's pulses in it, and
     one in a passage "again", "repeat" or "redraw".
 
-    An entry of the arrangement in which a grid gives lanes of its passage a chance has "laws",
+    A section of the arrangement in which a grid gives lanes of its passage a chance has "laws",
     {lane: a law with keep, as above}, to be given to hit_at beside the lane, whose own laws are
     without it. One with a law that redraws, there or in its passage, has "playing", how many
-    entries before it name the same passage, to be given to hit_at too.
+    sections before it name the same passage, to be given to hit_at too.
 
     A lane that breaks name has beside those "breaks": [{"every", "length"}], one for
     each in statement order, in whole notes as a reduced "p/q". One with constructions
@@ -582,9 +585,9 @@ def perform(text, capabilities=None):
 
 
 def _cells(document, position, lanes, name, length):
-    """{lane: the law that a grid gives it in the entry at that position} for those of lanes, the
-    ones that the entry plays, whose cell is not null (section 3.10). name is the entry's passage,
-    and length its length."""
+    """{lane: the law that a grid gives it in the section at that position} for those of lanes, the
+    ones that the section plays, whose cell is not null (section 3.10). name is the section's
+    passage, and length its length."""
     laws = {}
     for lane in lanes if document.grid is not None else ():
         cell = document.grid.rows.get(lane, {position: None})[position]
@@ -598,7 +601,8 @@ def _cells(document, position, lanes, name, length):
 
 
 def _arrangement(document, entries, passages):
-    """What a result says of each entry; passages are those of the result."""
+    """What a result says of each section; entries are what _evaluate_arrangement gives, and
+    passages are those of the result."""
     redrawn = {
         name
         for name, passage in passages.items()
@@ -606,16 +610,21 @@ def _arrangement(document, entries, passages):
         if any(law["again"] == "redraw" for law in lane.get("laws", []))
     }
     told = []
-    played = {}  # how many entries so far name each passage
-    for position, (name, start, length) in enumerate(entries):
-        entry = {"passage": name, "start": _time(start), "length": _time(length)}
+    played = {}  # how many sections so far name each passage
+    sections = (
+        (name, start + before * length, length)
+        for name, start, length, times in entries
+        for before in range(times)
+    )
+    for position, (name, start, length) in enumerate(sections):
+        section = {"passage": name, "start": _time(start), "length": _time(length)}
         laws = _cells(document, position, passages[name]["lanes"], name, length)
         if laws:
-            entry["laws"] = laws
+            section["laws"] = laws
         if name in redrawn or (laws and document.grid.again == "redraw"):
-            entry["playing"] = played.get(name, 0)
+            section["playing"] = played.get(name, 0)
         played[name] = played.get(name, 0) + 1
-        told.append(entry)
+        told.append(section)
     return told
 
 

@@ -1,0 +1,19 @@
+{
+  "case": "entry-times-grid",
+  "description": "A row of a grid has a cell for each section.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "rim", "pattern": {"residue": [1, [0]]}}}, {"play": {"lane": "kick", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 4}
+    ],
+    "grid": {"again": "redraw", "keep": {"rim": ["1/8", "1/4", "1/2", "1/1"]}}
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"rim": {"pulse": "1/16", "period": 1, "onsets": [0], "accented": []}, "kick": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": []}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1", "laws": {"rim": {"keep": "1/8", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 0, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [2]}}}, {"passage": "A", "start": "1/1", "length": "1/1", "laws": {"rim": {"keep": "1/4", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 1, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [3, 8, 12, 15]}}}, {"passage": "A", "start": "2/1", "length": "1/1", "laws": {"rim": {"keep": "1/2", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 2, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [0, 1, 6, 10, 14]}}}, {"passage": "A", "start": "3/1", "length": "1/1", "laws": {"rim": {"keep": "1/1", "again": "redraw", "key": "b2b059944d5edee4"}}, "playing": 3, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}}}]
+  }
+}

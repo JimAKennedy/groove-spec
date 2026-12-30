@@ -9,8 +9,8 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — `length` and `times`, in both evaluators
-- [ ] Task 2 — The programs, the random specs and *Achorripsis*
+- [x] Task 1 — `length` and `times`, in both evaluators
+- [ ] Task 2 — The random specs and *Achorripsis*
 - [ ] Task 3 — The README and the guide teach the plain form first, and the slice closed
 
 ## Definition of Done
@@ -46,7 +46,7 @@ class: gated
 ## Task 1 — `length` and `times`, in both evaluators
 
 **Closes:** VC45, and VC46 but for the random specs.
-**Files:** `docs/language-design.md` (§3.7, §3.10, §4 to §4.3), `schema/groove-spec.schema.json`, `conformance/`, `conformance/README.md`, `include/groovespec/document.h`, `src/read.cpp`, `src/capabilities.cpp`, `python/groovespec/reading.py`, `perform.py` and `capabilities.py`, `tests/`.
+**Files:** `docs/language-design.md` (§3.7, §3.10, §4 to §4.3), `schema/groove-spec.schema.json`, `conformance/`, `conformance/README.md`, `include/groovespec/document.h`, `src/read.cpp`, `src/capabilities.cpp`, `python/groovespec/reading.py`, `perform.py` and `capabilities.py`, `tools/groovespec/page.cpp`, `tests/`.
 **Produces:** version 8 of the schema of a spec; `Entry::length`, a pulse or nothing, and `Entry::times`, both last in `Entry`; `Performance::arrangement` with one `PlacedPassage` for each section. A declaration stays at version 7.
 
 1. The rules into the language design, then the schema. The `newer-version` cases and `tests/documents/unsupported/newer-version.json` move to version 9, and the runners raise each case to version 8.
@@ -54,20 +54,19 @@ class: gated
    three lengths, 1, between other entries of the same passage, with laws that repeat and redraw, with a grid whose rows have cells of one, two and none, rows too short and too long, a cell beside a law, each wrong value, and in version 7. `maxEntries` met and exceeded by sections. Each case with `times` that performs is paired
    with its entries written out, and the two expect the same. See the library fail on them.
 3. The reader and the evaluation. A `times` too large for the limit on work is refused as `too-much-work` at its entry, before anything is laid out, and a test says so for the greatest integer, with a grid and without. A row is compared with the sum of `times` without allocating.
-4. The Python evaluator, by an isolated subagent, which reads the language design, the schemas and the cases, and nothing else.
-5. Every token, evidence, commit.
+4. The page of a spec with a grid and `times` is that of the same spec with its entries written out: a test, seen failing, and then `density` takes its columns from the sections.
+5. The Python evaluator, by an isolated subagent, which reads the language design, the schemas and the cases, and nothing else.
+6. Every token, evidence, commit.
 
-## Task 2 — The programs, the random specs and *Achorripsis*
+## Task 2 — The random specs and *Achorripsis*
 
 **Closes:** VC46, VC47.
-**Files:** `tools/groovespec/page.cpp`, `tools/compare_random.py`, `examples/xenakis-studies/02-achorripsis-196-cells.json` and `README.md`, `tests/command_page_test.cpp`, `docs/command.md`.
+**Files:** `tools/compare_random.py`, `examples/xenakis-studies/02-achorripsis-196-cells.json` and `README.md`.
 **Consumes:** `Entry::times`, and a performance with one item for each section.
 
-1. A test, seen failing: the page of a spec with a grid and `times` is that of the same spec with its entries written out, but for the text of the spec.
-2. `density` takes its columns from the sections.
-3. Random specs have both keys, and each with `times` that performs is compared with the same spec written out.
-4. *Achorripsis* gets version 8 and one entry, `{"passage": "field", "length": "13/2", "times": 28}`. Its MIDI file is the same, byte for byte, which `check_files.py` says.
-5. Every token, evidence, commit.
+1. Random specs have both keys, and each with `times` that performs is compared with the same spec written out.
+2. *Achorripsis* gets version 8 and one entry, `{"passage": "field", "length": "13/2", "times": 28}`. Its MIDI file is the same, byte for byte, which `check_files.py` says.
+3. Every token, evidence, commit.
 
 ## Task 3 — The README and the guide teach the plain form first, and the slice closed
 

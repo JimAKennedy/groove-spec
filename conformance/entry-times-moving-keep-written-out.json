@@ -1,0 +1,20 @@
+{
+  "case": "entry-times-moving-keep-written-out",
+  "description": "The same with each section written as an entry.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "a", "keep": "1/8", "to": "1/1", "span": [0, 2], "again": "redraw"}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 3},
+      {"passage": "A", "bars": 3},
+      {"passage": "A", "bars": 3}
+    ]
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"a": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": [], "laws": [{"keep": "1/8", "to": "1/1", "span": ["0/1", "2/1"], "again": "redraw", "key": "6f579696115b0f15"}]}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "3/1", "playing": 0, "sounds": {"a": {"from": 0, "to": 24, "pulses": [3, 5, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]}}}, {"passage": "A", "start": "3/1", "length": "3/1", "playing": 1, "sounds": {"a": {"from": 0, "to": 24, "pulses": [3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]}}}, {"passage": "A", "start": "6/1", "length": "3/1", "playing": 2, "sounds": {"a": {"from": 0, "to": 24, "pulses": [0, 3, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]}}}]
+  }
+}

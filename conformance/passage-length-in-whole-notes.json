@@ -1,0 +1,17 @@
+{
+  "case": "passage-length-in-whole-notes",
+  "description": "A length in whole notes is a whole number of pulses of every lane its passage plays, as any other is.",
+  "document": {
+    "schemaVersion": 8,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "length": "1/8"},
+      {"passage": "B", "length": "3/8"}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "passage-length", "pointer": "/arrangement/1", "name": "B", "lane": "b"}]
+  }
+}
