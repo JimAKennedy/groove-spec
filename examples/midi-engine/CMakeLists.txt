@@ -12,7 +12,7 @@ set(FETCHCONTENT_SOURCE_DIR_GROOVESPEC ${CMAKE_CURRENT_SOURCE_DIR}/../.. CACHE P
 include(FetchContent)
 FetchContent_Declare(groovespec
   GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
-  GIT_TAG v7.0.0)
+  GIT_TAG v8.0.0)
 FetchContent_MakeAvailable(groovespec)
 # endregion:fetch
 
