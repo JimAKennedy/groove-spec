@@ -4,6 +4,7 @@
 #include <groovespec/capabilities.h>
 
 #include <algorithm>
+#include <map>
 #include <numeric>
 #include <tuple>
 #include <utility>
@@ -228,13 +229,15 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
     return song;
   }
   if (length) return Refused{true, {{"the spec has an arrangement, and so its own length"}}};
+  std::map<std::string, std::size_t> all, soFar;  // how often each passage plays
+  for (const PlacedPassage& entry : p.arrangement) ++all[entry.passage];
   Time at{0, 1};  // when the entry starts, which is later than the spec has it after a rest
   for (const PlacedPassage& entry : p.arrangement) {
     const auto passage = std::find_if(p.passages.begin(), p.passages.end(),
                                       [&](const auto& each) { return each.name == entry.passage; });
     if (auto refused = addLines(song, passage->lanes, entry, at)) return std::move(*refused);
-    const std::size_t number = static_cast<std::size_t>(&entry - p.arrangement.data()) + 1;
-    const auto next = addBars(song, passage->meter, at, entry, number);
+    song.sections.push_back(Section{nearestTick(at.num, at.den), entry.passage, ++soFar[entry.passage], all[entry.passage]});
+    const auto next = addBars(song, passage->meter, at, entry, song.sections.size());
     if (!next) return tooFine();
     at = *next;
   }

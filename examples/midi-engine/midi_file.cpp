@@ -56,6 +56,7 @@ std::string midiFile(const MidiSong& song) {
     tempo.push_back(
         meta(s.tick, 0x58, bytes(s.beats, 1) + bytes(power, 1) + bytes(24, 1) + bytes(8, 1)));
   }
+  for (const Marker& m : song.markers) tempo.push_back(meta(m.tick, 0x06, m.text));
   std::string out = "MThd" + bytes(6, 4) + bytes(1, 2) +
                     bytes(static_cast<std::int64_t>(song.tracks.size()) + 1, 2) +
                     bytes(song.ticksPerQuarter, 2);

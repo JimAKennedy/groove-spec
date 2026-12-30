@@ -63,6 +63,13 @@ struct Signature {
   int beats, unit;  // `unit` is a power of 2
 };
 
+// An entry of the arrangement, and where it starts.
+struct Section {
+  std::int64_t tick;
+  std::string passage;
+  std::size_t playing, of;  // which playing of its passage it is, from 1, and of how many
+};
+
 // An entry whose last bar is longer than what is left of it, since MIDI has no time signature for that.
 struct Rest {
   std::size_t entry;  // counted from 1
@@ -77,6 +84,7 @@ struct Song {
   std::vector<Track> tracks;            // a lane each
   std::vector<Line> lines;
   std::vector<Signature> signatures;    // of the meters MIDI can write, where they change
+  std::vector<Section> sections;        // none where it loops
   std::vector<Rest> rests;
   std::int64_t ticks = 0;               // how long it lasts
   std::int64_t silence = 0;             // and the rest after that, which fills its last bar

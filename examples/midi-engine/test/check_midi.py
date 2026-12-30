@@ -340,6 +340,11 @@ def check_case(engine, declaration, case, scratch):
     sections, signed, rests, silence = laid_out(sections)
     end = check_bars(meta, end, sections, signed, silence)
     require(told_of(said) == rests, "rests %s, expected %s" % (told_of(said), rests))
+    markers = [(tick, data.decode()) for tick, data in meta.get(6, [])]
+    names = [entry["passage"] for entry in result.get("arrangement", [])]
+    marked = [(tick_of(at), "%s %d of %d" % (name, names[: i + 1].count(name), names.count(name)))
+              for i, (name, (_, at, *_)) in enumerate(zip(names, sections))]
+    require(markers == marked, "markers %s, expected %s" % (markers, marked))
     want = notes_of(sections, given)
     require(not none, "notes on the first track")
     require([t[0] for t in tracks] == list(want), "tracks %s" % [t[0] for t in tracks[1:]])

@@ -231,7 +231,7 @@ not tell them apart. Give one another note with `--note`:
 | `--live` | Plays it a block at a time, as an audio callback would. The file is the same | Off |
 | `--capabilities` | Prints what this engine can play, for `groovespec check --engine` | |
 
-The bars of the file are those of the spec's meters, so each entry of an arrangement starts on a bar line in a DAW. Where an entry ends within a bar, its last bar is only as long as what is left: after six bars of 4/4 and a half, a bar of 2/4.
+The file has a marker at the start of each entry of an arrangement, such as `field 3 of 28`, the third time that `field` plays. Its bars are those of the spec's meters, so each entry starts on a bar line in a DAW. Where an entry ends within a bar, its last bar is only as long as what is left: after six bars of 4/4 and a half, a bar of 2/4.
 MIDI can write a bar only in halves, quarters, eighths and so on. Where what is left is no such length, as 2/3 of a whole note is not, the engine takes the shortest bar that holds it, down to 64ths, and leaves a rest at its end. Everything after the rest is that much later, and
 it says so: `entry 2, 'rest', ends with a bar of 43/64 and a rest of 1/192 of a whole note`.
 

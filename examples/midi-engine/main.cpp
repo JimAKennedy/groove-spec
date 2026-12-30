@@ -306,6 +306,8 @@ int main(int argc, char** argv) {
   midi.microsecondsPerQuarter = static_cast<int>(std::lround(60e6 / static_cast<double>(bpm)));
   midi.ticks = song.ticks + song.silence;
   for (const Signature& s : song.signatures) midi.signatures.push_back(TimeSignature{s.tick, s.beats, s.unit});
+  for (const Section& s : song.sections)
+    midi.markers.push_back(Marker{s.tick, s.passage + " " + std::to_string(s.playing) + " of " + std::to_string(s.of)});
   for (std::size_t t = 0; t < sounds.size(); ++t) {
     MidiTrack& track = midi.tracks.emplace_back(MidiTrack{song.tracks[t].name, {}});
     constexpr int kSynthDrum = 118;  // of General MIDI, for a player that has no other sound
