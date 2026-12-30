@@ -1,0 +1,747 @@
+{
+ "schemaVersion": 8,
+ "title": "Sixteen chords for three families",
+ "comment": "A score of sixteen chords. It is the same from left to right as from right to left, so each pair of columns shares its patterns. A hit that is not brass or winds is strings.",
+ "ensemble": {
+  "lanes": {
+   "n04": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n05": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n06": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n07": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n08": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n09": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n10": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n11": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n12": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n13": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n14": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n15": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n16": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n17": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   },
+   "n18": {
+    "pulse": "1/16",
+    "voices": [
+     "strings",
+     "brass",
+     "winds"
+    ]
+   }
+  }
+ },
+ "patterns": {
+  "hits_04_18": {
+   "fixed": [
+    7,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "steps": 16
+  },
+  "brass_04_18": {
+   "fixed": [
+    7,
+    9,
+    14
+   ],
+   "steps": 16
+  },
+  "winds_04_18": {
+   "fixed": [
+    11,
+    12
+   ],
+   "steps": 16
+  },
+  "hits_05_17": {
+   "fixed": [
+    6,
+    7,
+    10,
+    11,
+    12,
+    15
+   ],
+   "steps": 16
+  },
+  "brass_05_17": {
+   "fixed": [
+    6,
+    10
+   ],
+   "steps": 16
+  },
+  "winds_05_17": {
+   "fixed": [
+    7,
+    11,
+    12
+   ],
+   "steps": 16
+  },
+  "hits_06_16": {
+   "fixed": [
+    5,
+    6,
+    7,
+    11,
+    14,
+    15
+   ],
+   "steps": 16
+  },
+  "brass_06_16": {
+   "fixed": [
+    5,
+    11,
+    14
+   ],
+   "steps": 16
+  },
+  "winds_06_16": {
+   "fixed": [
+    15
+   ],
+   "steps": 16
+  },
+  "hits_07_15": {
+   "fixed": [
+    4,
+    5,
+    6,
+    7,
+    12,
+    13,
+    14,
+    15
+   ],
+   "steps": 16
+  },
+  "brass_07_15": {
+   "fixed": [
+    4,
+    5,
+    12,
+    13
+   ],
+   "steps": 16
+  },
+  "hits_08_14": {
+   "fixed": [
+    3,
+    6,
+    7,
+    13,
+    14,
+    15
+   ],
+   "steps": 16
+  },
+  "brass_08_14": {
+   "fixed": [
+    3,
+    6,
+    13
+   ],
+   "steps": 16
+  },
+  "winds_08_14": {
+   "fixed": [
+    7
+   ],
+   "steps": 16
+  },
+  "hits_09_13": {
+   "fixed": [
+    2,
+    3,
+    4,
+    7,
+    8,
+    14,
+    15
+   ],
+   "steps": 16
+  },
+  "brass_09_13": {
+   "fixed": [
+    2,
+    14
+   ],
+   "steps": 16
+  },
+  "winds_09_13": {
+   "fixed": [
+    3,
+    4,
+    15
+   ],
+   "steps": 16
+  },
+  "hits_10_12": {
+   "fixed": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    15
+   ],
+   "steps": 16
+  },
+  "brass_10_12": {
+   "fixed": [
+    1,
+    6,
+    15
+   ],
+   "steps": 16
+  },
+  "winds_10_12": {
+   "fixed": [
+    3,
+    4
+   ],
+   "steps": 16
+  },
+  "hits_11": {
+   "fixed": [
+    0,
+    1,
+    3,
+    4,
+    5,
+    6
+   ],
+   "steps": 16
+  },
+  "brass_11": {
+   "fixed": [
+    0,
+    1,
+    3
+   ],
+   "steps": 16
+  },
+  "winds_11": {
+   "fixed": [
+    4,
+    6
+   ],
+   "steps": 16
+  }
+ },
+ "statements": [
+  {
+   "play": {
+    "lane": "n04",
+    "pattern": {
+     "ref": "hits_04_18"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n04",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_04_18"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_04_18"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n05",
+    "pattern": {
+     "ref": "hits_05_17"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n05",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_05_17"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_05_17"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n06",
+    "pattern": {
+     "ref": "hits_06_16"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n06",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_06_16"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_06_16"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n07",
+    "pattern": {
+     "ref": "hits_07_15"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n07",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_07_15"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n08",
+    "pattern": {
+     "ref": "hits_08_14"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n08",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_08_14"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_08_14"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n09",
+    "pattern": {
+     "ref": "hits_09_13"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n09",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_09_13"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_09_13"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n10",
+    "pattern": {
+     "ref": "hits_10_12"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n10",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_10_12"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_10_12"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n11",
+    "pattern": {
+     "ref": "hits_11"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n11",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_11"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_11"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n12",
+    "pattern": {
+     "ref": "hits_10_12"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n12",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_10_12"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_10_12"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n13",
+    "pattern": {
+     "ref": "hits_09_13"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n13",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_09_13"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_09_13"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n14",
+    "pattern": {
+     "ref": "hits_08_14"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n14",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_08_14"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_08_14"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n15",
+    "pattern": {
+     "ref": "hits_07_15"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n15",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_07_15"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n16",
+    "pattern": {
+     "ref": "hits_06_16"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n16",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_06_16"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_06_16"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n17",
+    "pattern": {
+     "ref": "hits_05_17"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n17",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_05_17"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_05_17"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  },
+  {
+   "play": {
+    "lane": "n18",
+    "pattern": {
+     "ref": "hits_04_18"
+    }
+   }
+  },
+  {
+   "voice": {
+    "lane": "n18",
+    "where": [
+     {
+      "use": "brass",
+      "in": {
+       "ref": "brass_04_18"
+      }
+     },
+     {
+      "use": "winds",
+      "in": {
+       "ref": "winds_04_18"
+      }
+     }
+    ],
+    "else": "strings"
+   }
+  }
+ ]
+}

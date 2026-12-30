@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 8,
+  "title": "Three versions of a scale",
+  "ensemble": {
+    "lanes": {
+      "piano": {
+        "pulse": "1/16",
+        "pitch": {
+          "unit": "1/12 octave",
+          "origin": "D2",
+          "range": [
+            0,
+            58
+          ]
+        }
+      }
+    }
+  },
+  "passages": {
+    "p0": {
+      "statements": [
+        {
+          "play": {
+            "lane": "piano",
+            "pattern": {
+              "euclid": [
+                17,
+                17
+              ]
+            }
+          }
+        },
+        {
+          "pitch": {
+            "lane": "piano",
+            "cycle": [
+              6,
+              7,
+              10,
+              11,
+              13,
+              17,
+              18,
+              22,
+              23,
+              24,
+              27,
+              28,
+              30,
+              34,
+              35,
+              39,
+              40
+            ]
+          }
+        }
+      ]
+    },
+    "p1": {
+      "statements": [
+        {
+          "play": {
+            "lane": "piano",
+            "pattern": {
+              "euclid": [
+                17,
+                17
+              ]
+            }
+          }
+        },
+        {
+          "pitch": {
+            "lane": "piano",
+            "cycle": [
+              0,
+              1,
+              6,
+              7,
+              9,
+              13,
+              14,
+              18,
+              19,
+              20,
+              25,
+              26,
+              28,
+              32,
+              33,
+              37,
+              38
+            ]
+          }
+        }
+      ]
+    },
+    "p2": {
+      "statements": [
+        {
+          "play": {
+            "lane": "piano",
+            "pattern": {
+              "euclid": [
+                17,
+                17
+              ]
+            }
+          }
+        },
+        {
+          "pitch": {
+            "lane": "piano",
+            "cycle": [
+              8,
+              9,
+              12,
+              13,
+              15,
+              19,
+              20,
+              24,
+              25,
+              28,
+              29,
+              31,
+              35,
+              36,
+              40,
+              41,
+              44
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "passage": "p0",
+      "length": "17/16"
+    },
+    {
+      "passage": "p1",
+      "length": "17/16"
+    },
+    {
+      "passage": "p2",
+      "length": "17/16"
+    }
+  ]
+}

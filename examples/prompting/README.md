@@ -16,6 +16,8 @@ called *Nachorripsis* for them, and its composer was not named. Each had the bri
 The specs are as the models wrote them. In the small model's notes the paths of its folder were taken out, and the brief has a comment that a check of this repository needs. The densities
 in the brief and in both specs are those of the study, which has them from [Gibson (2023)](../../docs/references.md#ref-gibson-2023).
 
+Fifteen more pieces were tried after this one, in [`investigations/xenakis-prompts/`](../../investigations/xenakis-prompts/README.md).
+
 ## What came of it
 
 | | The study | Large | Small |

@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 8,
+  "title": "One scale from eighteen sets",
+  "ensemble": {
+    "lanes": {
+      "piano": {
+        "pulse": "1/16",
+        "pitch": {
+          "unit": "1/12 octave",
+          "origin": "D#1",
+          "range": [
+            0,
+            72
+          ]
+        }
+      }
+    }
+  },
+  "patterns": {
+    "set00": {
+      "residue": [
+        19,
+        [
+          0
+        ]
+      ]
+    },
+    "set01": {
+      "residue": [
+        21,
+        [
+          0
+        ]
+      ]
+    },
+    "set02": {
+      "residue": [
+        24,
+        [
+          0
+        ]
+      ]
+    },
+    "set03": {
+      "residue": [
+        34,
+        [
+          0
+        ]
+      ]
+    },
+    "set04": {
+      "residue": [
+        35,
+        [
+          0
+        ]
+      ]
+    },
+    "set05": {
+      "residue": [
+        45,
+        [
+          0
+        ]
+      ]
+    },
+    "set06": {
+      "residue": [
+        49,
+        [
+          0
+        ]
+      ]
+    },
+    "set07": {
+      "residue": [
+        51,
+        [
+          0
+        ]
+      ]
+    },
+    "set08": {
+      "residue": [
+        66,
+        [
+          0
+        ]
+      ]
+    },
+    "set09": {
+      "residue": [
+        18,
+        [
+          2
+        ]
+      ]
+    },
+    "set10": {
+      "residue": [
+        24,
+        [
+          5
+        ]
+      ]
+    },
+    "set11": {
+      "residue": [
+        29,
+        [
+          6
+        ]
+      ]
+    },
+    "set12": {
+      "residue": [
+        27,
+        [
+          10
+        ]
+      ]
+    },
+    "set13": {
+      "residue": [
+        16,
+        [
+          11
+        ]
+      ]
+    },
+    "set14": {
+      "residue": [
+        22,
+        [
+          13
+        ]
+      ]
+    },
+    "set15": {
+      "residue": [
+        21,
+        [
+          14
+        ]
+      ]
+    },
+    "set16": {
+      "residue": [
+        26,
+        [
+          16
+        ]
+      ]
+    },
+    "set17": {
+      "residue": [
+        33,
+        [
+          30
+        ]
+      ]
+    },
+    "scale": {
+      "union": [
+        {
+          "ref": "set00"
+        },
+        {
+          "ref": "set01"
+        },
+        {
+          "ref": "set02"
+        },
+        {
+          "ref": "set03"
+        },
+        {
+          "ref": "set04"
+        },
+        {
+          "ref": "set05"
+        },
+        {
+          "ref": "set06"
+        },
+        {
+          "ref": "set07"
+        },
+        {
+          "ref": "set08"
+        },
+        {
+          "ref": "set09"
+        },
+        {
+          "ref": "set10"
+        },
+        {
+          "ref": "set11"
+        },
+        {
+          "ref": "set12"
+        },
+        {
+          "ref": "set13"
+        },
+        {
+          "ref": "set14"
+        },
+        {
+          "ref": "set15"
+        },
+        {
+          "ref": "set16"
+        },
+        {
+          "ref": "set17"
+        }
+      ]
+    }
+  },
+  "statements": [
+    {
+      "play": {
+        "lane": "piano",
+        "pattern": {
+          "euclid": [
+            36,
+            36
+          ]
+        }
+      }
+    },
+    {
+      "pitch": {
+        "lane": "piano",
+        "from": {
+          "ref": "scale"
+        },
+        "cycle": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ]
+      }
+    }
+  ]
+}

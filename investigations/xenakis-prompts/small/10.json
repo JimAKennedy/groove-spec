@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 8,
+  "title": "Six players at six tempi",
+  "ensemble": {
+    "lanes": {
+      "A": {
+        "pulse": "3/88"
+      },
+      "B": {
+        "pulse": "5/364"
+      },
+      "C": {
+        "pulse": "1/52"
+      },
+      "D": {
+        "pulse": "15/1216"
+      },
+      "E": {
+        "pulse": "15/1972"
+      },
+      "F": {
+        "pulse": "5/444"
+      }
+    }
+  },
+  "passages": {
+    "bar_222": {
+      "statements": [
+        {
+          "play": {
+            "lane": "A",
+            "pattern": {
+              "residue": [
+                11,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "B",
+            "pattern": {
+              "residue": [
+                26,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "C",
+            "pattern": {
+              "residue": [
+                10,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "D",
+            "pattern": {
+              "residue": [
+                32,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "E",
+            "pattern": {
+              "residue": [
+                34,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "F",
+            "pattern": {
+              "residue": [
+                18,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "bar_250": {
+      "statements": [
+        {
+          "play": {
+            "lane": "A",
+            "pattern": {
+              "residue": [
+                10,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "B",
+            "pattern": {
+              "residue": [
+                21,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "C",
+            "pattern": {
+              "residue": [
+                13,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "D",
+            "pattern": {
+              "residue": [
+                19,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "E",
+            "pattern": {
+              "residue": [
+                29,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "play": {
+            "lane": "F",
+            "pattern": {
+              "residue": [
+                37,
+                [
+                  0
+                ]
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "passage": "bar_222",
+      "length": "15/2"
+    },
+    {
+      "passage": "bar_250",
+      "length": "15/2"
+    }
+  ]
+}

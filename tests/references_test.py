@@ -92,7 +92,7 @@ class References(unittest.TestCase):
 
     def test_what_is_no_work(self):
         for text in ("In December 2026 it rained.", "Status: current (2026-12-28)", "In 2005 it rained.", "Made 1956–57.",
-                     "Size 2048, Port 8080."):
+                     "Seed 1977.", "Size 2048, Port 8080."):
             with self.subTest(text):
                 self.passes({**tree(), "docs/other.md": text})
 
