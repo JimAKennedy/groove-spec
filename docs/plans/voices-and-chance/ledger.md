@@ -413,23 +413,23 @@ markers of S01. The language does not need them.
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
 **Plan:** M016-S02-plan.md
 **Evidence:** evidence/M016-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: how a length is written and which are refused, what `maxEntries` counts, what becomes of a `times` too large to lay out, and where a problem in a repeated entry is reported
-- [ ] A version 8 entry gives its length as exactly one of `bars`, `pulses` with `of`, or `length` in whole notes
-- [ ] An entry with `times` performs exactly as that many entries written out: the same starts, playings, draws and cells of a grid
-- [ ] A grid has a cell for each section, so a row beside `"times": 28` has 28
-- [ ] Every document of an earlier version performs as before, and with its version raised to 8
-- [ ] *Achorripsis* names no lane in its arrangement, and has the 3,788 notes it had before
-- [ ] The README and the guide give `length` for a section, and keep `of` for a length that is a lane's own, such as one walk up a scale
+- [x] The design settles, and the owner approves before code: how a length is written and which are refused, what `maxEntries` counts, what becomes of a `times` too large to lay out, and where a problem in a repeated entry is reported
+- [x] A version 8 entry gives its length as exactly one of `bars`, `pulses` with `of`, or `length` in whole notes
+- [x] An entry with `times` performs exactly as that many entries written out: the same starts, playings, draws and cells of a grid
+- [x] A grid has a cell for each section, so a row beside `"times": 28` has 28
+- [x] Every document of an earlier version performs as before, and with its version raised to 8
+- [x] *Achorripsis* names no lane in its arrangement, and has the 3,788 notes it had before
+- [x] The README and the guide give `length` for a section, and keep `of` for a length that is a lane's own, such as one walk up a scale
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC45 | A section's length can be given without naming a lane | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Token `conformance` over the slice's cases | `open` |
-| VC46 | Sections that are alike are written once, with `times`. It reopens M002's choice of no repeat count, which was made before there was a grid | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Token `conformance`, each case paired with its entries written out; token `random` | `open` |
-| VC47 | In *Achorripsis* the flute measures the sections, though it has nothing to do with them | `examples/xenakis-studies/` | Token `examples`, its file's notes compared with those of S01 | `open` |
-| VC48 | The README and guide teach the plain form first | `README.md`, `docs/guide/` | Tokens `guide` and `doc-discipline` | `open` |
+| VC45 | A section's length can be given without naming a lane | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Token `conformance` over the slice's cases | `done` |
+| VC46 | Sections that are alike are written once, with `times`. It reopens M002's choice of no repeat count, which was made before there was a grid | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Token `conformance`, each case paired with its entries written out; token `random` | `done` |
+| VC47 | In *Achorripsis* the flute measures the sections, though it has nothing to do with them | `examples/xenakis-studies/` | Token `examples`, its file's notes compared with those of S01 | `done` |
+| VC48 | The README and guide teach the plain form first | `README.md`, `docs/guide/` | Tokens `guide` and `doc-discipline` | `done` |
 | VC49 | A rule that `of` names a lane that does not play. **Accepted:** it would refuse twelve ancient Greek and Byzantine examples whose one lane is the voice, and `length` removes the need | — | Put to the owner on 2026-12-30 | `accepted` |
 | VC50 | A grid that holds its own sections, in place of an arrangement. **Accepted:** a piece's form would have two ways to be written, and an introduction or a coda would have no place | — | Put to the owner on 2026-12-30 | `accepted` |

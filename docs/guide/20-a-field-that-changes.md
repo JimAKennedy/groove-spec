@@ -145,7 +145,30 @@ So the kick is whole, then halved, then whole again, while the rim is nearly sil
 
 `again` stands once for the whole table, and means what it does in [chapter 17](17-repeat-or-redraw.md). <!-- [verified: Conformance.AllCases] The case is grid-as-a-law. -->
 
+When all the sections are the same passage for the same time, write one entry and say how often it plays, with `times`. This came with version 8 of the language: <!-- [verified: Conformance.AllCases] The case is entry-times-grid. -->
+
+<!-- live: one-entry -->
+```json
+{"schemaVersion": 8,
+ "seed": 24,
+ "meter": "4/4",
+ "ensemble": {"lanes": {
+   "kick": {"pulse": "1/16"},
+   "rim": {"pulse": "1/16"}}},
+ "passages": {
+   "A": {"statements": [
+     {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+     {"play": {"lane": "rim", "pattern": {"residue": [1, [0]]}}}]}},
+ "arrangement": [{"passage": "A", "length": "3/4", "times": 8}],
+ "grid": {"again": "redraw", "keep": {
+   "kick": ["1/1",  "1/1", "1/2", "0/1", "1/2", "1/1", "1/1", "1/1"],
+   "rim":  ["1/16", "1/8", "1/4", "1/2", "3/4", "1/2", "1/4", "0/1"]}}}
+```
+
+That is eight entries, written once. So there are eight sections, and a row has eight cells. Each section starts the passage afresh, and with `redraw` each has draws of its own. The `length` is the one of [chapter 4](04-passages.md#lengths-that-are-not-bars), for a section that is no whole number of bars.
+
 Planning music on such a table has a history. Xenakis drew one for *Achorripsis* in 1956–57, with a line for each timbre and a column for each unit of time, to show how the sounds are spread over the piece. [Gibson (2023)](../references.md#ref-gibson-2023) prints a transcription of it.
+One of the [Xenakis studies](../../examples/xenakis-studies/README.md) has that table as a `grid`, beside a single entry: `{"passage": "field", "length": "13/2", "times": 28}`.
 
 ## The whole piece
 

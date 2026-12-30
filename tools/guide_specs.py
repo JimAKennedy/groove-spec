@@ -44,12 +44,13 @@ LIKE_A_MARKER = re.compile(r"<!--\s*(live|exercise|answer)\b")
 # What a path says of itself, the newest version of the language that its specs may be in, and whether each of its chapters
 # starts from a spec of another, to which it only adds.
 PATHS = {
-    "Drums": ("Everything here is for drums. You need nothing else to write them.", 3, False),
-    "Your own engine": ("This is for programmers. You need to know what a spec is, and one of C++, JavaScript and Python.", 7, False),
+    "Drums": ("Everything here is for drums. You need nothing else to write them.", 8, False),
+    "Your own engine": ("This is for programmers. You need to know what a spec is, and one of C++, JavaScript and Python.", 8, False),
     "One drum, several sounds": ("You know the drum path. This adds a choice of sound.", 4, True),
-    "Chance and sieves": ("This goes beyond a fixed drum rhythm. For drums alone, go back to [chapter 1](01-a-first-rhythm.md).", 7, True),
+    "Chance and sieves": ("This goes beyond a fixed drum rhythm. For drums alone, go back to [chapter 1](01-a-first-rhythm.md).", 8, True),
 }
-# What a later path adds to a spec: to a lane, as a statement, and at the root.
+# What a later path adds to a spec: to a lane, as a statement, and at the root. None of it is in a drum chapter, whatever its
+# version, nor is a play that changes or a sieve with other moduli.
 ADDS = (("voices", "pitch", "lengths", "dynamics"), ("voice", "pitch", "length", "dynamic", "law"), ("seed", "grid"))
 COMPARED = 64  # whole notes
 PATH = re.compile(r"\*\*Path: ([^.*]+)\.\*\* (.*)")
@@ -128,6 +129,9 @@ def chapter_specs(chapter, text, on_a_path=True):
                 wrong.append("%s: %s %s is in version %s, and the path %s stops at %d" % (
                     chapter, spec["kind"], spec["name"], version, path, PATHS[path][1]))
 
+    for spec in found if path == "Drums" else []:
+        wrong += ["%s: %s has %s, which belongs to a later path" % (chapter, spec["name"], key) for key in additions(spec["text"])]
+
     if path and PATHS[path][2] and found and "base" not in found[0]:
         wrong.append("%s: its first spec does not say which spec of another chapter it builds on" % chapter)
 
@@ -154,6 +158,30 @@ def specs(chapters=None):
         found += some
         wrong += bad
     return found, wrong
+
+
+def additions(text):
+    """The keys in a spec that a later path teaches, each once. A text that is not an object of the usual shape may be there to be refused."""
+    lane_adds, statement_adds, root_adds = ADDS
+    found = []
+
+    def look(value, where):
+        if isinstance(value, list):
+            for each in value:
+                look(each, where)
+        elif isinstance(value, dict):
+            for key, each in value.items():
+                if key in {"lane": lane_adds, "statement": statement_adds, "root": root_adds, "play": ("then",)}.get(where, ()) or key == "moduli":
+                    found.append(key)
+                look(each, {("root", "statements"): "statement", ("passage", "statements"): "statement", ("root", "passages"): "passages",
+                            ("root", "ensemble"): "ensemble", ("ensemble", "lanes"): "lanes", ("statement", "play"): "play"}.get(
+                                (where, key), {"passages": "passage", "lanes": "lane"}.get(where, "within")))
+
+    try:
+        look(json.loads(text), "root")
+    except ValueError:
+        return []
+    return list(dict.fromkeys(found))
 
 
 def without_additions(document):

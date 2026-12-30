@@ -32,3 +32,5 @@ and every choice made on the owner's behalf.
 - **Decision:** the page that draws a grid is mended in task 1 and not in task 2 — **Why:** its tests run over every case, so task 1 could not end green without it.
 - **Decision:** the programs go on saying "entry 3" for the third section, and count an entry with `times` as that many — **Why:** a spec that writes its entries out is then told the same, byte for byte, and `docs/command.md` says so.
 - **Decision:** a row beside a `times` that is too great for the library is `malformed`, and not `too-much-work` — **Why:** it is judged while reading, before anything is evaluated, and no row is so long.
+- **Decision:** a drum chapter may show no `then` and no `moduli` either — **Why:** the version kept them out before, and they belong to the path on chance and sieves.
+- **Decision:** the refused example of chapter 4 gives its length as `"15/16"`, and no longer as 15 pulses of the kick — **Why:** the message counts in whole notes, so a reader can now find in it what they wrote.

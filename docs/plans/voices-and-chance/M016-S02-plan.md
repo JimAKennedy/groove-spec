@@ -11,17 +11,17 @@ class: gated
 
 - [x] Task 1 — `length` and `times`, in both evaluators
 - [x] Task 2 — The random specs and *Achorripsis*
-- [ ] Task 3 — The README and the guide teach the plain form first, and the slice closed
+- [x] Task 3 — The README and the guide teach the plain form first, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the owner approves before code: how a length is written and which are refused, what `maxEntries` counts, what becomes of a `times` too large to lay out, and where a problem in a repeated entry is reported
-- [ ] A version 8 entry gives its length as exactly one of `bars`, `pulses` with `of`, or `length` in whole notes
-- [ ] An entry with `times` performs exactly as that many entries written out: the same starts, playings, draws and cells of a grid
-- [ ] A grid has a cell for each section, so a row beside `"times": 28` has 28
-- [ ] Every document of an earlier version performs as before, and with its version raised to 8
-- [ ] *Achorripsis* names no lane in its arrangement, and has the 3,788 notes it had before
-- [ ] The README and the guide give `length` for a section, and keep `of` for a length that is a lane's own, such as one walk up a scale
+- [x] The design settles, and the owner approves before code: how a length is written and which are refused, what `maxEntries` counts, what becomes of a `times` too large to lay out, and where a problem in a repeated entry is reported
+- [x] A version 8 entry gives its length as exactly one of `bars`, `pulses` with `of`, or `length` in whole notes
+- [x] An entry with `times` performs exactly as that many entries written out: the same starts, playings, draws and cells of a grid
+- [x] A grid has a cell for each section, so a row beside `"times": 28` has 28
+- [x] Every document of an earlier version performs as before, and with its version raised to 8
+- [x] *Achorripsis* names no lane in its arrangement, and has the 3,788 notes it had before
+- [x] The README and the guide give `length` for a section, and keep `of` for a length that is a lane's own, such as one walk up a scale
 
 ## Validation
 

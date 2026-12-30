@@ -73,6 +73,34 @@ class BuildsOn(unittest.TestCase):
         self.assertEqual(guide_specs.unlike(arranged(("a", 2), ("b", 1)), arranged(*same), perform, sounds), "hat")
 
 
+class DrumsAlone(unittest.TestCase):
+    def wrong(self, first, marker="hats"):
+        return "".join(guide_specs.faults(perform, sounds, {"01-a": chapter(DRUMS, marker, first)})[1])
+
+    def test_a_length_and_times_are_for_drums(self):
+        entries = [{"passage": "a", "length": "3/2", "times": 2}]
+        play = {"play": {"lane": "hat", "pattern": {"euclid": [4, 16]}}}
+        self.assertEqual(self.wrong({"schemaVersion": 8, "ensemble": {"lanes": {"hat": {"pulse": "1/16"}}},
+                                     "passages": {"a": {"statements": [play]}}, "arrangement": entries}), "")
+
+    def test_nothing_of_a_later_path_is(self):
+        self.assertEqual(self.wrong(spec(8)), "")
+        turns = {"play": {"lane": "low", "pattern": {"euclid": [4, 16]}, "then": [{"at": 1, "pattern": {"euclid": [5, 16]}}]}}
+        low = {"ensemble": {"lanes": {"low": {"pulse": "1/16"}}}, "meter": "4/4"}
+        for name, one in {
+            "voices": VOICED, "seed": spec(8, seed=7),
+            "law": spec(8, more=[{"law": {"lane": "hat", "keep": "1/2"}}]),
+            "then": {"schemaVersion": 8, **low, "statements": [turns]},
+            "length": spec(8, extra={"lengths": ["1/8"]}, more=[{"length": {"lane": "hat", "cycle": ["1/8"]}}]),
+            "moduli": spec(8, patterns={"p": {"moduli": [{"residue": [8, [0]]}, {"8": 7}]}}),
+        }.items():
+            self.assertIn("01-a: hats has %s, which" % name, self.wrong(one), name)
+        self.assertIn("01-a: hats has law, which", self.wrong(spec(4, more=[{"law": {}}]), "hats refused"))
+        within = {"schemaVersion": 8, "seed": 1, **low, "arrangement": [{"passage": "a", "bars": 1}],
+                  "passages": {"a": {"statements": [turns]}}}
+        self.assertIn("01-a: hats has then, which", self.wrong(within))
+
+
 class RepeatAndRedraw(unittest.TestCase):
     def test_the_two_playings_of_chapter_17(self):
         texts = {spec["name"]: spec["text"] for spec in guide_specs.specs()[0] if spec["chapter"] == "17-repeat-or-redraw"}
