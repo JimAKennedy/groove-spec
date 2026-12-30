@@ -58,6 +58,20 @@ export async function onPage(address, body, options = {}) {
     // Every sound that is started: its lane, when, and the gain of its lane at the time asked.
     await page.addInitScript(() => {
       window.sounds = [];
+      // Each time that a busy machine holds the page up, from the first sound on, by the clock of the audio. The
+      // player sends sounds out 0.15 s ahead, and leaves a gap when it is held up for longer.
+      window.pauses = [];
+      let watched = null;
+      const watch = (audio) => {
+        if (watched === audio) return;
+        watched = audio;
+        let last = audio.currentTime;
+        setInterval(() => {
+          const now = audio.currentTime;
+          if (now - last > 0.1) window.pauses.push({ end: now * 1000, long: (now - last) * 1000 });
+          last = now;
+        }, 10);
+      };
       const { connect } = AudioNode.prototype;
       AudioNode.prototype.connect = function (to, ...rest) {
         this.to = to;
@@ -66,6 +80,7 @@ export async function onPage(address, body, options = {}) {
       const { start } = AudioBufferSourceNode.prototype;
       AudioBufferSourceNode.prototype.start = function (when) {
         window.sounds.push({ lane: this.lane, when, asked: this.context.currentTime, node: this });
+        watch(this.context);
         return start.call(this, when);
       };
       const { stop } = AudioBufferSourceNode.prototype;
@@ -82,21 +97,6 @@ export async function onPage(address, body, options = {}) {
   }
 }
 
-/**
- * From now on, writes down each time that a busy machine holds the page up, on the clock of the audio, which must be
- * running. The player sends sounds out 0.15 s ahead, and leaves a gap when it is held up for longer.
- */
-export const watchPauses = (page) =>
-  page.evaluate(() => {
-    const audio = window.sounds[0].node.context;
-    window.pauses = [];
-    let last = audio.currentTime;
-    setInterval(() => {
-      const now = audio.currentTime;
-      if (now - last > 0.1) window.pauses.push({ end: now * 1000, long: (now - last) * 1000 });
-      last = now;
-    }, 10);
-  });
 /** A function: for how long the page was held up by pauses that ended between two times, all in milliseconds. */
 export async function pausesOf(page) {
   const pauses = await page.evaluate(() => window.pauses);

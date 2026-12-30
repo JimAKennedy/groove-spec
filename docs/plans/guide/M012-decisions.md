@@ -44,3 +44,8 @@ class: gated
 - **Decision:** the bass of the first example has a loop of one bar, and turns after two — **Why:** the grid shows three bars at the width of a chapter, so the phrase is seen twice as it was and once as it is.
 - **Decision:** a loop that turns, or whose chance moves, is compared past its last change — **Why:** an exercise would otherwise accept an answer without the change, when the change comes late.
 - **Approval:** chapter 20 ends with `examples/pieces/gathering.json`, unchanged. The owner heard it on 2026-12-27, in M011, and answered "yes" when asked whether it sounds right.
+
+## 2026-12-30 — shipping M012
+
+- **Q:** A test of what is heard failed in one of two runs before the pull request, most likely because the machine held the page up. Make the check that it shares allow a gap only where the page was held up, run every check again, push, and merge if every check on GitHub passes? — **A:** Yes.
+- **Decision:** every page in the tests writes down its pauses from its first sound on, and no test has to ask for it — **Why:** the failure was at the third sound, before a test could have asked.

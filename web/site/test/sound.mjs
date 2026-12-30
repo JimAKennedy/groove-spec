@@ -5,20 +5,28 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-  CHAPTER, barsOf, boxOf, editorOf, example, groovespec, onPage, pausesOf, watchPauses, write,
+  CHAPTER, barsOf, boxOf, editorOf, example, groovespec, onPage, pausesOf, write,
 } from "./browser.mjs";
 
 const soundsOf = (page) =>
   page.evaluate(() => window.sounds.map(({ lane, when, asked }) => ({ lane, when, asked })));
 const soundsUntil = (page, count) => page.waitForFunction((n) => window.sounds.length >= n, count);
-/** That `sounds` are what the library plays from `place`, at `bpm`, and none too late. */
-function assertPlayed(sounds, piece, place, bpm) {
+/**
+ * That `sounds` are what the library plays from `place`, at `bpm`, and none too late. All that follow a gap may be later,
+ * by no more than the page was held up in it.
+ */
+function assertPlayed(sounds, heldUp, piece, place, bpm) {
   const expected = piece.hitsBetween(place, piece.length ?? place + 400).slice(0, sounds.length);
-  const origin = sounds[0].when - ((expected[0].at - place) * 240) / bpm;
   assert.equal(expected.length, sounds.length);
+  let origin = sounds[0].when - ((expected[0].at - place) * 240) / bpm;
   sounds.forEach(({ lane, when, asked }, i) => {
     assert.equal(lane, expected[i].lane, `sound ${i}`);
-    assert.ok(Math.abs(when - (origin + ((expected[i].at - place) * 240) / bpm)) < 0.001, `sound ${i}, at ${when}`);
+    const late = when - (origin + ((expected[i].at - place) * 240) / bpm);
+    if (Math.abs(late) >= 0.001) {
+      const most = i > 0 ? heldUp(sounds[i - 1].when * 1000, when * 1000) / 1000 : 0;
+      assert.ok(late > 0 && late <= most, `sound ${i}, at ${when}, is ${late} s late; ${heldUp}`);
+      origin += late;
+    }
     assert.ok(when >= asked, `sound ${i} was ${asked - when} s late`);
   });
 }
@@ -39,10 +47,39 @@ test("a piece is heard as the library plays it, from any bar", () =>
     await box.getByRole("button", { name: "Stop" }).click();
     const piece = groovespec.perform(text);
     const sounds = await soundsOf(page);
-    assertPlayed(sounds, piece, barsOf(piece)[29], 300);
+    assertPlayed(sounds, await pausesOf(page), piece, barsOf(piece)[29], 300);
     assert.equal(await box.getByLabel("Go to").inputValue(), "30"); // back where it began
     await page.waitForTimeout(200);
     assert.equal((await soundsOf(page)).length, sounds.length);
+  }));
+
+test("a page that is held up leaves a gap and loses no hit, and nothing else may be late", () =>
+  onPage(CHAPTER, async (page) => {
+    const box = boxOf(page, "one-kick");
+    const text = example("pieces/polymetric");
+    await write(page, box, text);
+    await box.getByLabel("Tempo").fill("300");
+    await box.getByRole("button", { name: "Play" }).click();
+    await soundsUntil(page, 6);
+    await page.evaluate(() => {
+      for (const until = performance.now() + 400; performance.now() < until;);
+    });
+    await soundsUntil(page, (await soundsOf(page)).length + 12);
+    const sounds = await soundsOf(page);
+    const heldUp = await pausesOf(page);
+    await box.getByRole("button", { name: "Stop" }).click();
+    const piece = groovespec.perform(text);
+    const played = (all, pauses = heldUp) => () => assertPlayed(all, pauses, piece, 0, 300);
+    played(sounds)();
+    assert.throws(played(sounds, () => 0), /s late/); // there was a gap
+    const last = sounds.length - 1;
+    const moved = (i, by) => sounds.map((sound, n) => (n >= i ? { ...sound, when: sound.when + by } : sound));
+    assert.throws(played(moved(last, 0.005)), /s late/);
+    assert.throws(played(moved(last, -0.005)), /s late/);
+    assert.throws(played(sounds.toSpliced(last - 4, 1)));
+    // The gap itself, longer than the page was held up.
+    const gap = sounds.findIndex(({ when }, i) => i > 0 && heldUp(sounds[i - 1].when * 1000, when * 1000) > 0);
+    assert.throws(played(moved(gap, 0.2)), /s late/);
   }));
 
 test("each voice has a sound, and a tuned drum the speed of its step", () =>
@@ -64,7 +101,7 @@ test("each voice has a sound, and a tuned drum the speed of its step", () =>
       }, count);
       await box.getByRole("button", { name: "Stop" }).click();
       const piece = groovespec.perform(text);
-      assertPlayed(sounds, piece, 0, 300);
+      assertPlayed(sounds, await pausesOf(page), piece, 0, 300);
       return { hits: piece.hitsBetween(0, 8).slice(0, count), samples };
     };
     await box.getByLabel("Tempo").fill("300");
@@ -93,12 +130,14 @@ test("a note has its pitch, and lasts for its length or until the next of its la
     await box.getByRole("button", { name: "Stop" }).click();
     const piece = groovespec.perform(text);
     const hits = piece.hitsBetween(0, 8);
-    assertPlayed((await soundsOf(page)).slice(0, notes.length), piece, 0, 300);
+    const heldUp = await pausesOf(page);
+    assertPlayed((await soundsOf(page)).slice(0, notes.length), heldUp, piece, 0, 300);
     const cello = notes.map((note, i) => ({ ...note, ...hits[i] })).filter(({ lane }) => lane === "cello");
     assert.ok(cello.length > 8);
     cello.slice(0, -1).forEach(({ when, ends, speed, step, length, at }, i) => {
       const lasts = (Math.min(length, cello[i + 1].at - at) * 240) / 300;
-      assert.ok(ends - when > lasts && ends - when < lasts + 0.1, `note ${i} lasts ${ends - when}, not ${lasts}`);
+      const most = lasts + 0.1 + heldUp(when * 1000, cello[i + 1].when * 1000) / 1000;
+      assert.ok(ends - when > lasts && ends - when < most, `note ${i} lasts ${ends - when}, not ${lasts}`);
       assert.ok(Math.abs(speed / cello[0].speed - 2 ** ((step - cello[0].step) / 24)) < 1e-5, `note ${i}`);
     });
     // Its marks are heard: of two notes, the one marked louder is.
@@ -113,8 +152,6 @@ test("the tempo changes while it plays, and no hit is lost", () =>
     const box = boxOf(page, "one-kick");
     await box.getByLabel("Tempo").fill("240");
     await box.getByRole("button", { name: "Play" }).click();
-    await soundsUntil(page, 1);
-    await watchPauses(page);
     await soundsUntil(page, 4);
     await box.getByLabel("Tempo").fill("300");
     await box.getByLabel("Tempo").press("Enter");
@@ -142,8 +179,6 @@ test("a lane is muted, and an edit is heard, while it plays", () =>
   onPage(CHAPTER, async (page) => {
     const box = boxOf(page, "kick-and-hat");
     await box.getByRole("button", { name: "Play" }).click();
-    await soundsUntil(page, 1);
-    await watchPauses(page);
     await soundsUntil(page, 4);
     const gainOf = (lane) => page.evaluate((name) => {
       const { node } = window.sounds.findLast((sound) => sound.lane === name);
@@ -188,7 +223,7 @@ test("one box plays at a time, and a piece stops at its end", () =>
     await first.getByRole("button", { name: "Play" }).click();
     await first.getByRole("button", { name: "Play" }).waitFor(); // it stopped by itself
     const sounds = await soundsOf(page);
-    assertPlayed(sounds, piece, 10, 300);
+    assertPlayed(sounds, await pausesOf(page), piece, 10, 300);
     assert.equal(sounds.length, piece.hitsBetween(10, 12).length);
   }));
 
@@ -217,7 +252,7 @@ test("the first hits are not late, however long the drums take to make", () =>
     await soundsUntil(page, 5);
     assert.ok((await page.evaluate(() => window.made)) >= 4);
     const piece = groovespec.perform(text);
-    assertPlayed((await soundsOf(page)).slice(0, 5), piece, barsOf(piece)[32], 120);
+    assertPlayed((await soundsOf(page)).slice(0, 5), await pausesOf(page), piece, barsOf(piece)[32], 120);
   }));
 
 test("reset puts the whole box back as it opened", () =>
