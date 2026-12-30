@@ -69,23 +69,25 @@ std::optional<std::int64_t> partsOf(std::int64_t a, std::int64_t b) {
   return std::lcm(a, b);
 }
 
-// Lays the lanes of one entry out in time. What `entry` holds is in `song` already, and stays there.
+Refused tooFine() {
+  return tooMuch("its times are finer than 1/" + std::to_string(kFinest) + " of a whole note");
+}
+
+// Lays the lanes of one entry out in time, from `start` on. What `entry` holds is in `song` already, and stays there.
 std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& lanes,
-                                const PlacedPassage& entry) {
-  const Time start = entry.start, length = entry.length;
+                                const PlacedPassage& entry, Time start) {
+  const Time length = entry.length;
   const Refused tooLong =
       tooMuch("it is longer than " + std::to_string(kLongest) + " whole notes");
   if (longerThan(start, kLongest) || longerThan(length, kLongest)) return tooLong;
-  const Refused tooFine =
-      tooMuch("its times are finer than 1/" + std::to_string(kFinest) + " of a whole note");
   const auto both = partsOf(start.den, length.den);
-  if (!both) return tooFine;
+  if (!both) return tooFine();
   const std::int64_t end = start.num * (*both / start.den) + length.num * (*both / length.den);
   if (end > kLongest * *both) return tooLong;
   song.ticks = nearestTick(end, *both);
   for (const PerformedLane& lane : lanes) {
     const auto shared = partsOf(*both, lane.pulse.den);
-    if (!shared) return tooFine;
+    if (!shared) return tooFine();
     const std::int64_t parts = *shared;
     const std::int64_t lasts = length.num * (parts / length.den);
     // A pulse that is longer than the entry plays once, at its start.
@@ -106,6 +108,52 @@ std::optional<Refused> addLines(Song& song, const std::vector<PerformedLane>& la
         Line{&lane, track, start.num * (parts / start.den), step, parts, pulses, entry.playing, groovespec::lawOf(entry, lane.name)});
   }
   return std::nullopt;
+}
+
+// Whether MIDI can write a bar of this meter.
+bool writable(const std::optional<groovespec::EvaluatedMeter>& meter) {
+  return meter && meter->pulse.num == 1 && (meter->pulse.den & (meter->pulse.den - 1)) == 0 && meter->pulse.den <= 128 &&
+         meter->bar <= 255;
+}
+
+// From `tick` on the bars have so many beats, unless they have already.
+void sign(Song& song, std::int64_t tick, std::int64_t beats, std::int64_t unit) {
+  const Signature s{tick, static_cast<int>(beats), static_cast<int>(unit)};
+  if (song.signatures.empty() || song.signatures.back().beats != s.beats || song.signatures.back().unit != s.unit)
+    song.signatures.push_back(s);
+}
+
+// The bars of one entry, from `start` on, where MIDI can write its meter: whole ones, and for what is left one of its own.
+// Gives when that ends, which is when the entry does or, where no bar of MIDI's is that long, after a rest.
+std::optional<Time> addBars(Song& song, const std::optional<groovespec::EvaluatedMeter>& meter, Time start,
+                            const PlacedPassage& entry, std::size_t number) {
+  constexpr std::int64_t kMostBeats = 255, kFinestUnit = 64;  // a DAW may offer nothing finer
+  const Time length = entry.length;
+  const auto after = [&](std::int64_t num, std::int64_t den) -> std::optional<Time> {
+    const auto parts = partsOf(start.den, den);
+    if (!parts) return std::nullopt;
+    const std::int64_t sum = start.num * (*parts / start.den) + num * (*parts / den), g = std::gcd(sum, *parts);
+    return Time{sum / g, *parts / g};
+  };
+  if (!writable(meter)) return after(length.num, length.den);
+  const std::int64_t unit = meter->pulse.den, bar = meter->bar;
+  const std::int64_t tick = nearestTick(start.num, start.den);
+  // The entry is no longer than kLongest, so all of this stays within 64 bits.
+  const std::int64_t whole = length.num * unit / (length.den * bar);
+  if (whole > 0) sign(song, tick, bar, unit);
+  const std::int64_t left = length.num * unit - whole * bar * length.den;  // in parts of length.den * unit
+  if (left == 0) return after(length.num, length.den);
+  std::int64_t beats = 0, of = 0;
+  for (std::int64_t each = unit; each == unit || each <= kFinestUnit; each *= 2) {
+    const std::int64_t count = divideUp(left * (each / unit), length.den);
+    if (count <= kMostBeats && (of == 0 || count * of < beats * each)) beats = count, of = each;
+  }
+  sign(song, tick + whole * bar * (kTicksPerWhole / unit), beats, of);
+  const std::int64_t rest = beats * length.den - left * (of / unit);
+  if (rest == 0) return after(length.num, length.den);
+  const std::int64_t restParts = length.den * of, g = std::gcd(rest, restParts);
+  song.rests.push_back(Rest{number, entry.passage, static_cast<int>(beats), static_cast<int>(of), Time{rest / g, restParts / g}});
+  return after(whole * bar * (of / unit) + beats, of);
 }
 
 }  // namespace
@@ -174,19 +222,23 @@ std::variant<Song, Refused> load(std::string_view json, const std::optional<Leng
       const std::int64_t g = std::gcd(end.num, end.den);
       end = Time{end.num / g, end.den / g};
     }
-    if (auto refused = addLines(song, p.lanes, PlacedPassage{"", Time{0, 1}, end})) return std::move(*refused);
-    if (p.meter) song.meters.push_back(Meter{0, *p.meter});
+    const PlacedPassage once{"", Time{0, 1}, end};
+    if (auto refused = addLines(song, p.lanes, once, once.start)) return std::move(*refused);
+    if (writable(p.meter)) sign(song, 0, p.meter->bar, p.meter->pulse.den);
     return song;
   }
   if (length) return Refused{true, {{"the spec has an arrangement, and so its own length"}}};
+  Time at{0, 1};  // when the entry starts, which is later than the spec has it after a rest
   for (const PlacedPassage& entry : p.arrangement) {
     const auto passage = std::find_if(p.passages.begin(), p.passages.end(),
                                       [&](const auto& each) { return each.name == entry.passage; });
-    if (auto refused = addLines(song, passage->lanes, entry))
-      return std::move(*refused);
-    if (passage->meter)
-      song.meters.push_back(Meter{nearestTick(entry.start.num, entry.start.den), *passage->meter});
+    if (auto refused = addLines(song, passage->lanes, entry, at)) return std::move(*refused);
+    const std::size_t number = static_cast<std::size_t>(&entry - p.arrangement.data()) + 1;
+    const auto next = addBars(song, passage->meter, at, entry, number);
+    if (!next) return tooFine();
+    at = *next;
   }
+  song.silence = nearestTick(at.num, at.den) - song.ticks;
   return song;
 }
 

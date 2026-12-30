@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-28)
+Status: current (2026-12-30)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -230,6 +230,10 @@ not tell them apart. Give one another note with `--note`:
 | `--whole-notes N` | The same, for a spec with no meter | 16 whole notes |
 | `--live` | Plays it a block at a time, as an audio callback would. The file is the same | Off |
 | `--capabilities` | Prints what this engine can play, for `groovespec check --engine` | |
+
+The bars of the file are those of the spec's meters, so each entry of an arrangement starts on a bar line in a DAW. Where an entry ends within a bar, its last bar is only as long as what is left: after six bars of 4/4 and a half, a bar of 2/4.
+MIDI can write a bar only in halves, quarters, eighths and so on. Where what is left is no such length, as 2/3 of a whole note is not, the engine takes the shortest bar that holds it, down to 64ths, and leaves a rest at its end. Everything after the rest is that much later, and
+it says so: `entry 2, 'rest', ends with a bar of 43/64 and a rest of 1/192 of a whole note`.
 
 A hit is as loud as its accent level: 120 for the strongest, then 104 and 88, and 72 for a hit with no accent. A lane with `dynamics` is as loud as [its marks say](#a-drum-with-more-than-one-sound).
 

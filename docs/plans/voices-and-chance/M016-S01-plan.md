@@ -9,7 +9,7 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — The last bar of an entry, and its rest
+- [x] Task 1 — The last bar of an entry, and its rest
 - [ ] Task 2 — A marker at each entry
 - [ ] Task 3 — Every MIDI file made again, and the slice closed
 
