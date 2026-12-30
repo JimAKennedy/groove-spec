@@ -10,7 +10,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — `length` and `times`, in both evaluators
-- [ ] Task 2 — The random specs and *Achorripsis*
+- [x] Task 2 — The random specs and *Achorripsis*
 - [ ] Task 3 — The README and the guide teach the plain form first, and the slice closed
 
 ## Definition of Done

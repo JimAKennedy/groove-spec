@@ -7,7 +7,8 @@ and the rest broken by a change or a few.
 The two share no code. The seed is printed first and comes from the clock unless given, so each
 run looks at new specs, and a difference is printed with what makes its spec again. A period or an
 amount of work that is beyond the library's own limit is not a difference (section 4.3 of the
-language design), and such specs are counted and passed over.
+language design), and such specs are counted and passed over. A spec whose entries have `times` is also
+played with each section written as an entry, which must give the same.
 
 Exit status: 0 when every spec agrees, 1 when one does not or the specs were not varied enough
 to mean anything, 2 for wrong use.
@@ -46,7 +47,7 @@ ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], 
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
         "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "again", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid",
-        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic", "moduli", "then", "at", "maxChanges", "to", "grid", "movingKeep")
+        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic", "moduli", "then", "at", "maxChanges", "to", "grid", "movingKeep", "times")
 
 
 def moduli_of(pattern, patterns, depth=0):
@@ -73,7 +74,7 @@ class Writer:
 
     def __init__(self, r):
         self.r = r
-        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 7, 7))
+        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8))
         self.passages = []
         self.patterns = {}  # those written so far
         self.known = None  # the names written so far, while they are being written
@@ -254,7 +255,7 @@ class Writer:
                 return None
             return self.a_chance() if self.chance(50) else [self.a_chance(), self.a_chance()]
 
-        rows = {lane: [cell(entry["passage"], lane) for entry in spec["arrangement"]]
+        rows = {lane: [cell(entry["passage"], lane) for entry in spec["arrangement"] for _ in range(entry.get("times", 1))]
                 for lane in r.sample(self.lanes, r.randint(self.chance(95), len(self.lanes)))}
         return self.shuffled({"again": r.choice(("repeat", "redraw")), "keep": rows})
 
@@ -407,6 +408,14 @@ class Writer:
             else:
                 spec["arrangement"].append(
                     {"passage": name, "pulses": 48 * r.randint(1, 4) + self.chance(5), "of": r.choice(self.lanes)})
+            entry = spec["arrangement"][-1]
+            if self.chance(50 if self.version >= 8 else 0.1):
+                for key in ("bars", "pulses", "of"):
+                    entry.pop(key, None)
+                entry["length"] = r.choice(("3/1", "6/2", "9/4", "3/2", "3/4", "15/4", "13/2" if self.chance(20) else "6/1"))
+            if self.chance(50 if self.version >= 8 else 0.1):
+                entry["times"] = r.choice((1, 2, 2, 3, 4, 7))
+            spec["arrangement"][-1] = self.shuffled(entry)
         if self.chance(60 if self.version >= 7 else 0.2):
             spec["grid"] = self.grid(spec)
         return self.shuffled(spec)
@@ -484,6 +493,17 @@ def question(seed, index):
     return text(spec), None if declaration is None else text(declaration)
 
 
+def written_out(spec):
+    """`spec` as text, with each section an entry of its own, or None where that is how it is."""
+    document = json.loads(spec)
+    entries = document.get("arrangement", [])
+    if not any("times" in entry for entry in entries):
+        return None
+    document["arrangement"] = [{key: value for key, value in entry.items() if key != "times"}
+                               for entry in entries for _ in range(entry.get("times", 1))]
+    return json.dumps(document, ensure_ascii=False).encode("utf-8")
+
+
 def too_long(signum, frame):
     raise TimeoutError
 
@@ -509,6 +529,8 @@ def compared(command, seed, index):
             engine.write_bytes(declaration)
             arguments += ["--engine", str(engine)]
         ran = subprocess.run(arguments, input=spec, capture_output=True)
+        long = written_out(spec) if ran.returncode == 0 else None
+        same = long is None or subprocess.run(arguments, input=long, capture_output=True).stdout == ran.stdout
     if ran.returncode not in (0, 1) or ran.stderr:
         return "failed", "exit status %d: %s" % (ran.returncode, ran.stderr.decode("utf-8", "replace"))
     # The library is asked first, so what is beyond its limits is never given to Python.
@@ -520,6 +542,8 @@ def compared(command, seed, index):
     kind = want["refused"][0]["kind"] if "refused" in want else "performs"
     if ran.returncode != (0 if kind == "performs" else 1):
         return kind, "expected %s, got %s" % (json.dumps(want), ran.stdout.decode("utf-8"))
+    if not same:
+        return kind, "not the same with its sections written out"
     return kind, compare(want, ran.stdout)
 
 
