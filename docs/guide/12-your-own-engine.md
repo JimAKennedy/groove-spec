@@ -21,7 +21,7 @@ It needs C++17 and brings in nothing else. With CMake:
 include(FetchContent)
 FetchContent_Declare(groovespec
   GIT_REPOSITORY https://github.com/JimAKennedy/groove-spec.git
-  GIT_TAG v7.0.0)
+  GIT_TAG v8.0.0)
 FetchContent_MakeAvailable(groovespec)
 ```
 
