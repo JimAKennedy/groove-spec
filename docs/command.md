@@ -235,6 +235,8 @@ The file has a marker at the start of each entry of an arrangement, such as `fie
 MIDI can write a bar only in halves, quarters, eighths and so on. Where what is left is no such length, as 2/3 of a whole note is not, the engine takes the shortest bar that holds it, down to 64ths, and leaves a rest at its end. Everything after the rest is that much later, and
 it says so: `entry 2, 'rest', ends with a bar of 43/64 and a rest of 1/192 of a whole note`.
 
+If the bar lines miss the markers, your DAW may have left the file's time signatures out. [The guide says what to do](guide/08-is-it-right.md#if-the-bars-do-not-line-up-in-your-daw).
+
 A hit is as loud as its accent level: 120 for the strongest, then 104 and 88, and 72 for a hit with no accent. A lane with `dynamics` is as loud as [its marks say](#a-drum-with-more-than-one-sound).
 
 ## A drum with more than one sound

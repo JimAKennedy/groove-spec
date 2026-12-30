@@ -11,18 +11,18 @@ class: gated
 
 - [x] Task 1 — The last bar of an entry, and its rest
 - [x] Task 2 — A marker at each entry
-- [ ] Task 3 — Every MIDI file made again, and the slice closed
+- [x] Task 3 — Every MIDI file made again, and the slice closed
 
 ## Definition of Done
 
-- [ ] Where an entry ends within a bar, the file has a time signature for the short bar, and the meter's own again where the next entry starts
-- [ ] In *Achorripsis* each of the 28 sections is six bars of 4/4 and one of 2/4, and starts on a bar
-- [ ] The file has a marker at the start of every entry, which names its passage and says which playing of it this is
-- [ ] Where MIDI has no time signature for a short bar, the bar is the shortest that MIDI can write and that holds it, a rest fills the difference, and the engine says so and names the entry
-- [ ] `17-akea-scale-and-rest.json`, whose second section left 2/3 of a whole note, ends that section with a rest of its own and a bar of 3/4. It has the 203 notes it had before
-- [ ] A piece whose entries are all whole bars has the time signatures it had before
-- [ ] No note of any case or example changes its length, pitch or velocity, and none changes its time but those after such a rest, which are later by exactly its length
-- [ ] The owner has opened the study's file in Cubase and found its sections by bar and by marker
+- [x] Where an entry ends within a bar, the file has a time signature for the short bar, and the meter's own again where the next entry starts
+- [x] In *Achorripsis* each of the 28 sections is six bars of 4/4 and one of 2/4, and starts on a bar
+- [x] The file has a marker at the start of every entry, which names its passage and says which playing of it this is
+- [x] Where MIDI has no time signature for a short bar, the bar is the shortest that MIDI can write and that holds it, a rest fills the difference, and the engine says so and names the entry
+- [x] `17-akea-scale-and-rest.json`, whose second section left 2/3 of a whole note, ends that section with a rest of its own and a bar of 3/4. It has the 203 notes it had before
+- [x] A piece whose entries are all whole bars has the time signatures it had before
+- [x] No note of any case or example changes its length, pitch or velocity, and none changes its time but those after such a rest, which are later by exactly its length
+- [x] The owner has opened the study's file in Cubase and found its sections by bar and by marker
 
 ## Validation
 

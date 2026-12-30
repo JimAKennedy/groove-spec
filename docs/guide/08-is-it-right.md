@@ -163,6 +163,16 @@ wrote toms-build.mid: 153 notes
 
 [The programs](../command.md) says how to build it, and has every option.
 
+### If the bars do not line up in your DAW
+
+The file also holds the tempo, the time signatures, and a marker where each entry of the arrangement starts. A DAW may leave some of that out when it brings a file into a project that is already open, and keep the project's own tempo and bars.
+The notes and the markers are then still in the right places, but the bar lines are not: a passage of six and a half bars seems to end in the middle of one.
+
+- **Open the file as a new project,** where your DAW can. Then there is no other tempo or time signature to keep.
+- **Or look for a setting about importing MIDI files.** In Cubase it is *Ignore Master Track Events on Merge*, in the preferences under MIDI, MIDI File. Turn it off and import the file again. The project then takes its tempo and bars from the file, so take care with a project that has music in it.
+
+To see whether it worked, look at the tempo, which here is 96, and at whether each marker is on a bar line.
+
 ## In a program
 
 `json` prints the result for another program to read, or why there is none:

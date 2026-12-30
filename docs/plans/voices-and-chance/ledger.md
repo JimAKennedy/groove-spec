@@ -387,24 +387,24 @@ markers of S01. The language does not need them.
 **Validation:** format, doc-discipline, conformance, examples
 **Plan:** M016-S01-plan.md
 **Evidence:** evidence/M016-S01.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] Where an entry ends within a bar, the file has a time signature for the short bar, and the meter's own again where the next entry starts
-- [ ] In *Achorripsis* each of the 28 sections is six bars of 4/4 and one of 2/4, and starts on a bar
-- [ ] The file has a marker at the start of every entry, which names its passage and says which playing of it this is
-- [ ] Where MIDI has no time signature for a short bar, the bar is the shortest that MIDI can write and that holds it, a rest fills the difference, and the engine says so and names the entry
-- [ ] `17-akea-scale-and-rest.json`, whose second section left 2/3 of a whole note, ends that section with a rest of its own and a bar of 3/4. It has the 203 notes it had before
-- [ ] A piece whose entries are all whole bars has the time signatures it had before
-- [ ] No note of any case or example changes its length, pitch or velocity, and none changes its time but those after such a rest, which are later by exactly its length
-- [ ] The owner has opened the study's file in Cubase and found its sections by bar and by marker
+- [x] Where an entry ends within a bar, the file has a time signature for the short bar, and the meter's own again where the next entry starts
+- [x] In *Achorripsis* each of the 28 sections is six bars of 4/4 and one of 2/4, and starts on a bar
+- [x] The file has a marker at the start of every entry, which names its passage and says which playing of it this is
+- [x] Where MIDI has no time signature for a short bar, the bar is the shortest that MIDI can write and that holds it, a rest fills the difference, and the engine says so and names the entry
+- [x] `17-akea-scale-and-rest.json`, whose second section left 2/3 of a whole note, ends that section with a rest of its own and a bar of 3/4. It has the 203 notes it had before
+- [x] A piece whose entries are all whole bars has the time signatures it had before
+- [x] No note of any case or example changes its length, pitch or velocity, and none changes its time but those after such a rest, which are later by exactly its length
+- [x] The owner has opened the study's file in Cubase and found its sections by bar and by marker
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| VC41 | A section that ends within a bar pushes every later bar line off the music. Five studies have one: 02, 07, 16, 17 and 26 | `examples/midi-engine/` | Token `examples`, its test of signatures changed first and seen failing | `open` |
-| VC42 | Sections cannot be found by name in the MIDI file | `examples/midi-engine/` | Token `examples`, markers compared with the arrangement | `open` |
-| VC43 | Every MIDI file in the repository is made again, the 16 studies and the 20 ancient Greek and Byzantine pieces | `examples/` | Token `examples`, which does not read these files today and is widened to compare each file with its spec; the owner's approval, recorded in `M016-decisions.md` | `open` |
+| VC41 | A section that ends within a bar pushes every later bar line off the music. Five studies have one: 02, 07, 16, 17 and 26 | `examples/midi-engine/` | Token `examples`, its test of signatures changed first and seen failing | `done` |
+| VC42 | Sections cannot be found by name in the MIDI file | `examples/midi-engine/` | Token `examples`, markers compared with the arrangement | `done` |
+| VC43 | Every MIDI file in the repository is made again, the 16 studies and the 20 ancient Greek and Byzantine pieces | `examples/` | Token `examples`, which does not read these files today and is widened to compare each file with its spec; the owner's approval, recorded in `M016-decisions.md` | `done` |
 | VC44 | A tempo or another meter that makes a section whole bars. **Accepted:** 13/8 gives the same notes and changes what the source calls a bar, 8 bars at 128 leaves 93 % of notes off the thirty-seconds, and a spec sets no tempo (§10) | — | Put to the owner on 2026-12-30 | `accepted` |
 
 ### Slice M016/S02 — A section has a length of its own
