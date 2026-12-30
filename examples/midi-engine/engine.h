@@ -57,9 +57,25 @@ struct Track {
   std::optional<std::int32_t> origin = {};        // the note at step 0, in semitones from middle C, if it plays notes
 };
 
-struct Meter {
+// From when a file's bars have how many beats, and of what: 4 and 4 for 4/4.
+struct Signature {
   std::int64_t tick;
-  groovespec::EvaluatedMeter meter;
+  int beats, unit;  // `unit` is a power of 2
+};
+
+// An entry of the arrangement, and where it starts.
+struct Section {
+  std::int64_t tick;
+  std::string passage;
+  std::size_t playing, of;  // which playing of its passage it is, from 1, and of how many
+};
+
+// An entry whose last bar is longer than what is left of it, since MIDI has no time signature for that.
+struct Rest {
+  std::size_t entry;  // counted from 1
+  std::string passage;
+  int beats, unit;          // that last bar
+  groovespec::Time lasts;   // how long nothing plays, before the next entry starts
 };
 
 // A spec, read and laid out in time. Nothing in it changes while it plays.
@@ -67,8 +83,11 @@ struct Song {
   groovespec::Performance performance;  // `lines` points into it
   std::vector<Track> tracks;            // a lane each
   std::vector<Line> lines;
-  std::vector<Meter> meters;            // where each entry that has one starts
+  std::vector<Signature> signatures;    // of the meters MIDI can write, where they change
+  std::vector<Section> sections;        // none where it loops
+  std::vector<Rest> rests;
   std::int64_t ticks = 0;               // how long it lasts
+  std::int64_t silence = 0;             // and the rest after that, which fills its last bar
 
   Song() = default;
   Song(Song&&) = default;  // moving keeps what `lines` points at where it is

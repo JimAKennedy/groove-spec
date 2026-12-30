@@ -1,0 +1,16 @@
+{
+  "case": "malformed-entry-times-in-version-7",
+  "description": "and so did playing an entry several times.",
+  "document": {
+    "schemaVersion": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 2}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/arrangement/0/times"}]
+  }
+}

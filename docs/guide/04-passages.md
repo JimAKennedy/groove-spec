@@ -98,8 +98,36 @@ Both passages say `beat`, and each means the beats of its own meter. The bars of
 
 ## Lengths that are not bars
 
-Where there is no meter, or a part does not end on a barline, count in the pulses of a lane instead: `{"passage": "A", "pulses": 40, "of": "kick"}` is forty of the
-kick's pulses. <!-- [verified: Conformance.AllCases] The case is arrangement-pulses-of-another-lane. -->
+A part need not end on a barline. Give its `length` in whole notes, as a fraction, in place of `bars`. <!-- [verified: Conformance.AllCases] The case is entry-length. --> Here a fill lasts half a bar, so the groove comes back
+half a bar sooner than you expect. The key came with version 8 of the language, so write `"schemaVersion": 8`:
+
+<!-- live: half-a-bar -->
+```json
+{"schemaVersion": 8,
+ "ensemble": {"lanes": {
+   "kick": {"pulse": "1/16"},
+   "snare": {"pulse": "1/16"},
+   "toms": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "groove": {"statements": [
+     {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}},
+     {"play": {"lane": "snare", "pattern": {"residue": [8, [4]]}}}]},
+   "fill": {"statements": [
+     {"play": {"lane": "toms", "pattern": {"cells": [3, 3, 2]}}}]}},
+ "arrangement": [
+   {"passage": "groove", "bars": 2},
+   {"passage": "fill", "length": "1/2"},
+   {"passage": "groove", "bars": 2}]}
+```
+
+The grid draws every bar equally wide. Count the pulses in bar 3: there are eight, and not sixteen.
+
+In 4/4 a whole note is one bar, so `"1/2"` is half a bar and `"13/2"` is six and a half. It is always a fraction, even for a whole number: `"6/1"` and not `6`. A length needs no meter, so it also
+serves a piece that has none.
+
+Sometimes a length really is a lane's own: once through its pattern, say, however long that is. Then count its pulses, and say whose they are. `{"passage": "A", "pulses": 40, "of": "bell"}` is forty of the
+bell's pulses. <!-- [verified: Conformance.AllCases] The case is arrangement-pulses-of-another-lane. -->
 
 ## When it is wrong
 
@@ -107,7 +135,7 @@ An entry must end where every lane it plays has a pulse to end on. <!-- [verifie
 
 <!-- live: half-a-pulse refused -->
 ```json
-{"schemaVersion": 2,
+{"schemaVersion": 8,
  "ensemble": {"lanes": {
    "kick": {"pulse": "1/16"},
    "hat": {"pulse": "1/8"}}},
@@ -115,10 +143,10 @@ An entry must end where every lane it plays has a pulse to end on. <!-- [verifie
    "A": {"statements": [
      {"play": {"lane": "kick", "pattern": {"residue": [4, [0]]}}},
      {"play": {"lane": "hat", "pattern": {"residue": [1, [0]]}}}]}},
- "arrangement": [{"passage": "A", "pulses": 15, "of": "kick"}]}
+ "arrangement": [{"passage": "A", "length": "15/16"}]}
 ```
 
-The library says `the passage 'A' lasts 15/16 of a whole note, which is not a whole number of pulses of lane 'hat'`. Any even number will do.
+The library says `the passage 'A' lasts 15/16 of a whole note, which is not a whole number of pulses of lane 'hat'`. `"7/8"` will do, or any other number of eighths.
 
 ## Try it
 

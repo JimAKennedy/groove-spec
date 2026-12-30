@@ -33,7 +33,7 @@ struct Reserved {
   const char* construct;
 };
 
-constexpr std::int64_t kNewestVersion = 7;
+constexpr std::int64_t kNewestVersion = 8;
 // The greatest integer that every JSON tool holds exactly (§3.10).
 constexpr std::int64_t kGreatestSeed = 9007199254740991;
 
@@ -106,7 +106,7 @@ struct Reader {
         {"a statement", "length", 6},   {"a statement", "dynamic", 6},   {"a law", "length", 6},
         {"a law", "dynamic", 6},        {"play", "then", 7},             {"a pitch", "then", 7},
         {"a law", "then", 7},            {"a law", "to", 7},              {"a law", "span", 7},
-        {"the document", "grid", 7}};
+        {"the document", "grid", 7},     {"an entry", "length", 8},       {"an entry", "times", 8}};
     for (const Came& c : kCame)
       if (c.object == object && c.key == key) return c.version;
     return 0;
@@ -1000,17 +1000,32 @@ struct Reader {
   // `metered` holds each declared passage, and whether a meter is in force in it.
   bool entry(const Value& v, const std::string& at, const std::map<std::string, bool>& metered,
              Document& doc) {
-    if (!keys(v, at, {"passage", "bars", "pulses", "of"}, "an entry")) return false;
+    if (!(version >= 8 ? keys(v, at, {"passage", "bars", "pulses", "of", "length", "times"}, "an entry")
+                       : keys(v, at, {"passage", "bars", "pulses", "of"}, "an entry")))
+      return false;
     if (!find(v, "passage")) return fail(v, at, "an entry names a passage");
     const Value* bars = find(v, "bars");
-    if (bars ? find(v, "pulses") || find(v, "of") : !find(v, "pulses") || !find(v, "of"))
-      return fail(v, at, "an entry has either bars, or pulses and of");
+    const bool pulses = find(v, "pulses"), of = find(v, "of"), length = find(v, "length");
+    if (bars || length ? (bars && length) || pulses || of : !pulses || !of)
+      return fail(v, at, version >= 8 ? "an entry has one of bars, length, or pulses and of" : "an entry has either bars, or pulses and of");
     Entry entry;
     entry.at = position(v);
     for (const Member& m : v.members) {
       const std::string where = child(at, m.key);
       if (m.key == "bars" || m.key == "pulses") {
         if (!count(m.value, where, entry.count)) return false;
+        continue;
+      }
+      if (m.key == "times") {
+        if (m.value.type != Value::Type::Integer || m.value.integer < 1)
+          return fail(m.value, where, "times is how often the entry is played, an integer of at least 1");
+        entry.times = m.value.integer;
+        continue;
+      }
+      if (m.key == "length") {
+        if (m.value.type == Value::Type::String) entry.length = detail::parsePulse(m.value.text);
+        if (!entry.length)
+          return fail(m.value, where, "a length is \"p/q\" of a whole note, two integers of at least 1, such as \"13/2\" or \"6/1\"");
         continue;
       }
       const bool isPassage = m.key == "passage";
@@ -1065,6 +1080,15 @@ struct Reader {
     for (const Passage& passage : doc.passages)
       for (const Law& law : passage.laws)
         if (law.kind == Law::Kind::Keep) kept.emplace(passage.name, law.lane);
+    // How many sections there are, up to a number that no row reaches.
+    constexpr std::uint64_t kMost = std::numeric_limits<std::uint64_t>::max();
+    std::uint64_t sections = 0;
+    bool counted = false;
+    for (const Entry& entry : doc.arrangement) {
+      const auto times = static_cast<std::uint64_t>(entry.times);
+      sections = times > kMost - sections ? kMost : sections + times;
+      counted = counted || times > 1;
+    }
     for (const Member& m : v.members) {
       if (m.key == "again") {
         if (!again(m.value, "/grid/again", made.again)) return false;
@@ -1074,18 +1098,24 @@ struct Reader {
       for (const Member& row : m.value.members) {
         const std::string where = child("/grid/keep", row.key);
         if (!declared.count(row.key)) return fail(row.value, where, "undeclared lane: " + row.key);
-        const std::size_t entries = doc.arrangement.size();
-        if (row.value.type != Value::Type::Array || row.value.items.size() != entries)
-          return fail(row.value, where, "a row is an array with a cell for each entry of the arrangement, which has " + std::to_string(entries));
+        if (row.value.type != Value::Type::Array || row.value.items.size() != sections) {
+          const std::string all = sections == kMost ? "too many to give each one" : std::to_string(sections);
+          return fail(row.value, where, counted
+                          ? "a row is an array with a cell for each section of the arrangement, counting an entry with times as that many: " + all
+                          : "a row is an array with a cell for each entry of the arrangement, which has " + all);
+        }
         Grid::Row& into = made.rows.emplace_back();
         into.lane = row.key;
-        into.cells.resize(entries);
-        for (std::size_t i = 0; i < entries; ++i) {
+        into.cells.resize(row.value.items.size());
+        auto entry = doc.arrangement.begin();
+        std::int64_t before = 0;  // sections of `entry` that are done
+        for (std::size_t i = 0; i < into.cells.size(); ++i, ++before) {
+          if (before == entry->times) ++entry, before = 0;
           const std::string at = where + "/" + std::to_string(i);
           if (!cell(row.value.items[i], at, into.cells[i])) return false;
-          if (into.cells[i] && kept.count({doc.arrangement[i].passage, row.key}))
+          if (into.cells[i] && kept.count({entry->passage, row.key}))
             return fail(row.value.items[i], at,
-                        "passage '" + doc.arrangement[i].passage + "' has a law with keep for lane '" + row.key + "' already: use null here, or take the law away");
+                        "passage '" + entry->passage + "' has a law with keep for lane '" + row.key + "' already: use null here, or take the law away");
         }
       }
     }

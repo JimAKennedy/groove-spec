@@ -385,7 +385,11 @@ TEST(CommandPage, TheDensityTableIsTheGrid) {
     if (!d.grid) continue;
     EXPECT_NE(section->text.find(d.grid->again == groovespec::Law::Again::Redraw ? "chosen anew each time" : "the same each time"), std::string::npos) << c.name;
     const auto heads = page.of("tr", page.of("thead", section).at(0));
-    EXPECT_EQ(page.of("th", heads.at(0)).size(), d.arrangement.size() + 1) << c.name;
+    std::vector<std::string> sections;  // the passage of each
+    for (const groovespec::Entry& entry : d.arrangement) sections.insert(sections.end(), static_cast<std::size_t>(entry.times), entry.passage);
+    const auto titles = page.of("th", heads.at(0));
+    ASSERT_EQ(titles.size(), sections.size() + 1) << c.name;
+    for (std::size_t e = 0; e < sections.size(); ++e) EXPECT_EQ(titles[e + 1]->text, std::to_string(e + 1) + " " + sections[e]) << c.name;
     const auto rows = page.of("tr", page.of("tbody", section).at(0));
     ASSERT_EQ(rows.size(), d.grid->rows.size()) << c.name;
     for (std::size_t r = 0; r < rows.size(); ++r) {
@@ -394,7 +398,7 @@ TEST(CommandPage, TheDensityTableIsTheGrid) {
       const auto cells = page.of("td", rows[r]);
       ASSERT_EQ(cells.size(), row.cells.size()) << c.name;
       for (std::size_t e = 0; e < cells.size(); ++e) {
-        const groovespec::Passage& passage = *std::find_if(d.passages.begin(), d.passages.end(), [&](const auto& p) { return p.name == d.arrangement[e].passage; });
+        const groovespec::Passage& passage = *std::find_if(d.passages.begin(), d.passages.end(), [&](const auto& p) { return p.name == sections[e]; });
         const bool plays = std::any_of(passage.plays.begin(), passage.plays.end(), [&](const auto& p) { return p.lane == row.lane; });
         idle += !plays;
         const std::string silent = plays ? "" : "not played here";
@@ -419,6 +423,25 @@ TEST(CommandPage, TheDensityTableIsTheGrid) {
   EXPECT_GT(still, 20u);
   EXPECT_GT(asWritten, 10u);
   EXPECT_GT(idle, 0u);
+}
+
+// An entry with `times` is that many entries, and its page the page of them. The cases come in pairs.
+TEST(CommandPage, AnEntryWithTimesIsThatManyEntries) {
+  const std::string after = "-written-out";
+  std::map<std::string, std::string> texts;
+  for (const auto& c : cases()) texts[c.name] = c.text;
+  std::size_t pairs = 0;
+  for (const auto& [name, text] : texts) {
+    if (name.size() <= after.size() || name.compare(name.size() - after.size(), after.size(), after) != 0) continue;
+    const auto shorter = texts.find(name.substr(0, name.size() - after.size()));
+    if (shorter == texts.end()) continue;
+    ++pairs;
+    EXPECT_EQ(run("page", shorter->second).out, run("page", text).out) << name;
+    EXPECT_EQ(run("show", shorter->second).out, run("show", text).out) << name;
+    EXPECT_EQ(run("json", shorter->second).out, run("json", text).out) << name;
+    EXPECT_EQ(run("needs", shorter->second).out, run("needs", text).out) << name;
+  }
+  EXPECT_GT(pairs, 10u);
 }
 
 // A grid of one lane and `entries` entries, whose chances are `keep`.
@@ -635,12 +658,12 @@ struct Changed {
   std::string before, after;
 };
 
-const std::string kWhole = R"({"schemaVersion": 7, "title": "A title", "comment": "A comment", "seed": 5, "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "beat", "pattern": {"residue": [2, [0]]}}]},
+const std::string kWhole = R"({"schemaVersion": 8, "title": "A title", "comment": "A comment", "seed": 5, "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "beat", "pattern": {"residue": [2, [0]]}}]},
  "ensemble": {"lanes": {"a": {"pulse": "1/8", "stratum": "low", "comment": "Of a", "voices": ["rim", "bell"], "pitch": {"unit": "1/12 octave", "range": [-9, 9], "origin": "C4"}, "lengths": ["1/8", "1/4"], "dynamics": ["mf", "f"]}}},
  "patterns": {"f": {"euclid": [3, 8]}},
  "passages": {"A": {"meter": {"pulse": "1/8", "groups": [3, 5]}, "comment": "Of A", "statements": [{"play": {"lane": "a", "pattern": {"ref": "f"}}}]}, "B": {"statements": []}},
- "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "pulses": 16, "of": "a"}],
- "grid": {"again": "repeat", "keep": {"a": ["1/2", null]}}})";
+ "arrangement": [{"passage": "A", "bars": 2}, {"passage": "A", "pulses": 16, "of": "a"}, {"passage": "B", "length": "3/8"}, {"passage": "B", "bars": 4, "times": 1}],
+ "grid": {"again": "repeat", "keep": {"a": ["1/2", null, null, null]}}})";
 
 const std::vector<Changed>& wholesChanged() {
   static const std::vector<Changed> kChanged = {
@@ -668,6 +691,10 @@ const std::vector<Changed>& wholesChanged() {
       {{"entry.bars"}, R"("bars": 2)", R"("bars": 3)"},
       {{"entry.pulses"}, R"("pulses": 16)", R"("pulses": 24)"},
       {{"entry.of"}, R"("pulses": 16, "of": "a"})", R"("bars": 5})"},  // there is one lane; that the count is of it is in the lengths
+      {{"entry.length"}, R"("length": "3/8")", R"("length": "5/8")"},
+      {{"entry.times"}, R"("times": 1}],
+ "grid": {"again": "repeat", "keep": {"a": ["1/2")", R"("times": 2}],
+ "grid": {"again": "repeat", "keep": {"a": [null, "1/2")"},
       {{"document.grid", "grid.keep"}, R"("grid": {"again": "repeat", "keep": {"a": ["1/2")", R"("grid": {"again": "repeat", "keep": {"a": [["1/2", "1/1"])"},
       {{"grid.again", "grid.again=repeat", "grid.again=redraw"}, R"("again": "repeat")", R"("again": "redraw")"},
   };

@@ -1,0 +1,19 @@
+{
+  "case": "entry-times-grid-length-not-reduced",
+  "description": "The span of a cell of two is the length of one section, reduced.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "rim", "pattern": {"residue": [1, [0]]}}}, {"play": {"lane": "kick", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "length": "10/8", "times": 2}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": [["1/8", "7/8"], ["7/8", "1/8"]]}}
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"rim": {"pulse": "1/16", "period": 1, "onsets": [0], "accented": []}, "kick": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": []}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "5/4", "laws": {"rim": {"keep": "1/8", "to": "7/8", "span": ["0/1", "5/4"], "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 20, "pulses": [2, 3, 4, 5, 7, 12, 18, 19]}}}, {"passage": "A", "start": "5/4", "length": "5/4", "laws": {"rim": {"keep": "7/8", "to": "1/8", "span": ["0/1", "5/4"], "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 20, "pulses": [2, 3, 4, 5, 7, 8]}}}]
+  }
+}

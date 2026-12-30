@@ -10,6 +10,7 @@ the case's document means. Exit status: 0 when all is right, 1 when it is not.
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -211,20 +212,41 @@ def notes_of(sections, given):
     return notes
 
 
-def signatures_of(sections):
-    """[(tick, beats, unit)] of the meters MIDI can write, where they change."""
-    told, last = [], None
-    for _, start, _, meter, *_ in sections:
-        if meter is None:
-            continue
-        pulse = Fraction(meter["pulse"])
-        unit = pulse.denominator
-        if pulse.numerator != 1 or unit & unit - 1 or unit > 128 or meter["bar"] > 255:
-            continue
-        if last != (meter["bar"], unit):
-            last = (meter["bar"], unit)
-            told.append((tick_of(start),) + last)
-    return told
+def last_bar(left, unit):
+    """(beats, unit) of the shortest bar MIDI can write that holds `left`, in the first unit that has it, from `unit` on."""
+    units = [unit * 2**k for k in range(8) if k == 0 or unit * 2**k <= 64]
+    bars = [(math.ceil(left * each), each) for each in units]
+    return min((bar for bar in bars if bar[0] <= 255), key=lambda bar: Fraction(*bar))
+
+
+def laid_out(sections):
+    """What the engine makes of the sections: (the same, each from where the last bar of the one before ends;
+    [(tick, beats, unit)] of the time signatures; [(section from 1, beats, unit, rest in whole notes)] where MIDI cannot
+    write the last bar; the whole notes of rest after the last one)."""
+    moved, told, rests, at, rest = [], [], [], Fraction(0), Fraction(0)
+
+    def tell(time, *signature):
+        if not told or told[-1][1:] != signature:
+            told.append((tick_of(time), *signature))
+
+    for number, (lanes, _, length, meter, *more) in enumerate(sections, 1):
+        moved.append((lanes, at, length, meter, *more))
+        rest = Fraction(0)
+        pulse = Fraction(meter["pulse"]) if meter else None
+        unit = pulse.denominator if meter else 0
+        if meter and pulse.numerator == 1 and not unit & unit - 1 and unit <= 128 and meter["bar"] <= 255:
+            bar = Fraction(meter["bar"], unit)
+            left = length % bar
+            if length >= bar:
+                tell(at, meter["bar"], unit)
+            if left:
+                last = last_bar(left, unit)
+                tell(at + length - left, *last)
+                rest = Fraction(*last) - left
+                if rest:
+                    rests.append((number, *last, rest))
+        at += length + rest
+    return moved, told, rests, rest
 
 
 # --- The checks ------------------------------------------------------------
@@ -232,6 +254,111 @@ def signatures_of(sections):
 
 def run(command, *arguments):
     return subprocess.run([command, *map(str, arguments)], capture_output=True, timeout=120)
+
+
+def check_bars(meta, end, sections, signed, silence):
+    """That the file has the bars it should and lasts as long. The tick at which the music ends."""
+    signatures = [(tick, data[0], 2 ** data[1]) for tick, data in meta.get(0x58, [])]
+    require(signatures == signed, "signatures %s, expected %s" % (signatures, signed))
+    over = sections[-1][1] + sections[-1][2]
+    require(end == tick_of(over + silence), "ends at %d" % end)
+    return tick_of(over)
+
+
+RESTS = re.compile(r"entry (\d+), '[^']+', ends with a bar of (\d+)/(\d+) and a rest of (\d+/\d+) of a whole note")
+
+
+def told_of(said):
+    """What the engine says of rests, as `laid_out` gives them."""
+    return [(int(n), int(beats), int(unit), Fraction(rest)) for n, beats, unit, rest in RESTS.findall(said)]
+
+
+def check_last_bars(engine, scratch):
+    """Entries that end within a bar, by hand: what the engine writes, and that it moves nothing but what follows a rest."""
+    spec, out = scratch / "bars.json", scratch / "bars.mid"
+
+    def written(meter, *lengths):
+        """Each length as (pulses, pulse). The signatures, what is said of rests, the ticks of the hits, and the end."""
+        lanes = {"p%d" % i: {"pulse": pulse} for i, (_, pulse) in enumerate(lengths)}
+        spec.write_text(json.dumps({
+            "schemaVersion": 2, "meter": meter, "ensemble": {"lanes": lanes},
+            "passages": {"on_" + name: {"statements": [{"play": {"lane": name, "pattern": {"residue": [1, [0]]}}}]}
+                         for name in lanes},
+            "arrangement": [{"passage": "on_" + name, "pulses": pulses, "of": name}
+                            for name, (pulses, _) in zip(lanes, lengths)]}))
+        ran = run(engine, spec, out)
+        require(ran.returncode == 0, "%s: %s" % (lengths, ran))
+        (_, _, meta, end), *tracks = read_midi(out.read_bytes())
+        return ([(tick, data[0], 2 ** data[1]) for tick, data in meta[0x58]], told_of(ran.stdout.decode()),
+                [[tick for tick, *_ in notes] for _, notes, *_ in tracks], end)
+
+    whole = TICKS
+    signed, rests, _, end = written("4/4", (3, "1/2"), (15, "1/8"), (1, "1/2"), (1, "1/1"))
+    require(signed == [(0, 4, 4), (whole, 2, 4), (3 * whole // 2, 4, 4), (5 * whole // 2, 7, 8),
+                       (27 * whole // 8, 2, 4), (31 * whole // 8, 4, 4)], "bars that MIDI can write: %s" % signed)
+    require(rests == [] and end == 39 * whole // 8, "rests that nothing needs: %s, %d" % (rests, end))
+    # 2/3 is no bar of MIDI's: 43/64 is, with a rest of 1/192, which is 20 ticks. The first has a whole bar before it.
+    signed, rests, hits, end = written("4/4", (5, "1/3"), (1, "1/1"), (2, "1/3"))
+    require(signed == [(0, 4, 4), (whole, 43, 64), (whole + 2580, 4, 4), (2 * whole + 2580, 43, 64)], "a rest: %s" % signed)
+    require(rests == [(1, 43, 64, Fraction(1, 192)), (3, 43, 64, Fraction(1, 192))], "rests told: %s" % rests)
+    require(hits == [[0, 1280, 2560, 3840, 5120], [whole + 2580], [2 * whole + 2580, 2 * whole + 3860]], "hits: %s" % hits)
+    require(end == 2 * whole + 2 * 2580, "a rest at the end: %d" % end)
+    # A bar has at most 255 beats, so what is left may have a unit that says it, and still not be written.
+    signed, rests, _, _ = written({"pulse": "1/1", "groups": [6]}, (321, "1/64"), (1, "6/1"))
+    require(signed == [(0, 161, 32), (whole * 161 // 32, 6, 1)], "too many beats: %s" % signed)
+    require(rests == [(1, 161, 32, Fraction(1, 64))], "too many beats: %s" % rests)
+    # What fills a whole bar is one.
+    signed, rests, _, _ = written("4/4", (2, "1/1"), (127, "3/381"))
+    require((signed, rests) == ([(0, 4, 4)], []), "whole bars: %s, %s" % (signed, rests))
+    signed, rests, _, _ = written("4/4", (199, "1/200"), (1, "1/1"))
+    require((signed, rests) == ([(0, 4, 4)], [(1, 4, 4, Fraction(1, 200))]), "a rest up to the bar: %s, %s" % (signed, rests))
+
+
+# What is left of a bar after so many of Akea's triplet eighths, and what the engine makes of it: a bar, and a rest.
+AKEA_LEFT = {37: (3, 32, "1/96"), 38: (11, 64, "1/192"), 39: (1, 4, 0), 40: (11, 32, "1/96"), 41: (27, 64, "1/192"), 42: (2, 4, 0),
+             43: (19, 32, "1/96"), 44: (43, 64, "1/192"), 45: (3, 4, 0), 46: (27, 32, "1/96"), 47: (59, 64, "1/192"), 48: None}
+
+
+def check_akea(engine, scratch):
+    """The study of Akea without the rest that its spec has. Its strings then walk 44 notes of 1/12, which leave 2/3 of a
+    whole note, and here they walk every number that fills the fourth bar. What follows must start on a bar, and be what it is."""
+    study = ROOT / "examples/xenakis-studies/17-akea-scale-and-rest.json"
+    _, *asked = read_midi(study.with_suffix(".mid").read_bytes())
+    second, whole = 37 * TICKS // 16, TICKS
+    third = second + 15 * whole // 4  # where the file beside the spec has it
+
+    def one(count):
+        document = json.loads(study.read_bytes())
+        entry, (play, _) = document["arrangement"][1], document["passages"]["rest"]["statements"]
+        require((entry["length"], play["play"]["lane"]) == ("15/4", "strings"), "the study is not as this test knows it")
+        entry["length"], play["play"]["pattern"] = "%d/12" % count, {"residue": [1, [0]]}
+        spec, out = scratch / ("akea-%d.json" % count), scratch / ("akea-%d.mid" % count)
+        spec.write_text(json.dumps(document))
+        ran = run(engine, spec, out)
+        require(ran.returncode == 0, "akea, %d: %s" % (count, ran))
+        (_, _, meta, _), *tracks = read_midi(out.read_bytes())
+        *bar, rest = AKEA_LEFT[count] or (4, 4, 0)
+        start = second + tick_of(3 + Fraction(*bar))
+        signed = [(0, 4, 4), (2 * whole, 5, 16), (second, 4, 4)]
+        signed += [(second + 3 * whole, *bar), (start, 4, 4)] if AKEA_LEFT[count] else []
+        signed += [(start + 6 * whole, 15, 16), (start + 111 * whole // 16, 4, 4)]
+        signatures = [(tick, data[0], 2 ** data[1]) for tick, data in meta[0x58]]
+        require(signatures == signed, "akea, %d: signatures %s, expected %s" % (count, signatures, signed))
+        require(told_of(ran.stdout.decode()) == ([(2, *bar, Fraction(rest))] if rest else []), "akea, %d: %s" % (count, ran))
+        markers = [tick for tick, _ in meta[6]]
+        require(markers == [0, second, start, start + 6 * whole, start + 111 * whole // 16], "akea, %d: %s" % (count, markers))
+        for (name, notes, *_), (_, before, *_) in zip(tracks, asked, strict=True):
+            walked = [note for note in notes if second <= note[0] < start]
+            require([note[0] for note in walked] == [second + whole * i // 12 for i in range(count if name == "strings" else 0)],
+                    "akea, %d: the walk of %s" % (count, name))
+            require(walked[:44] == [note for note in before if second <= note[0] < third][:count], "akea, %d: notes of the walk" % count)
+            require([note for note in notes if note[0] < second] == [note for note in before if note[0] < second],
+                    "akea, %d: before the walk" % count)
+            require([(tick - start, *more) for tick, *more in notes if tick >= start]
+                    == [(tick - third, *more) for tick, *more in before if tick >= third], "akea, %d: after the walk" % count)
+
+    with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
+        list(pool.map(one, AKEA_LEFT))
 
 
 def check_case(engine, declaration, case, scratch):
@@ -251,11 +378,20 @@ def check_case(engine, declaration, case, scratch):
         require(ran.returncode == 1 and ran.stderr and not out.exists(), "not refused: %s" % ran)
         return "refused" if sections is None else "beyond"
     require(ran.returncode == 0 and not ran.stderr, "refused: %s" % ran)
+    said = ran.stdout.decode()
     ran = run(engine, spec, live, *options, "--live")
     require(ran.returncode == 0, "refused live: %s" % ran)
     require(out.read_bytes() == live.read_bytes(), "ahead and live differ")
 
     (_, none, meta, end), *tracks = read_midi(out.read_bytes())
+    sections, signed, rests, silence = laid_out(sections)
+    end = check_bars(meta, end, sections, signed, silence)
+    require(told_of(said) == rests, "rests %s, expected %s" % (told_of(said), rests))
+    markers = [(tick, data.decode()) for tick, data in meta.get(6, [])]
+    names = [entry["passage"] for entry in result.get("arrangement", [])]
+    marked = [(tick_of(at), "%s %d of %d" % (name, names[: i + 1].count(name), names.count(name)))
+              for i, (name, (_, at, *_)) in enumerate(zip(names, sections))]
+    require(markers == marked, "markers %s, expected %s" % (markers, marked))
     want = notes_of(sections, given)
     require(not none, "notes on the first track")
     require([t[0] for t in tracks] == list(want), "tracks %s" % [t[0] for t in tracks[1:]])
@@ -276,9 +412,6 @@ def check_case(engine, declaration, case, scratch):
             require(stops == until, "%s: %s ends at %s, expected %d" % (name, sound, stops, until))
         require(not guessed or len({number for _, number, _ in notes}) <= 1, "%s has several notes" % name)
     require(meta[0x51] == [(0, (500000).to_bytes(3, "big"))], "tempo %s" % meta[0x51])
-    signatures = [(tick, data[0], 2 ** data[1]) for tick, data in meta.get(0x58, [])]
-    require(signatures == signatures_of(sections), "signatures %s" % signatures)
-    require(end == tick_of(sections[-1][1] + sections[-1][2]), "ends at %d" % end)
     changes = any(Fraction(change["at"]) < length for lanes, _, length, *_ in sections
                   for lane in lanes.values() for change in lane.get("then", []))
     return "thinned" if any(laws for *_, laws in sections) else "changed" if changes else "played"
@@ -608,6 +741,8 @@ def main():
         try:
             check_options(engine, scratch)
             check_again(engine, scratch)
+            check_last_bars(engine, scratch)
+            check_akea(engine, scratch)
             check_drums(drums, scratch)
         except Wrong as error:
             wrong.append("FAIL options: %s" % error)

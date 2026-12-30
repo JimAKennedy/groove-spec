@@ -59,6 +59,16 @@ BEYOND_SCHEMA = {
 # the rule is one the schema cannot see. Each must pass the schema, so this list cannot
 # go stale.
 CASES_BEYOND_SCHEMA = {
+    "malformed-grid-row-beside-a-great-times.json": "a reference between parts of the document",
+    "malformed-grid-row-beside-times-beyond-64-bits.json": "a reference between parts of the document",
+    "malformed-entry-length-beyond-64-bits.json": "an integer beyond 64 bits",
+    "malformed-entry-bars-without-a-meter-with-times.json": "whether a meter is in force",
+    "malformed-entry-after-one-with-times.json": "a reference between parts of the document",
+    "malformed-grid-row-of-entries.json": "a reference between parts of the document",
+    "malformed-grid-row-one-short-of-the-sections.json": "a reference between parts of the document",
+    "malformed-grid-row-one-past-the-sections.json": "a reference between parts of the document",
+    "malformed-grid-cell-beside-a-law-in-a-later-section.json": "a reference between parts of the document",
+    "malformed-grid-cell-in-a-later-section.json": "a comparison of two values",
     "malformed-grid-cell-beside-a-law-of-some-hits.json": "a reference between parts of the document",
     "malformed-grid-moving-cell-beside-a-moving-law.json": "a reference between parts of the document",
     "malformed-grid-bad-cell-before-an-undeclared-lane.json": "a comparison of two values",

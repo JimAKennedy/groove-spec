@@ -1,0 +1,22 @@
+{
+  "case": "entry-times-redraw-among-others",
+  "description": "The playings are counted through every entry of the passage, and those of another do not count.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "a", "keep": "1/2", "again": "redraw"}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "b", "keep": "2/3", "again": "redraw"}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1},
+      {"passage": "B", "bars": 1, "times": 2},
+      {"passage": "A", "length": "3/2", "times": 2},
+      {"passage": "B", "bars": 1},
+      {"passage": "A", "bars": 1, "times": 2}
+    ]
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"a": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": [], "laws": [{"keep": "1/2", "again": "redraw", "key": "6f579696115b0f15"}]}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}, "B": {"lanes": {"b": {"pulse": "1/4", "period": 1, "onsets": [0], "accented": [], "laws": [{"keep": "2/3", "again": "redraw", "key": "2357dd03b229862d"}]}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1", "playing": 0, "sounds": {"a": {"from": 0, "to": 8, "pulses": [0, 2, 3, 5, 7]}}}, {"passage": "B", "start": "1/1", "length": "1/1", "playing": 0, "sounds": {"b": {"from": 0, "to": 4, "pulses": [1]}}}, {"passage": "B", "start": "2/1", "length": "1/1", "playing": 1, "sounds": {"b": {"from": 0, "to": 4, "pulses": [1, 2, 3]}}}, {"passage": "A", "start": "3/1", "length": "3/2", "playing": 1, "sounds": {"a": {"from": 0, "to": 12, "pulses": [0, 3, 4, 5, 8, 9, 10, 11]}}}, {"passage": "A", "start": "9/2", "length": "3/2", "playing": 2, "sounds": {"a": {"from": 0, "to": 12, "pulses": [0, 1, 2, 3, 6, 8, 10, 11]}}}, {"passage": "B", "start": "6/1", "length": "1/1", "playing": 2, "sounds": {"b": {"from": 0, "to": 4, "pulses": [1, 2, 3]}}}, {"passage": "A", "start": "7/1", "length": "1/1", "playing": 3, "sounds": {"a": {"from": 0, "to": 8, "pulses": [1, 2, 5, 6, 7]}}}, {"passage": "A", "start": "8/1", "length": "1/1", "playing": 4, "sounds": {"a": {"from": 0, "to": 8, "pulses": [0, 3, 7]}}}]
+  }
+}

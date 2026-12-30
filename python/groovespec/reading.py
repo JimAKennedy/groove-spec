@@ -5,6 +5,8 @@ read_document(text) returns a Document, or a list of refusals: one malformed
 refusal alone, or every unsupported construct in text order.
 """
 
+from itertools import islice
+
 from .jsontext import TextFault, fits_int64, parse
 
 OPERATORS = (
@@ -44,7 +46,7 @@ MARKS = ("ppp", "pp", "p", "mp", "mf", "f", "ff", "fff")
 # What a law in a passage does when the passage plays again.
 AGAIN = ("repeat", "redraw")
 MAX_EXPRESSION_LEVEL = 4
-NEWEST_VERSION = 7
+NEWEST_VERSION = 8
 GREATEST_SEED = 9007199254740991
 GREATEST_CHANCE_DENOMINATOR = 2147483647
 GREATEST_WEIGHT = 2147483647  # of one weight, and of a law's together
@@ -260,15 +262,19 @@ class Passage:
 
 
 class Entry:
-    """An entry of the arrangement: passage is a passage's name, count a number of
-    pulses of the lane named by of, or of bars when of is None."""
+    """An entry of the arrangement as it is written (section 3.7): passage is a passage's name;
+    length is its length in whole notes, (p, q) reduced, or None, and then count is a number of
+    pulses of the lane named by of, or of bars when of is None; and times is how many sections
+    it is."""
 
-    __slots__ = ("passage", "count", "of")
+    __slots__ = ("passage", "count", "of", "length", "times")
 
-    def __init__(self, passage, count, of):
+    def __init__(self, passage, count, of, length, times):
         self.passage = passage
         self.count = count
         self.of = of
+        self.length = length
+        self.times = times
 
 
 class Lane:
@@ -298,8 +304,8 @@ class Lane:
 
 
 class Grid:
-    """The chances of lanes in the entries of the arrangement (section 3.10): again, one of AGAIN,
-    and rows, {lane: [cell]}, a cell for each entry: None, or (keep, to), each (p, q) reduced, to
+    """The chances of lanes in the sections of the arrangement (section 3.10): again, one of AGAIN,
+    and rows, {lane: [cell]}, a cell for each section: None, or (keep, to), each (p, q) reduced, to
     None where the chance does not move."""
 
     __slots__ = ("again", "rows")
@@ -1155,25 +1161,35 @@ class _DocumentReader:
         """meter is the document's, or None."""
         if entry.kind != "object":
             raise _Malformed(entry)
+        allowed = ("passage", "bars", "pulses", "of")
+        allowed += ("length", "times") if self.version >= 8 else ()
         for key, value in entry.value:
-            if key not in ("passage", "bars", "pulses", "of"):
+            if key not in allowed:
                 raise _Malformed(value)
-        keys = set(entry.keys())
-        if keys not in ({"passage", "bars"}, {"passage", "pulses", "of"}):
+        keys = set(entry.keys()) - {"times"}
+        ways = ({"passage", "bars"}, {"passage", "pulses", "of"}, {"passage", "length"})
+        if keys not in ways:
             raise _Malformed(entry)
-        passage = count = of = None
+        passage = count = of = length = None
+        times = 1
         for key, value in entry.value:
             if key == "passage":
                 passage = self._declared(value, passages)
             elif key == "of":
                 of = self._declared(value, lanes)
+            elif key == "length":
+                length = self._pulse(value)
             else:
-                count = self._integer(value)
-                if count < 1:
+                number = self._integer(value)
+                if number < 1:
                     raise _Malformed(value)
-        if of is None and meter is None and passages[passage].meter is None:
+                if key == "times":
+                    times = number
+                else:
+                    count = number
+        if "bars" in keys and meter is None and passages[passage].meter is None:
             raise _Malformed(entry.member("bars"))
-        return Entry(passage, count, of)
+        return Entry(passage, count, of, length, times)
 
     def _grid(self, grid, lanes, passages, arrangement, has_seed):
         """arrangement is None in a document with statements, which can have no grid."""
@@ -1186,6 +1202,8 @@ class _DocumentReader:
             raise _Malformed(grid)
         again = None
         rows = {}
+        # A short text can give a great many sections, so they are counted and not listed.
+        sections = sum(entry.times for entry in arrangement)
         for key, value in grid.value:
             if key == "again":
                 again = self._declared(value, AGAIN)
@@ -1195,15 +1213,16 @@ class _DocumentReader:
             for lane, row in value.value:
                 if lane not in lanes:
                     raise _Malformed(row)
-                cells = self._array(row, len(arrangement))
+                cells = iter(self._array(row, sections))
                 rows[lane] = [
                     self._cell(cell, lane, passages[entry.passage])
-                    for cell, entry in zip(cells, arrangement)
+                    for entry in arrangement
+                    for cell in islice(cells, entry.times)
                 ]
         return Grid(again, rows)
 
     def _cell(self, cell, lane, passage):
-        """What a grid gives a lane in an entry that names the passage: see Grid."""
+        """What a grid gives a lane in a section that plays the passage: see Grid."""
         if cell.kind == "null":
             return None
         if cell.kind == "array":

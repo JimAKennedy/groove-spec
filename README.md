@@ -305,10 +305,40 @@ In sixteenths, the three entries start at pulses 0, 128 and 320.
 - Each entry counts from its own start, so A begins again from its first pulse the
   second time.
 - A passage may have a `meter` of its own, which replaces the document's in it.
-- Where there is no meter, or a part is not a whole number of bars, count the length in
-  a lane's pulses instead: `{"passage": "A", "pulses": 40, "of": "kick"}`.
 - An entry must last a whole number of pulses of every lane its passage plays. If it
   does not, the spec is refused, and the refusal names the passage and the lane.
+
+A part need not be a whole number of bars, and it may play several times in a row. From version 8 an entry
+can give its `length` in whole notes, and say how many `times` it plays:
+
+<!-- case: readme-25 document -->
+```json
+{"schemaVersion": 8,
+ "ensemble": {"lanes": {"kick": {"pulse": "1/16"}, "toms": {"pulse": "1/16"}}},
+ "meter": "4/4",
+ "passages": {
+   "A": {"statements": [{"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}}}]},
+   "fill": {"statements": [{"play": {"lane": "toms", "pattern": {"cells": [3, 3, 2]}}}]}},
+ "arrangement": [{"passage": "A", "length": "13/2"}, {"passage": "fill", "length": "1/2", "times": 2}]}
+```
+
+Here that is six and a half bars of the kick, and then half a bar of the toms, twice. `times` is short for writing the entry out so many times, and the
+result has each playing for itself:
+
+<!-- case: readme-25 expect -->
+```json
+{"passages": {
+   "A": {"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}},
+         "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}},
+   "fill": {"lanes": {"toms": {"pulse": "1/16", "period": 8, "onsets": [0, 3, 6], "accented": []}},
+            "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+ "arrangement": [{"passage": "A", "start": "0/1", "length": "13/2"},
+                 {"passage": "fill", "start": "13/2", "length": "1/2"},
+                 {"passage": "fill", "start": "7/1", "length": "1/2"}]}
+```
+
+- A length is always a fraction, so six whole notes are `"6/1"`. It needs no meter.
+- Where a length is a lane's own, such as once through its pattern, count its pulses: `{"passage": "A", "pulses": 40, "of": "kick"}`.
 
 ### Break
 
@@ -445,7 +475,7 @@ root, in a lane and in a passage. They are for whoever reads it, and change noth
 {"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
 ```
 
-Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 7 at most.
+Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 8 at most.
 
 ### Voices
 
@@ -1059,7 +1089,7 @@ The result gives each entry its own `laws`, and the lanes of the passage as they
 - Each cell is a law. The second entry sounds as if its passage held `{"law": {"lane": "rim", "keep": "1/16", "to": "1/1", "span": [0, 2], "again": "redraw"}}`.
 - `again` is said once, for every cell. With `"repeat"`, two entries of one passage with the same cell play the same hits.
 - A grid never adds a hit. Write each lane as full as it ever gets, and let the grid thin it. A hit left out still takes its turn in a `cycle`, so those that are left keep their notes.
-- Every row has as many cells as the arrangement has entries. A lane you leave out plays as its passages have it.
+- Every row has a cell for each section. An entry with `times` is as many sections, so a row beside `{"passage": "A", "length": "13/2", "times": 28}` has 28 cells. A lane you leave out plays as its passages have it.
 - A lane has either a cell or a `keep` law of its own in a passage, not both. So if a passage has such a law, the lane's cell is `null` in every entry of that passage. Laws for its voices or its notes, and everything else, go on as they are.
 - The entries can name different passages, so each section can have its own rhythms and scales as well as its own densities.
 - A `span` needs a meter, and a grid does not. Both need a `seed`.

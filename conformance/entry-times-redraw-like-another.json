@@ -1,0 +1,19 @@
+{
+  "case": "entry-times-redraw-like-another",
+  "description": "A law that draws as in another passage counts the playings of its own.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/8"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "a", "keep": "1/2", "again": "redraw"}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "b", "keep": "1/2", "again": "redraw", "like": "A"}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 2},
+      {"passage": "B", "bars": 1, "times": 3}
+    ]
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"a": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": [], "laws": [{"keep": "1/2", "again": "redraw", "key": "6f579696115b0f15"}]}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}, "B": {"lanes": {"b": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": [], "laws": [{"keep": "1/2", "again": "redraw", "key": "d36c247b2831728e"}]}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1", "playing": 0, "sounds": {"a": {"from": 0, "to": 8, "pulses": [0, 2, 3, 5, 7]}}}, {"passage": "A", "start": "1/1", "length": "1/1", "playing": 1, "sounds": {"a": {"from": 0, "to": 8, "pulses": [0, 3, 4, 5]}}}, {"passage": "B", "start": "2/1", "length": "1/1", "playing": 0, "sounds": {"b": {"from": 0, "to": 8, "pulses": [2, 3, 4, 5, 6]}}}, {"passage": "B", "start": "3/1", "length": "1/1", "playing": 1, "sounds": {"b": {"from": 0, "to": 8, "pulses": [0, 1, 3, 4, 5, 6, 7]}}}, {"passage": "B", "start": "4/1", "length": "1/1", "playing": 2, "sounds": {"b": {"from": 0, "to": 8, "pulses": [0, 2, 5]}}}]
+  }
+}

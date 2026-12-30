@@ -1,0 +1,16 @@
+{
+  "case": "entry-length-without-a-meter",
+  "description": "A length in whole notes needs no meter.",
+  "document": {
+    "schemaVersion": 8,
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "length": "3/4"}
+    ]
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"a": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": []}}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "3/4"}]
+  }
+}

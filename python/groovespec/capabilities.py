@@ -292,7 +292,11 @@ def check(document, evaluator, performed, declaration):
         if declaration.arrangement:
             held = (
                 ("passages", len(document.passages), declaration.max_passages),
-                ("entries", len(document.arrangement), declaration.max_entries),
+                (
+                    "entries",
+                    sum(entry.times for entry in document.arrangement),
+                    declaration.max_entries,
+                ),
             )
             for unsupported, needs, limit in held:
                 if limit is not None and needs > limit:

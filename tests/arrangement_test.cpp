@@ -6,8 +6,10 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -216,6 +218,69 @@ TEST(Arrangement, RefusalsSayWhere) {
     ASSERT_EQ(both.size(), 2u);
     EXPECT_EQ(both[0].reason, "the document has an arrangement, which this engine does not support");
     EXPECT_EQ(both[1].reason, "in passage 'A', lane 'a' has accents, which this engine does not support");
+}
+
+// A short text can ask for any number of sections. Nothing is laid out before they are counted.
+TEST(Arrangement, TimesAreCountedBeforeAnythingIsLaidOut) {
+    const auto spec = [](const std::string& times, const std::string& grid = "") {
+        return R"({"schemaVersion": 8, "seed": 1, "ensemble": {"lanes": {"a": {"pulse": "1/16"}}},
+                   "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}},
+                   "arrangement": [{"passage": "A", "length": "1/1"}, {"passage": "A", "length": "1/1", "times": )" + times + "}]" + grid + "}";
+    };
+    const auto start = std::chrono::steady_clock::now();
+    for (const char* times : {"70000", "1000000000", "9223372036854775807"}) {
+        const Refusal r = refusal(perform(spec(times)));
+        EXPECT_EQ(r.kind, "too-much-work") << times;
+        EXPECT_EQ(r.pointer, std::optional<std::string>("/arrangement/1")) << times;
+        // A row is compared with their number, which no row reaches.
+        const Refusal row = refusal(perform(spec(times, R"(, "grid": {"again": "repeat", "keep": {"a": ["1/2", "1/2"]}})")));
+        EXPECT_EQ(row.kind, "malformed") << times;
+        EXPECT_EQ(row.pointer, std::optional<std::string>("/grid/keep/a")) << times;
+    }
+    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(5));
+    const auto many = perform(spec("60000"));
+    ASSERT_EQ(performed(many).arrangement.size(), 60001u);
+    EXPECT_EQ(performed(many).arrangement.back().start, (Time{60000, 1}));
+    EXPECT_EQ(performed(many).arrangement.back().playing, 60000);
+    // Where the last of them ends may be beyond 64 bits though the first is not.
+    std::string late = spec("4");
+    late.replace(late.rfind("1/1"), 3, "4611686018427387904/1");
+    EXPECT_EQ(refusal(perform(late)).kind, "period-too-long");
+    EXPECT_EQ(refusal(perform(late)).pointer, std::optional<std::string>("/arrangement/1"));
+}
+
+TEST(Arrangement, LengthsAndTimesOfADocumentBuiltInCode) {
+    Document d;
+    d.lanes = {Lane{"a", Pulse{1, 16}, {}}};
+    d.passages.push_back(Passage{"A", {}, {}});
+    Entry entry;
+    entry.passage = "A";
+    entry.length = Pulse{26, 4};
+    entry.times = 2;
+    d.arrangement = {entry};
+    EXPECT_TRUE(std::holds_alternative<std::vector<Missing>>(check(d, Capabilities{})));
+    for (const auto& [length, times] : {std::pair{Pulse{0, 1}, 1}, std::pair{Pulse{1, 0}, 1}, std::pair{Pulse{-1, 2}, 1}, std::pair{Pulse{1, 2}, 0}, std::pair{Pulse{1, 2}, -1}}) {
+        d.arrangement[0].length = length;
+        d.arrangement[0].times = times;
+        const auto r = check(d, Capabilities{});
+        ASSERT_TRUE(std::holds_alternative<Error>(r)) << length.num << "/" << length.den << " " << times;
+        EXPECT_EQ(std::get<Error>(r).kind, Error::Kind::InvalidArgument);
+    }
+}
+
+TEST(Arrangement, WhatIsWrongWithALengthOrTimesInWords) {
+    const auto reason = [](const std::string& version, const std::string& entry, const std::string& grid = "") {
+        return refusal(perform(R"({"schemaVersion": )" + version + R"(, "seed": 1, "meter": "4/4", "ensemble": {"lanes": {"a": {"pulse": "1/16"}}}, "passages": {"A": {"statements": []}},
+            "arrangement": [{"passage": "A", )" + entry + "}]" + grid + "}")).reason;
+    };
+    EXPECT_EQ(reason("7", R"("length": "1/2")"), "length needs schemaVersion 8");
+    EXPECT_EQ(reason("7", R"("bars": 1, "times": 2)"), "times needs schemaVersion 8");
+    EXPECT_EQ(reason("7", R"("pulses": 1)"), "an entry has either bars, or pulses and of");
+    EXPECT_EQ(reason("8", R"("pulses": 1)"), "an entry has one of bars, length, or pulses and of");
+    EXPECT_EQ(reason("8", R"("length": 6)"), "a length is \"p/q\" of a whole note, two integers of at least 1, such as \"13/2\" or \"6/1\"");
+    EXPECT_EQ(reason("8", R"("bars": 1, "times": 0)"), "times is how often the entry is played, an integer of at least 1");
+    EXPECT_EQ(reason("8", R"("bars": 1, "times": 3)", R"(, "grid": {"again": "repeat", "keep": {"a": ["1/2"]}})"),
+              "a row is an array with a cell for each section of the arrangement, counting an entry with times as that many: 3");
 }
 
 TEST(Arrangement, TimeArithmetic) {

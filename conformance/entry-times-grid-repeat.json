@@ -1,0 +1,19 @@
+{
+  "case": "entry-times-grid-repeat",
+  "description": "Two sections with the same cell play the same with `repeat`.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"rim": {"pulse": "1/16"}, "kick": {"pulse": "1/8"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "rim", "pattern": {"residue": [1, [0]]}}}, {"play": {"lane": "kick", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 3}
+    ],
+    "grid": {"again": "repeat", "keep": {"rim": ["1/2", "1/2", "1/4"]}}
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"rim": {"pulse": "1/16", "period": 1, "onsets": [0], "accented": []}, "kick": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": []}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "1/1", "laws": {"rim": {"keep": "1/2", "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [2, 3, 4, 5, 7, 8, 12]}}}, {"passage": "A", "start": "1/1", "length": "1/1", "laws": {"rim": {"keep": "1/2", "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [2, 3, 4, 5, 7, 8, 12]}}}, {"passage": "A", "start": "2/1", "length": "1/1", "laws": {"rim": {"keep": "1/4", "again": "repeat", "key": "b2b059944d5edee4"}}, "sounds": {"rim": {"from": 0, "to": 16, "pulses": [2, 3, 4]}}}]
+  }
+}

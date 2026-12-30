@@ -42,7 +42,7 @@ using groovespec::testing::member;
 using groovespec::testing::toText;
 using groovespec::testing::writeString;
 
-std::size_t casesRaised = 0;  // how many were performed again at version 7
+std::size_t casesRaised = 0;  // how many were performed again at version 8
 
 std::filesystem::path conformanceDir() {
   return std::filesystem::path(GROOVESPEC_SOURCE_DIR) / "conformance";
@@ -796,17 +796,17 @@ std::string runCase(const std::string& file, const json::Value& c, const std::st
   }
 
   const std::string difference = compareResult(file, expect, groovespec::perform(text, caps));
-  // What is refused at version 3 to 6 is refused at 7, but for the cases named as what 7 allows.
+  // What is refused at version 3 to 7 is refused at 8, but for the cases named as what 8 allows.
   const auto endsIn = [&](const std::string& end) {
     return file.size() > end.size() && file.compare(file.size() - end.size(), end.size(), end) == 0;
   };
-  const bool allowedAt7 = endsIn("-in-version-3.json") || endsIn("-in-version-4.json") || endsIn("-in-version-5.json") || endsIn("-in-version-6.json");
+  const bool allowedAt8 = endsIn("-in-version-3.json") || endsIn("-in-version-4.json") || endsIn("-in-version-5.json") || endsIn("-in-version-6.json") || endsIn("-in-version-7.json");
   const std::string raised = groovespec::testing::raised(text, expectRefused != nullptr ? '3' : '1');
-  if (!difference.empty() || allowedAt7 || raised.empty()) {
+  if (!difference.empty() || allowedAt8 || raised.empty()) {
     return difference;
   }
   ++casesRaised;
-  return compareResult(file + ", raised to version 7", expect, groovespec::perform(raised, caps));
+  return compareResult(file + ", raised to version 8", expect, groovespec::perform(raised, caps));
 }
 
 // A marker line: exactly `<!-- case: <name> document -->` or `... expect -->`, where

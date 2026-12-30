@@ -1,0 +1,20 @@
+{
+  "case": "malformed-grid-row-beside-times-beyond-64-bits",
+  "description": "Their number may be beyond 64 bits.",
+  "document": {
+    "schemaVersion": 8,
+    "seed": 9,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"a": {"pulse": "1/8"}, "b": {"pulse": "1/4"}}},
+    "passages": {"A": {"statements": [{"play": {"lane": "a", "pattern": {"residue": [1, [0]]}}}]}, "B": {"statements": [{"play": {"lane": "b", "pattern": {"residue": [1, [0]]}}}]}},
+    "arrangement": [
+      {"passage": "A", "bars": 1, "times": 9223372036854775807},
+      {"passage": "A", "bars": 1, "times": 9223372036854775807},
+      {"passage": "A", "bars": 1, "times": 3}
+    ],
+    "grid": {"again": "redraw", "keep": {"a": ["1/2"]}}
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/grid/keep/a"}]
+  }
+}

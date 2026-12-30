@@ -199,19 +199,6 @@ std::variant<std::vector<std::vector<Sound>>, std::vector<std::string>> soundsOf
   return out;
 }
 
-// The meters MIDI can write, where they change.
-std::vector<TimeSignature> signaturesOf(const Song& song) {
-  std::vector<TimeSignature> out;
-  for (const Meter& m : song.meters) {
-    const auto unit = m.meter.pulse.den;
-    if (m.meter.pulse.num != 1 || (unit & (unit - 1)) != 0 || unit > 128 || m.meter.bar > 255)
-      continue;
-    const TimeSignature s{m.tick, static_cast<int>(m.meter.bar), static_cast<int>(unit)};
-    if (out.empty() || out.back().beats != s.beats || out.back().unit != s.unit) out.push_back(s);
-  }
-  return out;
-}
-
 std::vector<Note> playLive(const Song& song) {
   std::vector<Note> notes;
   Player player(song);
@@ -317,8 +304,10 @@ int main(int argc, char** argv) {
 
   MidiSong midi;
   midi.microsecondsPerQuarter = static_cast<int>(std::lround(60e6 / static_cast<double>(bpm)));
-  midi.ticks = song.ticks;
-  midi.signatures = signaturesOf(song);
+  midi.ticks = song.ticks + song.silence;
+  for (const Signature& s : song.signatures) midi.signatures.push_back(TimeSignature{s.tick, s.beats, s.unit});
+  for (const Section& s : song.sections)
+    midi.markers.push_back(Marker{s.tick, s.passage + " " + std::to_string(s.playing) + " of " + std::to_string(s.of)});
   for (std::size_t t = 0; t < sounds.size(); ++t) {
     MidiTrack& track = midi.tracks.emplace_back(MidiTrack{song.tracks[t].name, {}});
     constexpr int kSynthDrum = 118;  // of General MIDI, for a player that has no other sound
@@ -369,6 +358,10 @@ int main(int argc, char** argv) {
       std::cout << (i + 1 < lanes.size() ? ", " : " and ") << lanes[i];
     std::cout << ": use --note to tell them apart\n";
   }
+  for (const Rest& r : song.rests)
+    std::cout << "entry " << r.entry << ", '" << r.passage << "', ends with a bar of " << r.beats << "/" << r.unit
+              << " and a rest of " << r.lasts.num << "/" << r.lasts.den
+              << " of a whole note, since MIDI has no bar as long as what is left\n";
   std::cout << "wrote " << files[1] << ": " << notes.size() << " notes\n";
   return 0;
 }

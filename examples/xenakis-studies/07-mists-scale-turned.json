@@ -1,4 +1,4 @@
-{"schemaVersion": 7,
+{"schemaVersion": 8,
  "title": "Mists: a scale as wide as the piano, moved",
  "comment": "Thirty steps that add up to 90 semitones (Squibbs, in Besada 2022, 6.3). The scale is walked, then a cloud is drawn from it and from the scale moved by 12 and by 5 semitones. It starts on B flat 0 and ends a semitone above the piano, as printed (thesis, pages 145 and 146). The amounts and the cloud are chosen here.",
  "seed": 1981,
@@ -30,7 +30,7 @@
       "pitch": "any",
       "from": {"rotate": [{"ref": "scale"}, 5]},
       "again": "redraw"}}]}},
- "arrangement": [{"passage": "up", "pulses": 30, "of": "piano"},
+ "arrangement": [{"passage": "up", "length": "30/16"},
   {"passage": "cloud", "bars": 3},
   {"passage": "cloud_12", "bars": 3},
   {"passage": "cloud_5", "bars": 3}]}

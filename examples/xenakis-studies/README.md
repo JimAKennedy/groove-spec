@@ -30,6 +30,8 @@ The file numbers are those of a longer study, so some are missing. That study is
 | 29 Shaar (1982) | Two scales that cut each fifth into the same steps, in an order that changes from one fifth to the next | The walks | [E2] pp. 163–165, 300–302 |
 
 A walk goes up a scale from its lowest note, one note a sixteenth. The pieces do not do this.
+Its `length` is written in the note it walks in, so `"37/16"` is a walk of 37 notes. No file measures a section by an instrument.
+In 17 the strings walk in triplet eighths, and one more of these is silent, so that the next part starts on a bar line. That rest is written here and is not in a source.
 
 ## Where the numbers come from
 
@@ -83,6 +85,10 @@ licence that allows neither commercial use nor altered copies. Only numbers and 
 
     midi-engine 03-nomos-alpha-two-sieves.json 03-nomos-alpha-two-sieves.mid --bpm 90
 
+All of the files in `examples/`, each with its own options:
+
+    python3 examples/midi-engine/test/check_files.py build-examples/midi-engine --write
+
 | Quarter notes a minute | Files |
 | --- | --- |
 | 60 | 10, 11, 12 |
@@ -100,5 +106,5 @@ Lanes without a pitch are given notes, and files without an arrangement a length
 - **05:** `--whole-notes 3`
 - **10:** `--note` for each lane: 36, 41, 45, 48, 61 and 76 for the players A to F, the same at both tempi
 - **11:** `--whole-notes 32`, and `--note` for each voice: 36 upwards, four apart from lane to lane and one from voice to voice
-- **12:** `--whole-notes 2`, and `--note` for each lane: 39 to 53, one a column
+- **12:** `--whole-notes 2`, and `--note` for each voice: 39 to 53, one a column, the same for all the voices of a lane
 - **13:** `--note b1=60 --note b2=63 --note b3=64`

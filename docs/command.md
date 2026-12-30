@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-28)
+Status: current (2026-12-30)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -163,7 +163,7 @@ groovespec page density.json > density.html
 
 - The file needs nothing else. It runs no script and fetches nothing, so you can send it to someone who has none of these tools. <!-- [verified: CommandPage.StandsAlone] -->
 - **Parts** has a row for each lane, with its pulse and whatever else the spec says of it.
-- **Arrangement** has the entries in order. Their bars are counted through the whole piece, as `--bars` of `show` counts them. <!-- [verified: CommandPage.TheArrangementIsInOrder] -->
+- **Arrangement** has the entries in order. An entry with `times` is as many entries, here and wherever a program counts them. Their bars are counted through the whole piece, as `--bars` of `show` counts them. <!-- [verified: CommandPage.TheArrangementIsInOrder] -->
 - **Density** is there where the spec has a `grid`. Each cell has its chance in figures, with `none` for `"0/1"` and `all` for `"1/1"`. The shading is as high as the chance, and slopes where it moves. <!-- [verified: CommandPage.TheDensityTableIsTheGrid] -->
   A table with more entries than a sheet of paper has room for is printed in pieces, one under another, each with the names of the lanes. <!-- [verified: CommandPage.ADensityTableTooWideForPaperIsPrintedInPieces] -->
 - **Passages** has each lane's rules in words, such as "5 in 16, spread evenly". A spec without passages has them under "What it plays". <!-- [verified: CommandPage.EveryRuleHasItsWords] -->
@@ -230,6 +230,12 @@ not tell them apart. Give one another note with `--note`:
 | `--whole-notes N` | The same, for a spec with no meter | 16 whole notes |
 | `--live` | Plays it a block at a time, as an audio callback would. The file is the same | Off |
 | `--capabilities` | Prints what this engine can play, for `groovespec check --engine` | |
+
+The file has a marker at the start of each entry of an arrangement, such as `field 3 of 28`, the third time that `field` plays. Its bars are those of the spec's meters, so each entry starts on a bar line in a DAW. Where an entry ends within a bar, its last bar is only as long as what is left: after six bars of 4/4 and a half, a bar of 2/4.
+MIDI can write a bar only in halves, quarters, eighths and so on. Where what is left is no such length, as 2/3 of a whole note is not, the engine takes the shortest bar that holds it, down to 64ths, and leaves a rest at its end. Everything after the rest is that much later, and
+it says so: `entry 2, 'rest', ends with a bar of 43/64 and a rest of 1/192 of a whole note`.
+
+If the bar lines miss the markers, your DAW may have left the file's time signatures out. [The guide says what to do](guide/08-is-it-right.md#if-the-bars-do-not-line-up-in-your-daw).
 
 A hit is as loud as its accent level: 120 for the strongest, then 104 and 88, and 72 for a hit with no accent. A lane with `dynamics` is as loud as [its marks say](#a-drum-with-more-than-one-sound).
 
