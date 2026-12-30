@@ -4,7 +4,7 @@ class: gated
 
 # A guide to groove specs — delivery ledger
 
-Status: current (2026-12-29)
+Status: current (2026-12-30)
 
 **Source:** docs/plans/guide/vision.md
 
@@ -719,7 +719,7 @@ pages are linked from.
 **Vision:** A reader who can write drums can give one drum several sounds, let a rhythm vary, and draw pitches
 from a sieve, always knowing which of these a page is about and how to go back to drums alone.
 **Branch:** milestone/M012-later-paths
-**Status:** in-progress
+**Status:** done
 **Demo:** A reader opens a drum spec from chapter 1, gives its hat an open sound, then lets it vary, and hears one passage
 played twice, first with `repeat` and then with `redraw`.
 
