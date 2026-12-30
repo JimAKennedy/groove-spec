@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 8,
+  "title": "Three scales, one after another",
+  "ensemble": {
+    "lanes": {
+      "epicycle": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "C1", "range": [0, 81]}},
+      "tetora": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "C2", "range": [0, 58]}},
+      "tetora_rest": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "C2", "range": [0, 59]}}
+    }
+  },
+  "patterns": {
+    "scale_epicycle": {
+      "union": [
+        {"residue": [13, [5]]},
+        {"residue": [17, [3]]},
+        {"residue": [18, [17]]},
+        {"residue": [19, [6]]},
+        {"residue": [20, [6, 15]]},
+        {"residue": [21, [20]]},
+        {"residue": [22, [0, 15]]},
+        {"residue": [23, [7, 20]]},
+        {"residue": [24, [11, 15, 20]]},
+        {"residue": [25, [0, 5]]},
+        {"residue": [26, [7, 14]]},
+        {"residue": [28, [20]]},
+        {"residue": [29, [15, 28]]},
+        {"residue": [30, [28]]}
+      ]
+    },
+    "scale_tetora": {
+      "union": [
+        {"residue": [10, [8]]},
+        {"residue": [11, [3]]},
+        {"residue": [13, [5, 6, 8, 12]]},
+        {"residue": [14, [0, 11]]},
+        {"residue": [15, [8, 12]]},
+        {"residue": [16, [0]]},
+        {"residue": [18, [16]]}
+      ]
+    },
+    "scale_tetora_rest": {
+      "union": [
+        {"residue": [10, [0]]},
+        {"residue": [15, [5]]},
+        {"residue": [17, [9]]},
+        {"residue": [20, [9, 15]]},
+        {"residue": [21, [20]]},
+        {"residue": [22, [2, 15]]},
+        {"residue": [23, [17]]},
+        {"residue": [24, [13, 22]]},
+        {"residue": [25, [4]]},
+        {"residue": [28, [5]]}
+      ]
+    }
+  },
+  "passages": {
+    "up_epicycle": {
+      "statements": [
+        {"play": {"lane": "epicycle", "pattern": {"residue": [1, [0]]}}},
+        {
+          "pitch": {
+            "lane": "epicycle",
+            "from": {"ref": "scale_epicycle"},
+            "cycle": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44]
+          }
+        }
+      ]
+    },
+    "up_tetora": {
+      "statements": [
+        {"play": {"lane": "tetora", "pattern": {"residue": [1, [0]]}}},
+        {
+          "pitch": {
+            "lane": "tetora",
+            "from": {"ref": "scale_tetora"},
+            "cycle": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+          }
+        }
+      ]
+    },
+    "up_tetora_rest": {
+      "statements": [
+        {"play": {"lane": "tetora_rest", "pattern": {"residue": [1, [0]]}}},
+        {
+          "pitch": {
+            "lane": "tetora_rest",
+            "from": {"ref": "scale_tetora_rest"},
+            "cycle": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+          }
+        }
+      ]
+    }
+  },
+  "arrangement": [
+    {"passage": "up_epicycle", "pulses": 45, "of": "epicycle"},
+    {"passage": "up_tetora", "pulses": 33, "of": "tetora"},
+    {"passage": "up_tetora_rest", "pulses": 27, "of": "tetora_rest"}
+  ]
+}

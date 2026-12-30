@@ -36,7 +36,7 @@ INITIALS = r"(?:, (?:[A-Z]\.[ -]?)+(?:,? (?:II|III|Jr\.?|Sr\.?))?)?"
 NAMED = re.compile(rf"\b({NAME}){INITIALS}(?:(?:,? (?:and|&) |, )(?:others|{NAME}){INITIALS}| et al\.?)*,? (\()?"
                    r"(1[5-9]\d\d|20\d\d)(?![\d–-])(?(2)\)?)")
 NO_NAMES = set("""January February March April May June July August September October November December
-In On Of At By To For From Since Until Before After During About Around The And Or Is As With Copyright Version Status""".split())
+In On Of At By To For From Since Until Before After During About Around The And Or Is As With Copyright Version Status Seed""".split())
 PAPERS = re.compile(r"(?:https?://(?:[\w-]+\.)*(?:doi\.org|handle\.net|arxiv\.org|archive\.org|zenodo\.org|jstor\.org|academia\.edu|ismir\.net)"
                     r"/|doi:)[^\s<>\"'`)\]]+", re.I)
 EXCUSE = re.compile(r"reference-" r"ok:(.*?)(?:-->|\]|$)", re.M)

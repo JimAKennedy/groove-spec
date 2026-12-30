@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 8,
+  "title": "Three versions of a scale",
+  "ensemble": {"lanes": {"piano": {"pulse": "1/16", "pitch": {"unit": "1/12 octave", "origin": "A2", "range": [-7, 51]}}}},
+  "patterns": {
+    "scale_p0": {"rotate": [{"cells": [1, 3, 1, 2, 4, 1, 4, 1]}, -1]},
+    "scale_p1": {"rotate": [{"cells": [1, 5, 1, 2, 4, 1, 4, 1]}, -7]},
+    "scale_p2": {"rotate": [{"cells": [1, 3, 1, 2, 4, 1, 4]}, 1]}
+  },
+  "passages": {
+    "p0": {
+      "statements": [
+        {"play": {"lane": "piano", "pattern": {"residue": [1, [0]]}}},
+        {
+          "pitch": {"lane": "piano", "from": {"ref": "scale_p0"}, "cycle": [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}
+        }
+      ]
+    },
+    "p1": {
+      "statements": [
+        {"play": {"lane": "piano", "pattern": {"residue": [1, [0]]}}},
+        {
+          "pitch": {"lane": "piano", "from": {"ref": "scale_p1"}, "cycle": [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]}
+        }
+      ]
+    },
+    "p2": {
+      "statements": [
+        {"play": {"lane": "piano", "pattern": {"residue": [1, [0]]}}},
+        {
+          "pitch": {"lane": "piano", "from": {"ref": "scale_p2"}, "cycle": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}
+        }
+      ]
+    }
+  },
+  "arrangement": [
+    {"passage": "p0", "pulses": 17, "of": "piano"},
+    {"passage": "p1", "pulses": 17, "of": "piano"},
+    {"passage": "p2", "pulses": 17, "of": "piano"}
+  ]
+}
