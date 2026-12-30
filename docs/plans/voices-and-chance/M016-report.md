@@ -5,7 +5,7 @@ class: gated
 # M016 — report: A section is plain to read, and to find
 
 Written at the review gate of `/jk:auto`, from the ledger, git and the decisions file, on branch
-`milestone/M016-sections` at `6230709`. The next step is a person reading it and choosing whether
+`milestone/M016-sections` at `ef2f672`. The next step is a person reading it and choosing whether
 to run `/jk:ship`.
 
 ## M016 — A section is plain to read, and to find
@@ -64,7 +64,7 @@ Every token, run on the tree of the last commit of S02, before its evidence was 
 | `conformance` | exit 0: run_conformance: 2354 cases passed, and 148 specs of the guide compare_command: 2559 cases agree |
 | `examples` | exit 0: 100% tests passed out of 3 |
 | `guide` | exit 0: ℹ pass 100 ℹ fail 0 |
-| `random` | exit 0: compare_random: 12000 specs, 0 differ; 4508 performs, 2500 malformed, 1789 missing-capability, 1279 unknown-name, 923 invalid-argument, 396 unsupported, 392 passage-length, 177 circular-name, 36 period-too-long |
+| `random` | exit 0: compare_random: 12000 specs, 0 differ; 4659 performs, 2464 malformed, 1805 missing-capability, 1214 unknown-name, 965 invalid-argument, 361 passage-length, 335 unsupported, 167 circular-name, 30 period-too-long |
 | `doc-discipline` | exit 0 |
 | `references` | exit 0 |
 
@@ -75,7 +75,7 @@ CI has not run on these commits, and the branch has not been pushed.
 - An entry of an arrangement can give its `length` in whole notes, such as `"13/2"`, and say how many `times` it plays. This is version 8 of the language. Earlier versions play as they did, and an engine's declaration has nothing new in it.
 - *Achorripsis* has one entry, `{"passage": "field", "length": "13/2", "times": 28}`, and no lane measures its sections. Eleven other studies give a `length` too, which the owner asked for on reading the first report.
 - A MIDI file has a marker at the start of each section, and a short bar where a section ends within one, so every section starts on a bar line. All 36 files in the repository were made again.
-- *Akea* has a rest of one more pulse of 1/12 at the end of its second section, written in its spec. Its notes from there on are later by that much.
+- *Akea* has a rest of one more pulse of 1/12 at the end of its second section, written in its spec. Its notes from there on are later by that much. Without that rest it is also a test, with a last bar of every size in triplet eighths.
 - The README and chapter 4 teach `length`, chapter 20 teaches `times`, and chapter 8 says what a DAW may leave out when it imports a MIDI file.
 
 ### To look at twice
@@ -101,6 +101,8 @@ CI has not run on these commits, and the branch has not been pushed.
 - `b37dad2` M016/S02: The guide and the README give a section its own length, and the slice is closed — M016/S02; VC45, VC46, VC47, VC48
 - `b062794` M016: The report for the review gate — M016/S02
 - `6230709` M016/S02: No Xenakis study measures a section by an instrument — M016/S02; VC47
+- `581fb78` M016: The report again, after the studies — M016/S02
+- `ef2f672` M016/S02: Akea without its rest tests every leftover of a bar — M016/S02; VC41
 
 **Untraced commits:** none.
 
@@ -141,3 +143,4 @@ The contents of `M016-decisions.md`.
 - **Q:** (asked by the owner) "Can you recreate all the Xenakis studies groovespec json files ... I want to see the new times syntax so that the json files are cleaner" — **A:** The eleven that measured a section in a lane's pulses now give its `length`, and are version 8. Their performances and MIDI files are the same. `times` is in 02 alone, since no other study plays one passage twice running.
 - **Decision:** a walk's length is left unreduced, as in `"37/16"` — **Why:** the number on top is then the count of its notes, which the pulses gave before.
 - **Decision:** 05, 06, 11 and 12 are as they were, in version 7 — **Why:** 06 counts in whole bars and the others have no arrangement, so version 8 would change nothing in them but which engines can read them.
+- **Q:** (asked by the owner) "What about akea? ... Would be good to use it as a test that we can deal with odd leftover segment challenges" — **A:** The study keeps its written rest. A new test takes that rest out, which leaves the 2/3 of a whole note that the study had, and tries every other number of triplet eighths that ends in the fourth bar too. The bars and rests it expects are worked out by hand.
