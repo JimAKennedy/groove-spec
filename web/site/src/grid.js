@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // The bars of a piece, a row for each lane. A taller mark is a stronger accent, and a dot is
-// a pulse on which nothing sounds.
+// a pulse on which nothing sounds. Where a lane has several sounds, or is tuned, a letter or a
+// number under a mark says which it has. In a lane of notes a mark is as high as its pitch, as wide
+// as it is heard, and thicker where it is louder.
 import { make } from "./dom.js";
-import { Fraction } from "./fraction.js";
+import { loudnessOf } from "./drums.js";
+import { Fraction, asFraction } from "./fraction.js";
+import { labelOfStep, labelsOf } from "./labels.js";
 
 const MOST_BARS = 4;
 const WIDTH_OF_A_BAR = 130; // in CSS pixels, below which fewer are shown
@@ -12,9 +16,17 @@ const MOST_RESTS = 48; // in a bar of one lane
 const listed = (items) =>
   items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
+/** "closed on 0 and 2; open on 14", with what `nameOf` says of each hit, in the order they first come. */
+function chosen(hits, nameOf) {
+  const pulses = Map.groupBy(hits.filter((hit) => nameOf(hit) !== undefined), nameOf);
+  return [...pulses].map(([name, those]) => `; ${name} on ${listed(those.map(({ pulse }) => pulse))}`).join("");
+}
+
 export class Grid {
   #piece = null;
   #timeline = null;
+  #labels = {}; // of the voices of each lane
+  #ranges = {}; // of each lane of notes
   #first = 0;
   #count = MOST_BARS;
   #bars = [];
@@ -38,12 +50,15 @@ export class Grid {
     });
     this.pages = make("div", { class: "pages" }, this.back, make("label", {}, "Go to ", this.go), this.on);
     this.rows = make("div", { class: "rows" });
-    this.element = make("div", { class: "grid", hidden: true }, this.where, this.rows, this.pages);
+    this.key = make("p", { class: "key", "aria-hidden": "true", hidden: true }); // a screen reader is told the names
+    this.element = make("div", { class: "grid", hidden: true }, this.where, this.rows, this.key, this.pages);
     new ResizeObserver(() => {
       const count = this.#room();
       if (count !== this.#count && this.#piece) {
         this.#count = count;
         this.#draw();
+      } else {
+        this.#settle();
       }
     }).observe(this.element);
   }
@@ -55,8 +70,11 @@ export class Grid {
     return this.#muted;
   }
 
-  /** Shows another piece, at the bar where the last one was if it has it. */
-  use(piece, timeline) {
+  /** Shows another piece, at the bar where the last one was if it has it. `voices` are what its lanes
+   * name, and `ranges` how far its lanes of notes go. */
+  use(piece, timeline, voices = {}, ranges = {}) {
+    this.#ranges = ranges;
+    this.#labels = Object.fromEntries(Object.entries(voices).map(([lane, names]) => [lane, labelsOf(names)]));
     this.#piece = piece;
     this.#timeline = timeline;
     this.element.hidden = false;
@@ -147,6 +165,7 @@ export class Grid {
       if (!(error instanceof RangeError)) throw error;
       this.rows.replaceChildren(make("p", {}, "There are too many pulses here to draw."));
       this.#cursors = [];
+      this.key.hidden = true;
       return;
     }
     this.#cursors = this.#bars.map(() => make("div", { class: "cursor", hidden: true }));
@@ -156,6 +175,19 @@ export class Grid {
       make("div", { class: "cursors", "aria-hidden": "true" }, make("span", { class: "name" }),
         ...this.#cursors.map((cursor) => make("div", { class: "bar" }, cursor))),
     );
+    const voiced = this.#piece.lanes.filter((lane) => hits.some((hit) => hit.lane === lane && hit.voice !== undefined));
+    this.key.textContent = voiced.map((lane) =>
+      `${lane}: ${Object.entries(this.#labels[lane]).map(([name, label]) => `${label} ${name}`).join(", ")}.`).join(" ");
+    this.key.hidden = voiced.length === 0;
+    this.#settle();
+  }
+
+  /** Puts every other label of a row a line lower, where they would touch. */
+  #settle() {
+    for (const row of this.rows.querySelectorAll(".row.told")) {
+      const places = [...row.querySelectorAll(".label")].map((label) => label.getBoundingClientRect());
+      row.classList.toggle("close", places.some(({ left }, i) => i > 0 && left < places[i - 1].right + 1));
+    }
   }
 
   #ruler() {
@@ -175,15 +207,22 @@ export class Grid {
         this.#onMute(this.#muted);
       },
     }, "Mute");
-    const bars = this.#bars.map((bar) => this.#bar(bar, lane, hits.filter(({ at }) => at >= bar.start && at < bar.end)));
-    const row = make("div", { class: muted ? "row muted" : "row", "data-lane": lane },
+    const bars = this.#bars.map((bar) => this.#bar(bar, lane, hits.filter(({ at }) => at >= bar.start && at < bar.end),
+      hits.find(({ at }) => at >= bar.end)?.at ?? this.#bars.at(-1).end));
+    const row = make("div", { class: "row", "data-lane": lane },
       make("span", { class: "name" }, make("span", { title: lane }, lane), mute),
       ...bars.map(({ element }) => element),
       make("span", { class: "unseen" }, `${lane}. ${bars.map(({ said }) => said).join(" ")}`));
+    row.classList.toggle("muted", muted);
+    row.classList.toggle("told", hits.some(({ voice, step }) => voice !== undefined || step !== undefined));
+    row.classList.toggle("notes", lane in this.#ranges);
+    let count = 0;
+    for (const label of row.querySelectorAll(".label")) label.classList.toggle("lower", count++ % 2 === 1);
     return row;
   }
 
-  #bar(bar, lane, hits) {
+  /** `next` is when the lane sounds next after the bar, or when what is shown ends. */
+  #bar(bar, lane, hits, next) {
     const at = (time) => `left:${((time - bar.start) / (bar.end - bar.start)) * 100}%`;
     const marks = bar.beats.map(({ at: beat, weight }) =>
       make("i", { class: weight > 1 ? "beat strong" : "beat", style: at(beat) }));
@@ -197,14 +236,31 @@ export class Grid {
         for (let p = from; p < to; p++)
           if (!sounding.has(p)) marks.push(make("i", { class: "rest", style: at(bar.from + p * pulse) }));
     }
-    for (const { at: time, level } of hits)
-      marks.push(make("i", { class: "hit", "data-level": Math.min(level, 3), style: at(time) }));
+    hits.forEach((hit, i) => {
+      const { at: time, level, voice, step, dynamic } = hit;
+      const style = [at(time)];
+      const loud = loudnessOf(level, dynamic);
+      if (lane in this.#ranges) {
+        const [low, high] = this.#ranges[lane];
+        const lasts = Math.min(hit.length ?? +Fraction.of(bar.lanes[lane].pulse), (hits[i + 1]?.at ?? next) - time);
+        style.push(`width:max(3px, ${(lasts / (bar.end - bar.start)) * 100}% - 2px)`,
+          `--high:${high === low ? 0 : ((step ?? 0) - low) / (high - low)}`, `--loud:${loud}`);
+      } else if (dynamic !== undefined) {
+        style.push(`--tall:${Math.min(1, loud) * 0.92}`);
+      }
+      marks.push(make("i", { class: "hit", "data-level": Math.min(level, 3), style: style.join(";") }));
+      const label = [voice && this.#labels[lane][voice], step !== undefined && labelOfStep(step)].filter(Boolean).join(" ");
+      if (label) marks.push(make("span", { class: "label", style: at(time) }, label));
+    });
     const accents = hits.filter(({ level }) => level > 0).map(({ pulse }) => pulse);
     const number = this.#first + this.#bars.indexOf(bar) + 1;
     const said = hits.length === 0
       ? `${number}: silent.`
       : `${number}: pulses ${listed(hits.map(({ pulse }) => pulse))}` +
-        `${accents.length > 0 ? `, with accents on ${listed(accents)}` : ""}.`;
+        `${accents.length > 0 ? `, with accents on ${listed(accents)}` : ""}` +
+        `${chosen(hits, ({ voice }) => voice)}${chosen(hits, ({ step }) => (step === undefined ? undefined : `step ${step}`))}` +
+        `${chosen(hits, ({ length }) => (length === undefined ? undefined : `length ${asFraction(length)}`))}` +
+        `${chosen(hits, ({ dynamic }) => dynamic)}.`;
     return { element: make("div", { class: "bar", "aria-hidden": "true" }, ...marks), said };
   }
 }

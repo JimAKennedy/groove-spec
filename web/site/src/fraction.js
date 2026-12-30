@@ -34,3 +34,12 @@ export class Fraction {
     return Number(this.num) / Number(this.den);
   }
 }
+
+/** A number of whole notes as it is written, "3/16", if it is a fraction that anyone would write. */
+export function asFraction(number) {
+  for (let den = 1; den <= 4096; den++) {
+    const num = Math.round(number * den);
+    if (Math.abs(number - num / den) < 1e-12 * Math.max(1, number)) return `${num}/${den}`;
+  }
+  return String(number);
+}

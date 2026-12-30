@@ -2,12 +2,13 @@
 // Plays one box at a time. A timer asks the library for the hits a little ahead of the
 // audio clock, and each is started at its exact time on that clock.
 import { Clock } from "./clock.js";
-import { drumOf, loudnessOf, soundOf } from "./drums.js";
+import { loudnessOf, soundOf } from "./drums.js";
 
 const AHEAD = 0.15; // seconds
 const AHEAD_UNSEEN = 1.6; // a page that is not looked at gets a timer once a second
 const EVERY = 30; // milliseconds
 const SOON = 0.06; // seconds from pressing play to the first hit
+const RELEASE = 0.012; // seconds, in which a note that ends dies away, so that it does not click
 const MOST_HITS = 500; // to start at once
 
 export class Player {
@@ -16,6 +17,7 @@ export class Player {
   #sounds = new Map(); // by drum
   #lanes = new Map(); // a gain for each lane that has played
   #sources = new Set(); // started, and not over yet
+  #held = new Map(); // by lane, its last note, until the next one ends it: { source, loudness, ends }
   #playing = null; // { box, clock, done, timer }
 
   constructor() {
@@ -28,7 +30,7 @@ export class Player {
 
   /**
    * Plays the piece of `box` from `place`, in whole notes. A box has `piece`, `muted`,
-   * `bpm`, its `drums`, `drum(lane, at)`, `moved(place)` for each picture while it plays, and `stopped(why)`.
+   * `bpm`, its `drums`, `sound(hit)`, its { drum, speed, lasts }, `moved(place)` for each picture while it plays, and `stopped(why)`.
    */
   play(box, place) {
     if (this.#playing && this.#playing.box !== box) this.stop();
@@ -72,6 +74,7 @@ export class Player {
     this.#playing = null;
     for (const source of this.#sources) source.stop();
     this.#sources.clear();
+    this.#held.clear();
   }
 
   #more() {
@@ -96,19 +99,37 @@ export class Player {
         return this.stop("There are too many pulses here to play.");
       }
       if (hits.length > MOST_HITS) return this.stop("There are too many hits here to play.");
-      for (const hit of hits) this.#start(box, hit, clock.when(hit.at));
+      for (const hit of hits) this.#start(box, hit, clock);
       this.#playing.done = until;
     }
   }
 
-  #start(box, { lane, at, level }, when) {
-    const source = new AudioBufferSourceNode(this.#audio, { buffer: this.#soundOf(box.drum(lane, at)) });
-    const loudness = new GainNode(this.#audio, { gain: loudnessOf(level) });
+  #start(box, hit, clock) {
+    const { lane, at, level, dynamic } = hit;
+    const { drum, speed, lasts } = box.sound(hit);
+    const when = clock.when(at);
+    const source = new AudioBufferSourceNode(this.#audio, { buffer: this.#soundOf(drum), playbackRate: speed });
+    const loudness = new GainNode(this.#audio, { gain: loudnessOf(level, dynamic) });
     source.connect(loudness).connect(this.#gainOf(lane, box.muted));
     source.lane = lane; // for a test to read
     source.onended = () => this.#sources.delete(source);
     this.#sources.add(source);
     source.start(when);
+    // A lane is one line: a note is over when the next one begins.
+    const before = this.#held.get(lane);
+    if (before && before.ends > when) this.#end(before, when);
+    this.#held.delete(lane);
+    if (lasts === undefined) return;
+    const note = { source, loudness };
+    this.#end(note, clock.when(at + lasts));
+    this.#held.set(lane, note);
+  }
+
+  /** Ends a note at `when`, or sooner than it was going to. */
+  #end(note, when) {
+    note.ends = when;
+    note.loudness.gain.setTargetAtTime(0, when, RELEASE);
+    note.source.stop(when + 6 * RELEASE);
   }
 
   #soundOf(drum) {

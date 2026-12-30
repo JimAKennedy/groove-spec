@@ -10,10 +10,14 @@ import { describes, noticesOf, pageLink, refusedLicences } from "../build.mjs";
 import { withPolicy } from "../policy.mjs";
 import { chapterOf } from "../chapters.mjs";
 import { Clock } from "../src/clock.js";
-import { DRUMS, drumOf, loudnessOf, soundOf } from "../src/drums.js";
+import { DRUMS, VOICES, drumOf, loudnessOf, soundOf, soundsOf, speedOf, voicesOf } from "../src/drums.js";
 import { difference } from "../src/same.js";
+import { labelsOf } from "../src/labels.js";
+import { asFraction } from "../src/fraction.js";
+import { frequencyOf, pluck } from "../src/notes.js";
 import { placeOf } from "../src/place.js";
 import { Timeline } from "../src/timeline.js";
+import { verdict } from "../src/verdict.js";
 
 const { load } = await import(pathToFileURL(process.env.GROOVESPEC_MODULE));
 const groovespec = await load();
@@ -68,6 +72,16 @@ test("a marker can say the tempo that a box opens with, and that a spec is a who
   assert.deepEqual(specs.map(({ name, kind, tempo }) => [name, kind, tempo]), [["x", "live", 112], ["y", "refused", 90]]);
   assert.match(html, /data-kind="live" data-name="x" data-tempo="112">/);
   assert.doesNotMatch(html, /phasing/);
+});
+
+test("what a path says of itself can lead to another chapter", () => {
+  const { path } = chapterOf("# T\n\n**Path: On.** Go back to [chapter 1](01-x.md), & read.\n", (target) => `to:${target}`);
+  assert.deepEqual(path, { name: "On", html: 'Go back to <a href="to:01-x.md">chapter 1</a>, &amp; read.' });
+});
+
+test("a marker can say which spec of another chapter it builds on", () => {
+  const { specs } = chapterOf("# T\n\n<!-- live: a tempo 90 builds on 01-x/b-c -->\n```json\n{}\n```\n");
+  assert.deepEqual(specs, [{ name: "a", kind: "live", tempo: 90, text: "{}\n" }]);
 });
 
 test("a comment at the start of a line of text is refused, because Markdown reads the line as HTML", () => {
@@ -270,15 +284,70 @@ test("the drums are those of the example engine", () => {
   assert.equal(drumOf("x"), 76);
 });
 
+test("the drums of the voices are those of the example engine", () => {
+  const source = readFileSync(new URL("../../../examples/midi-engine/main.cpp", import.meta.url), "utf8");
+  const table = source.match(/kVoices = \{([^]*?)\};/)[1];
+  assert.deepEqual([...table.matchAll(/\{\{(\d+), "(\w+)"\}, (\d+)\}/g)].map(([, lane, voice, n]) => [Number(lane), voice, Number(n)]), VOICES);
+});
+
+test("no two voices of a lane sound alike", () => {
+  assert.deepEqual(soundsOf("hat", undefined, ["closed", "pedal", "open"]),
+    { closed: { drum: 42, speed: 1 }, pedal: { drum: 44, speed: 1 }, open: { drum: 46, speed: 1 } });
+  // The first that has no drum of its own is the lane's, as in the example engine.
+  assert.deepEqual(soundsOf("snare", undefined, ["full", "rim"]).full, { drum: 38, speed: 1 });
+  // One that is named before the drum of the lane is below it, and one after is above.
+  const { floor, low, top } = soundsOf("toms", undefined, ["floor", "low", "mid", "high", "top"]);
+  assert.ok(floor.drum === low.drum && floor.speed < low.speed && top.speed > low.speed);
+  for (const voices of [["full", "rim", "ghost"], ["shut", "closed", "open"], ["a", "b", "low", "c"]])
+    for (const lane of ["hat", "snare", "toms", "x"]) {
+      const sounds = Object.values(soundsOf(lane, undefined, voices)).map(({ drum, speed }) => `${drum} ${speed}`);
+      assert.equal(new Set(sounds).size, voices.length, `${lane}: ${sounds}`);
+    }
+});
+
+test("a step changes how fast a drum is played", () => {
+  assert.deepEqual([0, 12, -12].map((step) => speedOf("1/12", step)), [1, 2, 0.5]);
+  assert.equal(speedOf("1/24", 24), 2);
+});
+
+test("the voices of a spec are read from its text", () => {
+  assert.deepEqual(voicesOf(example("specs/voices")), { hat: ["closed", "open"], toms: ["low", "high"] });
+  assert.deepEqual(voicesOf(example("specs/tuned")), {});
+});
+
 test("every drum makes a sound that dies away", () => {
-  for (const drum of new Set([...DRUMS.map(([, n]) => n), 76])) {
+  for (const drum of new Set([...DRUMS.map(([, n]) => n), ...VOICES.map(([, , n]) => n), 76])) {
     const samples = soundOf(drum, 48000);
     const loudest = (from, to) => samples.slice(from, to).reduce((m, x) => Math.max(m, Math.abs(x)), 0);
     assert.ok(loudest(0) > 0.1 && loudest(0) <= 1.01, `${drum}: ${loudest(0)}`);
     assert.ok(loudest(-50) < 0.08 * loudest(0), `${drum} ends with a click`);
   }
-  const levels = [1, 2, 3, 9, 0].map(loudnessOf);
+  const levels = [1, 2, 3, 9, 0].map((level) => loudnessOf(level));
   assert.deepEqual(levels, [...levels].sort((a, b) => b - a));
+});
+
+test("a louder mark is louder, and so is an accent on it", () => {
+  const marks = ["ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"];
+  const plain = marks.map((mark) => loudnessOf(0, mark));
+  assert.deepEqual(plain, [...new Set(plain)].sort((a, b) => a - b));
+  assert.equal(loudnessOf(0, "mf"), loudnessOf(0));
+  for (const mark of marks) {
+    const levels = [1, 2, 3, 9].map((level) => loudnessOf(level, mark));
+    assert.deepEqual(levels, [...levels].sort((a, b) => b - a), mark);
+    assert.ok(levels.at(-1) > loudnessOf(0, mark) && levels[0] <= 1.25, mark);
+  }
+});
+
+test("a note has the pitch that its origin, unit and step give it", () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9 * b, `${a}, ${b}`);
+  near(frequencyOf("A4", "1/12", 0), 440);
+  near(frequencyOf("C4", "1/12", 9), 440); // middle C is C4, as in midi-engine
+  near(frequencyOf("C3", "1/24", 24), 2 * frequencyOf("C3", "1/12", 0));
+  near(frequencyOf("Bb3", "1/12", 0), frequencyOf("A#3", "1/12", 0));
+  near(frequencyOf("Cb4", "1/12", 0), frequencyOf("B3", "1/12", 0));
+  near(frequencyOf("C-1", "1/12", 69), 440);
+  const samples = pluck(8000);
+  assert.ok(samples.every((x) => Math.abs(x) <= 1) && Math.abs(samples.at(-1)) < 0.01);
 });
 
 const pieceOf = (text) => timelineOf(text).piece;
@@ -301,12 +370,73 @@ test("what sounds the same is the same, however it is written", () => {
 
   const [low, high] = [{ residue: [16, [0]] }, { residue: [16, [8]] }];
   const accented = (accent) => grooveOf({ kick: ["1/16", { euclid: [4, 16] }, accent] });
-  assert.deepEqual(difference(four, accented(low)), { lane: "kick", at: 0, accent: true });
-  assert.deepEqual(difference(accented([low, high]), accented([high, low])), { lane: "kick", at: 0, accent: true });
+  assert.deepEqual(difference(four, accented(low)), { lane: "kick", at: 0, what: "accent" });
+  assert.deepEqual(difference(accented([low, high]), accented([high, low])), { lane: "kick", at: 0, what: "accent" });
   assert.equal(difference(accented(low), accented({ meter: "bar" })), null);
   assert.deepEqual(difference(four, grooveOf({ kick: ["1/16", { fixed: [0, 4, 8, 13], steps: 16 }] })),
-    { lane: "kick", at: 0.75, accent: false });
+    { lane: "kick", at: 0.75, what: "hit" });
   assert.deepEqual(difference(four, grooveOf({ snare: ["1/16", { euclid: [4, 16] }] })).at, 0);
+});
+
+test("a label is the shortest that tells a voice from the others", () => {
+  const labels = (...names) => names.map((name) => labelsOf(names)[name]);
+  assert.deepEqual(labels("closed", "pedal", "open"), ["c", "p", "o"]);
+  assert.deepEqual(labels("low", "low_mid", "hi_mid", "high"), ["l", "lm", "hm", "h"]);
+  assert.deepEqual(labels("low", "mute", "mid"), ["l", "mu", "mi"]);
+  assert.deepEqual(labels("a", "ab"), ["a", "ab"]);
+  assert.deepEqual(labels("only"), ["o"]);
+});
+
+test("a voice or a step makes two pieces differ, and naming voices alone does not", () => {
+  const toms = (extra, ...statements) => JSON.stringify({
+    schemaVersion: 4, meter: "4/4",
+    ensemble: { lanes: { toms: { pulse: "1/16", ...extra } } },
+    statements: [{ play: { lane: "toms", pattern: { euclid: [4, 16] } } }, ...statements],
+  });
+  const told = (mine, its) => {
+    const { piece, timeline } = timelineOf(mine);
+    return verdict(piece, pieceOf(its), timeline, [mine, its].map(voicesOf));
+  };
+  const voices = { voices: ["low", "high"] };
+  const cycle = (...items) => ({ voice: { lane: "toms", cycle: items } });
+  const steps = { pitch: { unit: "1/12 octave", range: [-5, 5] } };
+  const tuned = (...items) => ({ pitch: { lane: "toms", cycle: items } });
+  assert.ok(told(toms(voices), toms({})).right);
+  assert.ok(told(toms(voices), toms(voices, cycle("low"))).right);
+  assert.ok(told(toms(steps), toms(steps, tuned(0))).right);
+  assert.equal(told(toms(voices), toms(voices, cycle("low", "high"))).says, "Not yet. In bar 1, the sounds of toms are different.");
+  assert.equal(told(toms(voices, cycle("low", "low", "low", "low", "high")), toms(voices)).says, "Not yet. In bar 2, the sounds of toms are different.");
+  assert.equal(told(toms(steps, tuned(0, 3)), toms(steps)).says, "Not yet. In bar 1, the tuning of toms is different.");
+});
+
+test("an exercise compares notes by their pitch, their length and their dynamic", () => {
+  const cello = (extra, ...statements) => JSON.stringify({
+    schemaVersion: 6, meter: "4/4", ensemble: { lanes: { cello: { pulse: "1/8", ...extra } } },
+    statements: [{ play: { lane: "cello", pattern: { euclid: [4, 8] } } }, ...statements],
+  });
+  const at = (origin, unit) => ({ pitch: { ...(origin && { origin }), unit, range: [-24, 24] } });
+  const steps = (...cycle) => ({ pitch: { lane: "cello", cycle } });
+  const told = (mine, its) => {
+    const { piece, timeline } = timelineOf(mine);
+    return verdict(piece, pieceOf(its), timeline).says;
+  };
+  const right = "Right. It sounds just like the answer.";
+  const not = (what) => `Not yet. In bar 1, the ${what} of cello are different.`;
+  const tuning = "Not yet. In bar 1, the tuning of cello is different.";
+  const own = cello(at("C3", "1/12 octave"), steps(0, 3));
+  assert.equal(told(own, own), right);
+  assert.equal(told(cello(at("C3", "1/24 octave"), steps(0, 6)), own), right); // the same notes in smaller steps
+  assert.equal(told(cello(at("C3", "1/24 octave"), steps(0, 3)), own), tuning);
+  assert.equal(told(cello(at("D3", "1/12 octave"), steps(0, 3)), own), tuning);
+  assert.equal(told(cello(at(null, "1/12 octave"), steps(0, 3)), own), tuning);
+  const lengths = { lengths: ["1/8", "1/4"] };
+  assert.equal(told(cello(lengths, { length: { lane: "cello", cycle: ["1/8", "1/4"] } }), cello(lengths)), not("lengths"));
+  const dynamics = { dynamics: ["mf", "p"] };
+  assert.equal(told(cello(dynamics, { dynamic: { lane: "cello", cycle: ["mf", "p"] } }), cello(dynamics)), not("dynamics"));
+});
+
+test("a length is written as the fraction that it is", () => {
+  assert.deepEqual([1, 0.25, 3 / 16, 1 / 3, 5 / 2, 7 / 48].map(asFraction), ["1/1", "1/4", "3/16", "1/3", "5/2", "7/48"]);
 });
 
 test("a loop is compared until all of it has come round", () => {
@@ -315,7 +445,7 @@ test("a loop is compared until all of it has come round", () => {
   assert.equal(difference(build(8), build(8)), null);
   assert.ok(difference(build(8), build(9)).at > 0);
   const breakAt = (every) => ({ type: "break", lanes: ["toms"], every: { bars: every }, length: { bars: 1 } });
-  assert.deepEqual(difference(grooveOf(toms, breakAt(64)), grooveOf(toms)), { lane: "toms", at: 63, accent: false });
+  assert.deepEqual(difference(grooveOf(toms, breakAt(64)), grooveOf(toms)), { lane: "toms", at: 63, what: "hit" });
   const shift = (from) => ({ type: "phase-shift-lock", lane: "toms", span: [from, from + 1], offset: 1 });
   assert.equal(difference(grooveOf(toms, shift(40)), grooveOf(toms)).at, 41);
   // Two that part only where long patterns meet: 13 against 16, in the last bar of the round.
@@ -324,6 +454,47 @@ test("a loop is compared until all of it has come round", () => {
   assert.deepEqual(Object.keys(difference(
     grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }),
     grooveOf({ a: ["1/16", { euclid: [1, 9973] }], b: ["1/16", { euclid: [1, 9967] }] }))), ["unsure"]);
+});
+
+test("the chapter's two playings are the same with repeat, and differ with redraw", () => {
+  const { specs } = chapters.find(({ name }) => name === "17-repeat-or-redraw");
+  const playings = (which) => {
+    const piece = pieceOf(specs.find(({ name }) => name === which).text);
+    return [0, 1].map((bar) => piece.hitsBetween(bar, bar + 1).map(({ lane, pulse }) => `${lane} ${pulse}`));
+  };
+  const [first, second] = playings("same-twice");
+  const [again, anew] = playings("new-each-time");
+  assert.deepEqual(second, first);
+  assert.deepEqual(again, first);
+  assert.notDeepEqual(anew, again);
+});
+
+test("a loop is compared past the last change that it makes", () => {
+  const loop = (play, law) => pieceOf(JSON.stringify({
+    schemaVersion: 7, seed: 7, meter: "4/4", ensemble: { lanes: { bell: { pulse: "1/4" } } },
+    statements: [{ play: { lane: "bell", pattern: { euclid: [1, 4] }, ...play } }, ...(law ? [{ law: { lane: "bell", ...law } }] : [])],
+  }));
+  const turned = loop({ then: [{ at: 100, pattern: { residue: [7, [3]] } }] });
+  assert.ok(difference(turned, loop({})).at >= 100);
+  assert.equal(difference(turned, turned), null);
+  // A stretch has a period of its own, so the round takes it in.
+  const long = (last) => loop({ then: [{ at: 100, pattern: { fixed: [0, ...(last ? [60] : [])], steps: 61 } }] });
+  assert.ok(difference(long(true), long(false)).at >= 100);
+  const still = loop({}, { keep: "1/1" });
+  assert.equal(difference(still, loop({}, { keep: "1/1", to: "1/1", span: [100, 200] })), null);
+  assert.ok(difference(still, loop({}, { keep: "1/1", to: "0/1", span: [100, 200] })).at >= 100);
+});
+
+test("a loop with chance in it is compared for long enough", () => {
+  const drawn = (seed, keep) => pieceOf(JSON.stringify({
+    schemaVersion: 5, seed, meter: "4/4", ensemble: { lanes: { bell: { pulse: "1/4" } } },
+    statements: [{ play: { lane: "bell", pattern: { euclid: [1, 4] } } }, { law: { lane: "bell", keep } }],
+  }));
+  assert.equal(difference(drawn(7, "1/2"), drawn(7, "1/2")), null);
+  // Of the seeds, one whose draws agree at both chances for eight bars and then do not.
+  const late = Array.from({ length: 400 }, (_, seed) => difference(drawn(seed, "9/10"), drawn(seed, "1/1"))?.at).filter((at) => at >= 8);
+  const never = Array.from({ length: 400 }, (_, seed) => difference(drawn(seed, "9/10"), drawn(seed, "1/1"))).filter((d) => d === null);
+  assert.ok(late.length > 50 && never.length < 5, `${late.length}, ${never.length}`);
 });
 
 test("pieces are compared to their ends", () => {

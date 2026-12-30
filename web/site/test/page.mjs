@@ -225,6 +225,86 @@ test("the grid shows what the library says, in every bar", () =>
     }
   }));
 
+test("the grid says which voice or step each hit has, and shows it by a letter or a number", () =>
+  onPage(CHAPTER, async (page) => {
+    const box = boxOf(page, "one-kick");
+    const shown = (lane) => box.locator(`.row[data-lane="${lane}"] .bar`).first()
+      .evaluate((bar) => [...bar.querySelectorAll(".label")].map((label) => label.textContent));
+    const said = async (lane) => (await box.locator(`.row[data-lane="${lane}"] .unseen`).textContent()).split(". ")[1];
+    await write(page, box, example("specs/voices"));
+    assert.deepEqual(await shown("hat"), [..."ccccccco"]);
+    assert.deepEqual(await shown("toms"), [..."llhll"]);
+    assert.match(await said("hat"), /pulses 0, 2, 4, 6, 8, 10, 12 and 14; closed on 0, 2, 4, 6, 8, 10 and 12; open on 14/);
+    assert.equal(await box.locator(".key").innerText(), "hat: c closed, o open. toms: l low, h high.");
+    await write(page, box, example("specs/tuned"));
+    assert.deepEqual(await shown("bass"), ["0", "0", "+3"]);
+    assert.match(await said("bass"), /pulses 0, 5 and 10; step 0 on 0 and 5; step 3 on 10/);
+    // A drum spec has no more in its grid than before.
+    await write(page, box, example("pieces/club"));
+    assert.equal(await box.locator(".label, .key:visible, .row.told").count(), 0);
+  }));
+
+test("a note is as high as its pitch and as wide as it is heard, and a louder one is thicker", () =>
+  onPage(CHAPTER, async (page) => {
+    const box = boxOf(page, "one-kick");
+    const text = example("pieces/two-fields");
+    await write(page, box, text);
+    const row = box.locator('.row[data-lane="cello"]');
+    const bars = await row.locator(".bar").count();
+    const marks = await row.locator(".hit").evaluateAll((all) => all.map((mark) => {
+      const { left, bottom, width, height } = mark.getBoundingClientRect();
+      const bar = mark.closest(".bar").getBoundingClientRect();
+      return { left, bottom, width, height, whole: bar.width, floor: bar.bottom, top: mark.getBoundingClientRect().top, ceiling: bar.top };
+    }));
+    const hits = groovespec.perform(text).hitsBetween(0, bars).filter(({ lane }) => lane === "cello");
+    assert.equal(marks.length, hits.length);
+    assert.ok(hits.length > 5);
+    hits.forEach(({ at, step, length }, i) => {
+      const lasts = Math.min(length, (hits[i + 1]?.at ?? bars) - at, bars - at);
+      assert.ok(Math.abs(marks[i].width - lasts * marks[i].whole) < 4, `note ${i}: ${marks[i].width}, ${lasts * marks[i].whole}`);
+      assert.ok(marks[i].top >= marks[i].ceiling - 0.5 && marks[i].bottom <= marks[i].floor + 0.5, `note ${i} is in its row`);
+      hits.forEach((other, j) => {
+        if (step > other.step) assert.ok(marks[i].bottom < marks[j].bottom - 0.5, `${step} is above ${other.step}`);
+      });
+    });
+    const thick = (mark) => marks[hits.findIndex(({ dynamic, level }) => dynamic === mark && level === 0)].height;
+    assert.ok(thick("p") < thick("mf") && thick("mf") < thick("f"));
+    const said = (await row.locator(".unseen").textContent()).split(". ")[1];
+    assert.match(said, /length 1\/4 on 0, 3 and 6; length 1\/8 on 5; f on 0; mf on 3 and 6; p on 5/);
+  }));
+
+test("the labels under the marks do not touch, on a screen or a phone, and can be read", async () => {
+  const size = { screen: { width: 1280, height: 800 }, phone: { width: 360, height: 740 } };
+  const text = (extra, statement) => JSON.stringify({
+    schemaVersion: 4, meter: "4/4", ensemble: { lanes: { hat: { pulse: "1/16", ...extra } } },
+    statements: [{ play: { lane: "hat", pattern: { euclid: [16, 16] } } }, statement],
+  });
+  const dense = [
+    text({ voices: ["closed", "pedal", "open"] }, { voice: { lane: "hat", cycle: ["closed", "open", "pedal"] } }),
+    text({ pitch: { unit: "1/12 octave", range: [-9, 9] } }, { pitch: { lane: "hat", cycle: [-9, 8, 0] } }),
+  ];
+  await Promise.all(Object.entries(size).map(([name, viewport]) =>
+    onPage(CHAPTER, async (page) => {
+      const box = boxOf(page, "one-kick");
+      for (const spec of dense) {
+        await write(page, box, spec);
+        const places = await box.locator(".row .label").evaluateAll((all) => all.map((each) => {
+          const { left, right, top, bottom } = each.getBoundingClientRect();
+          return { left, right, top, bottom, floor: each.closest(".row").getBoundingClientRect().bottom,
+            line: each.closest(".bar").getBoundingClientRect().left + 2, size: parseFloat(getComputedStyle(each).fontSize) };
+        }));
+        assert.ok(places.length >= 16);
+        places.forEach((each, i) => {
+          assert.ok(each.size >= 11, `${name}: ${each.size} px`);
+          assert.ok(each.bottom <= each.floor + 0.5, `${name}: a label is cut off`);
+          assert.ok(each.left >= each.line, `${name}: a label is on the line of its bar`);
+          for (const other of places.slice(0, i))
+            assert.ok(each.left >= other.right - 0.5 || each.top >= other.bottom - 0.5 || other.top >= each.bottom - 0.5, `${name}: ${i} touches another`);
+        });
+      }
+    }, { viewport })));
+});
+
 test("someone who writes drums sees no control for anything else", async () => {
   // Every control there is, so that a new one has to be thought about here.
   const FOR_DRUMS = /^(Play|Stop|Tempo|Reset|Check|Earlier|Later|Go to|Mute [a-z_]+|Open a file|Save as a file|Line \d+, column \d+: .+)$/;

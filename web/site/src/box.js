@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // A live spec: the editor, what is wrong, the grid, and what plays it.
 import { make } from "./dom.js";
-import { drumOf } from "./drums.js";
+import { NOTE, drumOf, rangesOf, soundsOf, speedOf, voicesOf } from "./drums.js";
 import { Editor } from "./editor.js";
+import { Fraction } from "./fraction.js";
 import { Grid } from "./grid.js";
+import { PLUCKED_AT, frequencyOf } from "./notes.js";
 import { Timeline } from "./timeline.js";
 
 const PAUSE = 250; // after the last key, in milliseconds
@@ -19,6 +21,7 @@ export class Box {
   #start;
   #timer = 0;
   #piece = null; // the last that was right, which the grid shows
+  #voices = {}; // what its lanes name
   #changed;
 
   /** `changed(box)` is called after each time the text is performed. */
@@ -85,10 +88,22 @@ export class Box {
   get drums() {
     const { lanes, passages = { "": { lanes } } } = this.#piece.performance;
     return new Set(Object.values(passages).flatMap((each) =>
-      Object.entries(each.lanes).map(([lane, { stratum }]) => drumOf(lane, stratum))));
+      Object.entries(each.lanes).flatMap(([lane, { stratum, origin }]) =>
+        origin !== undefined ? [NOTE] : [drumOf(lane, stratum), ...Object.values(this.#soundsOf(lane, stratum)).map(({ drum }) => drum)])));
   }
-  drum(lane, at) {
-    return drumOf(lane, this.timeline.bar(this.timeline.barAt(at)).lanes[lane]?.stratum);
+  #soundsOf(lane, stratum) {
+    return soundsOf(lane, stratum, this.#voices[lane] ?? []);
+  }
+  /** The { drum, speed, lasts } of a hit. It `lasts` for so many whole notes, or, if undefined, for as long as its drum rings. */
+  sound({ lane, at, voice, step, length: lasts }) {
+    const { stratum, pitchUnit, origin, pulse } = this.timeline.bar(this.timeline.barAt(at)).lanes[lane] ?? {};
+    // A lane of notes that does not say how long they last holds each for a pulse.
+    if (origin !== undefined)
+      return { drum: NOTE, speed: frequencyOf(origin, pitchUnit, step ?? 0) / PLUCKED_AT, lasts: lasts ?? +Fraction.of(pulse) };
+    // A lane that nothing chooses for plays its first voice.
+    const { drum, speed } = this.#soundsOf(lane, stratum)[voice ?? this.#voices[lane]?.[0]] ??
+      { drum: drumOf(lane, stratum), speed: 1 };
+    return { drum, speed: step === undefined ? speed : speed * speedOf(pitchUnit, step), lasts };
   }
   moved(place) {
     const end = this.#piece.length;
@@ -132,8 +147,9 @@ export class Box {
     if (this.right) {
       const before = this.#piece;
       this.#piece = piece;
+      this.#voices = voicesOf(this.editor.text);
       this.timeline = new Timeline(piece);
-      this.grid.use(piece, this.timeline);
+      this.grid.use(piece, this.timeline, this.#voices, rangesOf(this.editor.text));
       before?.close();
       this.#button.disabled = this.timeline.bars === 0;
       if (this.#plays) this.#player.mute(this.muted);

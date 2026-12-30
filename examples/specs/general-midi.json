@@ -1,0 +1,23 @@
+{"schemaVersion": 4,
+ "meter": "4/4",
+ "ensemble": {"lanes": {
+   "kick": {"pulse": "1/16"},
+   "hat": {"pulse": "1/8", "voices": ["closed", "pedal", "open"]},
+   "toms": {"pulse": "1/16", "voices": ["floor", "low", "mid", "high"]},
+   "conga": {"pulse": "1/16", "voices": ["low", "mute", "open"]},
+   "triangle": {"pulse": "1/16", "voices": ["open", "mute"]}}},
+ "statements": [
+   {"play": {"lane": "kick", "pattern": {"euclid": [4, 16]}, "accent": {"meter": "bar"}}},
+   {"play": {"lane": "hat", "pattern": {"residue": [1, [0]]}}},
+   {"voice": {"lane": "hat",
+              "where": [{"use": "open", "in": {"residue": [8, [3]]}},
+                        {"use": "pedal", "in": {"residue": [8, [4]]}}],
+              "else": "closed"}},
+   {"play": {"lane": "toms", "pattern": {"fixed": [10, 12, 13, 14], "steps": 16}}},
+   {"voice": {"lane": "toms", "cycle": ["high", "mid", "low", "floor"]}},
+   {"play": {"lane": "conga", "pattern": {"fixed": [0, 3, 4, 6, 7], "steps": 8}}},
+   {"voice": {"lane": "conga", "cycle": ["mute", "mute", "open", "low", "low"]}},
+   {"play": {"lane": "triangle", "pattern": {"residue": [4, [0, 2, 3]]}}},
+   {"voice": {"lane": "triangle",
+              "where": [{"use": "open", "in": {"residue": [4, [2]]}}],
+              "else": "mute"}}]}
