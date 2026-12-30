@@ -411,8 +411,9 @@ markers of S01. The language does not need them.
 
 **Depends:** M016/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
+**Plan:** M016-S02-plan.md
 **Evidence:** evidence/M016-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
