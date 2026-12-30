@@ -367,7 +367,7 @@ changes the same files.
 **Vision:** A person can lay out a piece in sections of any length without borrowing an instrument to measure them, and
 find the start of each section in a DAW.
 **Branch:** milestone/M016-sections
-**Status:** planned
+**Status:** in-progress
 **Demo:** *Achorripsis* says that it has 28 sections of 13/2 whole notes in one line that names no instrument. Its MIDI file
 opens in a DAW with a marker and a bar line at each section, and has the notes it had before.
 
@@ -380,27 +380,31 @@ S01 changes the example engine and not the language. S02 is version 8:
 **Why the slices run in this order.** S02 rewrites the study and makes its MIDI file again, which needs the bar lines and
 markers of S01. The language does not need them.
 
+**Changed on 2026-12-30, before any code:** the owner asked for the rest in S01, so two lines of its definition of done were rewritten, and one was added for *Akea*, which writes its rest in the spec. VC43 takes in the 20 other MIDI files that the engine made, and VC48 lets a drum chapter use version 8 where it names no voice, chance or pitch.
+
 ### Slice M016/S01 — The bars of a MIDI file follow the arrangement
 
 **Validation:** format, doc-discipline, conformance, examples
+**Plan:** M016-S01-plan.md
 **Evidence:** evidence/M016-S01.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
 - [ ] Where an entry ends within a bar, the file has a time signature for the short bar, and the meter's own again where the next entry starts
 - [ ] In *Achorripsis* each of the 28 sections is six bars of 4/4 and one of 2/4, and starts on a bar
 - [ ] The file has a marker at the start of every entry, which names its passage and says which playing of it this is
-- [ ] Where MIDI has no time signature for a short bar, the engine says so and names the entry. `17-akea-scale-and-rest.json` has one of 2/3 of a whole note
+- [ ] Where MIDI has no time signature for a short bar, the bar is the shortest that MIDI can write and that holds it, a rest fills the difference, and the engine says so and names the entry
+- [ ] `17-akea-scale-and-rest.json`, whose second section left 2/3 of a whole note, ends that section with a rest of its own and a bar of 3/4. It has the 203 notes it had before
 - [ ] A piece whose entries are all whole bars has the time signatures it had before
-- [ ] No note of any case or example changes its time, length, pitch or velocity
+- [ ] No note of any case or example changes its length, pitch or velocity, and none changes its time but those after such a rest, which are later by exactly its length
 - [ ] The owner has opened the study's file in Cubase and found its sections by bar and by marker
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | VC41 | A section that ends within a bar pushes every later bar line off the music. Five studies have one: 02, 07, 16, 17 and 26 | `examples/midi-engine/` | Token `examples`, its test of signatures changed first and seen failing | `open` |
 | VC42 | Sections cannot be found by name in the MIDI file | `examples/midi-engine/` | Token `examples`, markers compared with the arrangement | `open` |
-| VC43 | The studies' MIDI files are made again | `examples/xenakis-studies/` | Token `examples`, which does not read the studies today and is widened to compare each file with its spec; the owner's approval, recorded in `M016-decisions.md` | `open` |
+| VC43 | Every MIDI file in the repository is made again, the 16 studies and the 20 ancient Greek and Byzantine pieces | `examples/` | Token `examples`, which does not read these files today and is widened to compare each file with its spec; the owner's approval, recorded in `M016-decisions.md` | `open` |
 | VC44 | A tempo or another meter that makes a section whole bars. **Accepted:** 13/8 gives the same notes and changes what the source calls a bar, 8 bars at 128 leaves 93 % of notes off the thirty-seconds, and a spec sets no tempo (§10) | — | Put to the owner on 2026-12-30 | `accepted` |
 
 ### Slice M016/S02 — A section has a length of its own
