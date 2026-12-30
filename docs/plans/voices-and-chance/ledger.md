@@ -4,7 +4,7 @@ class: gated
 
 # Voices, chance and pitch — delivery ledger
 
-Status: current (2026-12-27)
+Status: current (2026-12-30)
 
 **Source:** docs/plans/voices-and-chance/vision.md
 
@@ -29,6 +29,16 @@ and the vision was corrected. Its first draft also put the guide's chapters in M
 the guide's page. They are M012, in `docs/plans/guide/ledger.md`.
 
 Everything else is outstanding.
+
+**Added on 2026-12-30: M016,** by decision of the owner after reading the *Achorripsis* study, and not from the vision.
+Assessed at `a1997df`. Of what was asked:
+
+- **Already satisfied:** a passage's meter starts again at each entry (§3.7), so in the language every section begins on a bar.
+- **Partly satisfied:** an entry's length can be given without a lane that plays, by a silent lane whose pulse is a whole section.
+  It is then a part of the ensemble that no engine has a sound for, and it counts towards `maxLanes`.
+- **Contradicted by the current state:** the example engine writes a time signature only where the meter changes, so the bars of
+  its MIDI file run on across a section that ends within one. Its test expects this.
+- **Outstanding:** a length that names no lane, and a way to say that many sections are alike.
 
 **The rule for every slice.** The design changes first, then the schema, both evaluators, the cases and the README together.
 Every case that performed before the slice performs the same after it.
@@ -351,3 +361,70 @@ changes the same files.
 | VC36 | Glissandi, and several hits of a lane on one pulse. **Accepted:** out of scope | — | Vision, Out of scope | `accepted` |
 | VC37 | Sounds themselves. **Accepted:** an engine maps voices and pitches | — | Vision, Out of scope | `accepted` |
 | VC38 | The guide's paths, and the tests that keep drums to drums. **Accepted here:** they are GG44 to GG49 of the guide's ledger | `docs/plans/guide/ledger.md` | Rows in that ledger | `accepted` |
+
+## Milestone M016 — A section is plain to read, and to find
+
+**Vision:** A person can lay out a piece in sections of any length without borrowing an instrument to measure them, and
+find the start of each section in a DAW.
+**Branch:** milestone/M016-sections
+**Status:** planned
+**Demo:** *Achorripsis* says that it has 28 sections of 13/2 whole notes in one line that names no instrument. Its MIDI file
+opens in a DAW with a marker and a bar line at each section, and has the notes it had before.
+
+S01 changes the example engine and not the language. S02 is version 8:
+
+```json
+"arrangement": [{"passage": "field", "length": "13/2", "times": 28}]
+```
+
+**Why the slices run in this order.** S02 rewrites the study and makes its MIDI file again, which needs the bar lines and
+markers of S01. The language does not need them.
+
+### Slice M016/S01 — The bars of a MIDI file follow the arrangement
+
+**Validation:** format, doc-discipline, conformance, examples
+**Evidence:** evidence/M016-S01.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] Where an entry ends within a bar, the file has a time signature for the short bar, and the meter's own again where the next entry starts
+- [ ] In *Achorripsis* each of the 28 sections is six bars of 4/4 and one of 2/4, and starts on a bar
+- [ ] The file has a marker at the start of every entry, which names its passage and says which playing of it this is
+- [ ] Where MIDI has no time signature for a short bar, the engine says so and names the entry. `17-akea-scale-and-rest.json` has one of 2/3 of a whole note
+- [ ] A piece whose entries are all whole bars has the time signatures it had before
+- [ ] No note of any case or example changes its time, length, pitch or velocity
+- [ ] The owner has opened the study's file in Cubase and found its sections by bar and by marker
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC41 | A section that ends within a bar pushes every later bar line off the music. Five studies have one: 02, 07, 16, 17 and 26 | `examples/midi-engine/` | Token `examples`, its test of signatures changed first and seen failing | `open` |
+| VC42 | Sections cannot be found by name in the MIDI file | `examples/midi-engine/` | Token `examples`, markers compared with the arrangement | `open` |
+| VC43 | The studies' MIDI files are made again | `examples/xenakis-studies/` | Token `examples`, which does not read the studies today and is widened to compare each file with its spec; the owner's approval, recorded in `M016-decisions.md` | `open` |
+| VC44 | A tempo or another meter that makes a section whole bars. **Accepted:** 13/8 gives the same notes and changes what the source calls a bar, 8 bars at 128 leaves 93 % of notes off the thirty-seconds, and a spec sets no tempo (§10) | — | Put to the owner on 2026-12-30 | `accepted` |
+
+### Slice M016/S02 — A section has a length of its own
+
+**Depends:** M016/S01
+**Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
+**Evidence:** evidence/M016-S02.md
+**Status:** open
+
+**Definition of Done**
+
+- [ ] The design settles, and the owner approves before code: how a length is written and which are refused, what `maxEntries` counts, what becomes of a `times` too large to lay out, and where a problem in a repeated entry is reported
+- [ ] A version 8 entry gives its length as exactly one of `bars`, `pulses` with `of`, or `length` in whole notes
+- [ ] An entry with `times` performs exactly as that many entries written out: the same starts, playings, draws and cells of a grid
+- [ ] A grid has a cell for each section, so a row beside `"times": 28` has 28
+- [ ] Every document of an earlier version performs as before, and with its version raised to 8
+- [ ] *Achorripsis* names no lane in its arrangement, and has the 3,788 notes it had before
+- [ ] The README and the guide give `length` for a section, and keep `of` for a length that is a lane's own, such as one walk up a scale
+
+| ID | Item | Lands in | Verification | Status |
+|---|---|---|---|---|
+| VC45 | A section's length can be given without naming a lane | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Token `conformance` over the slice's cases | `open` |
+| VC46 | Sections that are alike are written once, with `times`. It reopens M002's choice of no repeat count, which was made before there was a grid | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/`, `tools/groovespec/` | Token `conformance`, each case paired with its entries written out; token `random` | `open` |
+| VC47 | In *Achorripsis* the flute measures the sections, though it has nothing to do with them | `examples/xenakis-studies/` | Token `examples`, its file's notes compared with those of S01 | `open` |
+| VC48 | The README and guide teach the plain form first | `README.md`, `docs/guide/` | Tokens `guide` and `doc-discipline` | `open` |
+| VC49 | A rule that `of` names a lane that does not play. **Accepted:** it would refuse twelve ancient Greek and Byzantine examples whose one lane is the voice, and `length` removes the need | — | Put to the owner on 2026-12-30 | `accepted` |
+| VC50 | A grid that holds its own sections, in place of an arrangement. **Accepted:** a piece's form would have two ways to be written, and an introduction or a coda would have no place | — | Put to the owner on 2026-12-30 | `accepted` |
