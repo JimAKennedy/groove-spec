@@ -314,6 +314,53 @@ def check_last_bars(engine, scratch):
     require((signed, rests) == ([(0, 4, 4)], [(1, 4, 4, Fraction(1, 200))]), "a rest up to the bar: %s, %s" % (signed, rests))
 
 
+# What is left of a bar after so many of Akea's triplet eighths, and what the engine makes of it: a bar, and a rest.
+AKEA_LEFT = {37: (3, 32, "1/96"), 38: (11, 64, "1/192"), 39: (1, 4, 0), 40: (11, 32, "1/96"), 41: (27, 64, "1/192"), 42: (2, 4, 0),
+             43: (19, 32, "1/96"), 44: (43, 64, "1/192"), 45: (3, 4, 0), 46: (27, 32, "1/96"), 47: (59, 64, "1/192"), 48: None}
+
+
+def check_akea(engine, scratch):
+    """The study of Akea without the rest that its spec has. Its strings then walk 44 notes of 1/12, which leave 2/3 of a
+    whole note, and here they walk every number that fills the fourth bar. What follows must start on a bar, and be what it is."""
+    study = ROOT / "examples/xenakis-studies/17-akea-scale-and-rest.json"
+    _, *asked = read_midi(study.with_suffix(".mid").read_bytes())
+    second, whole = 37 * TICKS // 16, TICKS
+    third = second + 15 * whole // 4  # where the file beside the spec has it
+
+    def one(count):
+        document = json.loads(study.read_bytes())
+        entry, (play, _) = document["arrangement"][1], document["passages"]["rest"]["statements"]
+        require((entry["length"], play["play"]["lane"]) == ("15/4", "strings"), "the study is not as this test knows it")
+        entry["length"], play["play"]["pattern"] = "%d/12" % count, {"residue": [1, [0]]}
+        spec, out = scratch / ("akea-%d.json" % count), scratch / ("akea-%d.mid" % count)
+        spec.write_text(json.dumps(document))
+        ran = run(engine, spec, out)
+        require(ran.returncode == 0, "akea, %d: %s" % (count, ran))
+        (_, _, meta, _), *tracks = read_midi(out.read_bytes())
+        *bar, rest = AKEA_LEFT[count] or (4, 4, 0)
+        start = second + tick_of(3 + Fraction(*bar))
+        signed = [(0, 4, 4), (2 * whole, 5, 16), (second, 4, 4)]
+        signed += [(second + 3 * whole, *bar), (start, 4, 4)] if AKEA_LEFT[count] else []
+        signed += [(start + 6 * whole, 15, 16), (start + 111 * whole // 16, 4, 4)]
+        signatures = [(tick, data[0], 2 ** data[1]) for tick, data in meta[0x58]]
+        require(signatures == signed, "akea, %d: signatures %s, expected %s" % (count, signatures, signed))
+        require(told_of(ran.stdout.decode()) == ([(2, *bar, Fraction(rest))] if rest else []), "akea, %d: %s" % (count, ran))
+        markers = [tick for tick, _ in meta[6]]
+        require(markers == [0, second, start, start + 6 * whole, start + 111 * whole // 16], "akea, %d: %s" % (count, markers))
+        for (name, notes, *_), (_, before, *_) in zip(tracks, asked, strict=True):
+            walked = [note for note in notes if second <= note[0] < start]
+            require([note[0] for note in walked] == [second + whole * i // 12 for i in range(count if name == "strings" else 0)],
+                    "akea, %d: the walk of %s" % (count, name))
+            require(walked[:44] == [note for note in before if second <= note[0] < third][:count], "akea, %d: notes of the walk" % count)
+            require([note for note in notes if note[0] < second] == [note for note in before if note[0] < second],
+                    "akea, %d: before the walk" % count)
+            require([(tick - start, *more) for tick, *more in notes if tick >= start]
+                    == [(tick - third, *more) for tick, *more in before if tick >= third], "akea, %d: after the walk" % count)
+
+    with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
+        list(pool.map(one, AKEA_LEFT))
+
+
 def check_case(engine, declaration, case, scratch):
     """What became of the case: "played", "changed" where a lane changed as it played, "thinned" where a grid gave an entry
     a law, "refused" or "beyond"."""
@@ -695,6 +742,7 @@ def main():
             check_options(engine, scratch)
             check_again(engine, scratch)
             check_last_bars(engine, scratch)
+            check_akea(engine, scratch)
             check_drums(drums, scratch)
         except Wrong as error:
             wrong.append("FAIL options: %s" % error)
