@@ -1,4 +1,4 @@
-{"schemaVersion": 7,
+{"schemaVersion": 8,
  "title": "Palimpsest: Jonchaies's scale and two that Xenakis tried",
  "comment": "The scale of Jonchaies a semitone lower, which the piece uses, and so do Kyania and Roai, then two variants from the sketches that it doesn't (Exarchos 2007 thesis, pages 143 and 144). The third's printed steps add up to 16 semitones where the text says 18. Not mended.",
  "ensemble": {"lanes": {"piano": {"pulse": "1/16",
@@ -18,6 +18,6 @@
     {"pitch": {"lane": "piano",
       "from": {"rotate": [{"ref": "p2"}, 1]},
       "cycle": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}]}},
- "arrangement": [{"passage": "p0", "pulses": 17, "of": "piano"},
-  {"passage": "p1", "pulses": 17, "of": "piano"},
-  {"passage": "p2", "pulses": 17, "of": "piano"}]}
+ "arrangement": [{"passage": "p0", "length": "17/16"},
+  {"passage": "p1", "length": "17/16"},
+  {"passage": "p2", "length": "17/16"}]}

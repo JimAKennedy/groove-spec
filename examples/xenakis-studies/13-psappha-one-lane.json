@@ -1,4 +1,4 @@
-{"schemaVersion": 7,
+{"schemaVersion": 8,
  "title": "Psappha: the first sieve turns into the second without leaving the lane",
  "comment": "Two published formulas, on 8 and 5 and then, from pulse 40, on 7 and 6 (Besada, Barthel-Calvet and Pagan Canovas 2021, p. 9, and Haynes 2009, p. 17, both after Flint). They print the second differently, and this is Haynes's. The formulas and not the score, which departs from them after pulse 40.",
  "meter": {"pulse": "1/4", "groups": [40]},
@@ -28,4 +28,4 @@
       "then": [{"at": 1,
         "pattern": {"rotate": [{"complement": {"ref": "seven_six_from_40"}},
           -1]}}]}}]}},
- "arrangement": [{"passage": "both", "pulses": 82, "of": "b2"}]}
+ "arrangement": [{"passage": "both", "length": "41/2"}]}

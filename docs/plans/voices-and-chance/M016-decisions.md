@@ -34,3 +34,9 @@ and every choice made on the owner's behalf.
 - **Decision:** a row beside a `times` that is too great for the library is `malformed`, and not `too-much-work` — **Why:** it is judged while reading, before anything is evaluated, and no row is so long.
 - **Decision:** a drum chapter may show no `then` and no `moduli` either — **Why:** the version kept them out before, and they belong to the path on chance and sieves.
 - **Decision:** the refused example of chapter 4 gives its length as `"15/16"`, and no longer as 15 pulses of the kick — **Why:** the message counts in whole notes, so a reader can now find in it what they wrote.
+
+## 2026-12-30 — at the review gate
+
+- **Q:** (asked by the owner) "Can you recreate all the Xenakis studies groovespec json files ... I want to see the new times syntax so that the json files are cleaner" — **A:** The eleven that measured a section in a lane's pulses now give its `length`, and are version 8. Their performances and MIDI files are the same. `times` is in 02 alone, since no other study plays one passage twice running.
+- **Decision:** a walk's length is left unreduced, as in `"37/16"` — **Why:** the number on top is then the count of its notes, which the pulses gave before.
+- **Decision:** 05, 06, 11 and 12 are as they were, in version 7 — **Why:** 06 counts in whole bars and the others have no arrangement, so version 8 would change nothing in them but which engines can read them.

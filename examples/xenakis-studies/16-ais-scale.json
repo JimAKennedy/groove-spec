@@ -1,4 +1,4 @@
-{"schemaVersion": 7,
+{"schemaVersion": 8,
  "title": "Ais: a scale of 37 notes on 2 and 43",
  "comment": "The formula of Exarchos (2007 thesis, page 150), counted from A0. Its first half and second half are then drawn from by two lanes. The drawing is not Xenakis's.",
  "seed": 1980,
@@ -57,4 +57,4 @@
        "33": 1},
       "from": {"ref": "ais"},
       "again": "redraw"}}]}},
- "arrangement": [{"passage": "up", "pulses": 37, "of": "low"}, {"passage": "two", "bars": 4}]}
+ "arrangement": [{"passage": "up", "length": "37/16"}, {"passage": "two", "bars": 4}]}

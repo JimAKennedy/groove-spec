@@ -1,4 +1,4 @@
-{"schemaVersion": 7,
+{"schemaVersion": 8,
  "title": "Echange: a scale against the notes it leaves out",
  "comment": "Exarchos 2007 thesis, pages 321 and 322. The scale is built from the classes on its chart, from D sharp 1, and the document works out the notes it leaves out. The last part draws from both at once. That drawing is not Xenakis's.",
  "seed": 1989,
@@ -93,6 +93,6 @@
        "33": 1},
       "from": {"ref": "left_out"},
       "again": "redraw"}}]}},
- "arrangement": [{"passage": "up", "pulses": 43, "of": "scale"},
-  {"passage": "rest", "pulses": 39, "of": "rest"},
+ "arrangement": [{"passage": "up", "length": "43/16"},
+  {"passage": "rest", "length": "39/12"},
   {"passage": "both", "bars": 4}]}

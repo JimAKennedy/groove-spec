@@ -1,4 +1,4 @@
-{"schemaVersion": 7,
+{"schemaVersion": 8,
  "title": "Epicycle's scale, and the two Tetora took from it",
  "comment": "Exarchos 2007 thesis, pages 323 to 325. Knephas uses Epicycle's scale too, and so do Tuorakemsu and Roai. Each scale is built from the classes printed on its chart, counted from its own lowest note, and walked once upwards. Walks, not the pieces.",
  "ensemble": {"lanes": {"epicycle": {"pulse": "1/16",
@@ -56,6 +56,6 @@
       "from": {"ref": "tetora_rest"},
       "cycle": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
        15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]}}]}},
- "arrangement": [{"passage": "up_epicycle", "pulses": 45, "of": "epicycle"},
-  {"passage": "up_tetora", "pulses": 33, "of": "tetora"},
-  {"passage": "up_tetora_rest", "pulses": 27, "of": "tetora_rest"}]}
+ "arrangement": [{"passage": "up_epicycle", "length": "45/16"},
+  {"passage": "up_tetora", "length": "33/16"},
+  {"passage": "up_tetora_rest", "length": "27/16"}]}

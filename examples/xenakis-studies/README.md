@@ -30,6 +30,7 @@ The file numbers are those of a longer study, so some are missing. That study is
 | 29 Shaar (1982) | Two scales that cut each fifth into the same steps, in an order that changes from one fifth to the next | The walks | [E2] pp. 163–165, 300–302 |
 
 A walk goes up a scale from its lowest note, one note a sixteenth. The pieces do not do this.
+Its `length` is written in the note it walks in, so `"37/16"` is a walk of 37 notes. No file measures a section by an instrument.
 In 17 the strings walk in triplet eighths, and one more of these is silent, so that the next part starts on a bar line. That rest is written here and is not in a source.
 
 ## Where the numbers come from

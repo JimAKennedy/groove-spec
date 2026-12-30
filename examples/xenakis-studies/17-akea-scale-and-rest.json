@@ -1,4 +1,4 @@
-{"schemaVersion": 7,
+{"schemaVersion": 8,
  "title": "Akea: a scale against the notes it leaves out",
  "comment": "Akea's scale is the one Ata uses, counted from C1 (Exarchos 2007 thesis, page 104), here by its classes. Page 184 says the piano opens with the scale while the strings play its complement. Both are drawn here; the last part gives the piano the stretch E2 to C5, first where it is and then as it sounds with the whole scale an octave lower. The notes are not Xenakis's.",
  "seed": 1986,
@@ -177,8 +177,8 @@
       "from": {"ref": "lower"},
       "cycle": [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
        20, 21, 22]}}]}},
- "arrangement": [{"passage": "up", "pulses": 37, "of": "piano"},
-  {"passage": "rest", "pulses": 45, "of": "strings"},
+ "arrangement": [{"passage": "up", "length": "37/16"},
+  {"passage": "rest", "length": "15/4"},
   {"passage": "against", "bars": 6},
-  {"passage": "here", "pulses": 15, "of": "piano"},
-  {"passage": "octave_lower", "pulses": 16, "of": "piano"}]}
+  {"passage": "here", "length": "15/16"},
+  {"passage": "octave_lower", "length": "16/16"}]}
