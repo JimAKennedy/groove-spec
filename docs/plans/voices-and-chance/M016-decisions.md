@@ -18,3 +18,9 @@ and every choice made on the owner's behalf.
 - **Decision:** the engine still makes a bar and a rest for any other spec that needs them — **Why:** the owner asked for that first, and nothing in the answer about *Akea* takes it back.
 - **Decision:** bars go down to 1/64 — **Why:** a DAW may offer nothing finer.
 - **Deferred:** whether the sections of *Achorripsis* are found by bar and by marker in Cubase waits at `M016/S01` task 3 — **Why:** only the owner can say.
+
+## 2026-12-30 — building M016/S01
+
+- **Decision:** the options of each MIDI file are a table in `check_files.py`, and not read from the READMEs as the plan had it — **Why:** a README says some of them in a sentence, such as "36 upwards, four apart from lane to lane". The table made every file as it was, but for bars, markers and the rest in *Akea*.
+- **Decision:** the README's options for 12 now give a note for each voice — **Why:** with one for each lane the engine asks for more, so the file could not be made again as written.
+- **Decision:** a spec that loops is written as before, though it may be cut within a bar — **Why:** it has no entry that ends, and nothing follows it.

@@ -41,6 +41,8 @@ target_link_libraries(ahead_and_live PRIVATE engine)
 add_test(NAME MidiEngine.PlaysEveryCase
   COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/test/check_midi.py
     $<TARGET_FILE:midi-engine> $<TARGET_FILE:ahead_and_live> $<TARGET_FILE:drums>)
+add_test(NAME MidiEngine.MadeTheFiles
+  COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/test/check_files.py $<TARGET_FILE:midi-engine>)
 add_executable(drums_live test/drums_live.cpp)
 target_link_libraries(drums_live PRIVATE groovespec::groovespec_json)
 set(PIECES ${CMAKE_CURRENT_SOURCE_DIR}/../pieces)
