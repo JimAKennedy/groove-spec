@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-30)
+Status: current (2026-12-31)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -370,6 +370,22 @@ toms.high = 50
 wrote voices.mid: 52 notes
 ```
 
+Every drum is on channel 10, and some DAWs put all of one channel on one instrument, whatever tracks it comes from. `--separate` gives a lane
+a channel of its own, so that it can have its own instrument, or one voice of a lane, which then has a track of its own too:
+
+<!-- runs: midi-engine voices.json voices.mid --bars 4 --separate toms --separate hat.open=120 -->
+```console
+$ midi-engine voices.json voices.mid --bars 4 --separate toms --separate hat.open=120
+hat.closed = 42
+hat.open = 46, on channel 1 with sound 120
+toms.low = 45, on channel 2 with sound 118
+toms.high = 50, on channel 2 with sound 118
+wrote voices.mid: 52 notes
+```
+
+The notes stay as they were. The sound is one of General MIDI's 128, as its list numbers them, and is guessed from the name unless you give it. Only channel 10 has the drum kit, so for a real
+conga, say, put the instrument you want on that track.
+
 A tuned lane has a channel of its own, since channel 10 cannot be tuned. Only you know which note its own sound is:
 
 <!-- runs: midi-engine tuned.json tuned.mid -->
@@ -403,7 +419,7 @@ wrote line.mid: 12 notes
   hides this. A tuned drum rings on, so there you may hear it.
 - **Lengths** are those of the spec, each cut short where the lane's next note starts, or the piece ends. A lane of notes that gives none holds each for one of its pulses.
 - **Dynamics** go from velocity 16 for `ppp` to 112 for `fff`, and an accent adds up to 15.
-- MIDI has 16 channels and drums take one, so tuned drums and lanes of notes can be 15 together. A tuned lane that has several voices takes one for each.
+- MIDI has 16 channels and drums take one, so tuned drums, lanes of notes and what is separate can be 15 together. A tuned lane that has several voices takes one for each.
 
 `examples/pieces/two-fields.json` has all of this: a cello in quarter tones over a drum, whose line moves from one scale to another.
 `examples/pieces/gathering.json` is written as densities: four lanes over four sections, with sieves whose moduli change on the way.
@@ -412,6 +428,7 @@ wrote line.mid: 12 notes
 |---|---|---|
 | `--note LANE.VOICE=N` | The MIDI note of one of a lane's voices | Guessed, or refused |
 | `--tuned LANE=N` | The MIDI note of a tuned drum's step 0, or of one voice of it with `LANE.VOICE=N` | Refused |
+| `--separate LANE` or `--separate LANE=N` | A channel of its own for a drum that is not tuned, or for one voice of it with `LANE.VOICE`, and its sound, from 1 to 128. Use it once for each | On channel 10, with the other drums |
 
 ## Hits left to chance
 
