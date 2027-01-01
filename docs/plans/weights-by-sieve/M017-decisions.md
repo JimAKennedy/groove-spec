@@ -31,3 +31,6 @@ and every choice made on the owner's behalf.
 
 - **Q:** Which milestone does `/jk:auto` run? — **A:** "Version 9 (M017)".
 - **Decision:** S02 and S03 are architectural and share one design, `M017-design.md`, and S04 is bounded — **Why:** an `origin` may stand inside a `where`, and S04 teaches what the other two settle.
+- **Q:** Is the design for S02 and S03 approved, including the change to allow an `origin` in a law that has only a `then`? — **A:** "yes - approved, including the then-only origin".
+- **Decision:** the Python evaluator is written by a subagent that reads the language design, the schemas, the cases and `python/`, and not the library — **Why:** two evaluators that agree say something only if neither was copied from the other.
+- **Decision:** S02 updates only what the README says of the newest version, and S04 teaches the forms there — **Why:** a reader should not meet them before they are whole.

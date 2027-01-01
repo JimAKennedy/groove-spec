@@ -4,7 +4,7 @@ class: gated
 
 # Weights by sieve — delivery ledger
 
-Status: current (2026-12-31)
+Status: current (2027-01-01)
 
 **Source:** docs/plans/weights-by-sieve/vision.md
 
@@ -78,8 +78,9 @@ work it out again from the answers.
 
 **Depends:** M017/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
+**Plan:** M017-S02-plan.md
 **Evidence:** evidence/M017-S02.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -114,6 +115,7 @@ work it out again from the answers.
 
 **Depends:** M017/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
+**Plan:** M017-S03-plan.md
 **Evidence:** evidence/M017-S03.md
 **Status:** open
 
@@ -139,6 +141,7 @@ work it out again from the answers.
 
 **Depends:** M017/S03
 **Validation:** format, doc-discipline, schema, conformance, guide, references
+**Plan:** M017-S04-plan.md
 **Evidence:** evidence/M017-S04.md
 **Status:** open
 

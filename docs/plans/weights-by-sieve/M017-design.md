@@ -6,7 +6,7 @@ class: gated
 
 **Slices:** `M017/S02` and `M017/S03` in `docs/plans/weights-by-sieve/ledger.md`
 **Classification:** architectural. It adds a schema version and two constructs, and moves a check from reading to evaluating.
-**Review:** proposed 2027-01-01, and waiting for the owner
+**Review:** approved 2027-01-01. See `M017-decisions.md`
 
 The rules are in `vision.md` and are not said again here. This settles what they leave open. One design covers both slices, since an `origin` may stand inside
 a `where`. `M017/S04` is bounded, and its definition of done is its design.
