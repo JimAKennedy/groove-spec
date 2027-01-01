@@ -39,7 +39,7 @@ Everything else is outstanding.
 **Vision:** A writer can say once that some notes are more likely than the rest, name the note that a sieve counts from, and
 get exactly the notes that the long form gives.
 **Branch:** milestone/M017-weights-by-sieve
-**Status:** planned
+**Status:** in-progress
 **Demo:** A short piece in version 9 favours a triad with one `where`, and its sieves count from a named note. The same piece in
 version 8, with every weight written out and every sieve turned by hand, gives the same MIDI file.
 
@@ -56,8 +56,9 @@ work it out again from the answers.
 ### Slice M017/S01 — The forms are tried on fresh models
 
 **Validation:** format, doc-discipline, trial
+**Plan:** M017-S01-plan.md
 **Evidence:** evidence/M017-S01.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 

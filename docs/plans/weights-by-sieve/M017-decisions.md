@@ -1,0 +1,23 @@
+---
+class: gated
+---
+
+# M017 — decisions
+
+Append-only. Every question asked while planning and executing M017, its answer,
+and every choice made on the owner's behalf.
+
+## 2026-12-31 — assessing the vision
+
+- **Q:** Does the trial with fresh models come before the building, or after it? — **A:** "yes - run the trial before building".
+- **Q:** Where do the trial's briefs and the models' answers live? — **A:** "yes - keep the briefs and answers private in Investigations". The repository has the method, the scores and the scoring script.
+
+## 2026-12-31 — planning M017/S01
+
+- **Q:** Is the design of the trial approved: four sections and three instruments, one of which starts on C; two groups with the same brief, one with the version 8 rules and one with both additions; Claude Opus 5.6 and Claude Haiku 5.5, five fresh starts for each form; no tools; and the method fixed before the first run? — **A:** "yes - approved, 20 runs with no tools".
+- **Decision:** the run covers S01 alone — **Why:** `/jk:auto` was given `M017/S01`, and S02 waits for the owner's decision on the result.
+- **Decision:** a model is asked for the patterns and the twelve laws, and not for a whole document — **Why:** a slip in the rhythm or the frame would say nothing about the form of a weight.
+- **Decision:** the group with the new forms has the old ones too — **Why:** so will a writer in version 9.
+- **Decision:** weights in the same proportion count as right — **Why:** they draw notes with the same chances, and the brief gives only proportions.
+- **Decision:** one short question that had nothing to do with the trial was put to Claude Haiku 5.5 first, beside the twenty runs — **Why:** to see that a run has no tools and is given none of this machine's instructions.
+- **Deferred:** whether the form is kept, changed or dropped waits at `M017/S01` task 4 — **Why:** only the owner can say, with the result in hand.
