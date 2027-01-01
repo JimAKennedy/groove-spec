@@ -10,18 +10,18 @@ class: gated
 ## Task status
 
 - [x] Task 1 — `where` and `else`, in both evaluators
-- [ ] Task 2 — The random specs, and the slice closed
+- [x] Task 2 — The random specs, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the owner approves before code: the form as S01 left it, when the weights are added up, and where each refusal points
-- [ ] Every document of an earlier version performs as before, and with its version raised to 9
-- [ ] A law for `pitch` can give weights with `where` and `else`, and the first item whose `in` contains a step gives its weight
-- [ ] For random scales, ranges and weights, a law with `where` performs exactly as the same law with its weights written out, in both evaluators
-- [ ] An `in` that contains none of the scale's steps is allowed, and never adds a step
-- [ ] A sum of 0 or above 2147483647 is refused by name, for each scale of a `then`, though it shows only when the sieves have been worked out
-- [ ] In a document of an earlier version the new form is malformed, as it is today
-- [ ] `groovespec page` says in words which notes a law favours
+- [x] The design settles, and the owner approves before code: the form as S01 left it, when the weights are added up, and where each refusal points
+- [x] Every document of an earlier version performs as before, and with its version raised to 9
+- [x] A law for `pitch` can give weights with `where` and `else`, and the first item whose `in` contains a step gives its weight
+- [x] For random scales, ranges and weights, a law with `where` performs exactly as the same law with its weights written out, in both evaluators
+- [x] An `in` that contains none of the scale's steps is allowed, and never adds a step
+- [x] A sum of 0 or above 2147483647 is refused by name, for each scale of a `then`, though it shows only when the sieves have been worked out
+- [x] In a document of an earlier version the new form is malformed, as it is today
+- [x] `groovespec page` says in words which notes a law favours
 
 ## Validation
 

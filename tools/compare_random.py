@@ -7,8 +7,10 @@ and the rest broken by a change or a few.
 The two share no code. The seed is printed first and comes from the clock unless given, so each
 run looks at new specs, and a difference is printed with what makes its spec again. A period or an
 amount of work that is beyond the library's own limit is not a difference (section 4.3 of the
-language design), and such specs are counted and passed over. A spec whose entries have `times` is also
-played with each section written as an entry, which must give the same.
+language design), and such specs are counted and passed over. A spec whose entries have `times`, or
+whose laws give their weights by pattern, is also played written out, with each section an entry and each
+step with its weight, which must give the same. What a pattern contains is worked out here for that, by
+neither evaluator.
 
 Exit status: 0 when every spec agrees, 1 when one does not or the specs were not varied enough
 to mean anything, 2 for wrong use.
@@ -47,7 +49,7 @@ ODD = (None, True, -1, 0, 1, 2, 3, 1.5, "", "x", "1/16", "4/4", "1/0", [], [0], 
 KEYS = ("colour", "lane", "lanes", "pattern", "accent", "meter", "bars", "pulses", "of", "span", "type",
         "statements", "passages", "arrangement", "patterns", "comment", "title", "style", "law",
         "voices", "voice", "cycle", "where", "use", "in", "else", "seed", "keep", "loop", "again", "laws", "maxVoices", "pitch", "unit", "range", "units", "articulation", "template", "archetype", "steps", "euclid",
-        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic", "moduli", "then", "at", "maxChanges", "to", "grid", "movingKeep", "times")
+        "origin", "from", "like", "notes", "lengths", "dynamics", "length", "dynamic", "moduli", "then", "at", "maxChanges", "to", "grid", "movingKeep", "times", "weight")
 
 
 def moduli_of(pattern, patterns, depth=0):
@@ -69,12 +71,59 @@ def moduli_of(pattern, patterns, depth=0):
     return found
 
 
+def bjorklund(k, n):
+    """`euclid [k, n]`, a list of n numbers, 1 where it has an onset."""
+    leading, rest = [[1] for _ in range(k)], [[0] for _ in range(n - k)]
+    while k and len(rest) > 1:
+        pairs = min(len(leading), len(rest))
+        leading, rest = [a + b for a, b in zip(leading, rest)], leading[pairs:] or rest[pairs:]
+    return sum(leading + rest, [])
+
+
+def changed_moduli(pattern, changes, drops, patterns):
+    """`pattern` without names, each modulus of it that `changes` has made the one it gives."""
+    (op, given), = [(key, value) for key, value in pattern.items() if key != "steps"]
+    if op == "ref":
+        return changed_moduli(patterns[given], changes, drops, patterns)
+    if op == "moduli":
+        own = {int(key): value for key, value in given[1].items()}
+        return changed_moduli(changed_moduli(given[0], own, given[2:] == ["drop"], patterns), changes, drops, patterns)
+    if op == "residue":
+        n = changes.get(given[0], given[0])
+        return {op: [n, sorted({each % n for each in given[1] if each < n or not drops})]}
+    if op in ("union", "intersect"):
+        return {op: [changed_moduli(part, changes, drops, patterns) for part in given]}
+    if op == "complement":
+        return {op: changed_moduli(given, changes, drops, patterns)}
+    if op == "rotate":
+        return {op: [changed_moduli(given[0], changes, drops, patterns), given[1]]}
+    return pattern
+
+
+def contains(pattern, number):
+    """Whether `pattern`, which has neither names nor changes of moduli, has `number` in it."""
+    (op, given), = [(key, value) for key, value in pattern.items() if key != "steps"]
+    if op == "euclid":
+        return bjorklund(*given)[number % given[1]] == 1
+    if op == "residue":
+        return number % given[0] in given[1]
+    if op == "cells":
+        return number % sum(given) in [sum(given[:i]) for i in range(len(given))]
+    if op == "fixed":
+        return number % pattern["steps"] in given
+    if op == "complement":
+        return not contains(given, number)
+    if op == "rotate":
+        return contains(given[0], number - given[1])
+    return (any if op == "union" else all)(contains(part, number) for part in given)
+
+
 class Writer:
     """Writes one spec, and perhaps an engine's declaration, from a random.Random."""
 
     def __init__(self, r):
         self.r = r
-        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8))
+        self.version = r.choice((1, 2, 3, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 9, 9, 9, 9, 9))
         self.passages = []
         self.patterns = {}  # those written so far
         self.known = None  # the names written so far, while they are being written
@@ -285,9 +334,17 @@ class Writer:
             rest["from"] = self.scale()
             rest.update(self.then("from", self.scale, metered))
             known = sorted({str(self.member(lane)) for _ in range(6)})
-        if kind == "pitch" and self.chance(30 if self.version >= 6 else 0.2):
+        if kind == "pitch" and self.chance(0.2 if self.version < 6 else 30 if self.version < 9 else 15):
             return self.rest_of_law({"lane": lane, "pitch": "any", **rest}, metered, in_passage)
         most = r.choice((1, 3, 8, 100, 2**29))
+        if kind == "pitch" and self.chance(75 if self.version >= 9 else 0.2):
+            if most == 2**29 and self.chance(80):  # which a few steps are enough to make too much
+                most = 2**24
+            if "from" not in rest and self.chance(30):
+                rest.update(self.then("from", self.scale, metered))
+            items = [self.shuffled({"weight": r.randint(0, most), "in": self.scale()}) for _ in range(r.randint(1, 3))]
+            law = self.shuffled({"where": items, "else": r.randint(self.chance(70), most)})
+            return self.rest_of_law({"lane": lane, kind: law, **rest}, metered, in_passage)
         law = {each: r.randint(0, most) for each in r.sample(known, r.randint(1, len(known)))}
         if not any(law.values()) and self.chance(95):
             law[r.choice(list(law))] = 1
@@ -493,15 +550,34 @@ def question(seed, index):
     return text(spec), None if declaration is None else text(declaration)
 
 
+def count_weights_out(law, lanes, patterns):
+    """Gives each step its own weight in a law that gives them by pattern, whose scale never changes. Whether it did."""
+    weights = law.get("pitch")
+    if not isinstance(weights, dict) or "where" not in weights or "then" in law:
+        return False
+    low, high = lanes[law["lane"]]["pitch"]["range"]
+    plain = lambda pattern: changed_moduli(pattern, {}, False, patterns)  # noqa: E731
+    scale = plain(law.pop("from", {"residue": [1, [0]]}))
+    items = [(plain(item["in"]), item["weight"]) for item in weights["where"]]
+    law["pitch"] = {str(step): next((weight for pattern, weight in items if contains(pattern, step)), weights["else"])
+                    for step in range(low, high + 1) if contains(scale, step)}
+    return True
+
+
 def written_out(spec):
-    """`spec` as text, with each section an entry of its own, or None where that is how it is."""
+    """`spec` as text, with each section an entry of its own and each step with its own weight, and which of
+    the two it had written short: times, weights, both or neither."""
     document = json.loads(spec)
     entries = document.get("arrangement", [])
-    if not any("times" in entry for entry in entries):
-        return None
-    document["arrangement"] = [{key: value for key, value in entry.items() if key != "times"}
-                               for entry in entries for _ in range(entry.get("times", 1))]
-    return json.dumps(document, ensure_ascii=False).encode("utf-8")
+    short = {"times"} if any("times" in entry for entry in entries) else set()
+    if entries:
+        document["arrangement"] = [{key: value for key, value in entry.items() if key != "times"}
+                                   for entry in entries for _ in range(entry.get("times", 1))]
+    for part in [document, *document.get("passages", {}).values()]:
+        for statement in part.get("statements", []):
+            if "law" in statement and count_weights_out(statement["law"], document["ensemble"]["lanes"], document.get("patterns", {})):
+                short.add("weights")
+    return json.dumps(document, ensure_ascii=False).encode("utf-8"), short
 
 
 def too_long(signum, frame):
@@ -509,13 +585,13 @@ def too_long(signum, frame):
 
 
 def answer(asked):
-    """(what became of the spec, how the two differ or None)"""
+    """(what became of the spec, how the two differ or None, what it was also played written out for)"""
     signal.signal(signal.SIGALRM, too_long)
     signal.alarm(SECONDS)
     try:
         return compared(*asked)
     except TimeoutError:
-        return "failed", "no answer in %d seconds" % SECONDS
+        return "failed", "no answer in %d seconds" % SECONDS, ()
     finally:
         signal.alarm(0)
 
@@ -529,22 +605,22 @@ def compared(command, seed, index):
             engine.write_bytes(declaration)
             arguments += ["--engine", str(engine)]
         ran = subprocess.run(arguments, input=spec, capture_output=True)
-        long = written_out(spec) if ran.returncode == 0 else None
-        same = long is None or subprocess.run(arguments, input=long, capture_output=True).stdout == ran.stdout
+        long, short = written_out(spec) if ran.returncode == 0 else (None, ())
+        same = not short or subprocess.run(arguments, input=long, capture_output=True).stdout == ran.stdout
     if ran.returncode not in (0, 1) or ran.stderr:
-        return "failed", "exit status %d: %s" % (ran.returncode, ran.stderr.decode("utf-8", "replace"))
+        return "failed", "exit status %d: %s" % (ran.returncode, ran.stderr.decode("utf-8", "replace")), ()
     # The library is asked first, so what is beyond its limits is never given to Python.
     if ran.returncode == 1:
         kind = json.loads(ran.stdout)["refused"][0]["kind"]
         if kind in OWN_LIMITS:
-            return kind, None
+            return kind, None, ()
     want = perform(spec, declaration)
     kind = want["refused"][0]["kind"] if "refused" in want else "performs"
     if ran.returncode != (0 if kind == "performs" else 1):
-        return kind, "expected %s, got %s" % (json.dumps(want), ran.stdout.decode("utf-8"))
+        return kind, "expected %s, got %s" % (json.dumps(want), ran.stdout.decode("utf-8")), ()
     if not same:
-        return kind, "not the same with its sections written out"
-    return kind, compare(want, ran.stdout)
+        return kind, "not the same with its sections and its weights written out", short
+    return kind, compare(want, ran.stdout), short
 
 
 def main():
@@ -563,8 +639,8 @@ def main():
     indices = range(options.count) if options.only is None else [options.only]
     with multiprocessing.Pool() as pool:
         answers = pool.map(answer, [(command, seed, i) for i in indices], chunksize=50)
-    became = collections.Counter(kind for kind, _ in answers)
-    wrong = [(i, difference) for i, (_, difference) in zip(indices, answers) if difference]
+    became = collections.Counter(kind for kind, _, _ in answers)
+    wrong = [(i, difference) for i, (_, difference, _) in zip(indices, answers) if difference]
     for index, difference in wrong[:5]:
         spec, declaration = question(seed, index)
         print("FAIL spec %d: %s" % (index, difference[:1000]))
@@ -572,14 +648,18 @@ def main():
         if declaration:
             print("  for the engine %s" % declaration.decode("utf-8"))
         print("  again: python3 tools/compare_random.py %s --seed %d --only %d" % (options.command, seed, index))
-    print("compare_random: %d specs, %d differ; %s" % (
-        len(answers), len(wrong), ", ".join("%d %s" % (n, kind) for kind, n in became.most_common())))
+    long = collections.Counter(each for _, _, short in answers for each in short)
+    print("compare_random: %d specs, %d differ; played written out too: %d with times, %d with weights by pattern; %s" % (
+        len(answers), len(wrong), long["times"], long["weights"], ", ".join("%d %s" % (n, kind) for kind, n in became.most_common())))
     if wrong:
         return 1
     if options.only is None and options.count >= COUNT:
         few = [kind for kind in KINDS if became[kind] < options.count // 1000]
         if few or became["performs"] < options.count // 3:
             print("FAIL: too few of these to mean anything: %s" % ", ".join(few or ["performs"]))
+            return 1
+        if min(long["times"], long["weights"]) < options.count // 120:
+            print("FAIL: too few were played written out")
             return 1
     return 0
 

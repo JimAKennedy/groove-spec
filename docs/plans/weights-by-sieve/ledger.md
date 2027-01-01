@@ -80,18 +80,18 @@ work it out again from the answers.
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
 **Plan:** M017-S02-plan.md
 **Evidence:** evidence/M017-S02.md
-**Status:** in-progress
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: the form as S01 left it, when the weights are added up, and where each refusal points
-- [ ] Every document of an earlier version performs as before, and with its version raised to 9
-- [ ] A law for `pitch` can give weights with `where` and `else`, and the first item whose `in` contains a step gives its weight
-- [ ] For random scales, ranges and weights, a law with `where` performs exactly as the same law with its weights written out, in both evaluators
-- [ ] An `in` that contains none of the scale's steps is allowed, and never adds a step
-- [ ] A sum of 0 or above 2147483647 is refused by name, for each scale of a `then`, though it shows only when the sieves have been worked out
-- [ ] In a document of an earlier version the new form is malformed, as it is today
-- [ ] `groovespec page` says in words which notes a law favours
+- [x] The design settles, and the owner approves before code: the form as S01 left it, when the weights are added up, and where each refusal points
+- [x] Every document of an earlier version performs as before, and with its version raised to 9
+- [x] A law for `pitch` can give weights with `where` and `else`, and the first item whose `in` contains a step gives its weight
+- [x] For random scales, ranges and weights, a law with `where` performs exactly as the same law with its weights written out, in both evaluators
+- [x] An `in` that contains none of the scale's steps is allowed, and never adds a step
+- [x] A sum of 0 or above 2147483647 is refused by name, for each scale of a `then`, though it shows only when the sieves have been worked out
+- [x] In a document of an earlier version the new form is malformed, as it is today
+- [x] `groovespec page` says in words which notes a law favours
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ work it out again from the answers.
 | WS06 | With `then`, the `where` is read anew against each scale (*The rule for weights*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `done` |
 | WS07 | Version 9 is read, `schemaVersion` stays an integer, and the release is 9.0.0 (*Decided*, 4) | `src/`, `python/groovespec/`, `schema/`, `README.md` | Tokens `schema` and `conformance` | `done` |
 | WS08 | No earlier document changes (*How we would know*, 1) | `conformance/`, `tools/` | Token `conformance`, no existing result changed, and every case that performs raised to 9 | `done` |
-| WS09 | The short and the long form draw the same steps (*The rule for weights*; *How we would know*, 2). Partly there: random specs are compared, without the new form | `tools/compare_random.py` | Token `random`, seen failing on a planted difference | `open` |
+| WS09 | The short and the long form draw the same steps (*The rule for weights*; *How we would know*, 2). Partly there: random specs are compared, without the new form | `tools/compare_random.py` | Token `random`, seen failing on a planted difference | `done` |
 | WS10 | The operators of each `in` are counted after those of `from`, with no new capability key (*What else they touch*) | `src/`, `python/groovespec/`, `tools/groovespec/` | Token `conformance` over the capability cases | `done` |
 | WS11 | A bad `weight`, an empty `where` and a sum out of bounds are each refused at the value at fault (*What else they touch*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `done` |
 | WS12 | An engine is given the weights by step, as now (*What else they touch*). It holds today and has to stay so | `src/`, `python/groovespec/` | Token `conformance`, a law in each form giving one performance | `done` |
