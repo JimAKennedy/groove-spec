@@ -751,7 +751,7 @@ std::optional<Error> Evaluator::evaluateName(const std::string& name) {
     return std::nullopt;
 }
 
-Result<std::vector<std::int64_t>> Evaluator::within(const Pattern& pattern, std::int64_t low, std::int64_t high) {
+Result<std::vector<std::int64_t>> Evaluator::within(const Pattern& pattern, std::int64_t low, std::int64_t high, std::int64_t beyond) {
     Names& asked = state_->asked;
     const std::size_t before = asked.order.size();
     const Result<std::int64_t> right = periodOf(pattern, asked);
@@ -760,7 +760,7 @@ Result<std::vector<std::int64_t>> Evaluator::within(const Pattern& pattern, std:
         return std::get<Error>(right);
     }
     return detail::numbersWithin(
-        pattern, low, high,
+        pattern, low, high, beyond,
         detail::Asking{asked.table, state_->names.limits, state_->moduli,
                        [&](const std::string& name, Under under) { return asked.entries.at(keyOf(name, under)).place; },
                        [&](std::int64_t work) { return spend(work, state_->names); }});

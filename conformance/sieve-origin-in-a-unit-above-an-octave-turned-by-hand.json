@@ -1,0 +1,16 @@
+{
+  "case": "sieve-origin-in-a-unit-above-an-octave-turned-by-hand",
+  "description": "The same with each sieve turned to the lane by `rotate`.",
+  "document": {
+    "schemaVersion": 9,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/8", "pitch": {"unit": "3/2 octave", "origin": "C1", "range": [-6, 12]}}}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [1, [0]]}}},
+      {"pitch": {"lane": "cello", "from": {"rotate": [{"residue": [7, [0, 2, 3]]}, 2]}, "cycle": [0, 2, 1, -1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {"cello": {"pulse": "1/8", "period": 4, "onsets": [0, 1, 2, 3], "accented": [], "pitchUnit": "3/2", "origin": "C1", "pitch": [2, 5, 4, -2], "sounds": {"from": 0, "to": 24, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], "pitch": [2, 5, 4, -2, 2, 5, 4, -2, 2, 5, 4, -2, 2, 5, 4, -2, 2, 5, 4, -2, 2, 5, 4, -2]}}}
+  }
+}

@@ -168,3 +168,20 @@ TEST(Within, KeepsApartFromEvaluation) {
   ASSERT_TRUE(std::holds_alternative<V>(evaluator.within(Pattern::ref("fine"), 0, 9)));
   EXPECT_EQ(evaluator.evaluatedNames(), (std::vector<std::string>{"wide", "fine"}));
 }
+
+// Counted from elsewhere, a pattern is the same one turned the other way.
+TEST(Within, CountsFromElsewhere) {
+  std::mt19937 random(11);
+  for (int i = 0; i < 400; ++i) {
+    const Pattern p = some(random, 3, {});
+    const auto by = static_cast<std::int64_t>(random() % 81) - 40;
+    for (const std::int64_t beyond : {by, kMax, kMin + 1}) {
+      const auto r = Evaluator({}).within(p, -30, 30, beyond);
+      ASSERT_TRUE(std::holds_alternative<V>(r));
+      EXPECT_EQ(std::get<V>(r), within(Pattern::rotate(p, -beyond), -30, 30)) << i << " by " << beyond;
+    }
+    // The least number has no positive, so it is a turn by one less and by one.
+    const auto r = Evaluator({}).within(p, -30, 30, kMin);
+    EXPECT_EQ(std::get<V>(r), within(Pattern::rotate(Pattern::rotate(p, kMax), 1), -30, 30)) << i;
+  }
+}

@@ -28,10 +28,10 @@ struct Asking {
     std::function<std::optional<Error>(std::int64_t)> spend;
 };
 
-// The numbers from `low` to `high`, both included, that `pattern` contains, in order. Its
-// arguments, and those of every name it reaches, must have been checked. Names are resolved
+// The numbers from `low` to `high`, both included, that `pattern` contains, each
+// with `beyond` added to it, in order. Its arguments, and those of every name it reaches, must have been checked. Names are resolved
 // without recursion.
 Result<std::vector<std::int64_t>> numbersWithin(const Pattern& pattern, std::int64_t low, std::int64_t high,
-                                                const Asking& asking);
+                                                std::int64_t beyond, const Asking& asking);
 
 }  // namespace groovespec::detail

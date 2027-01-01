@@ -81,6 +81,7 @@ struct Then {
   std::int64_t bar = 1;  // from 1, and above that of the one before
   Pattern pattern;
   Position at = {};  // of the pattern
+  std::optional<std::int32_t> origin = {};  // of a scale: the note it is counted from; empty for that of its statement
 };
 
 // One `play` statement. A lane is played when a `play` names it.
@@ -132,6 +133,8 @@ struct Choice {
   std::optional<Pattern> from = {};
   Position fromAt = {};
   std::vector<Then> then = {};  // the scales it changes to, whose members the numbers count from then on
+  // The note that `from` and `then` are counted from (design §3.9), as a Tuning has its own; empty for that of the lane.
+  std::optional<std::int32_t> origin = {};
 };
 
 // How likely something is: `num` times in `den`, reduced, from 0/1 to 1/1.
@@ -150,6 +153,7 @@ struct WeightPlace {
   std::int64_t weight = 0;
   Pattern in;
   Position at = {};
+  std::optional<std::int32_t> origin = {};  // the note it is counted from; empty for that of its law
 };
 
 // Bars `from` to `to` after the start, with `from` at least 0 and below `to`.
@@ -186,6 +190,7 @@ struct Law {
   // these that contains it, or else `otherwise`. Empty where the weights are not given so.
   std::vector<WeightPlace> where = {};
   std::int64_t otherwise = 0;
+  std::optional<std::int32_t> origin = {};  // of `Pitch` alone, as a Choice's, and for `where` too
 };
 
 // Chances by lane and by section of the arrangement (design §3.10), each a law with `Keep`. A section is one playing of an entry.

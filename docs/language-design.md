@@ -781,6 +781,33 @@ range that it contains, those below 0 as well, since a pattern repeats both ways
 - The period of a `from` has no part in the lane's, nor in what an engine must hold. Whether a pattern contains a step follows from its parts, so an evaluator need not list its period: only the range is looked through. How wide a range it looks through,
   for a `from`, or for the `any` or the `where` of §3.10, is a limit of its own (§4.3), of less than 2^31 steps.
 
+**A sieve counted from a note (version 9).** A `from` is counted from the lane's own origin, so lanes with different origins need different sieves for one chord. An `origin` beside it says from which note it counts:
+
+<!-- example: document -->
+```json
+{"schemaVersion": 9,
+ "ensemble": {"lanes": {
+   "flute": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "D5", "range": [-12, 12]}},
+   "cello": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "E2", "range": [-4, 24]}}}},
+ "patterns": {"white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}},
+ "statements": [
+   {"play": {"lane": "flute", "pattern": {"euclid": [8, 8]}}},
+   {"play": {"lane": "cello", "pattern": {"euclid": [4, 4]}}},
+   {"pitch": {"lane": "flute", "from": {"ref": "white"}, "origin": "C4", "cycle": [0, 1, 2, 3, 4, 3, 2, 1]}},
+   {"pitch": {"lane": "cello", "from": {"ref": "white"}, "origin": "C4", "cycle": [0, 2, 4, 2]}}]}
+```
+
+Both lanes play the white notes. The flute goes up from D and the cello from E, each from its own step 0.
+
+- It is a note, written as a lane's `origin` is. The lane's own origin is *d* of the lane's units above it, or below it where *d* is negative, and step *k* is then in the sieve when the pattern contains *k* + *d*. The cello's E2 is 20 semitones below C4, so *d* is −20 and its step 0
+  is in `white` because that contains −20.
+- ***d* is a whole number** within 64 bits, or the `origin` is refused. *k* + *d* need not be within them, since a pattern has no end either way. It is never rounded: a lane in thirds of a tone has no step on some notes. The lane must have an `origin` too, since a drum tuned round its own sound has no note to measure from.
+- **The sieve moves, and the numbers do not.** Member 0 is the lowest at the lane's step 0 or above it, as without an `origin`. A note an octave away says the same for a pattern that repeats at the octave.
+- **The nearest holds.** An `origin` stands beside the `from` of a `pitch` statement or of a law for `pitch`, beside the one in an item of their `then`, and in a law beside an `in` that gives weights (§3.10). An item without one takes that of its statement or law, and where that has none either the sieve counts from the lane's.
+  The `in` of a `pitch` statement counts pulses, and has none.
+- In a statement or a law it needs something to count: a `from`, a `then` or, in a law, a `where`. In one that has none of them it is refused.
+- It says where a sieve counts from and nothing else, so it is no operator, and an engine needs nothing for it (§4.1).
+
 ### 3.10 Laws (version 5)
 
 A `law` draws what a lane does from a stated chance, so that a rhythm varies and still varies the same way everywhere:
@@ -892,6 +919,7 @@ A law names a `lane` and has exactly one of `keep`, `voice` and `pitch`, or from
 - **`where`** and **`else`** (version 9), as the two keys of `pitch`, give the weights by pattern. `where` is a list, not empty, of objects with `weight`, an integer as above, and `in`, a pattern expression. `else` is a weight too.
   - The steps in question are the members of `from` or, without a `from`, all those in the lane's range. Each has the `weight` of the first item whose `in` contains it, and that of `else` where none does.
   - `in` counts steps from step 0, those below 0 as well, as a `from` does (§3.9). It does not count members, nor pulses, so it cannot be a level of the meter.
+  - An item may have an `origin` beside its `in`, a note from which that counts (§3.9). Without one it counts from the law's `origin`, or else from the lane's.
   - `where` never adds a step. What an `in` contains besides the steps in question has no effect, and it may contain none of them.
   - The law is then the one that gives those weights step by step, and draws the same. Its weights add up to between 1 and 2147483647, as any law's do. With a `then` they must for each scale, against which the `where` is read anew. That depends on what the patterns contain, so it is found as the
     law is evaluated and not as it is read: where they do not, that is an `invalid-argument` at the `pitch`.
@@ -1060,6 +1088,7 @@ the stronger is no softer. How an accented hit compares with one of another mark
 | `to` and `span` in a `law`; `grid` at the root, beside an `arrangement` | version 7 |
 | `length` and `times` in an entry of an `arrangement` | version 8 |
 | `where` and `else` in the `pitch` of a `law` | version 9 |
+| `origin` beside a `from`, and beside an `in` that gives weights | version 9 |
 | `statements`: `law` before version 5; process types `konnakol-transform`, `korvai-cadence`, `transition` | reserved |
 | `ensemble.template`, `lanes.*.articulation`, `style`, `hints` | reserved |
 | pattern expressions: `archetype` | reserved |
@@ -1072,7 +1101,7 @@ the stronger is no softer. How an accented hit compares with one of another mark
   rule of version 3 and adds `title`, `comment`, voices (§3.8) and tuning (§3.9). Version 5 has every rule of version 4 and
   adds `seed` and laws (§3.10). `law` was reserved from the start, so in an earlier version it is unsupported and not malformed. Version 6 has every rule of version 5 and adds origins and scales (§3.9),
   `like` (§3.10), and lengths and dynamics (§3.11). Version 7 has every rule of version 6 and adds the operator `moduli` (§3.1), lanes that change (§3.5), and chances that move and a `grid` of them (§3.10). Version 8 has every rule of version 7 and adds
-  `length` and `times` in an entry (§3.7). Version 9 has every rule of version 8 and adds weights by pattern in a law for `pitch` (§3.10). A document of an earlier version that performs gives the same result with its `schemaVersion` raised to 9.
+  `length` and `times` in an entry (§3.7). Version 9 has every rule of version 8 and adds weights by pattern in a law for `pitch` (§3.10) and an origin for a sieve (§3.9). A document of an earlier version that performs gives the same result with its `schemaVersion` raised to 9.
 
 - `title` names a document, and `comment` says something of it, of a lane or of a passage, to
   whoever reads it. Each is optional, and is any
@@ -1403,6 +1432,7 @@ these holds, each a case in the test suite `Malformed` or in `conformance/`:
 | A law's `length` and `dynamic` give those of a lane that lists them, a length reduced, with weights as a `voice` has | `"length": {"2/16": 1}` |
 | From version 6 a law's `pitch` may be the string `any`, and its keys are any integers beside a `from` | `"pitch": "all"` |
 | From version 9 a law's `pitch` may be an object with `where` and `else` and no other key: `where` a list, not empty, of objects with `weight` and `in`, `in` a pattern expression, and each weight an integer from 0 to 2147483647 | `{"where": [{"weight": 2, "in": {"euclid": [3, 8]}}]}` |
+| From version 9 an `origin` may stand in a `pitch` statement, in a law, in an item of a `then` beside its `from`, and in an item that gives a weight. It is a note's name, for a lane that has an `origin`, which lies a whole number of its units from it. In a statement or a law it stands beside a `from`, a `then` or, in a law, a `where` | `"origin": "C4"` for a tuned drum |
 | A `like` is written only from version 6, in a law in a passage, and names a passage of the document | `"like": "Z"` |
 | A law's `in` goes with `keep`, and is what one item of an `accent` list may be | `"in": []` |
 | A law's `loop` is `{"bars": n}` with *n* at least 1, where a meter is in force | `"loop": 2` |
@@ -1439,7 +1469,7 @@ counts as the expression's one operator, so it stands alone. In versions 1 and 2
 `transition` is reported as `transition`: the test is that `type` is the string `transition`, and a `process`
 of any other type, or of any other shape, is reported as `process`. From version 3 a
 `process` whose type is reserved is reported by its type, located at the value of `process`, and is not read
-further, so `lanes` beside it is not judged. A `schemaVersion` above 8 stops reading
+further, so `lanes` beside it is not judged. A `schemaVersion` above 9 stops reading
 with the one problem `schemaVersion N`, located at `/schemaVersion`, because a reader cannot know what else a
 newer version changed. In a document with
 `statements`, a lane with no `play` is unsupported as `unconstrained lane`, at the lane's value (§1: it accepts any performance, and choosing one needs
@@ -1502,7 +1532,7 @@ In a whole document the order is this. The text as JSON, then that the root is a
 object. Then `schemaVersion`: absent is the fault at the root, and not an integer
 of at least 1 is the fault at its value; it comes before any other check of the
 root, so a document with no `schemaVersion` and a stray key reports the missing
-version. Then a `schemaVersion` above 8 ends reading with the one unsupported
+version. Then a `schemaVersion` above 9 ends reading with the one unsupported
 problem `schemaVersion N`; it comes after the integer check and before the root's
 keys, so nothing else in a newer document is reported. Then the root's keys in the
 order written, each one of `schemaVersion`, `ensemble`, `patterns` or `statements`, from
@@ -1548,16 +1578,17 @@ A `pitch` statement is read as a `voice` is, its `lane` being the fault when tha
 stand being the fault when it is not an integer in the lane's range. A lane may have one of each in the same `statements`.
 From version 6 it allows one key more, `from`, an expression read at level 1. Beside one, wherever it is written, a number is the fault only when it is not an integer.
 From version 7 it allows `then` too, read as a play's is with `from` in place of `pattern`. A number is judged by the statement's own `from`, or by its having none, and not by those of its `then`.
+From version 9 it allows `origin`, and so does each item of its `then`, read in the order written among the other values. An `origin` is the fault when it is not a string that is a note's name, when the lane has no `origin`, when the one is not a whole number of the lane's units from the other, or that number is not within 64 bits, or when it stands in the statement itself and that has neither `from` nor `then`.
 
 From version 6 a statement may be a `length` or a `dynamic`, read as a `voice` is, its `lane` being the fault when that has no `lengths` or no `dynamics`, and each item where a voice would stand being the fault when it is not a string of the form of a pulse that is, reduced, one of the lane's lengths, or not one of the lane's marks.
 
-From version 5 a statement may be a `law`, whose value must be an object, else it is the fault. Its keys come next, in the order written, each `lane`, `keep`, `voice`, `pitch`, `in`, `loop`, from version 6 `length`, `dynamic` or `from`, from version 7 `then`, `to` or `span`, or, in a passage, `again` and from version 6 `like`, the first other being the fault at
+From version 5 a statement may be a `law`, whose value must be an object, else it is the fault. Its keys come next, in the order written, each `lane`, `keep`, `voice`, `pitch`, `in`, `loop`, from version 6 `length`, `dynamic` or `from`, from version 7 `then`, `to` or `span`, from version 9 `origin`, or, in a passage, `again` and from version 6 `like`, the first other being the fault at
 its value. Then the value of `law` is the fault when `lane` is missing, when it does not have exactly one of `keep`, `voice`, `pitch`, `length` and `dynamic`, when it has `in`, `to` or `span` without `keep`, when it has one of `to` and `span` without the other, when it has `from` without `pitch` or `then` without it, or when it stands in a passage and has no `again`, and then when the root has no key `seed`. Then `lane` is read, wherever it
 is written: it must name a declared lane, which has `voices` where the law has `voice` and `pitch` where it has `pitch`, and so with `lengths` and `dynamics`, else the fault is at that value. Then the others, in the order written. `keep` is a string of the form §3.10 gives, else it is the
 fault, and `to` is too. `span` is read as a construction's is, and is then the fault where no meter is in force. `in` is what one item of an `accent` list may be, and an array is the fault. `loop` is a length as a process has (§3.4), and then its `bars` is the fault where no meter is in force. `again` is
 the string `repeat` or `redraw`, else it is the fault. `from` is an expression read at level 1, and `then` is read as a `pitch` statement's is. `like` is a string that names a passage of the document, wherever that is written, else it is the fault. From version 6 `pitch` may be the string `any`, which has no weights to judge. From version 9 it may be an object that has the key `where` or the key `else`: then each key in the order written is one of the two, the first other being the fault at its value, and the
-object is the fault when either is missing. Its values follow in the order written. `where` is an array, not empty, else it is the fault, and each item in order is an object, else it is the fault, whose keys are `weight` and `in`, the first other being the fault at its value, and the item is the fault when either is missing; then its values in
-the order written, `in` being an expression read at level 1. Each `weight`, and `else`, is an integer from 0 to 2147483647, else it is the fault. What they add up to is not judged here. Otherwise `voice`, `pitch`, `length` and `dynamic` are each an object, else it is the fault. Its
+object is the fault when either is missing. Its values follow in the order written. `where` is an array, not empty, else it is the fault, and each item in order is an object, else it is the fault, whose keys are `weight`, `in` and `origin`, the first other being the fault at its value, and the item is the fault when `weight` or `in` is missing; then its values in
+the order written, `in` being an expression read at level 1 and `origin` read as a `pitch` statement's is. So is a law's own `origin`, which is the fault, too, where the law has no `from`, no `then` and no `pitch` that is an object with the key `where`, whatever else that lacks. Each `weight`, and `else`, is an integer from 0 to 2147483647, else it is the fault. What they add up to is not judged here. Otherwise `voice`, `pitch`, `length` and `dynamic` are each an object, else it is the fault. Its
 weights are judged in the order written, each being the fault when its key is not a voice of the lane, or not one of its marks, or not one of its lengths written reduced, or not a step in the lane's range written as §3.10 says, or beside a `from` not an integer within 64 bits so written, or
 when it is not an integer from 0 to 2147483647; and then the object is the fault when their sum is 0 or above 2147483647. When all have been read, the statement is the fault where
 an earlier one of the same `statements` is a `law` of the same kind for the lane, or for a law with `voice` a `voice` statement, and so for the other three.
@@ -1619,11 +1650,11 @@ except these, which a reader checks: duplicate keys; integers written as `4.0`; 
 exceed 64 bits; integers written with an exponent, `4e0` and `1e2`; an
 unconstrained lane; two levels of a meter with one name; an entry naming an undeclared passage or lane; a
 process naming an undeclared lane; a `law` for one, or for a lane without the `voices`, `pitch`, `lengths` or `dynamics` it needs, a second of one kind for one lane, one beside a statement that chooses the same, one in a document with no `seed`, one whose *p* is above its *q* or whose *q* is too great, or one with a weight for a voice, a step, a length or a mark the lane does not have, or with weights whose sum is 0 or too great; a `voice` for an undeclared lane or one without `voices`, a second for one lane, or one
-that gives a voice its lane does not name; the same of a `pitch` and its steps, a `length` and a `dynamic`; two lengths of a lane that are the same reduced, or one whose parts exceed 64 bits; an entry's `length` whose parts do; a key of a law's weights beyond 64 bits; a `like` naming an undeclared passage; a unit whose parts exceed 64 bits; `bars` where no meter is in force; a `length` not less than its `every`; a `span` out of order, or that overlaps another; an `at` not above the one before, or where no meter is in force; a `grid` that names an undeclared lane, that has a row that has not a cell for each section or a cell beside a law of the passage, or that is in a document with no `seed`; nesting beyond 64 levels and integers beyond 64 bits inside
+that gives a voice its lane does not name; the same of a `pitch` and its steps, a `length` and a `dynamic`; two lengths of a lane that are the same reduced, or one whose parts exceed 64 bits; an entry's `length` whose parts do; a key of a law's weights beyond 64 bits; a `like` naming an undeclared passage; a unit whose parts exceed 64 bits; an `origin` beside a sieve whose lane has none, or is not a whole number of its units from it; `bars` where no meter is in force; a `length` not less than its `every`; a `span` out of order, or that overlaps another; an `at` not above the one before, or where no meter is in force; a `grid` that names an undeclared lane, that has a row that has not a cell for each section or a cell beside a law of the passage, or that is in a document with no `seed`; nesting beyond 64 levels and integers beyond 64 bits inside
 reserved content, which the schema accepts whole; and the JSON text rules,
-including those inside a document whose `schemaVersion` is above 8: the byte
+including those inside a document whose `schemaVersion` is above 9: the byte
 order mark, UTF-8, lone surrogates and the rest. It accepts reserved constructs with any
-content, and any document whose `schemaVersion` is above 8. The declaration of
+content, and any document whose `schemaVersion` is above 9. The declaration of
 §4.1 and a refusal have their own schema, `schema/capabilities.schema.json`. Every
 JSON block in this document carries a label, and `tools/check_schema.py` validates
 each against the schema for its kind. `schema/case.schema.json` describes a
@@ -1640,7 +1671,7 @@ and one that fails to evaluate is never checked.
 A refusal of reading is final: a `malformed` refusal stands alone, and
 `unsupported` refusals come together, every reserved construct the document holds,
 in text order as §4.2 gives them, except that a document whose `schemaVersion` is
-above 8 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
+above 9 holds only the one problem `schemaVersion N`. Evaluation reports one refusal; the check
 reports every missing capability, in §4.1's order.
 
 **A performance** gives, for each lane, its name, its pulse, its stratum when the

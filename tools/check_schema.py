@@ -59,6 +59,15 @@ BEYOND_SCHEMA = {
 # the rule is one the schema cannot see. Each must pass the schema, so this list cannot
 # go stale.
 CASES_BEYOND_SCHEMA = {
+    "malformed-sieve-origin-between-two-steps.json": "how far one note is from another",
+    "malformed-sieve-origin-between-two-steps-in-thirds.json": "how far one note is from another",
+    "malformed-sieve-origin-between-two-steps-in-a-where.json": "how far one note is from another",
+    "malformed-sieve-origin-between-two-steps-in-a-then.json": "how far one note is from another",
+    "malformed-sieve-origin-beyond-64-bits.json": "how far one note is from another",
+    "malformed-sieve-origin-of-a-tuned-drum.json": "a reference between parts of the document",
+    "malformed-sieve-origin-of-a-tuned-drum-in-a-law.json": "a reference between parts of the document",
+    "malformed-sieve-origin-of-a-tuned-drum-in-a-where.json": "a reference between parts of the document",
+    "malformed-sieve-origin-of-a-tuned-drum-in-a-then.json": "a reference between parts of the document",
     "malformed-grid-row-beside-a-great-times.json": "a reference between parts of the document",
     "malformed-grid-row-beside-times-beyond-64-bits.json": "a reference between parts of the document",
     "malformed-entry-length-beyond-64-bits.json": "an integer beyond 64 bits",

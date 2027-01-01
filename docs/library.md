@@ -110,6 +110,7 @@ engine has `--seed` for that. A spec that has a law and no seed is refused even 
 If you make the draws yourself, `PerformedLane::laws` has what you need: a `PerformedLaw` has its `kind`, the chance to `keep` a hit and the onsets it concerns in `in`, or a list of `weights`,
 after how many pulses its draws come round in `loop`, what it does `again`, and its `key`, which `keyText` writes as the JSON result does. §3.10 of the language design is the arithmetic.
 A law that gives its weights by pattern has them in `weights` too, worked out for each step; `Law::where` and `Law::otherwise` keep them as they are written. <!-- [verified: Law.WeightsByPatternAreKeptAsWritten] -->
+Where a sieve is counted from a note, `origin` in `Choice`, `Law`, `Then` and `WeightPlace` has that note as it is written, and nothing where it is inherited; the steps you are given are already worked out. <!-- [verified: Law.OriginsOfSievesAreKeptAsWritten] -->
 Where the chance moves, the law has a `Moving`: the chance it moves `to`, the times `from` and `until`, between which it moves, and the same in whole numbers for finding it at a pulse without rounding.
 
 A `grid` gives chances by lane and by section. Say that you perform it with `"grid": true` in your declaration, and that you perform a chance that moves with `"movingKeep": true`, both with

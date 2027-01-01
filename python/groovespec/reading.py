@@ -7,7 +7,7 @@ refusal alone, or every unsupported construct in text order.
 
 from itertools import islice
 
-from .jsontext import TextFault, fits_int64, parse
+from .jsontext import INT64_MAX, INT64_MIN, TextFault, fits_int64, parse
 
 OPERATORS = (
     "euclid",
@@ -176,11 +176,26 @@ class Choice:
     is the items taken in turn, or None; otherwise where is [(item, Expr or LevelName)],
     tried in order, and otherwise the item of a hit in none of them. source is the Expr of a
     pitch's from, whose members its items then count and not steps, or None, and then is
-    [(bar, Expr)], the scales a pitch changes to, in order, whose members they then count."""
+    [(bar, Expr)], the scales a pitch changes to, in order, whose members they then count.
 
-    __slots__ = ("index", "kind", "lane", "cycle", "where", "otherwise", "source", "then")
+    distances says from where the sieves of a pitch are counted: {where a sieve stands in the
+    statement, as "then/0/from": how many steps the lane's origin is above the note that is the
+    origin beside it}, one for each that has an origin of its own, and under None that of the
+    statement's origin, which holds for the rest (section 3.9)."""
 
-    def __init__(self, index, kind, lane, cycle, where, otherwise, source, then):
+    __slots__ = (
+        "index",
+        "kind",
+        "lane",
+        "cycle",
+        "where",
+        "otherwise",
+        "source",
+        "then",
+        "distances",
+    )
+
+    def __init__(self, index, kind, lane, cycle, where, otherwise, source, then, distances):
         self.index = index
         self.kind = kind
         self.lane = lane
@@ -189,6 +204,7 @@ class Choice:
         self.otherwise = otherwise
         self.source = source
         self.then = then
+        self.distances = distances
 
 
 class Law:
@@ -201,8 +217,8 @@ class Law:
     its from, whose members are then counted and not steps. One by pattern has where, [(weight,
     Expr)], tried in order, and otherwise, the weight of a step in none of them. Any may have
     loop, a number of bars, again, one of AGAIN, which every one in a passage has, and like, a
-    passage's name. What a law does not have is None. then is that of a Choice, empty for one that
-    does not draw steps."""
+    passage's name. What a law does not have is None. then and distances are those of a Choice,
+    empty for one that does not draw steps; an in of where stands at "pitch/where/0/in"."""
 
     __slots__ = (
         "index",
@@ -220,6 +236,7 @@ class Law:
         "again",
         "like",
         "then",
+        "distances",
     )
 
     def __init__(
@@ -239,6 +256,7 @@ class Law:
         again,
         like,
         then,
+        distances,
     ):
         self.index = index
         self.kind = kind
@@ -255,6 +273,7 @@ class Law:
         self.again = again
         self.like = like
         self.then = then
+        self.distances = distances
 
 
 class Passage:
@@ -912,22 +931,27 @@ class _DocumentReader:
             raise _Malformed(bars)
         return bars.value
 
-    def _then(self, value, changed, has_meter):
+    def _then(self, value, changed, has_meter, tuning=None, distances=None):
         """[(bar, Expr)]: what a lane or its scale changes to, changed being the key of each Expr,
-        in items of growing bars (section 3.5)."""
+        in items of growing bars (section 3.5). A scale may have an origin beside it, for which
+        tuning is its lane's, and distances that of a Choice, to which it is added."""
+        origin = self._origin_key() if changed == "from" else ()
         then = []
         for item in self._filled(value):
             if item.kind != "object":
                 raise _Malformed(item)
             for key, part in item.value:
-                if key not in ("at", changed):
+                if key not in ("at", changed) + origin:
                     raise _Malformed(part)
-            if len(item.value) != 2:
+            if item.member("at") is None or item.member(changed) is None:
                 raise _Malformed(item)
             at = expr = None
             for key, part in item.value:
                 if key == changed:
                     expr = self._expression(part, 1)
+                    continue
+                if key == "origin":
+                    distances["then/%d/from" % len(then)] = self._distance(part, tuning)
                     continue
                 at = self._integer(part)
                 if at < 1 or (then and at <= then[-1][0]) or not has_meter:
@@ -968,18 +992,36 @@ class _DocumentReader:
         """The key of the changes of a statement that may have them, from version 7."""
         return ("then",) if self.version >= 7 else ()
 
+    def _origin_key(self):
+        """The key of the note a sieve is counted from, where one may stand, from version 9."""
+        return ("origin",) if self.version >= 9 else ()
+
+    @staticmethod
+    def _distance(value, tuning):
+        """How many units of a lane's tuning, or None, the lane's origin is above the note that an
+        origin beside a sieve is, below 0 where it is below it. It is a whole number, and is found
+        exactly (section 3.9)."""
+        note = read_origin(value.value) if value.kind == "string" else None
+        if note is None or tuning is None or tuning.origin is None:
+            raise _Malformed(value)
+        p, q = tuning.unit
+        distance, rest = divmod((tuning.origin - note) * q, len(NOTES) * p)
+        if rest or not INT64_MIN <= distance <= INT64_MAX:
+            raise _Malformed(value)
+        return distance
+
     def _choice(self, index, kind, choice, lanes, has_meter):
         """A statement of one of CHOICES: they differ in what the lane must have and in what an item
-        is, and a pitch may have a from and a then."""
+        is, and a pitch may have a from, a then and an origin."""
         if choice.kind != "object":
             raise _Malformed(choice)
         allowed = ("lane", "cycle", "where", "else")
         if kind == "pitch" and self.version >= 6:
-            allowed += ("from",) + self._then_key()
+            allowed += ("from",) + self._then_key() + self._origin_key()
         for key, value in choice.value:
             if key not in allowed:
                 raise _Malformed(value)
-        needed = set(choice.keys()) - {"from", "then"}
+        needed = set(choice.keys()) - {"from", "then", "origin"}
         if needed not in ({"lane", "cycle"}, {"lane", "where", "else"}):
             raise _Malformed(choice)
         # The lane is read first, wherever it is written: the rest depends on what it has.
@@ -994,7 +1036,7 @@ class _DocumentReader:
                 return self._integer(value)
 
         cycle = where = otherwise = source = None
-        then = []
+        then, distances = [], {}
         for key, value in choice.value:
             if key == "cycle":
                 cycle = [read(item, among) for item in self._filled(value)]
@@ -1005,8 +1047,12 @@ class _DocumentReader:
             elif key == "from":
                 source = self._expression(value, 1)
             elif key == "then":
-                then = self._then(value, "from", has_meter)
-        return Choice(index, kind, lane, cycle, where, otherwise, source, then)
+                then = self._then(value, "from", has_meter, among, distances)
+            elif key == "origin":
+                distances[None] = self._distance(value, among)
+                if choice.member("from") is None and choice.member("then") is None:
+                    raise _Malformed(value)
+        return Choice(index, kind, lane, cycle, where, otherwise, source, then, distances)
 
     def _law(self, index, law, lanes, has_meter, passages, has_seed):
         """passages holds the names of the document's passages, or is None at its root."""
@@ -1014,6 +1060,7 @@ class _DocumentReader:
             raise _Malformed(law)
         allowed = ("lane", "in", "loop") + (LAWS + ("from",) if self.version >= 6 else LAWS[:3])
         allowed += ("then", "to", "span") if self.version >= 7 else ()
+        allowed += self._origin_key()
         if passages is not None:
             allowed += ("again", "like") if self.version >= 6 else ("again",)
         for key, value in law.value:
@@ -1038,7 +1085,7 @@ class _DocumentReader:
             raise _Malformed(law.member("lane"))
         keep = to = span = within = weights = where = otherwise = None
         source = loop = again = like = None
-        then = []
+        then, distances = [], {}
         for key, value in law.value:
             if key == "keep":
                 keep = self._chance(value)
@@ -1061,7 +1108,11 @@ class _DocumentReader:
             elif key == "from":
                 source = self._expression(value, 1)
             elif key == "then":
-                then = self._then(value, "from", has_meter)
+                then = self._then(value, "from", has_meter, among, distances)
+            elif key == "origin":
+                distances[None] = self._distance(value, lanes[lane].tuning)
+                if not self._has_sieve(law):
+                    raise _Malformed(value)
             elif key in ("voice", "length", "dynamic"):
                 # A length is listed reduced, so a key that is not reduced is none of them.
                 given = self._weights(value, set(among).__contains__)
@@ -1071,7 +1122,7 @@ class _DocumentReader:
                     continue
                 keys = value.keys() if value.kind == "object" else ()
                 if self.version >= 9 and ("where" in keys or "else" in keys):
-                    where, otherwise = self._weights_by_pattern(value)
+                    where, otherwise = self._weights_by_pattern(value, among, distances)
                     continue
                 scaled = law.member("from") is not None
                 given = self._weights(
@@ -1094,7 +1145,17 @@ class _DocumentReader:
             again,
             like,
             then,
+            distances,
         )
+
+    @staticmethod
+    def _has_sieve(law):
+        """Whether a law has something that its origin could count: a from, a then, or a where that
+        gives weights."""
+        if law.member("from") is not None or law.member("then") is not None:
+            return True
+        pitch = law.member("pitch")
+        return pitch is not None and pitch.kind == "object" and pitch.member("where") is not None
 
     @staticmethod
     def _chance(value):
@@ -1115,9 +1176,10 @@ class _DocumentReader:
             raise _Malformed(value)
         return {key: weight.value for key, weight in value.value}
 
-    def _weights_by_pattern(self, value):
+    def _weights_by_pattern(self, value, tuning, distances):
         """The weights of a law for pitch given by pattern: ([(weight, Expr)], the weight of a step
-        in none of them). What they add up to is found when the law is evaluated."""
+        in none of them). What they add up to is found when the law is evaluated. tuning is its
+        lane's, and distances that of the Law, to which each item with an origin adds its own."""
         self._both(value, "where", "else")
         where = otherwise = None
         for key, part in value.value:
@@ -1126,27 +1188,36 @@ class _DocumentReader:
                 continue
             if part.kind != "array" or not part.value:
                 raise _Malformed(part)
-            where = [self._weight_where(item) for item in part.value]
+            where = []
+            for position, item in enumerate(part.value):
+                weight, chosen, distance = self._weight_where(item, tuning)
+                where.append((weight, chosen))
+                if distance is not None:
+                    distances["pitch/where/%d/in" % position] = distance
         return where, otherwise
 
-    def _weight_where(self, item):
-        """A place in a where of weights: (the weight of the steps it contains, an Expr)."""
+    def _weight_where(self, item, tuning):
+        """A place in a where of weights: (the weight of the steps it contains, an Expr, the
+        distance of its origin or None when it has none)."""
         if item.kind != "object":
             raise _Malformed(item)
-        self._both(item, "weight", "in")
-        weight = chosen = None
+        self._both(item, "weight", "in", "origin")
+        weight = chosen = distance = None
         for key, value in item.value:
             if key == "weight":
                 weight = self._weight(value)
+            elif key == "origin":
+                distance = self._distance(value, tuning)
             else:
                 chosen = self._expression(value, 1)
-        return weight, chosen
+        return weight, chosen, distance
 
     @staticmethod
-    def _both(value, first, second):
-        """Refuse an object that has not exactly the two keys."""
+    def _both(value, first, second, *others):
+        """Refuse an object that has not the two keys, or has one that is neither they nor one of
+        others."""
         for key, part in value.value:
-            if key not in (first, second):
+            if key not in (first, second, *others):
                 raise _Malformed(part)
         for key in (first, second):
             if value.member(key) is None:

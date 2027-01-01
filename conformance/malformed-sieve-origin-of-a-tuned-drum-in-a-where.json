@@ -1,0 +1,17 @@
+{
+  "case": "malformed-sieve-origin-of-a-tuned-drum-in-a-where",
+  "description": "in its weights,",
+  "document": {
+    "schemaVersion": 9,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "range": [-4, 24]}}}},
+    "patterns": {"white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}, "major_triad": {"residue": [12, [0, 4, 7]]}, "minor_triad": {"residue": [12, [0, 3, 7]]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [1, [0]]}}},
+      {"law": {"lane": "cello", "from": {"ref": "white"}, "pitch": {"where": [{"weight": 2, "in": {"ref": "minor_triad"}, "origin": "D4"}], "else": 1}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/pitch/where/0/origin"}]
+  }
+}

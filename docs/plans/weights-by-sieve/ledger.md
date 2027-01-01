@@ -117,7 +117,7 @@ work it out again from the answers.
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
 **Plan:** M017-S03-plan.md
 **Evidence:** evidence/M017-S03.md
-**Status:** open
+**Status:** in-progress
 
 **Definition of Done**
 
@@ -132,9 +132,9 @@ work it out again from the answers.
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
 | WS17 | `origin` says from which note a sieve counts (*The rule for origins*; *Decided*, 2) | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases; token `random` | `open` |
-| WS18 | The distance is a whole number of the lane's units, never rounded, and the lane must have an origin (*The rule for origins*) | `src/`, `python/groovespec/` | Token `conformance` over the refused cases | `open` |
-| WS19 | An item with no `origin` takes that of the law or statement, and that one the lane's (*The rule for origins*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `open` |
-| WS20 | A law with no `from` may have an `origin` only when it has a `where` (*The rule for origins*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `open` |
+| WS18 | The distance is a whole number of the lane's units, never rounded, and the lane must have an origin (*The rule for origins*) | `src/`, `python/groovespec/` | Token `conformance` over the refused cases | `done` |
+| WS19 | An item with no `origin` takes that of the law or statement, and that one the lane's (*The rule for origins*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `done` |
+| WS20 | A law with no `from` may have an `origin` only when it has a `where` (*The rule for origins*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `done` |
 | WS21 | A piece in the new form is the same piece (*How we would know*, 3). Partly there: a script did it, and no evaluator has. The vision's piece is not public | `examples/` | Token `examples` for the public piece; the owner's compared by hand, in the slice's evidence | `open` |
 
 ### Slice M017/S04 — The guide teaches both

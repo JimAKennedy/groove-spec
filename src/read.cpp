@@ -106,7 +106,8 @@ struct Reader {
         {"a statement", "length", 6},   {"a statement", "dynamic", 6},   {"a law", "length", 6},
         {"a law", "dynamic", 6},        {"play", "then", 7},             {"a pitch", "then", 7},
         {"a law", "then", 7},            {"a law", "to", 7},              {"a law", "span", 7},
-        {"the document", "grid", 7},     {"an entry", "length", 8},       {"an entry", "times", 8}};
+        {"the document", "grid", 7},     {"an entry", "length", 8},       {"an entry", "times", 8},
+        {"a pitch", "origin", 9},        {"a law", "origin", 9},         {"a change of scale", "origin", 9}};
     for (const Came& c : kCame)
       if (c.object == object && c.key == key) return c.version;
     return 0;
@@ -253,9 +254,7 @@ struct Reader {
         continue;
       }
       if (m.key == "origin") {
-        t.origin = m.value.type == Value::Type::String ? detail::parseNote(m.value.text) : std::nullopt;
-        if (!t.origin)
-          return fail(m.value, at, "an origin is a note's name such as \"C3\", \"F#2\" or \"Bb4\", from \"C0\" to \"B9\"; \"C4\" is middle C");
+        if (!note(m.value, at, t.origin)) return false;
         continue;
       }
       if (m.value.type != Value::Type::Array || m.value.items.size() != 2)
@@ -486,7 +485,8 @@ struct Reader {
     const bool steps = of == Choice::Of::Step;
     const std::string what = "a " + kind;
     const Value& v = statement.members[0].value;
-    if (!(steps && version >= 7 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from", "then"}, "a pitch")
+    if (!(steps && version >= 9 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from", "then", "origin"}, "a pitch")
+          : steps && version >= 7 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from", "then"}, "a pitch")
           : steps && version >= 6 ? keys(v, pointer, {"lane", "cycle", "where", "else", "from"}, "a pitch")
                                 : keys(v, pointer, {"lane", "cycle", "where", "else"}, what.c_str())))
       return false;
@@ -537,7 +537,11 @@ struct Reader {
         continue;
       }
       if (m.key == "then") {
-        if (!then(m.value, where, "from", metered, c.then)) return false;
+        if (!then(m.value, where, "from", metered, c.lane, c.then)) return false;
+        continue;
+      }
+      if (m.key == "origin") {
+        if (!countedFrom(m.value, where, c.lane, scaled || find(v, "then"), c.origin)) return false;
         continue;
       }
       if (m.key == "else") {
@@ -574,22 +578,45 @@ struct Reader {
     return expression(v, pointer, out);
   }
 
-  // A `then`: what a statement changes to, each a `key` from the start of a bar on. One that holds a
+  // A note, of a lane or of a sieve.
+  bool note(const Value& v, const std::string& pointer, std::optional<std::int32_t>& out) {
+    out = v.type == Value::Type::String ? detail::parseNote(v.text) : std::nullopt;
+    return out || fail(v, pointer, "an origin is a note's name such as \"C3\", \"F#2\" or \"Bb4\", from \"C0\" to \"B9\"; \"C4\" is middle C");
+  }
+
+  // The `origin` of a sieve of `lane`, whose tuning is known. `counts`: whether there is a sieve to count from it.
+  bool countedFrom(const Value& v, const std::string& pointer, const std::string& lane, bool counts, std::optional<std::int32_t>& out) {
+    if (!note(v, pointer, out)) return false;
+    const Tuning& tuning = tunings.at(lane);
+    if (!tuning.origin) return fail(v, pointer, "lane '" + lane + "' has no origin to count from: give its pitch one, such as \"C3\", if it plays notes");
+    if (!counts) return fail(v, pointer, "an origin says from which note a sieve is counted, and there is none here: steps are counted from the lane's own origin");
+    if (!detail::unitsAbove(tuning, *out))
+      return fail(v, pointer, "lane '" + lane + "' has no step on " + v.text + ": from its origin, " + noteName(*tuning.origin) + ", that is no whole number of its units that 64 bits hold");
+    return true;
+  }
+
+  // A `then`: what a statement for `lane` changes to, each a `key` from the start of a bar on. One that holds a
   // reserved construct is left out, and the document is refused.
-  bool then(const Value& v, const std::string& pointer, const char* key, bool metered, std::vector<Then>& out) {
+  bool then(const Value& v, const std::string& pointer, const char* key, bool metered, const std::string& lane, std::vector<Then>& out) {
+    const bool scales = std::string_view(key) == "from";
     if (v.type != Value::Type::Array || v.items.empty())
       return fail(v, pointer, std::string("then is a list, not empty, of objects such as {\"at\": 4, \"") + key + "\": {\"euclid\": [3, 8]}}");
     std::int64_t before = 0;
     for (std::size_t i = 0; i < v.items.size(); ++i) {
       const Value& item = v.items[i];
       const std::string at = pointer + "/" + std::to_string(i);
-      if (!keys(item, at, {"at", key}, "a change")) return false;
+      if (!(scales && version >= 9 ? keys(item, at, {"at", key, "origin"}, "a change of scale") : keys(item, at, {"at", key}, scales ? "a change of scale" : "a change"))) return false;
       if (!find(item, "at") || !find(item, key)) return fail(item, at, std::string("a change needs at, a number of bars, and ") + key);
       std::int64_t bar = 0;
       std::optional<Pattern> pattern;
       Position patternAt;
+      std::optional<std::int32_t> origin;
       for (const Member& m : item.members) {
         const std::string where = child(at, m.key);
+        if (m.key == "origin") {
+          if (!countedFrom(m.value, where, lane, true, origin)) return false;
+          continue;
+        }
         if (m.key != "at") {
           if (!scale(m.value, where, pattern, patternAt)) return false;
           continue;
@@ -600,7 +627,7 @@ struct Reader {
         if (!metered) return fail(m.value, where, "there is no meter to say how long a bar is");
         bar = before = m.value.integer;
       }
-      if (pattern) out.push_back(Then{bar, *std::move(pattern), patternAt});
+      if (pattern) out.push_back(Then{bar, *std::move(pattern), patternAt, origin});
     }
     return true;
   }
@@ -630,14 +657,16 @@ struct Reader {
       for (std::size_t i = 0; i < m.value.items.size(); ++i) {
         const Value& item = m.value.items[i];
         const std::string here = at + "/" + std::to_string(i);
-        if (!keys(item, here, {"weight", "in"}, "an item of where")) return false;
+        if (!keys(item, here, {"weight", "in", "origin"}, "an item of where")) return false;
         if (!find(item, "weight") || !find(item, "in")) return fail(item, here, "an item of where needs weight, and in, a pattern of steps");
         std::int64_t weight = 0;
         std::optional<Pattern> in;
         Position inAt;
+        std::optional<std::int32_t> origin;
         for (const Member& part : item.members)
-          if (!(part.key == "weight" ? weightOf(part.value, child(here, "weight"), weight) : scale(part.value, child(here, "in"), in, inAt))) return false;
-        if (in) law.where.push_back(WeightPlace{weight, *std::move(in), inAt});
+          if (!(part.key == "weight" ? weightOf(part.value, child(here, "weight"), weight) : part.key == "origin" ? countedFrom(part.value, child(here, "origin"), law.lane, true, origin)
+                                         : scale(part.value, child(here, "in"), in, inAt))) return false;
+        if (in) law.where.push_back(WeightPlace{weight, *std::move(in), inAt, origin});
       }
     }
     return true;
@@ -712,7 +741,10 @@ struct Reader {
     const std::string pointer = at + "/law";
     const Value& v = statement.members[0].value;
     if (v.type != Value::Type::Object) return fail(v, pointer, "a law is an object");
-    if (!(version >= 7
+    if (!(version >= 9
+              ? inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "origin", "then", "to", "span", "loop", "again", "like"}, "a law")
+                          : keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "origin", "then", "to", "span", "loop"}, "a law")
+          : version >= 7
               ? inPassage ? keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "then", "to", "span", "loop", "again", "like"}, "a law")
                           : keys(v, pointer, {"lane", "keep", "voice", "pitch", "length", "dynamic", "in", "from", "then", "to", "span", "loop"}, "a law")
           : version >= 6
@@ -772,7 +804,11 @@ struct Reader {
       } else if (m.key == "from") {
         if (!scale(m.value, where, l.from, l.fromAt)) return false;
       } else if (m.key == "then") {
-        if (!then(m.value, where, "from", metered, l.then)) return false;
+        if (!then(m.value, where, "from", metered, l.lane, l.then)) return false;
+      } else if (m.key == "origin") {
+        const Value* weights = find(v, "pitch");
+        const bool byPattern = weights && weights->type == Value::Type::Object && find(*weights, "where");
+        if (!countedFrom(m.value, where, l.lane, find(v, "from") || find(v, "then") || byPattern, l.origin)) return false;
       } else if (m.key == "like") {
         if (m.value.type != Value::Type::String || !passageNames.count(m.value.text))
           return fail(m.value, where, "like names a passage of the document, whose draws the law then has");
@@ -972,7 +1008,7 @@ struct Reader {
         p.patternAt = position(m.value);
         if (!expression(m.value, where, pattern)) return false;
       } else if (m.key == "then") {
-        if (!then(m.value, where, "pattern", metered, p.then)) return false;
+        if (!then(m.value, where, "pattern", metered, p.lane, p.then)) return false;
       } else {
         if (!accent(m.value, where, p)) return false;
       }

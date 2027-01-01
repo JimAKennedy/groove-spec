@@ -4571,6 +4571,9 @@
               },
               "in": {
                 "$ref": "#/$defs/pattern7Level4"
+              },
+              "origin": {
+                "$ref": "#/$defs/origin"
               }
             },
             "required": [
@@ -4660,13 +4663,16 @@
           }
         },
         "then": {
-          "$ref": "#/$defs/thenFrom"
+          "$ref": "#/$defs/thenFrom9"
         },
         "to": {
           "$ref": "#/$defs/chance"
         },
         "span": {
           "$ref": "#/$defs/span"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
         }
       },
       "required": [
@@ -4718,6 +4724,35 @@
           "keep",
           "to"
         ]
+      },
+      "dependentSchemas": {
+        "origin": {
+          "anyOf": [
+            {
+              "required": [
+                "from"
+              ]
+            },
+            {
+              "required": [
+                "then"
+              ]
+            },
+            {
+              "properties": {
+                "pitch": {
+                  "type": "object",
+                  "required": [
+                    "where"
+                  ]
+                }
+              },
+              "required": [
+                "pitch"
+              ]
+            }
+          ]
+        }
       }
     },
     "passageLaw9": {
@@ -4799,13 +4834,16 @@
           }
         },
         "then": {
-          "$ref": "#/$defs/thenFrom"
+          "$ref": "#/$defs/thenFrom9"
         },
         "to": {
           "$ref": "#/$defs/chance"
         },
         "span": {
           "$ref": "#/$defs/span"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
         }
       },
       "required": [
@@ -4858,6 +4896,35 @@
           "keep",
           "to"
         ]
+      },
+      "dependentSchemas": {
+        "origin": {
+          "anyOf": [
+            {
+              "required": [
+                "from"
+              ]
+            },
+            {
+              "required": [
+                "then"
+              ]
+            },
+            {
+              "properties": {
+                "pitch": {
+                  "type": "object",
+                  "required": [
+                    "where"
+                  ]
+                }
+              },
+              "required": [
+                "pitch"
+              ]
+            }
+          ]
+        }
       }
     },
     "statement9": {
@@ -4870,7 +4937,7 @@
           "$ref": "#/$defs/voice7"
         },
         "pitch": {
-          "$ref": "#/$defs/pitch7"
+          "$ref": "#/$defs/pitch9"
         },
         "role": {
           "$ref": "#/$defs/reserved"
@@ -4917,7 +4984,7 @@
           "$ref": "#/$defs/voice7"
         },
         "pitch": {
-          "$ref": "#/$defs/pitch7"
+          "$ref": "#/$defs/pitch9"
         },
         "role": {
           "$ref": "#/$defs/reserved"
@@ -5096,6 +5163,137 @@
           "arrangement",
           "seed"
         ]
+      }
+    },
+    "thenFrom9": {
+      "$comment": "Section 3.5. That a meter is in force, and that each at is above the one before, a reader checks.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/int64"
+              },
+              {
+                "minimum": 1
+              }
+            ]
+          },
+          "from": {
+            "$ref": "#/$defs/pattern7Level4"
+          },
+          "origin": {
+            "$ref": "#/$defs/origin"
+          }
+        },
+        "required": [
+          "at",
+          "from"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pitch9": {
+      "$comment": "Section 3.9. That the lane has pitch, without from that each step is in its range, and that an origin lies a whole number of units from the lane's, a reader checks.",
+      "type": "object",
+      "properties": {
+        "lane": {
+          "$ref": "#/$defs/name"
+        },
+        "cycle": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/int64"
+          }
+        },
+        "where": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "use": {
+                "$ref": "#/$defs/int64"
+              },
+              "in": {
+                "$ref": "#/$defs/accentItem7"
+              }
+            },
+            "required": [
+              "use",
+              "in"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "else": {
+          "$ref": "#/$defs/int64"
+        },
+        "from": {
+          "$ref": "#/$defs/pattern7Level4"
+        },
+        "then": {
+          "$ref": "#/$defs/thenFrom9"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        }
+      },
+      "required": [
+        "lane"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "cycle"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "where"
+                ]
+              },
+              {
+                "required": [
+                  "else"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "where",
+            "else"
+          ],
+          "not": {
+            "required": [
+              "cycle"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false,
+      "dependentSchemas": {
+        "origin": {
+          "anyOf": [
+            {
+              "required": [
+                "from"
+              ]
+            },
+            {
+              "required": [
+                "then"
+              ]
+            }
+          ]
+        }
       }
     }
   }

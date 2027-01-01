@@ -182,11 +182,25 @@ LanesByName lanesOf(const Document& doc) {
   return lanes;
 }
 
+// Whether a sieve of `lane` can be counted from `note`, where there is one.
+bool canCount(const Lane& lane, std::optional<std::int32_t> note) { return !note || (lane.tuning && detail::unitsAbove(*lane.tuning, *note)); }
+bool canCount(const Lane& lane, const std::vector<Then>& then) {
+  return std::all_of(then.begin(), then.end(), [&](const Then& each) { return canCount(lane, each.origin); });
+}
+
+// By how much a step of `lane` is below its number in a sieve counted from `own`, or from `held` where there is none
+// of its own, or from the lane's own origin. Each can be counted from.
+std::int64_t beyond(const Lane& lane, std::optional<std::int32_t> own, std::optional<std::int32_t> held) {
+  const std::optional<std::int32_t> note = own ? own : held;
+  return note ? *detail::unitsAbove(*lane.tuning, *note) : 0;
+}
+
 // Whether everything `choice` gives is one of `lane`'s, and it gives them in one way. `read`
 // sees to it; a Document built in code may hold anything.
 bool isWhole(const Choice& choice, const Lane& lane) {
   const bool steps = choice.of == Choice::Of::Step;
-  if (steps ? !lane.tuning : choice.from.has_value() || !choice.then.empty()) return false;
+  if (steps ? !lane.tuning : choice.from.has_value() || choice.origin || !choice.then.empty()) return false;
+  if (!canCount(lane, choice.origin) || !canCount(lane, choice.then)) return false;
   const std::size_t listed = detail::listed(lane, choice.of);
   const auto known = [&](std::int64_t voice) {
     if (choice.from) return true;  // whether its scale has them is found when that is evaluated
@@ -207,18 +221,19 @@ bool isChance(const Chance& chance) {
 // Whether `law` could have been read, as `isWhole` for a choice.
 bool isWhole(const Law& law, const Lane& lane) {
   if (law.loop && *law.loop < 1) return false;
-  if (law.kind != Law::Kind::Pitch && (law.from || law.any || !law.then.empty() || !law.where.empty())) return false;
+  if (law.kind != Law::Kind::Pitch && (law.from || law.any || law.origin || !law.then.empty() || !law.where.empty())) return false;
   if (law.kind == Law::Kind::Keep)
     return isChance(law.keep) && law.to.has_value() == law.span.has_value() &&
            (!law.to || (isChance(*law.to) && law.span->from >= 0 && law.span->from < law.span->to));
   if (law.to || law.span) return false;
   const bool steps = law.kind == Law::Kind::Pitch;
   if (law.in || (steps && !lane.tuning)) return false;
+  if (!canCount(lane, law.origin) || !canCount(lane, law.then)) return false;
   const std::size_t listed = detail::listed(lane, detail::drawnBy(law.kind));
   if (!law.where.empty()) {
     const auto isWeight = [](std::int64_t weight) { return weight >= 0 && weight <= chance::kGreatest; };
     return law.weights.empty() && !law.any && isWeight(law.otherwise) &&
-           std::all_of(law.where.begin(), law.where.end(), [&](const WeightPlace& place) { return isWeight(place.weight); });
+           std::all_of(law.where.begin(), law.where.end(), [&](const WeightPlace& place) { return isWeight(place.weight) && canCount(lane, place.origin); });
   }
   if (law.any) return law.weights.empty();
   if (law.from) {  // in any order, each once
@@ -314,9 +329,9 @@ struct Scale {
   }
 };
 
-// The members of `from`, or without one every step of the lane.
-Result<Scale> scaleOf(const std::optional<Pattern>& from, const Lane& lane, Evaluator& evaluator) {
-  auto steps = evaluator.within(from ? *from : Pattern::residue(1, {0}), lane.tuning->low, lane.tuning->high);
+// The members of `from`, each step `beyond` below its number there, or without one every step of the lane.
+Result<Scale> scaleOf(const std::optional<Pattern>& from, const Lane& lane, std::int64_t beyond, Evaluator& evaluator) {
+  auto steps = evaluator.within(from ? *from : Pattern::residue(1, {0}), lane.tuning->low, lane.tuning->high, beyond);
   if (auto* e = std::get_if<Error>(&steps)) return std::move(*e);
   Scale scale;
   scale.steps = std::get<std::vector<std::int64_t>>(std::move(steps));
@@ -384,10 +399,10 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
   };
   // Judges each scale a statement at `at` changes to, and then the numbers that count in it: `count` says
   // of them what is wrong, if anything is.
-  const auto laterScales = [&](const std::vector<Then>& then, const Lane& lane, const std::string& at,
+  const auto laterScales = [&](const std::vector<Then>& then, std::optional<std::int32_t> held, const Lane& lane, const std::string& at,
                                const auto& count) -> std::optional<detail::LocatedError> {
     for (std::size_t k = 0; k < then.size(); ++k) {
-      const auto found = scaleOf(then[k].pattern, lane, evaluator);
+      const auto found = scaleOf(then[k].pattern, lane, beyond(lane, then[k].origin, held), evaluator);
       if (const auto* e = std::get_if<Error>(&found))
         return detail::LocatedError{*e, at + "/then/" + std::to_string(k) + "/from", then[k].at};
       if (auto e = count(std::get<Scale>(found))) return e;
@@ -420,7 +435,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       return std::nullopt;
     };
     if (choice.from) {
-      auto found = scaleOf(choice.from, *lane->second, evaluator);
+      auto found = scaleOf(choice.from, *lane->second, beyond(*lane->second, choice.origin, {}), evaluator);
       if (auto* e = std::get_if<Error>(&found)) return detail::LocatedError{std::move(*e), at + "/from", choice.fromAt};
       if (auto e = toSteps(choice, std::get<Scale>(found))) return e;
     }
@@ -432,7 +447,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
         return detail::LocatedError{std::move(*e), at + "/where/" + std::to_string(k) + "/in", in.at};
       places.push_back(std::get<Onsets>(std::move(place)));
     }
-    if (auto e = laterScales(choice.then, *lane->second, at, [&](const Scale& scale) {
+    if (auto e = laterScales(choice.then, choice.origin, *lane->second, at, [&](const Scale& scale) {
           Choice later = given;
           return toSteps(later, scale);
         }))
@@ -548,7 +563,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
     };
     std::vector<Weight> weights = law.weights;  // of steps, where they are written as those of members
     if (law.from || law.any || !law.where.empty()) {
-      auto found = scaleOf(law.from, *lane->second, evaluator);
+      auto found = scaleOf(law.from, *lane->second, law.from ? beyond(*lane->second, law.origin, {}) : 0, evaluator);
       if (auto* e = std::get_if<Error>(&found)) {
         auto located = refuseLaw(law, std::move(*e));
         if (law.from) located.pointer += "/from", located.at = law.fromAt;
@@ -561,7 +576,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
         for (const std::int64_t step : scale.steps) weights.push_back(Weight{step, 1});
       for (std::size_t k = 0; k < law.where.size(); ++k) {
         const WeightPlace& place = law.where[k];
-        auto held = evaluator.within(place.in, lane->second->tuning->low, lane->second->tuning->high);
+        auto held = evaluator.within(place.in, lane->second->tuning->low, lane->second->tuning->high, beyond(*lane->second, place.origin, law.origin));
         if (auto* e = std::get_if<Error>(&held))
           return detail::LocatedError{std::move(*e), pointer + "/statements/" + std::to_string(law.statement) + "/law/pitch/where/" + std::to_string(k) + "/in", place.at};
         places.push_back(std::get<std::vector<std::int64_t>>(std::move(held)));
@@ -596,7 +611,7 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
         return refuseLaw(law, entryError(Error::Kind::PeriodTooLong, "working out how long the law's loop is takes more than 64 bits"));
     }
     std::size_t changes = 0;
-    if (auto e = laterScales(law.then, *lane->second, pointer + "/statements/" + std::to_string(law.statement) + "/law", [&](const Scale& scale) {
+    if (auto e = laterScales(law.then, law.origin, *lane->second, pointer + "/statements/" + std::to_string(law.statement) + "/law", [&](const Scale& scale) {
           const std::int64_t bar = law.then[changes++].bar;
           std::vector<Weight> later = law.weights;
           if (places.empty()) return toSteps(later, scale);
@@ -876,9 +891,9 @@ std::optional<detail::LocatedError> evaluateChanges(const detail::Part& part,
       if (Mine* mine = mineOf(lane)) mine->processes.push_back(&process);
 
   // The one of `then` in force from `bar` on, or null before the first.
-  const auto inForce = [](const std::vector<Then>& then, std::int64_t bar) -> const Pattern* {
+  const auto inForce = [](const std::vector<Then>& then, std::int64_t bar) -> const Then* {
     const auto next = std::upper_bound(then.begin(), then.end(), bar, [](std::int64_t b, const Then& t) { return b < t.bar; });
-    return next == then.begin() ? nullptr : &std::prev(next)->pattern;
+    return next == then.begin() ? nullptr : &*std::prev(next);
   };
   for (std::size_t i = 0; i < part.plays.size(); ++i) {
     const Play& play = part.plays[i];
@@ -903,7 +918,12 @@ std::optional<detail::LocatedError> evaluateChanges(const detail::Part& part,
     std::vector<Choice> choices;
     for (const Choice* choice : mine->choices) choices.push_back(*choice), choices.back().then.clear();
     std::vector<Law> laws;
-    for (const Law* law : mine->laws) laws.push_back(*law), laws.back().then.clear();
+    for (const Law* law : mine->laws) {
+      laws.push_back(*law), laws.back().then.clear();
+      // A change of scale may bring an origin of its own, which the weights are not counted from.
+      for (WeightPlace& place : laws.back().where)
+        if (!place.origin) place.origin = law->origin ? law->origin : lane->second->tuning ? lane->second->tuning->origin : std::nullopt;
+    }
     std::vector<Process> processes;
     for (const Process* process : mine->processes) {
       Process& one = processes.emplace_back();
@@ -920,11 +940,11 @@ std::optional<detail::LocatedError> evaluateChanges(const detail::Part& part,
     const detail::Part stretch{part.passage, plays, processes, choices, laws};
     for (const std::int64_t bar : mine->bars) {
       if (auto e = evaluator.countWork(copied)) return refuse(*std::move(e));
-      if (const Pattern* now = inForce(play.then, bar)) plays[0].pattern = *now;
+      if (const Then* now = inForce(play.then, bar)) plays[0].pattern = now->pattern;
       for (std::size_t k = 0; k < choices.size(); ++k)
-        if (const Pattern* now = inForce(mine->choices[k]->then, bar)) choices[k].from = *now;
+        if (const Then* now = inForce(mine->choices[k]->then, bar)) choices[k].from = now->pattern, choices[k].origin = now->origin ? now->origin : mine->choices[k]->origin;
       for (std::size_t k = 0; k < laws.size(); ++k)
-        if (const Pattern* now = inForce(mine->laws[k]->then, bar)) laws[k].from = *now;
+        if (const Then* now = inForce(mine->laws[k]->then, bar)) laws[k].from = now->pattern, laws[k].origin = now->origin ? now->origin : mine->laws[k]->origin;
       detail::Later later{lines->time(bar), lines->pulse(bar), {}};
       std::vector<Written> written;
       if (auto e = evaluatePlays(plays, pointer, pulses, meter, evaluator, later.part.lanes, written)) return e;
@@ -1075,6 +1095,18 @@ std::optional<std::int32_t> parseNote(std::string_view text) {
   }
   if (note < -48 || note > 71) return std::nullopt;  // Cb0 and B#9
   return note;
+}
+
+std::optional<std::int64_t> unitsAbove(const Tuning& lane, std::int32_t note) {
+  if (!lane.origin || lane.unit.num < 1 || lane.unit.den < 1) return std::nullopt;
+  const std::int64_t semitones = static_cast<std::int64_t>(*lane.origin) - note, n = semitones < 0 ? -semitones : semitones;
+  const std::int64_t shared = std::gcd(n, std::int64_t{12}), by = 12 / shared;
+  // n / 12 of an octave over num / den, each in lowest terms, is whole when both of these are.
+  if (n / shared % lane.unit.num != 0 || lane.unit.den % by != 0) return std::nullopt;
+  const auto a = static_cast<std::uint64_t>(n / shared / lane.unit.num), b = static_cast<std::uint64_t>(lane.unit.den / by);
+  const std::uint64_t most = static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) + (semitones < 0 ? 1 : 0);
+  if (a > most / b) return std::nullopt;
+  return static_cast<std::int64_t>(semitones < 0 ? 0 - a * b : a * b);
 }
 
 std::vector<Part> partsOf(const Document& doc) {

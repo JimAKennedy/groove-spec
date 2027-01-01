@@ -57,12 +57,21 @@ def _numbers(choice):
     return uses + [(choice.otherwise, "else")]
 
 
+def _members(statement, sieve, at, tuning, evaluator):
+    """The steps in the lane's range that a sieve of a pitch or a law contains, ascending. at is
+    where it stands in the statement, and so says which origin it is counted from: its own, or else
+    the statement's, or else the lane's (section 3.9)."""
+    distance = statement.distances.get(at, statement.distances.get(None, 0))
+    members = evaluator.members(sieve, tuning.low + distance, tuning.high + distance)
+    return [member - distance for member in members]
+
+
 def _scale(choice, source, at, tuning, evaluator):
     """The members of source, a from of a pitch or a law or of its then, ascending, and
     {number: step} for the numbers that count them (section 3.9). at is where source stands in
     the statement. A fault has beside it, as at, where it is met."""
     try:
-        members = evaluator.members(source, tuning.low, tuning.high)
+        members = _members(choice, source, at, tuning, evaluator)
         if not members:
             raise EvaluationFault("invalid-argument")
         steps = {}
@@ -137,10 +146,10 @@ def _evaluate_statements(passage, lanes, meter, evaluator):
             places = []
             for position, (_, chosen) in enumerate(choice.where or []):
                 # Steps are looked for in the whole range, and so are found once for every scale.
+                at = "pitch/where/%d/in" % position
                 try:
-                    places.append(set(evaluator.members(chosen, tuning.low, tuning.high)))
+                    places.append(set(_members(choice, chosen, at, tuning, evaluator)))
                 except EvaluationFault as fault:
-                    at = "pitch/where/%d/in" % position
                     return None, _evaluation_refusal(fault, base + at)
             if choice.kind == "pitch":
                 try:

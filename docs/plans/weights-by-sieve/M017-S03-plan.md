@@ -9,8 +9,8 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — `origin` beside a sieve, in both evaluators
-- [ ] Task 2 — The random specs, the page and two pieces, and the slice closed
+- [x] Task 1 — `origin` beside a sieve, in both evaluators
+- [ ] Task 2 — The random specs and two pieces, and the slice closed
 
 ## Definition of Done
 
@@ -45,7 +45,7 @@ class: gated
 ## Task 1 — `origin` beside a sieve, in both evaluators
 
 **Closes:** WS17 but for the random specs, WS18, WS19, WS20.
-**Files:** `docs/language-design.md` (§3.9, §3.10, §4 to §4.3), `schema/groove-spec.schema.json`, `conformance/`, `include/groovespec/document.h`, `src/read.cpp`, `src/capabilities.cpp`, `python/groovespec/reading.py` and `perform.py`, `tests/`.
+**Files:** `docs/language-design.md` (§3.9, §3.10, §4 to §4.3), `schema/groove-spec.schema.json`, `conformance/`, `include/groovespec/document.h`, `src/read.cpp`, `src/capabilities.cpp`, `python/groovespec/reading.py` and `perform.py`, `tools/groovespec/words.cpp`, `tests/`.
 **Consumes:** version 9 and `WeightPlace` from S02.
 **Produces:** `origin`, semitones from middle C or nothing, last in `Choice`, `Law`, `Then` and `WeightPlace`, each as it was written and not as it is inherited.
 
@@ -54,19 +54,19 @@ class: gated
    where the sieve is turned past step 0; an engine with no `rotate`. Refused: every row of the design's table, and an `origin` in a `play`'s `then`, in the `where` of a `pitch` statement, and in version 8. See the library fail on them.
 3. The reader and the evaluation. A unit test for a unit so fine that the distance is beyond 64 bits, and for a `Document` built in code.
 4. The Python evaluator, by the same isolated subagent or another like it.
-5. Every token, evidence, commit.
+5. The page says "counted from D4", with a test seen failing: its tests refuse a key that it has no words for, so the words come with the key.
+6. Every token, evidence, commit.
 
-## Task 2 — The random specs, the page and two pieces, and the slice closed
+## Task 2 — The random specs and two pieces, and the slice closed
 
 **Closes:** WS17, WS21.
-**Files:** `tools/compare_random.py`, `tools/groovespec/words.cpp`, `tests/command_page_test.cpp`, `examples/pieces/two-chords.json`, `examples/pieces/two-chords.mid`, `examples/midi-engine/test/check_files.py` and a test beside it, `examples/pieces/README.md` if there is one.
+**Files:** `tools/compare_random.py`, `examples/pieces/two-chords.json`, `examples/pieces/two-chords.mid`, `examples/midi-engine/test/check_files.py` and a test beside it, `examples/pieces/README.md` if there is one.
 **Consumes:** `origin` from task 1.
 
 1. Random specs have origins, and the comparison with the spec written out turns each sieve by hand. See it fail on a planted difference.
-2. The page says "counted from D4". A test, seen failing.
-3. *Two chords*: a flute and a cello over one scale, first over C major and then over D minor. A test writes it out in version 8 and holds the two MIDI files to be the same, byte for byte.
-4. The owner's trial piece, turned to the new form outside the repository, gives the same MIDI file. The evidence says so, and nothing of the piece.
-5. Every token, evidence, the definition of done ticked, the slice closed, commit.
+2. *Two chords*: a flute and a cello over one scale, first over C major and then over D minor. A test writes it out in version 8 and holds the two MIDI files to be the same, byte for byte.
+3. The owner's trial piece, turned to the new form outside the repository, gives the same MIDI file. The evidence says so, and nothing of the piece.
+4. Every token, evidence, the definition of done ticked, the slice closed, commit.
 
 ## Coverage
 

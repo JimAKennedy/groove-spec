@@ -381,6 +381,46 @@ TEST(Law, WeightsByPatternBuiltInCode) {
   EXPECT_TRUE(fails(doc));
 }
 
+TEST(Law, OriginsOfSievesAreKeptAsWritten) {
+  std::string text = byPattern(R"("pitch": {"where": [{"weight": 2, "in": {"ref": "triad"}, "origin": "Db4"}, {"weight": 3, "in": {"ref": "far"}}], "else": 1}, "from": {"ref": "white"}, "origin": "C4",
+    "then": [{"at": 1, "from": {"ref": "white"}}, {"at": 2, "from": {"ref": "triad"}, "origin": "B3"}])");
+  text.replace(text.find(R"("range")"), 7, R"("origin": "E2", "range")");
+  const Document good = std::get<Document>(read(text));
+  const Law& law = good.laws.at(0);
+  using Note = std::optional<std::int32_t>;
+  EXPECT_EQ(law.origin, Note(0));
+  EXPECT_EQ(law.from, Pattern::ref("white"));  // which is not turned
+  EXPECT_EQ(law.where.at(0).origin, Note(1));
+  EXPECT_EQ(law.where.at(1).origin, Note());
+  EXPECT_EQ(law.then.at(0).origin, Note());
+  EXPECT_EQ(law.then.at(1).origin, Note(-1));
+  // Built in code, a lane that cannot count from a note is refused for it, wherever it is.
+  const auto fails = [](const Document& doc) {
+    const auto r = check(doc, Capabilities{});
+    const auto* e = std::get_if<Error>(&r);
+    return e && e->kind == Error::Kind::InvalidArgument;
+  };
+  EXPECT_FALSE(fails(good));
+  Document doc = good;
+  doc.lanes[0].tuning->origin.reset();
+  EXPECT_TRUE(fails(doc));
+  doc = good;
+  doc.lanes[0].tuning->unit = Pulse{1, 6};  // in whole tones from E2 there is no Db4, but there is a C4
+  EXPECT_TRUE(fails(doc));
+  doc.laws[0].where[0].origin = 0;
+  EXPECT_TRUE(fails(doc));  // for the B3 of its `then`
+  doc.laws[0].then[1].origin = 2;
+  EXPECT_FALSE(fails(doc));
+  for (const std::int32_t note : {std::numeric_limits<std::int32_t>::min(), std::numeric_limits<std::int32_t>::max()}) {
+    doc = good;
+    doc.laws[0].origin = note;
+    EXPECT_FALSE(fails(doc)) << note;  // far off, and counted all the same
+  }
+  doc = good;
+  doc.lanes[0].tuning->unit = Pulse{1, 12 * (std::numeric_limits<std::int64_t>::max() / 12)};
+  EXPECT_TRUE(fails(doc));
+}
+
 // However many steps have them, the greatest weights only add up to too much.
 TEST(Law, WeightsByPatternAddUpOverAWideRange) {
   const Refusal r = refused(byPattern(R"("pitch": {"where": [{"weight": 2147483647, "in": {"ref": "triad"}}], "else": 2147483647})", 9, "[-300000, 300000]"));
@@ -404,6 +444,15 @@ TEST(Law, WorkOfWeightsByPatternIsCounted) {
 
 TEST(Law, TheRefusalsOfWeightsByPatternForAPerson) {
   const auto reason = [](const std::string& law, int version = 9) { return refused(byPattern(law, version)).reason; };
+  EXPECT_EQ(reason(R"("pitch": "any", "from": {"ref": "white"}, "origin": "C4")"), "lane 'cello' has no origin to count from: give its pitch one, such as \"C3\", if it plays notes");
+  const auto noted = [](const std::string& law, const std::string& unit = "1/12") {
+    std::string text = byPattern(law);
+    text.replace(text.find("1/12 octave"), 4, unit);
+    return refused(text.replace(text.find(R"("range")"), 7, R"("origin": "E2", "range")")).reason;
+  };
+  EXPECT_EQ(noted(R"("pitch": "any", "origin": "C4")"), "an origin says from which note a sieve is counted, and there is none here: steps are counted from the lane's own origin");
+  EXPECT_EQ(noted(R"("pitch": "any", "from": {"ref": "white"}, "origin": "Db4")", "1/6"),
+            "lane 'cello' has no step on Db4: from its origin, E2, that is no whole number of its units that 64 bits hold");
   EXPECT_EQ(reason(kChord, 8), "where in the weights of a law needs schemaVersion 9");
   EXPECT_EQ(reason(R"("pitch": {"else": 1})"), "weights by pattern need where, a list, and else, the weight of every other step");
   EXPECT_EQ(reason(R"("pitch": {"else": 1, "0": 2})"), "weights are given either by pattern, with where and else, or step by step");
