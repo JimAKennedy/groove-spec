@@ -26,3 +26,8 @@ and every choice made on the owner's behalf.
 
 - **Q:** With the result in hand, is the form kept, changed or dropped? — **A:** "yes - let's keep the form". The case for it is now that the formula is kept, and not that a writer makes fewer mistakes.
 - **Decision:** the two counts made after the runs, of laws with no scale and of tokens, are in the vision as hints — **Why:** the method did not name them, so they show nothing by themselves.
+
+## 2027-01-01 — planning M017/S02, S03 and S04
+
+- **Q:** Which milestone does `/jk:auto` run? — **A:** "Version 9 (M017)".
+- **Decision:** S02 and S03 are architectural and share one design, `M017-design.md`, and S04 is bounded — **Why:** an `origin` may stand inside a `where`, and S04 teaches what the other two settle.
