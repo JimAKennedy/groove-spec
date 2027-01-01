@@ -79,6 +79,8 @@ jobs:
         run: |
           python3 tests/references_test.py
           python3 tools/check_references.py
+      - name: The script that scores the trial of M017 finds planted mistakes
+        run: python3 tests/trial_test.py
 
   # gitleaks over the full history, so every commit on a branch is scanned,
   # not just its tip.

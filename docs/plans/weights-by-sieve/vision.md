@@ -59,8 +59,7 @@ person or a model that writes the spec must turn it into numbers, lane by lane, 
 | Size of the whole spec, without white space | 118,128 bytes | 101,191 bytes |
 
 **A mistake there is silent.** One weight in the wrong place is still a valid spec. It plays, and no check can say that it is
-not what was meant. Whether models do make fewer mistakes with the shorter form has not been tried. It should be, before
-anyone claims it (see *How we would know*).
+not what was meant. But the trial did not find such mistakes, so this is no reason for the change (see *What the trial showed*).
 
 ## The rule for weights
 
@@ -149,3 +148,23 @@ By the owner, on 2026-12-31:
    trial, with origins too, gave the same weight to every step in all 120 laws for pitch. No evaluator was changed for either.
 4. **It helps a writer.** Fresh models are given one brief with a favoured triad, half of them with the version 8 rules and half with the new ones.
    Their weights are compared with the brief. If the new form gives no fewer mistakes, the second reason above falls, and the first must carry it alone.
+
+## What the trial showed
+
+Twenty runs on 2026-12-31, by [a method fixed before the first](trial.md):
+
+| | Version 8 rules | With the new forms |
+|---|---|---|
+| Claude Opus 5.6, laws right | 60 of 60 | 60 of 60 |
+| Claude Haiku 5.5, laws right | 60 of 60 | 48 of 60 |
+
+**The new forms gave no fewer mistakes.** With the version 8 rules there were none to be fewer than. The twelve laws that count as wrong are one whole answer of the small model, which had one wrong bracket and so was not JSON. That is one
+run of ten, too few to say that the new forms cause it. No weight and no sieve was wrong in any answer that could be read.
+
+So the claim that a shorter form saves a writer from mistakes has nothing behind it, and the reason that the formula should be kept must carry the proposal alone. The brief was small, with lanes of 24 steps.
+Whether mistakes come in with longer ones was not tried.
+
+Two things were counted afterwards, and were not in the method, so they suggest and do not show:
+
+- **The small model gave up the sieve under the version 8 rules.** In 48 of its 60 laws it wrote no scale at all, and listed the steps with their weights. With the new forms it kept the sieve in every law that could be read. The large model always kept it.
+- **The models wrote less to get there.** The middle run of five took 1,404 tokens in place of 2,447 for the large model and 4,874 in place of 7,729 for the small one, its reasoning counted in. The laws themselves are not always shorter: the small model's lists of steps were shorter than its sieves.
