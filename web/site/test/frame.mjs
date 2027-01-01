@@ -95,6 +95,8 @@ test("no page can load from another site, send to one, or run a script that was 
         form.action = "https://elsewhere.invalid/";
         document.body.append(form);
         form.submit();
+        // A slow machine may take a while to report all eight. Then a little longer, for any that should not be there.
+        for (let waited = 0; seen.length < 8 && waited < 10000; waited += 50) await new Promise((then) => setTimeout(then, 50));
         await new Promise((then) => setTimeout(then, 300));
         return { seen: [...new Set(seen)].sort(), beacons: seen.filter((each) => each === "connect-src").length, ran: window.ran === true };
       });
