@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-30)
+Status: current (2026-12-31)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -33,12 +33,14 @@ usage: groovespec check SPEC [--engine DECLARATION] [--seed N]
        groovespec json  SPEC [--engine DECLARATION] [--seed N]
        groovespec needs SPEC
        groovespec page  SPEC [--seed N]
+       groovespec roll  SPEC [--seed N]
        groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]
 
   check   say whether a spec is valid, or what is wrong and where
   json    print what a spec plays, or why it is refused, as JSON
   needs   print what an engine must have to play a spec, as its declaration
   page    print a web page that lays a spec out, to read, print or send
+  roll    print a web page that draws every note by time and pitch, to move about in
   show    print what sounds, bar by bar
 
 SPEC is a file, or - for standard input.
@@ -173,6 +175,26 @@ groovespec page density.json > density.html
 - A page draws up to 65,536 pulses. Past that it names the bars it leaves out, and `show --bars` prints those. <!-- [verified: CommandPage.ALongPieceIsDrawnAsFarAsAPageHolds] -->
 - **Named patterns** has the rule behind each name.
 - The title of the spec heads the page. Without one, the name of the file does.
+
+### `roll`: where is every note?
+
+`roll` prints a web page that draws the whole piece as a piano roll, with time along the top, in bars, and notes up the side:
+
+```bash
+groovespec roll density.json > density-roll.html
+```
+
+- **It is one file that fetches nothing,** like that of `page`. It does run a script of its own, which draws the notes and moves about in them. <!-- [verified: CommandRoll.StandsAlone] -->
+- **Every hit that sounds is there,** as chance, processes and the grid leave it. `--seed N` draws another. <!-- [verified: CommandRoll.DrawsWhatIsHeard] -->
+- **A row is a semitone** for lanes that play notes, and a note between two semitones stands between their rows. Drums have rows of their own under the notes, one for each sound of each lane.
+- **A note is as long as it sounds:** for its length, or until the next one of its lane. One of a lane that says nothing of lengths is a short mark.
+- **Colour is the lane, and strength is the loudness.** An accented hit has an outline. There are eight colours, so a ninth lane and those after it are grey.
+- **To move about,** choose a section, press its name over the bars, or press or drag on the small picture of the whole piece. Scroll as anywhere, and hold Ctrl or Command as you do to zoom.
+  With the notes in focus, `+` and `-` zoom, `[` and `]` go to the section before and after, and `0` shows the whole.
+- **To see one part,** press `only` beside its lane, or give each lane a staff of its own.
+- Point at a note for its name, bar, beat, loudness and length. A table under the notes counts the hits of each lane in each section.
+- A spec without an arrangement loops for ever, so you see 16 bars, or 16 whole notes where it has no meter. <!-- [verified: CommandRoll.ALoopHasSixteenBars] -->
+- A roll looks through about half a million pulses, silent ones included, and says so where the piece goes on. <!-- [verified: CommandRoll.ALongPieceIsDrawnAsFarAsARollHolds] -->
 
 ### `json`: the result, for a program
 
@@ -370,6 +392,22 @@ toms.high = 50
 wrote voices.mid: 52 notes
 ```
 
+Every drum is on channel 10, and some DAWs put all of one channel on one instrument, whatever tracks it comes from. `--separate` gives a lane
+a channel of its own, so that it can have its own instrument, or one voice of a lane, which then has a track of its own too:
+
+<!-- runs: midi-engine voices.json voices.mid --bars 4 --separate toms --separate hat.open=120 -->
+```console
+$ midi-engine voices.json voices.mid --bars 4 --separate toms --separate hat.open=120
+hat.closed = 42
+hat.open = 46, on channel 1 with sound 120
+toms.low = 45, on channel 2 with sound 118
+toms.high = 50, on channel 2 with sound 118
+wrote voices.mid: 52 notes
+```
+
+The notes stay as they were. The sound is one of General MIDI's 128, as its list numbers them, and is guessed from the name unless you give it. Only channel 10 has the drum kit, so for a real
+conga, say, put the instrument you want on that track.
+
 A tuned lane has a channel of its own, since channel 10 cannot be tuned. Only you know which note its own sound is:
 
 <!-- runs: midi-engine tuned.json tuned.mid -->
@@ -403,7 +441,7 @@ wrote line.mid: 12 notes
   hides this. A tuned drum rings on, so there you may hear it.
 - **Lengths** are those of the spec, each cut short where the lane's next note starts, or the piece ends. A lane of notes that gives none holds each for one of its pulses.
 - **Dynamics** go from velocity 16 for `ppp` to 112 for `fff`, and an accent adds up to 15.
-- MIDI has 16 channels and drums take one, so tuned drums and lanes of notes can be 15 together. A tuned lane that has several voices takes one for each.
+- MIDI has 16 channels and drums take one, so tuned drums, lanes of notes and what is separate can be 15 together. A tuned lane that has several voices takes one for each.
 
 `examples/pieces/two-fields.json` has all of this: a cello in quarter tones over a drum, whose line moves from one scale to another.
 `examples/pieces/gathering.json` is written as densities: four lanes over four sections, with sieves whose moduli change on the way.
@@ -412,6 +450,7 @@ wrote line.mid: 12 notes
 |---|---|---|
 | `--note LANE.VOICE=N` | The MIDI note of one of a lane's voices | Guessed, or refused |
 | `--tuned LANE=N` | The MIDI note of a tuned drum's step 0, or of one voice of it with `LANE.VOICE=N` | Refused |
+| `--separate LANE` or `--separate LANE=N` | A channel of its own for a drum that is not tuned, or for one voice of it with `LANE.VOICE`, and its sound, from 1 to 128. Use it once for each | On channel 10, with the other drums |
 
 ## Hits left to chance
 

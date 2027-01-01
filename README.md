@@ -1221,6 +1221,8 @@ To see how a whole piece is laid out, or to send it to someone, write it as a we
 groovespec page toms-build.json > toms-build.html
 ```
 
+To see every note of it by time and pitch, as a piano roll to zoom and move about in, write `roll` in place of `page`.
+
 [The programs](docs/command.md) covers the rest: what an engine needs to play a spec, checking
 one against an engine, and hearing it as MIDI. With no compiler, the Python evaluator in
 `python/groovespec/` performs a spec too; [chapter 13 of the guide](docs/guide/13-from-javascript-and-python.md) says how.

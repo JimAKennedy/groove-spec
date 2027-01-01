@@ -654,6 +654,64 @@ def check_drums(drums, scratch):
     require(ran.returncode == 1 and "voices" in ran.stdout.decode() and "tuned" in ran.stdout.decode(), "%s" % ran)
 
 
+def check_separate(engine, scratch):
+    """Drums taken off the drums' channel, to be instruments of their own."""
+    spec, out = scratch / "separate.json", scratch / "separate.mid"
+    hits = {"residue": [1, [0]]}
+    lanes = {"kick": {"pulse": "1/4"}, "woodblock": {"pulse": "1/4"}, "flute": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": "C4", "range": [0, 1]}},
+             "congas": {"pulse": "1/4", "voices": ["open", "low", "mute"]}, "gong": {"pulse": "1/4"}}
+    document = {"schemaVersion": 6, "ensemble": {"lanes": lanes},
+                "statements": [{"play": {"lane": lane, "pattern": hits}} for lane in lanes] + [{"voice": {"lane": "congas", "cycle": ["open", "low"]}}]}
+
+    def ran_with(document, *options):
+        spec.write_text(json.dumps(document))
+        out.unlink(missing_ok=True)
+        return run(engine, spec, out, *options)
+
+    def written(*options):
+        ran = ran_with(document, "--whole-notes", "1", *options)
+        require(ran.returncode == 0, "%s: %s" % (options, ran))
+        tracks = {name: ([n[:2] for n in notes], meta["programs"]) for name, notes, meta, _ in read_midi(out.read_bytes())[1:]}
+        return tracks, ran.stdout.decode().splitlines()
+
+    def beats(channel, *numbers):
+        return [(i * TICKS // 4, (channel, numbers[i % len(numbers)])) for i in range(4)]
+
+    before, _ = written()
+    require([track for track, (_, programs) in before.items() if programs] == ["flute"], "drums share a channel unless told: %s" % before)
+    # The lanes of notes keep the channels they have without it, and the others are not touched.
+    tracks, said = written("--separate", "woodblock", "--separate", "congas=12", "--separate", "gong")
+    require(list(tracks) == list(before) and all(tracks[each] == before[each] for each in ("kick", "flute")), "the others: %s" % tracks)
+    require(tracks["woodblock"] == (beats(2, 76), {2: 115}), "a wood block: %s" % (tracks["woodblock"],))
+    require(tracks["congas"] == (beats(3, 63, 64), {3: 11}), "one channel for a lane's voices, and sound 12 is written as 11: %s" % (tracks["congas"],))
+    require(tracks["gong"] == (beats(4, 76), {4: 118}), "a drum with no sound of its own: %s" % (tracks["gong"],))
+    for line in ("woodblock = 76, on channel 2 with sound 116", "congas.low = 64, on channel 3 with sound 12", "kick = 36"):
+        require(line in said, "%s is not told: %s" % (line, said))
+    require(not any("tell them apart" in line for line in said), "note 76 on two channels is no clash: %s" % said)
+    # A voice has a track too, and the lane keeps the rest of its notes, if any are left.
+    tracks, said = written("--separate", "congas.low")
+    require(list(tracks) == ["kick", "woodblock", "flute", "congas", "congas.low", "gong"], "%s" % list(tracks))
+    require((tracks["congas"], tracks["congas.low"]) == ((beats(10, 63)[::2], {}), ([(960, (2, 64)), (2880, (2, 64))], {2: 117})), "%s" % tracks)
+    tracks, _ = written("--separate", "congas.low", "--separate", "congas")
+    require((tracks["congas"][1], tracks["congas.low"][1]) == ({2: 117}, {3: 117}), "a lane and one of its voices: %s" % tracks)
+    tracks, _ = written("--separate", "congas.low", "--separate", "congas.open=1", "--separate", "congas.mute")
+    require([each for each in tracks if each[:6] == "congas"] == ["congas.open", "congas.low"], "no empty track is left: %s" % list(tracks))
+    require(tracks["congas.open"][1] == {2: 0}, "the first sound there is: %s" % tracks)
+    live = ran_with(document, "--whole-notes", "1", "--separate", "congas.low"), out.read_bytes()
+    ran_with(document, "--whole-notes", "1", "--separate", "congas.low", "--live")
+    require(live[1] == out.read_bytes(), "it is the same when played live")
+    for options, says in ((["cowbell"], "cowbell"), (["congas.slap"], "congas.slap"), (["flute"], "a channel of its own"), (["kick=0"], "1 to 128"),
+                          (["kick=129"], "1 to 128"), (["kick="], "1 to 128"), (["=5"], "--separate"), ([], "--separate")):
+        ran = ran_with(document, "--separate", *options)
+        require(ran.returncode == 2 and says in ran.stderr.decode() and not out.exists(), "%s: %s" % (options, ran))
+    many = {"d%d" % i: {"pulse": "1/4"} for i in range(16)}
+    piece = {"schemaVersion": 6, "ensemble": {"lanes": many}, "statements": [{"play": {"lane": lane, "pattern": hits}} for lane in many]}
+    each = [option for lane in many for option in ("--separate", lane)]
+    require(ran_with(piece, *each[:-2]).returncode == 0, "fifteen drums on channels of their own")
+    ran = ran_with(piece, *each)
+    require(ran.returncode == 2 and b"15" in ran.stderr and not out.exists(), "sixteen: %s" % ran)
+
+
 def check_options(engine, scratch):
     spec, out = scratch / "kit.json", scratch / "kit.mid"
     spec.write_text(json.dumps(KIT))
@@ -681,6 +739,7 @@ def check_options(engine, scratch):
 
     check_voices(engine, scratch)
     check_notes(engine, scratch)
+    check_separate(engine, scratch)
     check_seed(engine, scratch)
 
     # The place of what is wrong comes straight after the file's name, so that an editor can go to it.

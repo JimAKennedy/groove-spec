@@ -125,6 +125,17 @@ wrote general-midi.mid: 152 notes
 
 If your machine has another map, give its note for each voice in the same way. The spec does not change.
 
+## An instrument of its own
+
+The kit is on one channel, and some DAWs put all that is on a channel on one instrument. Then the congas are part of the kit, though they have a track. To give them an instrument that you choose, take their lane off
+channel 10 by adding `--separate conga`. The program says where they are now:
+
+```text
+conga.low = 64, on channel 1 with sound 118
+```
+
+The notes are the same, and sound 118 of General MIDI is a tom, since it has congas only in the kit. Put a real conga on that track. [The page of the programs](../command.md#a-drum-with-more-than-one-sound) has the rest.
+
 ## What is not a voice
 
 A voice is something that can be different from one hit to the next. Look for that in the manual of your own machine, because an option there can be one of two kinds:
