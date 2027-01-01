@@ -207,7 +207,7 @@ bool isChance(const Chance& chance) {
 // Whether `law` could have been read, as `isWhole` for a choice.
 bool isWhole(const Law& law, const Lane& lane) {
   if (law.loop && *law.loop < 1) return false;
-  if (law.kind != Law::Kind::Pitch && (law.from || law.any || !law.then.empty())) return false;
+  if (law.kind != Law::Kind::Pitch && (law.from || law.any || !law.then.empty() || !law.where.empty())) return false;
   if (law.kind == Law::Kind::Keep)
     return isChance(law.keep) && law.to.has_value() == law.span.has_value() &&
            (!law.to || (isChance(*law.to) && law.span->from >= 0 && law.span->from < law.span->to));
@@ -215,6 +215,11 @@ bool isWhole(const Law& law, const Lane& lane) {
   const bool steps = law.kind == Law::Kind::Pitch;
   if (law.in || (steps && !lane.tuning)) return false;
   const std::size_t listed = detail::listed(lane, detail::drawnBy(law.kind));
+  if (!law.where.empty()) {
+    const auto isWeight = [](std::int64_t weight) { return weight >= 0 && weight <= chance::kGreatest; };
+    return law.weights.empty() && !law.any && isWeight(law.otherwise) &&
+           std::all_of(law.where.begin(), law.where.end(), [&](const WeightPlace& place) { return isWeight(place.weight); });
+  }
   if (law.any) return law.weights.empty();
   if (law.from) {  // in any order, each once
     std::vector<std::int64_t> members;
@@ -517,8 +522,32 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       }
       return std::nullopt;
     };
+    // The steps that each item of the law's `where` contains, ascending.
+    std::vector<std::vector<std::int64_t>> places;
+    // Gives each step of `scale` its weight by those, into `into`.
+    const auto weigh = [&](const Scale& scale, std::vector<Weight>& into) -> std::optional<detail::LocatedError> {
+      const auto count = detail::product(static_cast<std::int64_t>(scale.steps.size()), static_cast<std::int64_t>(places.size()) + 1);
+      if (auto e = evaluator.countWork(count.value_or(std::numeric_limits<std::int64_t>::max()))) return refuseLaw(law, *std::move(e));
+      std::vector<std::size_t> next(places.size(), 0);  // the first in each that is no lower than the step
+      std::int64_t sum = 0;
+      for (const std::int64_t step : scale.steps) {
+        std::int64_t weight = law.otherwise;
+        for (std::size_t k = places.size(); k-- > 0;) {  // the first that holds it is what stays
+          while (next[k] < places[k].size() && places[k][next[k]] < step) ++next[k];
+          if (next[k] < places[k].size() && places[k][next[k]] == step) weight = law.where[k].weight;
+        }
+        sum = std::min(sum + weight, chance::kGreatest + 1);
+        into.push_back(Weight{step, weight});
+      }
+      if (sum >= 1 && sum <= chance::kGreatest) return std::nullopt;
+      auto located = refuseLaw(law, entryError(Error::Kind::InvalidArgument,
+                                               sum == 0 ? "no step that the law may draw has a weight above 0"
+                                                        : "the weights of the steps add up to more than " + std::to_string(chance::kGreatest)));
+      located.pointer += "/pitch";
+      return located;
+    };
     std::vector<Weight> weights = law.weights;  // of steps, where they are written as those of members
-    if (law.from || law.any) {
+    if (law.from || law.any || !law.where.empty()) {
       auto found = scaleOf(law.from, *lane->second, evaluator);
       if (auto* e = std::get_if<Error>(&found)) {
         auto located = refuseLaw(law, std::move(*e));
@@ -530,6 +559,15 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       std::sort(weights.begin(), weights.end(), [](const Weight& a, const Weight& b) { return a.of < b.of; });
       if (law.any)
         for (const std::int64_t step : scale.steps) weights.push_back(Weight{step, 1});
+      for (std::size_t k = 0; k < law.where.size(); ++k) {
+        const WeightPlace& place = law.where[k];
+        auto held = evaluator.within(place.in, lane->second->tuning->low, lane->second->tuning->high);
+        if (auto* e = std::get_if<Error>(&held))
+          return detail::LocatedError{std::move(*e), pointer + "/statements/" + std::to_string(law.statement) + "/law/pitch/where/" + std::to_string(k) + "/in", place.at};
+        places.push_back(std::get<std::vector<std::int64_t>>(std::move(held)));
+      }
+      if (!places.empty())
+        if (auto e = weigh(scale, weights)) return e;
     }
     std::optional<Onsets> in;
     if (law.in) {
@@ -557,9 +595,14 @@ std::optional<detail::LocatedError> evaluateChoices(const detail::Part& part,
       if (!loop)
         return refuseLaw(law, entryError(Error::Kind::PeriodTooLong, "working out how long the law's loop is takes more than 64 bits"));
     }
+    std::size_t changes = 0;
     if (auto e = laterScales(law.then, *lane->second, pointer + "/statements/" + std::to_string(law.statement) + "/law", [&](const Scale& scale) {
+          const std::int64_t bar = law.then[changes++].bar;
           std::vector<Weight> later = law.weights;
-          return toSteps(later, scale);
+          if (places.empty()) return toSteps(later, scale);
+          auto wrong = weigh(scale, later);
+          if (wrong && wrong->error.kind == Error::Kind::InvalidArgument) wrong->error.message += ", from bar " + std::to_string(bar + 1) + " on";
+          return wrong;
         }))
       return e;
     std::optional<Moving> moving;
@@ -853,7 +896,7 @@ std::optional<detail::LocatedError> evaluateChanges(const detail::Part& part,
     const auto statements = static_cast<std::int64_t>(1 + mine->choices.size() + mine->laws.size() + mine->processes.size());
     copied += statements * (name + static_cast<std::int64_t>(play.lane.size()) + 16);
     for (const Choice* choice : mine->choices) copied += static_cast<std::int64_t>(choice->cycle.size() + choice->where.size());
-    for (const Law* law : mine->laws) copied += static_cast<std::int64_t>(law->weights.size());
+    for (const Law* law : mine->laws) copied += static_cast<std::int64_t>(law->weights.size() + law->where.size());
     // The lane's statements, which each stretch gives the patterns in force in it.
     std::vector<Play> plays{play};
     plays[0].then.clear();
@@ -1205,6 +1248,7 @@ std::vector<Missing> missingFrom(const Document& doc, const Capabilities& caps,
       Operators used;
       if (law.in && law.in->pattern) addOperators(*law.in->pattern, ofNames, used);
       if (law.from) addOperators(*law.from, ofNames, used);
+      for (const WeightPlace& place : law.where) addOperators(place.in, ofNames, used);
       for (const Then& each : law.then) addOperators(each.pattern, ofNames, used);
       lacksOperators(law.statement, law.lane, used);
       const Lane& lane = *lanes.at(law.lane);

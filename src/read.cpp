@@ -33,7 +33,7 @@ struct Reserved {
   const char* construct;
 };
 
-constexpr std::int64_t kNewestVersion = 8;
+constexpr std::int64_t kNewestVersion = 9;
 // The greatest integer that every JSON tool holds exactly (§3.10).
 constexpr std::int64_t kGreatestSeed = 9007199254740991;
 
@@ -605,6 +605,44 @@ struct Reader {
     return true;
   }
 
+  bool weightOf(const Value& v, const std::string& pointer, std::int64_t& out) {
+    if (v.type != Value::Type::Integer || v.integer < 0 || v.integer > chance::kGreatest)
+      return fail(v, pointer, "a weight is an integer from 0 to " + std::to_string(chance::kGreatest));
+    out = v.integer;
+    return true;
+  }
+
+  // The weights of a law for steps, given by patterns. What they add up to is known when those are evaluated.
+  bool weightsByPattern(const Value& v, const std::string& pointer, Law& law) {
+    if (!keys(v, pointer, {"where", "else"}, "a law's weights by pattern")) {
+      problem.reason = "weights are given either by pattern, with where and else, or step by step";
+      return false;
+    }
+    if (!find(v, "where") || !find(v, "else")) return fail(v, pointer, "weights by pattern need where, a list, and else, the weight of every other step");
+    for (const Member& m : v.members) {
+      const std::string at = child(pointer, m.key);
+      if (m.key == "else") {
+        if (!weightOf(m.value, at, law.otherwise)) return false;
+        continue;
+      }
+      if (m.value.type != Value::Type::Array || m.value.items.empty())
+        return fail(m.value, at, "where is a list, not empty, of objects such as {\"weight\": 2, \"in\": {\"residue\": [12, [0, 4, 7]]}}");
+      for (std::size_t i = 0; i < m.value.items.size(); ++i) {
+        const Value& item = m.value.items[i];
+        const std::string here = at + "/" + std::to_string(i);
+        if (!keys(item, here, {"weight", "in"}, "an item of where")) return false;
+        if (!find(item, "weight") || !find(item, "in")) return fail(item, here, "an item of where needs weight, and in, a pattern of steps");
+        std::int64_t weight = 0;
+        std::optional<Pattern> in;
+        Position inAt;
+        for (const Member& part : item.members)
+          if (!(part.key == "weight" ? weightOf(part.value, child(here, "weight"), weight) : scale(part.value, child(here, "in"), in, inAt))) return false;
+        if (in) law.where.push_back(WeightPlace{weight, *std::move(in), inAt});
+      }
+    }
+    return true;
+  }
+
   // The weights of a law that draws one of several. `scaled`: whether the law has a `from`, whose members
   // its keys then count.
   bool weights(const Value& v, const std::string& pointer, bool scaled, Law& law) {
@@ -616,9 +654,12 @@ struct Reader {
     if (v.type != Value::Type::Object)
       return fail(v, pointer, std::string("the weights of a law are an object, such as ") + (steps ? "{\"0\": 3, \"2\": 1}" :
                               law.kind == Law::Kind::Length ? "{\"1/8\": 3, \"1/4\": 1}" : law.kind == Law::Kind::Dynamic ? "{\"mf\": 3, \"pp\": 1}" : "{\"open\": 1}"));
+    const bool byPattern = steps && (find(v, "where") || find(v, "else"));
+    if (byPattern && version >= 9) return weightsByPattern(v, pointer, law);
     std::int64_t sum = 0;
     for (const Member& m : v.members) {
       const std::string where = child(pointer, m.key);
+      if (byPattern && (m.key == "where" || m.key == "else")) return fail(m.value, where, m.key + " in the weights of a law needs schemaVersion 9");
       Weight weight;
       if (steps) {
         const Tuning& range = tunings.at(law.lane);
@@ -639,9 +680,7 @@ struct Reader {
                                           (law.kind == Law::Kind::Length ? "; a length is written reduced here" : ""));
         weight.of = found->second;
       }
-      if (m.value.type != Value::Type::Integer || m.value.integer < 0 || m.value.integer > chance::kGreatest)
-        return fail(m.value, where, "a weight is an integer from 0 to " + std::to_string(chance::kGreatest));
-      weight.weight = m.value.integer;
+      if (!weightOf(m.value, where, weight.weight)) return false;
       sum = std::min(sum + weight.weight, chance::kGreatest + 1);
       law.weights.push_back(weight);
     }

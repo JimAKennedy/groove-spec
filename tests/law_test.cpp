@@ -317,6 +317,106 @@ TEST(Law, TheRefusalsOfWeightsForAPerson) {
 
 namespace {
 
+// A cello over two octaves and a half, whose steps a law draws with `law` in it.
+std::string byPattern(const std::string& law, int version = 9, const std::string& range = "[-9, 21]") {
+  return R"({"schemaVersion": )" + std::to_string(version) + R"(, "seed": 7, "meter": "4/4",
+    "ensemble": {"lanes": {"cello": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "range": )" + range + R"(}}}},
+    "patterns": {"white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}, "triad": {"residue": [12, [0, 4, 7]]}, "far": {"fixed": [0], "steps": 60000}},
+    "statements": [{"play": {"lane": "cello", "pattern": {"euclid": [8, 8]}}}, {"law": {"lane": "cello", )" + law + "}}]}";
+}
+
+const std::string kChord = R"("pitch": {"where": [{"weight": 2, "in": {"ref": "triad"}}], "else": 1})";
+
+}  // namespace
+
+TEST(Law, WeightsByPatternAreKeptAsWritten) {
+  const auto doc = std::get<Document>(read(byPattern(kChord + R"(, "from": {"ref": "white"})")));
+  ASSERT_EQ(doc.laws.size(), 1u);
+  const Law& law = doc.laws[0];
+  EXPECT_TRUE(law.weights.empty());
+  EXPECT_FALSE(law.any);
+  ASSERT_EQ(law.where.size(), 1u);
+  EXPECT_EQ(law.where[0].weight, 2);
+  EXPECT_EQ(law.where[0].in, Pattern::ref("triad"));
+  EXPECT_GT(law.where[0].at.line, 0u);
+  EXPECT_EQ(law.otherwise, 1);
+  EXPECT_EQ(law.from, Pattern::ref("white"));
+  const auto r = perform(byPattern(kChord + R"(, "from": {"ref": "white"})"));
+  const auto& weights = std::get<Performance>(r).lanes[0].laws.at(0).weights;
+  ASSERT_EQ(weights.size(), 18u);  // the white notes from -9 to 21
+  EXPECT_EQ(weights[0].of, -8);
+  EXPECT_EQ(weights[0].weight, 2);
+  EXPECT_EQ(weights[1].of, -7);
+  EXPECT_EQ(weights[1].weight, 1);
+}
+
+TEST(Law, WeightsByPatternBuiltInCode) {
+  const Document good = std::get<Document>(read(byPattern(kChord)));
+  const auto fails = [](const Document& doc) {
+    const auto r = check(doc, Capabilities{});
+    const auto* e = std::get_if<Error>(&r);
+    return e && e->kind == Error::Kind::InvalidArgument;
+  };
+  EXPECT_FALSE(fails(good));
+  const std::int64_t least = std::numeric_limits<std::int64_t>::min(), most = std::numeric_limits<std::int64_t>::max();
+  for (const std::int64_t weight : {least, std::int64_t{-1}, std::int64_t{2147483648}, most}) {
+    Document doc = good;
+    doc.laws[0].where[0].weight = weight;
+    EXPECT_TRUE(fails(doc)) << weight;
+    doc = good;
+    doc.laws[0].otherwise = weight;
+    EXPECT_TRUE(fails(doc)) << weight;
+  }
+  Document doc = good;
+  doc.laws[0].any = true;
+  EXPECT_TRUE(fails(doc));
+  doc = good;
+  doc.laws[0].weights = {{0, 1}};
+  EXPECT_TRUE(fails(doc));
+  doc = good;
+  doc.laws[0].kind = Law::Kind::Keep;
+  EXPECT_TRUE(fails(doc));
+  doc = good;
+  doc.lanes[0].tuning.reset();
+  EXPECT_TRUE(fails(doc));
+}
+
+// However many steps have them, the greatest weights only add up to too much.
+TEST(Law, WeightsByPatternAddUpOverAWideRange) {
+  const Refusal r = refused(byPattern(R"("pitch": {"where": [{"weight": 2147483647, "in": {"ref": "triad"}}], "else": 2147483647})", 9, "[-300000, 300000]"));
+  EXPECT_EQ(r.kind, "invalid-argument");
+  EXPECT_EQ(r.pointer, std::optional<std::string>("/statements/1/law/pitch"));
+}
+
+TEST(Law, WorkOfWeightsByPatternIsCounted) {
+  std::string items;
+  for (int i = 0; i < 50; ++i) items += (i == 0 ? "" : ", ") + std::string(R"({"weight": 1, "in": {"ref": "far"}})");
+  const std::string text = byPattern(R"("pitch": {"where": [)" + items + R"(], "else": 1})", 9, "[0, 999]");
+  Limits limits;
+  limits.maxWork = 50000;
+  const Refusal r = refused(text, limits);
+  EXPECT_EQ(r.kind, "too-much-work");
+  ASSERT_TRUE(r.pointer);
+  EXPECT_EQ(r.pointer->rfind("/statements/1/law", 0), 0u) << *r.pointer;
+  limits.maxWork = 400000;
+  EXPECT_TRUE(std::holds_alternative<Performance>(perform(text, {}, limits)));
+}
+
+TEST(Law, TheRefusalsOfWeightsByPatternForAPerson) {
+  const auto reason = [](const std::string& law, int version = 9) { return refused(byPattern(law, version)).reason; };
+  EXPECT_EQ(reason(kChord, 8), "where in the weights of a law needs schemaVersion 9");
+  EXPECT_EQ(reason(R"("pitch": {"else": 1})"), "weights by pattern need where, a list, and else, the weight of every other step");
+  EXPECT_EQ(reason(R"("pitch": {"else": 1, "0": 2})"), "weights are given either by pattern, with where and else, or step by step");
+  EXPECT_EQ(reason(R"("pitch": {"else": 1, "where": {}})"), "where is a list, not empty, of objects such as {\"weight\": 2, \"in\": {\"residue\": [12, [0, 4, 7]]}}");
+  EXPECT_EQ(reason(R"("pitch": {"else": 1, "where": [{"weight": 1}]})"), "an item of where needs weight, and in, a pattern of steps");
+  EXPECT_EQ(reason(R"("pitch": {"else": 0, "where": [{"weight": 0, "in": {"ref": "triad"}}]})"), "no step that the law may draw has a weight above 0");
+  EXPECT_EQ(reason(R"("pitch": {"else": 0, "where": [{"weight": 1, "in": {"ref": "triad"}}]}, "then": [{"at": 4, "from": {"residue": [12, [1]]}}])"),
+            "no step that the law may draw has a weight above 0, from bar 5 on");
+  EXPECT_EQ(reason(R"("pitch": {"else": 2147483647, "where": [{"weight": 1, "in": {"ref": "triad"}}]})"), "the weights of the steps add up to more than 2147483647");
+}
+
+namespace {
+
 // A passage that plays the hat, with a law that has `law` in it, in a meter if there is one.
 std::string inPassage(const std::string& law, const std::string& meter = R"("meter": "4/4", )", const std::string& pulse = "1/16") {
   return R"({"schemaVersion": 5, "seed": 7, )" + meter + R"("ensemble": {"lanes": {"hat": {"pulse": ")" + pulse + R"("}}},

@@ -1,0 +1,17 @@
+{
+  "case": "invalid-law-where-in-after-a-from-of-no-member",
+  "description": "and after what that contains,",
+  "document": {
+    "schemaVersion": 9,
+    "seed": 7,
+    "ensemble": {"lanes": {"flute": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "C4", "range": [-5, 12]}}}},
+    "patterns": {"white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}, "major_triad": {"residue": [12, [0, 4, 7]]}, "minor_triad": {"residue": [12, [0, 3, 7]]}},
+    "statements": [
+      {"play": {"lane": "flute", "pattern": {"residue": [1, [0]]}}},
+      {"law": {"lane": "flute", "pitch": {"where": [{"weight": 2, "in": {"euclid": [3, 0]}}], "else": 1}, "from": {"residue": [100, [50]]}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/law/from"}]
+  }
+}

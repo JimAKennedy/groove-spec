@@ -1,0 +1,24 @@
+{
+  "case": "law-where-in-passages-written-out",
+  "description": "The same with its weights counted out step by step.",
+  "document": {
+    "schemaVersion": 9,
+    "seed": 7,
+    "meter": "4/4",
+    "ensemble": {"lanes": {"flute": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "C4", "range": [-5, 12]}}}},
+    "patterns": {"white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}, "major_triad": {"residue": [12, [0, 4, 7]]}, "minor_triad": {"residue": [12, [0, 3, 7]]}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "flute", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "flute", "pitch": {"-5": 2, "-3": 1, "-1": 1, "0": 2, "2": 1, "4": 2, "5": 1, "7": 2, "9": 1, "11": 1, "12": 2}, "again": "redraw"}}]},
+      "B": {"statements": [{"play": {"lane": "flute", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "flute", "pitch": {"-5": 3, "-4": 1, "-2": 1, "0": 3, "2": 1, "3": 3, "5": 1, "7": 3, "8": 1, "10": 1, "12": 3}, "again": "repeat", "like": "A"}}]}
+    },
+    "arrangement": [
+      {"passage": "A", "bars": 2},
+      {"passage": "B", "bars": 2},
+      {"passage": "A", "bars": 2}
+    ]
+  },
+  "expect": {
+    "passages": {"A": {"lanes": {"flute": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "C4", "laws": [{"pitch": {"-5": 2, "-3": 1, "-1": 1, "0": 2, "2": 1, "4": 2, "5": 1, "7": 2, "9": 1, "11": 1, "12": 2}, "key": "7cbd2fb97c5d5041", "again": "redraw"}], "sounds": [{"from": 0, "to": 16, "playing": 0, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "pitch": [12, 7, 4, 7, -5, 5, 0, -5, 0, 4, 12, 9, -1, 2, -5, 2]}, {"from": 0, "to": 16, "playing": 1, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "pitch": [7, 0, 7, 7, 4, 7, 2, 7, 4, 12, 0, 12, 2, 4, 2, 12]}]}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}, "B": {"lanes": {"flute": {"pulse": "1/8", "period": 1, "onsets": [0], "accented": [], "pitchUnit": "1/12", "origin": "C4", "laws": [{"pitch": {"-5": 3, "-4": 1, "-2": 1, "0": 3, "2": 1, "3": 3, "5": 1, "7": 3, "8": 1, "10": 1, "12": 3}, "key": "7cbd2fb97c5d5041", "again": "repeat"}], "sounds": [{"from": 0, "to": 16, "playing": 0, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "pitch": [12, 7, 3, 7, -5, 5, 0, -5, 0, 3, 12, 8, -2, 3, -5, 0]}, {"from": 0, "to": 16, "playing": 1, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "pitch": [12, 7, 3, 7, -5, 5, 0, -5, 0, 3, 12, 8, -2, 3, -5, 0]}]}}, "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}},
+    "arrangement": [{"passage": "A", "start": "0/1", "length": "2/1", "playing": 0}, {"passage": "B", "start": "2/1", "length": "2/1"}, {"passage": "A", "start": "4/1", "length": "2/1", "playing": 1}]
+  }
+}

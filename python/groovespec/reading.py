@@ -46,7 +46,7 @@ MARKS = ("ppp", "pp", "p", "mp", "mf", "f", "ff", "fff")
 # What a law in a passage does when the passage plays again.
 AGAIN = ("repeat", "redraw")
 MAX_EXPRESSION_LEVEL = 4
-NEWEST_VERSION = 8
+NEWEST_VERSION = 9
 GREATEST_SEED = 9007199254740991
 GREATEST_CHANCE_DENOMINATOR = 2147483647
 GREATEST_WEIGHT = 2147483647  # of one weight, and of a law's together
@@ -197,10 +197,12 @@ class Law:
     every one; and where its chance moves to, (p, q) likewise, and span, (from, to) in bars. One
     that draws voices, lengths or dynamics has weights, {item: weight}, those above
     0 alone, in the order the lane lists them. One that draws steps has weights, {step: weight}
-    as written, 0 among them, or None when it is any, and may have source, the Expr of its from,
-    whose members are then counted and not steps. Any may have loop, a number of bars, again,
-    one of AGAIN, which every one in a passage has, and like, a passage's name. What a law does
-    not have is None. then is that of a Choice, empty for one that does not draw steps."""
+    as written, 0 among them, or None when it is any or by pattern, and may have source, the Expr of
+    its from, whose members are then counted and not steps. One by pattern has where, [(weight,
+    Expr)], tried in order, and otherwise, the weight of a step in none of them. Any may have
+    loop, a number of bars, again, one of AGAIN, which every one in a passage has, and like, a
+    passage's name. What a law does not have is None. then is that of a Choice, empty for one that
+    does not draw steps."""
 
     __slots__ = (
         "index",
@@ -211,6 +213,8 @@ class Law:
         "span",
         "within",
         "weights",
+        "where",
+        "otherwise",
         "source",
         "loop",
         "again",
@@ -219,7 +223,22 @@ class Law:
     )
 
     def __init__(
-        self, index, kind, lane, keep, to, span, within, weights, source, loop, again, like, then
+        self,
+        index,
+        kind,
+        lane,
+        keep,
+        to,
+        span,
+        within,
+        weights,
+        where,
+        otherwise,
+        source,
+        loop,
+        again,
+        like,
+        then,
     ):
         self.index = index
         self.kind = kind
@@ -229,6 +248,8 @@ class Law:
         self.span = span
         self.within = within
         self.weights = weights
+        self.where = where
+        self.otherwise = otherwise
         self.source = source
         self.loop = loop
         self.again = again
@@ -1015,7 +1036,8 @@ class _DocumentReader:
         among = None if kind == "keep" else lanes[lane].among(kind)
         if kind != "keep" and not among:
             raise _Malformed(law.member("lane"))
-        keep = to = span = within = weights = source = loop = again = like = None
+        keep = to = span = within = weights = where = otherwise = None
+        source = loop = again = like = None
         then = []
         for key, value in law.value:
             if key == "keep":
@@ -1047,13 +1069,31 @@ class _DocumentReader:
             elif key == "pitch":
                 if self.version >= 6 and value.kind == "string" and value.value == "any":
                     continue
+                keys = value.keys() if value.kind == "object" else ()
+                if self.version >= 9 and ("where" in keys or "else" in keys):
+                    where, otherwise = self._weights_by_pattern(value)
+                    continue
                 scaled = law.member("from") is not None
                 given = self._weights(
                     value, lambda text: self._is_step(text, None if scaled else among)
                 )
                 weights = {int(step): weight for step, weight in given.items()}
         return Law(
-            index, kind, lane, keep, to, span, within, weights, source, loop, again, like, then
+            index,
+            kind,
+            lane,
+            keep,
+            to,
+            span,
+            within,
+            weights,
+            where,
+            otherwise,
+            source,
+            loop,
+            again,
+            like,
+            then,
         )
 
     @staticmethod
@@ -1074,6 +1114,49 @@ class _DocumentReader:
         if not 1 <= sum(weight.value for _, weight in value.value) <= GREATEST_WEIGHT:
             raise _Malformed(value)
         return {key: weight.value for key, weight in value.value}
+
+    def _weights_by_pattern(self, value):
+        """The weights of a law for pitch given by pattern: ([(weight, Expr)], the weight of a step
+        in none of them). What they add up to is found when the law is evaluated."""
+        self._both(value, "where", "else")
+        where = otherwise = None
+        for key, part in value.value:
+            if key == "else":
+                otherwise = self._weight(part)
+                continue
+            if part.kind != "array" or not part.value:
+                raise _Malformed(part)
+            where = [self._weight_where(item) for item in part.value]
+        return where, otherwise
+
+    def _weight_where(self, item):
+        """A place in a where of weights: (the weight of the steps it contains, an Expr)."""
+        if item.kind != "object":
+            raise _Malformed(item)
+        self._both(item, "weight", "in")
+        weight = chosen = None
+        for key, value in item.value:
+            if key == "weight":
+                weight = self._weight(value)
+            else:
+                chosen = self._expression(value, 1)
+        return weight, chosen
+
+    @staticmethod
+    def _both(value, first, second):
+        """Refuse an object that has not exactly the two keys."""
+        for key, part in value.value:
+            if key not in (first, second):
+                raise _Malformed(part)
+        for key in (first, second):
+            if value.member(key) is None:
+                raise _Malformed(value)
+
+    @staticmethod
+    def _weight(value):
+        if not _is_integer(value) or not 0 <= value.value <= GREATEST_WEIGHT:
+            raise _Malformed(value)
+        return value.value
 
     @staticmethod
     def _is_step(text, tuning):

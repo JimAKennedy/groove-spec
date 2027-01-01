@@ -207,8 +207,11 @@ std::string wordsOf(const Law& law, const Lane& lane) {
   } else {
     const Thing thing = law.kind == Law::Kind::Voice ? Thing::Voice : law.kind == Law::Kind::Pitch ? Thing::Step : law.kind == Law::Kind::Length ? Thing::Length : Thing::Dynamic;
     std::vector<std::string> each;
-    for (const Weight& w : law.weights) each.push_back(nameOf(thing, w.of, lane) + " (weight " + std::to_string(w.weight) + ")");
-    out = headed(thing, law.from, !law.any) + ", by chance: " + (law.any ? "any step, each as likely as the others" : joined(each, ", "));
+    const auto weighing = [](std::int64_t weight) { return " (weight " + std::to_string(weight) + ")"; };
+    for (const Weight& w : law.weights) each.push_back(nameOf(thing, w.of, lane) + weighing(w.weight));
+    for (const WeightPlace& place : law.where) each.push_back("those in " + part(place.in) + weighing(place.weight));
+    if (!law.where.empty()) each.push_back("the others" + weighing(law.otherwise));
+    out = headed(thing, law.from, !law.any && law.where.empty()) + ", by chance: " + (law.any ? "any step, each as likely as the others" : joined(each, ", "));
   }
   if (law.loop) out += "; in a loop of " + counted(*law.loop, "bar");
   if (law.again) out += *law.again == Law::Again::Repeat ? "; the same choices each time the passage plays" : "; chosen anew each time the passage plays";

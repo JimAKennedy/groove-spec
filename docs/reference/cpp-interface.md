@@ -593,6 +593,18 @@ struct Weight {
 };
 ```
 
+### `WeightPlace`
+
+A weight of every step that a pattern of steps contains (design [§3.10](../language-design.md#310-laws-version-5)).
+
+```cpp
+struct WeightPlace {
+  std::int64_t weight = 0;
+  Pattern in;
+  Position at = {};
+};
+```
+
 ### `Span`
 
 Bars `from` to `to` after the start, with `from` at least 0 and below `to`.
@@ -632,6 +644,10 @@ struct Law {
   // Of `Keep` alone, both or neither: what the chance moves to, and the bars it moves over.
   std::optional<Chance> to = {};
   std::optional<Span> span = {};
+  // Of `Pitch` alone, in place of `weights` and `any`: each step that may be drawn has the weight of the first of
+  // these that contains it, or else `otherwise`. Empty where the weights are not given so.
+  std::vector<WeightPlace> where = {};
+  std::int64_t otherwise = 0;
 };
 ```
 
@@ -718,7 +734,7 @@ A spec as it was written, with its parts in the order of the text. It has `plays
 
 ```cpp
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1 to 8
+  std::int64_t version = 1;                 // `schemaVersion`: 1 to 9
   std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
   std::optional<std::int64_t> seed;         // of its laws, 0 to 9007199254740991; there when it has any
   std::optional<Meter> meter;

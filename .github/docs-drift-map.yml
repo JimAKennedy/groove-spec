@@ -383,6 +383,8 @@ cannot_drift:
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/weights-by-sieve/M017-S04-plan.md"
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
+  - doc: "docs/plans/weights-by-sieve/evidence/M017-S02.md"
+    reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
   - doc: "docs/plans/weights-by-sieve/M017-design.md"
     reason: "Design of two slices, approved before they were built; `docs/language-design.md` is what stays true."
   - doc: "docs/plans/weights-by-sieve/ledger.md"

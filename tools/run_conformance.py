@@ -502,9 +502,9 @@ def example_cases():
 
 
 def raised(text, oldest=1):
-    """The bytes of a document of version `oldest` to 7 with its version raised to 8, which must
+    """The bytes of a document of version `oldest` to 8 with its version raised to 9, which must
     change nothing that it plays (section 4); None for one of any other version."""
-    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-7](?![0-9])' % oldest, rb"\g<1>8", text, count=1)
+    changed, count = re.subn(rb'("schemaVersion"\s*:\s*)[%d-8](?![0-9])' % oldest, rb"\g<1>9", text, count=1)
     return changed if count else None
 
 
@@ -533,12 +533,12 @@ def run_case(label, case, failures):
         return False
     # What is refused at version 3 to 7 is refused at 8, but for the cases named as what 8 allows.
     again = raised(text, 3 if "refused" in case["expect"] else 1)
-    if again is None or case["case"].endswith(("-in-version-3", "-in-version-4", "-in-version-5", "-in-version-6", "-in-version-7")):
+    if again is None or case["case"].endswith(("-in-version-3", "-in-version-4", "-in-version-5", "-in-version-6", "-in-version-7", "-in-version-8")):
         return True
-    at_8 = dict(case, documentHex=again.hex())
-    at_8.pop("document", None)
-    at_8.pop("documentText", None)
-    return run_case(label + ", raised to version 8", at_8, failures)
+    raised_case = dict(case, documentHex=again.hex())
+    raised_case.pop("document", None)
+    raised_case.pop("documentText", None)
+    return run_case(label + ", raised to version 9", raised_case, failures)
 
 
 def coverage(cases):
@@ -585,6 +585,10 @@ def _expressions(part):
                 found += [place.get("in")] if isinstance(place, dict) else []
         law = statement.get("law") if isinstance(statement, dict) else None
         found += [law.get("in"), law.get("from")] if isinstance(law, dict) else []
+        weights = law.get("pitch") if isinstance(law, dict) else None
+        items = weights.get("where") if isinstance(weights, dict) else None
+        for item in items if isinstance(items, list) else []:
+            found += [item.get("in")] if isinstance(item, dict) else []
         for changing in (play, statement.get("pitch") if isinstance(statement, dict) else None, law):
             then = changing.get("then") if isinstance(changing, dict) else None
             for item in then if isinstance(then, list) else []:

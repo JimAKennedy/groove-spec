@@ -9,8 +9,8 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — `where` and `else`, in both evaluators
-- [ ] Task 2 — The random specs and the page, and the slice closed
+- [x] Task 1 — `where` and `else`, in both evaluators
+- [ ] Task 2 — The random specs, and the slice closed
 
 ## Definition of Done
 
@@ -45,27 +45,27 @@ class: gated
 
 ## Task 1 — `where` and `else`, in both evaluators
 
-**Closes:** WS02, WS03, WS04, WS05, WS06, WS07, WS08, WS10, WS11, WS12.
-**Files:** `docs/language-design.md` (§3.10, §4 to §4.3), `schema/groove-spec.schema.json`, `conformance/`, `conformance/README.md`, `include/groovespec/document.h`, `src/read.cpp`, `src/capabilities.cpp`, `python/groovespec/reading.py`, `perform.py` and `capabilities.py`, `tools/run_conformance.py`, `tests/`, `README.md` where it names the newest version.
+**Closes:** WS02, WS03, WS04, WS05, WS06, WS07, WS08, WS10, WS11, WS12, WS13.
+**Files:** `docs/language-design.md` (§3.10, §4 to §4.3), `schema/groove-spec.schema.json`, `conformance/`, `conformance/README.md`, `include/groovespec/document.h`, `src/read.cpp`, `src/capabilities.cpp`, `python/groovespec/reading.py`, `perform.py` and `capabilities.py`, `tools/run_conformance.py`, `tests/`, `tools/groovespec/words.cpp`, `README.md` where it names the newest version.
 **Produces:** version 9 of the schema; `WeightPlace`, a weight, a pattern and its position, and in `Law` `where`, a list of them, and `otherwise`, a weight, both last. A declaration stays at version 7.
 
 1. The rules into the language design, then the schema. The `newer-version` cases and `tests/documents/unsupported/newer-version.json` move to version 10, and the runners raise each case to version 9.
 2. The cases, their expected values from a script that uses neither evaluator, which writes each law out step by step. Performing: one item and several; an item hidden by an earlier one; a weight of 0 in an item and in the `else`; an `in` that holds none of the scale and one that holds steps outside it; with a `from` and without, a tuned
-   drum, steps below 0; a `ref`, a `moduli` and a name that only an `in` reaches; `then` with a `from` before it and without; `loop`, `redraw` and `like`; keys in another order. Each is paired with the law written out, and the two expect the same. Refused: every row of the design's table, in the order that evaluation has, and the form in version 8.
+   drum, steps below 0; a `ref`, a `moduli` and a name that only an `in` reaches; `then` with a `from` before it and without; `loop`, `redraw` and `like`; keys in another order. Each without a `then`, which no weights written out can follow, is paired with the law written out, and the two expect the same. Refused: every row of the design's table, in the order that evaluation has, and the form in version 8.
    Capabilities: the operators of an `in` after those of the `from` and before those of a `then`. See the library fail on them.
 3. The reader and the evaluation. Unit tests for a `Document` built in code that no text could give, and for a sum beyond 64 bits that cannot be: the range is below 2^31 steps and a weight too, and a test holds the widest.
 4. The Python evaluator, by an isolated subagent, which reads the language design, the schemas, the cases and `python/`, and nothing else.
-5. Every token, evidence, commit.
+5. The page says "those in *triad* (weight 2), the others (weight 1)". A test, seen failing. It is here and not in the next task because the page's own test refuses a schema with a key that has no words.
+6. Every token, evidence, commit.
 
-## Task 2 — The random specs and the page, and the slice closed
+## Task 2 — The random specs, and the slice closed
 
-**Closes:** WS09, WS13.
-**Files:** `tools/compare_random.py`, `tools/groovespec/words.cpp`, `tests/command_page_test.cpp`, `docs/command.md` if it shows the words.
+**Closes:** WS09.
+**Files:** `tools/compare_random.py`.
 **Consumes:** `Law::where` and `Law::otherwise`.
 
 1. Random specs have laws in the new form, and each that performs is compared with the same spec with its weights written out step by step, which the script works out from the performance of neither. See it fail on a planted difference in each evaluator and in the writing out.
-2. The page says "those in *triad* (weight 2), the others (weight 1)". A test, seen failing.
-3. Every token, evidence, the definition of done ticked, the slice closed, commit.
+2. Every token, evidence, the definition of done ticked, the slice closed, commit.
 
 ## Coverage
 
@@ -78,4 +78,4 @@ class: gated
 | An `in` that contains none of the scale's steps is allowed, and never adds a step | 1 |
 | A sum of 0 or above 2147483647 is refused by name, for each scale of a `then`, though it shows only when the sieves have been worked out | 1 |
 | In a document of an earlier version the new form is malformed, as it is today | 1 |
-| `groovespec page` says in words which notes a law favours | 2 |
+| `groovespec page` says in words which notes a law favours | 1 |

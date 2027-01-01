@@ -116,15 +116,15 @@ where it is located.
 `period-too-long` and `too-much-work` are not kinds of the language, so no case
 expects them.
 
-## The same document at version 8
+## The same document at version 9
 
-A document of version 1 to 7 that performs means the same at version 8 (§4). So a runner performs
-each case that expects `lanes` or `passages` twice when its `schemaVersion` is below 8: as written, and
-with it raised to 8. Both must give what the case expects.
+A document of version 1 to 8 that performs means the same at version 9 (§4). So a runner performs
+each case that expects `lanes` or `passages` twice when its `schemaVersion` is below 9: as written, and
+with it raised to 9. Both must give what the case expects.
 
-A refused document of version 3 to 7 is refused in the same way at version 8, unless it uses what a later version
-adds, so those cases are run twice too. A case where version 8 allows what version 3 to 7 refuses has a name
-that ends in `-in-version-3`, `-in-version-4`, `-in-version-5`, `-in-version-6` or `-in-version-7`, and is run once.
+A refused document of version 3 to 8 is refused in the same way at version 9, unless it uses what a later version
+adds, so those cases are run twice too. A case where version 9 allows what version 3 to 8 refuses has a name
+that ends in `-in-version-3`, `-in-version-4`, `-in-version-5`, `-in-version-6`, `-in-version-7` or `-in-version-8`, and is run once.
 
 ## Size
 

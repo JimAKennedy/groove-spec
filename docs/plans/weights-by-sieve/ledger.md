@@ -95,18 +95,18 @@ work it out again from the answers.
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| WS02 | `where` and `else` give weights to the steps of a sieve (*The rule for weights*) | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `open` |
-| WS03 | The first item that matches gives the weight, and `else` must be there (*The rule for weights*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| WS04 | `where` never adds a step, and an `in` that matches nothing is allowed (*The rule for weights*; *Decided*, 3) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `open` |
-| WS05 | The sum keeps its bounds, for each scale of a `then`. It can no longer be found as the document is read | `src/`, `python/groovespec/` | Token `conformance` over the refused cases; token `random` | `open` |
-| WS06 | With `then`, the `where` is read anew against each scale (*The rule for weights*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `open` |
-| WS07 | Version 9 is read, `schemaVersion` stays an integer, and the release is 9.0.0 (*Decided*, 4) | `src/`, `python/groovespec/`, `schema/`, `README.md` | Tokens `schema` and `conformance` | `open` |
-| WS08 | No earlier document changes (*How we would know*, 1) | `conformance/`, `tools/` | Token `conformance`, no existing result changed, and every case that performs raised to 9 | `open` |
+| WS02 | `where` and `else` give weights to the steps of a sieve (*The rule for weights*) | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `done` |
+| WS03 | The first item that matches gives the weight, and `else` must be there (*The rule for weights*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| WS04 | `where` never adds a step, and an `in` that matches nothing is allowed (*The rule for weights*; *Decided*, 3) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `done` |
+| WS05 | The sum keeps its bounds, for each scale of a `then`. It can no longer be found as the document is read | `src/`, `python/groovespec/` | Token `conformance` over the refused cases; token `random` | `done` |
+| WS06 | With `then`, the `where` is read anew against each scale (*The rule for weights*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `done` |
+| WS07 | Version 9 is read, `schemaVersion` stays an integer, and the release is 9.0.0 (*Decided*, 4) | `src/`, `python/groovespec/`, `schema/`, `README.md` | Tokens `schema` and `conformance` | `done` |
+| WS08 | No earlier document changes (*How we would know*, 1) | `conformance/`, `tools/` | Token `conformance`, no existing result changed, and every case that performs raised to 9 | `done` |
 | WS09 | The short and the long form draw the same steps (*The rule for weights*; *How we would know*, 2). Partly there: random specs are compared, without the new form | `tools/compare_random.py` | Token `random`, seen failing on a planted difference | `open` |
-| WS10 | The operators of each `in` are counted after those of `from`, with no new capability key (*What else they touch*) | `src/`, `python/groovespec/`, `tools/groovespec/` | Token `conformance` over the capability cases | `open` |
-| WS11 | A bad `weight`, an empty `where` and a sum out of bounds are each refused at the value at fault (*What else they touch*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `open` |
-| WS12 | An engine is given the weights by step, as now (*What else they touch*). It holds today and has to stay so | `src/`, `python/groovespec/` | Token `conformance`, a law in each form giving one performance | `open` |
-| WS13 | `groovespec page` describes the new form. Not in the vision | `tools/groovespec/` | Token `unit` | `open` |
+| WS10 | The operators of each `in` are counted after those of `from`, with no new capability key (*What else they touch*) | `src/`, `python/groovespec/`, `tools/groovespec/` | Token `conformance` over the capability cases | `done` |
+| WS11 | A bad `weight`, an empty `where` and a sum out of bounds are each refused at the value at fault (*What else they touch*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `done` |
+| WS12 | An engine is given the weights by step, as now (*What else they touch*). It holds today and has to stay so | `src/`, `python/groovespec/` | Token `conformance`, a law in each form giving one performance | `done` |
+| WS13 | `groovespec page` describes the new form. Not in the vision | `tools/groovespec/` | Token `unit` | `done` |
 | WS14 | Weights that move. **Accepted:** the sums of an exact draw outgrow the 32 bits that a choice uses, so it needs a proposal of its own, and the form leaves room for it (*What it does not do*) | — | Decided by the owner on 2026-12-31 | `accepted` |
 | WS15 | The same form for voices, lengths and marks. **Accepted:** their weights are few and have names, so there is nothing to shorten (*What it does not do*) | — | Stated in the vision | `accepted` |
 | WS16 | The other forms, a favourite and a mixture. **Accepted:** the first allows one group only and could be added later, and the second says something else (*Other ways to write it*) | — | Decided by the owner on 2026-12-31 | `accepted` |
