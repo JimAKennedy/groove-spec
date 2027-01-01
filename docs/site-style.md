@@ -58,6 +58,9 @@ What `groovespec page` writes has the same colours, in light and in dark, from t
 asks for nothing, so its fonts are those of the reader's machine: Charter, Georgia or another serif for text and headings, and the
 system's sans for lanes, labels and tables. In print it is black and grey on white.
 
+What `groovespec roll` writes has those colours too, and eight more that tell lanes apart. Those are in `tools/groovespec/roll_page.cpp`, for light and for dark. They come in
+a fixed order, in which each can be told from the next with the common kinds of colour blindness. Some are faint on a light page, so a lane is also known by its name, its row and the table.
+
 ## Where it differs from Poly's guide
 
 - **Lighter greys and the amber are darker here,** or are not used for text. On Poly's paper they are under the contrast that we ask for.
@@ -69,6 +72,6 @@ The values of the colours and the names of the fonts are all that is taken from 
 
 ## Changing it
 
-1. Change a colour in `colours.css`, in the table above, and in `tools/groovespec/page.cpp` if the page of a spec has it.
+1. Change a colour in `colours.css`, in the table above, and in `tools/groovespec/page.cpp` and `tools/groovespec/roll_page.cpp` if they have it.
 2. Run `python3 tools/check_guide.py --serve` and look at a chapter, the empty page and the references, in light, in dark and in a narrow window.
 3. Run `python3 tools/check_guide.py`. It checks the contrast, the faces and the sizes.
