@@ -8,8 +8,8 @@ The two share no code. The seed is printed first and comes from the clock unless
 run looks at new specs, and a difference is printed with what makes its spec again. A period or an
 amount of work that is beyond the library's own limit is not a difference (section 4.3 of the
 language design), and such specs are counted and passed over. A spec whose entries have `times`, or
-whose laws give their weights by pattern, is also played written out, with each section an entry and each
-step with its weight, which must give the same. What a pattern contains is worked out here for that, by
+whose laws give their weights by pattern, or whose sieves count from a note, is also played written out,
+with each section an entry, each step with its weight and each sieve turned, which must give the same. What a pattern contains is worked out here for that, by
 neither evaluator.
 
 Exit status: 0 when every spec agrees, 1 when one does not or the specs were not varied enough
@@ -18,6 +18,7 @@ to mean anything, 2 for wrong use.
 
 import argparse
 import collections
+import fractions
 import json
 import multiprocessing
 import os
@@ -69,6 +70,16 @@ def moduli_of(pattern, patterns, depth=0):
             for part in given if isinstance(given, list) else [given]:
                 found |= moduli_of(part, patterns, depth + 1)
     return found
+
+
+def semitones(note):
+    """How far `note` is above C0."""
+    return {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[note[0]] + {"#": 1, "b": -1}.get(note[1], 0) + 12 * int(note[-1])
+
+
+def units_above(lane, note):
+    """How many of its units the lane's origin is above `note`, which may be no whole number. `lane` is its `pitch`."""
+    return fractions.Fraction(semitones(lane["origin"]) - semitones(note), 12) / fractions.Fraction(lane["unit"].split()[0])
 
 
 def bjorklund(k, n):
@@ -190,15 +201,26 @@ class Writer:
                    for n in some}
         return {"moduli": [pattern, changes] + r.choice(([], [], ["wrap"], ["drop"], ["drop"]))}
 
-    def then(self, key, one, metered):
-        """What a statement changes to: a `key` from each of a few bars on."""
+    def counted_from(self, lane, sieve=True):
+        """An `origin` for a sieve of the lane, or nothing."""
+        r = self.r
+        if not self.chance((45 if lane in self.origins else 0.5) if self.version >= 9 and sieve else 0.2):
+            return {}
+        notes = ["ABCDEFG"[i] + sign + str(octave) for i in range(7) for sign in ("", "#", "b") for octave in range(1, 9)]
+        if lane in self.origins and self.chance(98):
+            pitch = {"unit": self.tunings[lane][0], "origin": self.origins[lane]}
+            notes = [note for note in notes if units_above(pitch, note).denominator == 1] or notes
+        return {"origin": r.choice(notes)}
+
+    def then(self, key, one, metered, more=dict):
+        """What a statement changes to: a `key` from each of a few bars on, and `more` beside it."""
         r = self.r
         if not self.chance(35 if self.version >= 7 and metered else 0.2):
             return {}
         bars = sorted(r.sample(range(1, 13), r.randint(1, 3)))
         if self.chance(1):
             r.shuffle(bars)
-        return {"then": [self.shuffled({"at": bar, key: one()}) for bar in bars]}
+        return {"then": [self.shuffled({"at": bar, key: one(), **more()}) for bar in bars]}
 
     def meter(self):
         r = self.r
@@ -236,7 +258,8 @@ class Writer:
         if self.scaled():
             made = self.choice("pitch", lane, metered, lambda: self.member(lane))
             made["pitch"]["from"] = self.scale()
-            made["pitch"].update(self.then("from", self.scale, metered))
+            made["pitch"].update(self.then("from", self.scale, metered, lambda: self.counted_from(lane)))
+            made["pitch"].update(self.counted_from(lane))
             made["pitch"] = self.shuffled(made["pitch"])
             return made
         return self.choice("pitch", lane, metered, lambda: self.r.randint(low, high) if self.chance(99.7) else high + 1)
@@ -332,8 +355,10 @@ class Writer:
         rest = {}
         if kind == "pitch" and self.scaled():
             rest["from"] = self.scale()
-            rest.update(self.then("from", self.scale, metered))
+            rest.update(self.then("from", self.scale, metered, lambda: self.counted_from(lane)))
             known = sorted({str(self.member(lane)) for _ in range(6)})
+        if kind == "pitch":
+            rest.update(self.counted_from(lane, "from" in rest))
         if kind == "pitch" and self.chance(0.2 if self.version < 6 else 30 if self.version < 9 else 15):
             return self.rest_of_law({"lane": lane, "pitch": "any", **rest}, metered, in_passage)
         most = r.choice((1, 3, 8, 100, 2**29))
@@ -341,8 +366,9 @@ class Writer:
             if most == 2**29 and self.chance(80):  # which a few steps are enough to make too much
                 most = 2**24
             if "from" not in rest and self.chance(30):
-                rest.update(self.then("from", self.scale, metered))
-            items = [self.shuffled({"weight": r.randint(0, most), "in": self.scale()}) for _ in range(r.randint(1, 3))]
+                rest.update(self.then("from", self.scale, metered, lambda: self.counted_from(lane)))
+            rest.update(self.counted_from(lane))
+            items = [self.shuffled({"weight": r.randint(0, most), "in": self.scale(), **self.counted_from(lane)}) for _ in range(r.randint(1, 3))]
             law = self.shuffled({"where": items, "else": r.randint(self.chance(70), most)})
             return self.rest_of_law({"lane": lane, kind: law, **rest}, metered, in_passage)
         law = {each: r.randint(0, most) for each in r.sample(known, r.randint(1, len(known)))}
@@ -550,12 +576,37 @@ def question(seed, index):
     return text(spec), None if declaration is None else text(declaration)
 
 
-def count_weights_out(law, lanes, patterns):
+def turn_sieves(body, lane, patterns):
+    """Turns each sieve of a `pitch` statement or a law by hand, so that it needs no `origin`. Whether it had any.
+    Each is given a name, so that none is nested deeper than it may be."""
+    own = body.pop("origin", None)
+    found = own is not None
+
+    def turned(holder, key):
+        nonlocal found
+        note = holder.pop("origin", None)
+        found |= note is not None
+        note = note or own
+        if note is not None:
+            patterns["sieve-%d" % len(patterns)] = holder[key]
+            holder[key] = {"rotate": [{"ref": "sieve-%d" % (len(patterns) - 1)}, -int(units_above(lane, note))]}
+
+    if "from" in body:
+        turned(body, "from")
+    for item in body.get("then", []):
+        turned(item, "from")
+    weights = body.get("pitch")
+    for item in weights.get("where", []) if isinstance(weights, dict) else []:
+        turned(item, "in")
+    return found
+
+
+def count_weights_out(law, lane, patterns):
     """Gives each step its own weight in a law that gives them by pattern, whose scale never changes. Whether it did."""
     weights = law.get("pitch")
     if not isinstance(weights, dict) or "where" not in weights or "then" in law:
         return False
-    low, high = lanes[law["lane"]]["pitch"]["range"]
+    low, high = lane["range"]
     plain = lambda pattern: changed_moduli(pattern, {}, False, patterns)  # noqa: E731
     scale = plain(law.pop("from", {"residue": [1, [0]]}))
     items = [(plain(item["in"]), item["weight"]) for item in weights["where"]]
@@ -565,18 +616,27 @@ def count_weights_out(law, lanes, patterns):
 
 
 def written_out(spec):
-    """`spec` as text, with each section an entry of its own and each step with its own weight, and which of
-    the two it had written short: times, weights, both or neither."""
+    """`spec` as text, with each section an entry of its own, each sieve turned and each step with its own weight,
+    and which of these it had written short: some of times, origins and weights."""
     document = json.loads(spec)
     entries = document.get("arrangement", [])
     short = {"times"} if any("times" in entry for entry in entries) else set()
     if entries:
         document["arrangement"] = [{key: value for key, value in entry.items() if key != "times"}
                                    for entry in entries for _ in range(entry.get("times", 1))]
+    lanes = document["ensemble"]["lanes"]
+    patterns = document.setdefault("patterns", {})
     for part in [document, *document.get("passages", {}).values()]:
         for statement in part.get("statements", []):
-            if "law" in statement and count_weights_out(statement["law"], document["ensemble"]["lanes"], document.get("patterns", {})):
-                short.add("weights")
+            for kind in ("pitch", "law"):
+                body = statement.get(kind)
+                if body is None or "pitch" not in lanes[body["lane"]]:
+                    continue
+                pitch = lanes[body["lane"]]["pitch"]
+                if turn_sieves(body, pitch, patterns):
+                    short.add("origins")
+                if kind == "law" and count_weights_out(body, pitch, patterns):
+                    short.add("weights")
     return json.dumps(document, ensure_ascii=False).encode("utf-8"), short
 
 
@@ -606,7 +666,8 @@ def compared(command, seed, index):
             arguments += ["--engine", str(engine)]
         ran = subprocess.run(arguments, input=spec, capture_output=True)
         long, short = written_out(spec) if ran.returncode == 0 else (None, ())
-        same = not short or subprocess.run(arguments, input=long, capture_output=True).stdout == ran.stdout
+        # With no engine, which may lack what the long way needs.
+        same = not short or subprocess.run(arguments[:3], input=long, capture_output=True).stdout == ran.stdout
     if ran.returncode not in (0, 1) or ran.stderr:
         return "failed", "exit status %d: %s" % (ran.returncode, ran.stderr.decode("utf-8", "replace")), ()
     # The library is asked first, so what is beyond its limits is never given to Python.
@@ -619,7 +680,7 @@ def compared(command, seed, index):
     if ran.returncode != (0 if kind == "performs" else 1):
         return kind, "expected %s, got %s" % (json.dumps(want), ran.stdout.decode("utf-8")), ()
     if not same:
-        return kind, "not the same with its sections and its weights written out", short
+        return kind, "not the same with its sections, its sieves and its weights written out", short
     return kind, compare(want, ran.stdout), short
 
 
@@ -649,8 +710,8 @@ def main():
             print("  for the engine %s" % declaration.decode("utf-8"))
         print("  again: python3 tools/compare_random.py %s --seed %d --only %d" % (options.command, seed, index))
     long = collections.Counter(each for _, _, short in answers for each in short)
-    print("compare_random: %d specs, %d differ; played written out too: %d with times, %d with weights by pattern; %s" % (
-        len(answers), len(wrong), long["times"], long["weights"], ", ".join("%d %s" % (n, kind) for kind, n in became.most_common())))
+    print("compare_random: %d specs, %d differ; played written out too: %d with times, %d with origins, %d with weights by pattern; %s" % (
+        len(answers), len(wrong), long["times"], long["origins"], long["weights"], ", ".join("%d %s" % (n, kind) for kind, n in became.most_common())))
     if wrong:
         return 1
     if options.only is None and options.count >= COUNT:
@@ -658,7 +719,7 @@ def main():
         if few or became["performs"] < options.count // 3:
             print("FAIL: too few of these to mean anything: %s" % ", ".join(few or ["performs"]))
             return 1
-        if min(long["times"], long["weights"]) < options.count // 120:
+        if min(long["times"], long["origins"], long["weights"]) < options.count // 120:
             print("FAIL: too few were played written out")
             return 1
     return 0

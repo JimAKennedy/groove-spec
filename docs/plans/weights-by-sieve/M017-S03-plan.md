@@ -10,17 +10,17 @@ class: gated
 ## Task status
 
 - [x] Task 1 — `origin` beside a sieve, in both evaluators
-- [ ] Task 2 — The random specs and two pieces, and the slice closed
+- [x] Task 2 — The random specs and two pieces, and the slice closed
 
 ## Definition of Done
 
-- [ ] The design settles, and the owner approves before code: where an `origin` may stand, which one holds, and where each refusal points
-- [ ] For random lanes, notes and sieves, a sieve with an `origin` has exactly the steps of the same sieve turned by hand, in both evaluators
-- [ ] An `origin` can stand beside `from` in a statement and in a law, in an item of their `then`, and beside `in` in an item of `where`, and the nearest holds
-- [ ] An `origin` is refused by name where the lane has none to measure from, where the distance is not a whole number of the lane's units, and where there is nothing for it to count
-- [ ] The members of a scale have the numbers they had without the `origin`'s being written
-- [ ] A small public piece in the new form gives the same MIDI file, byte for byte, as the same piece with its weights written out and its sieves turned by hand, and a test holds it there
-- [ ] The owner's trial piece in the new form gives the same MIDI file, byte for byte, and the evidence records it without the piece
+- [x] The design settles, and the owner approves before code: where an `origin` may stand, which one holds, and where each refusal points
+- [x] For random lanes, notes and sieves, a sieve with an `origin` has exactly the steps of the same sieve turned by hand, in both evaluators
+- [x] An `origin` can stand beside `from` in a statement and in a law, in an item of their `then`, and beside `in` in an item of `where`, and the nearest holds
+- [x] An `origin` is refused by name where the lane has none to measure from, where the distance is not a whole number of the lane's units, and where there is nothing for it to count
+- [x] The members of a scale have the numbers they had without the `origin`'s being written
+- [x] A small public piece in the new form gives the same MIDI file, byte for byte, as the same piece with its weights written out and its sieves turned by hand, and a test holds it there
+- [x] The owner's trial piece in the new form gives the same MIDI file, byte for byte, and the evidence records it without the piece
 
 ## Validation
 
