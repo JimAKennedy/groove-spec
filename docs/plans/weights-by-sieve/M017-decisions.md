@@ -21,3 +21,8 @@ and every choice made on the owner's behalf.
 - **Decision:** weights in the same proportion count as right — **Why:** they draw notes with the same chances, and the brief gives only proportions.
 - **Decision:** one short question that had nothing to do with the trial was put to Claude Haiku 5.5 first, beside the twenty runs — **Why:** to see that a run has no tools and is given none of this machine's instructions.
 - **Deferred:** whether the form is kept, changed or dropped waits at `M017/S01` task 4 — **Why:** only the owner can say, with the result in hand.
+
+## 2026-12-31 — M017/S01, task 4
+
+- **Q:** With the result in hand, is the form kept, changed or dropped? — **A:** "yes - let's keep the form". The case for it is now that the formula is kept, and not that a writer makes fewer mistakes.
+- **Decision:** the two counts made after the runs, of laws with no scale and of tokens, are in the vision as hints — **Why:** the method did not name them, so they show nothing by themselves.

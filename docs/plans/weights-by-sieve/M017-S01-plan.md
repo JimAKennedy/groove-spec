@@ -12,17 +12,17 @@ class: gated
 - [x] Task 1 — The scoring script
 - [x] Task 2 — The method is fixed
 - [x] Task 3 — The runs, and what came of them
-- [ ] Task 4 — The owner's decision, and the slice closed
+- [x] Task 4 — The owner's decision, and the slice closed
 
 ## Definition of Done
 
-- [ ] The brief, the models, the number of runs and the rule for scoring were fixed, and recorded with a date, before the first run
-- [ ] A large and a small model have each written the brief's weights several times in each form, every time from a fresh start and with the rules of one form only
-- [ ] The scoring script finds every mistake planted in answers made for its test, and none in a right answer
-- [ ] Every run is counted in the result, those that could not be read among them
-- [ ] The vision states the result for each form and each model, whichever way it went, and claims no more than the runs show
-- [ ] No brief and no answer is in the repository
-- [ ] The owner has decided, with the result in hand, to keep the form, change it or stop, and the decision is recorded
+- [x] The brief, the models, the number of runs and the rule for scoring were fixed, and recorded with a date, before the first run
+- [x] A large and a small model have each written the brief's weights several times in each form, every time from a fresh start and with the rules of one form only
+- [x] The scoring script finds every mistake planted in answers made for its test, and none in a right answer
+- [x] Every run is counted in the result, those that could not be read among them
+- [x] The vision states the result for each form and each model, whichever way it went, and claims no more than the runs show
+- [x] No brief and no answer is in the repository
+- [x] The owner has decided, with the result in hand, to keep the form, change it or stop, and the decision is recorded
 
 ## Validation
 
