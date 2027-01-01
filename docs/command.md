@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-30)
+Status: current (2026-12-31)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -33,12 +33,14 @@ usage: groovespec check SPEC [--engine DECLARATION] [--seed N]
        groovespec json  SPEC [--engine DECLARATION] [--seed N]
        groovespec needs SPEC
        groovespec page  SPEC [--seed N]
+       groovespec roll  SPEC [--seed N]
        groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]
 
   check   say whether a spec is valid, or what is wrong and where
   json    print what a spec plays, or why it is refused, as JSON
   needs   print what an engine must have to play a spec, as its declaration
   page    print a web page that lays a spec out, to read, print or send
+  roll    print a web page that draws every note by time and pitch, to move about in
   show    print what sounds, bar by bar
 
 SPEC is a file, or - for standard input.
@@ -173,6 +175,26 @@ groovespec page density.json > density.html
 - A page draws up to 65,536 pulses. Past that it names the bars it leaves out, and `show --bars` prints those. <!-- [verified: CommandPage.ALongPieceIsDrawnAsFarAsAPageHolds] -->
 - **Named patterns** has the rule behind each name.
 - The title of the spec heads the page. Without one, the name of the file does.
+
+### `roll`: where is every note?
+
+`roll` prints a web page that draws the whole piece as a piano roll, with time along the top, in bars, and notes up the side:
+
+```bash
+groovespec roll density.json > density-roll.html
+```
+
+- **It is one file that fetches nothing,** like that of `page`. It does run a script of its own, which draws the notes and moves about in them. <!-- [verified: CommandRoll.StandsAlone] -->
+- **Every hit that sounds is there,** as chance, processes and the grid leave it. `--seed N` draws another. <!-- [verified: CommandRoll.DrawsWhatIsHeard] -->
+- **A row is a semitone** for lanes that play notes, and a note between two semitones stands between their rows. Drums have rows of their own under the notes, one for each sound of each lane.
+- **A note is as long as it sounds:** for its length, or until the next one of its lane. One of a lane that says nothing of lengths is a short mark.
+- **Colour is the lane, and strength is the loudness.** An accented hit has an outline. There are eight colours, so a ninth lane and those after it are grey.
+- **To move about,** choose a section, press its name over the bars, or press or drag on the small picture of the whole piece. Scroll as anywhere, and hold Ctrl or Command as you do to zoom.
+  With the notes in focus, `+` and `-` zoom, `[` and `]` go to the section before and after, and `0` shows the whole.
+- **To see one part,** press `only` beside its lane, or give each lane a staff of its own.
+- Point at a note for its name, bar, beat, loudness and length. A table under the notes counts the hits of each lane in each section.
+- A spec without an arrangement loops for ever, so you see 16 bars, or 16 whole notes where it has no meter. <!-- [verified: CommandRoll.ALoopHasSixteenBars] -->
+- A roll looks through about half a million pulses, silent ones included, and says so where the piece goes on. <!-- [verified: CommandRoll.ALongPieceIsDrawnAsFarAsARollHolds] -->
 
 ### `json`: the result, for a program
 

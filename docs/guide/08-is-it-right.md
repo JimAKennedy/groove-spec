@@ -150,6 +150,12 @@ It is the grid of these pages as text. Bars that repeat are written once, so a l
 groovespec page toms-build.json > toms-build.html
 ```
 
+`roll` draws every hit of the piece instead: time and its bars run along the top, and notes or drums up the side. You can zoom in, go from section to section, and hide lanes. <!-- [verified: CommandRoll.DrawsWhatIsHeard] -->
+
+```bash
+groovespec roll toms-build.json > toms-roll.html
+```
+
 And you can listen. The example engine writes a MIDI file, with a track for each lane, to drop into a DAW:
 
 <!-- runs: midi-engine toms-build.json toms-build.mid --bpm 96 -->
