@@ -369,6 +369,8 @@ cannot_drift:
     reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/voices-and-chance/vision.md"
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
+  - doc: "docs/plans/weights-by-sieve/ledger.md"
+    reason: "State of record for the programme; the `ledger` check gates it."
   - doc: "docs/plans/weights-by-sieve/vision.md"
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
   - doc: "docs/plans/guide/M006-report.md"
