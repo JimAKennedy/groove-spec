@@ -39,7 +39,7 @@ Everything else is outstanding.
 **Vision:** A writer can say once that some notes are more likely than the rest, name the note that a sieve counts from, and
 get exactly the notes that the long form gives.
 **Branch:** milestone/M017-weights-by-sieve
-**Status:** in-progress
+**Status:** done
 **Demo:** A short piece in version 9 favours a triad with one `where`, and its sieves count from a named note. The same piece in
 version 8, with every weight written out and every sieve turned by hand, gives the same MIDI file.
 
