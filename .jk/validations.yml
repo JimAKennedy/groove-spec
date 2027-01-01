@@ -45,3 +45,7 @@ random: cmake -S . -B build-command -DCMAKE_BUILD_TYPE=Release -DGROOVESPEC_BUIL
 # with a verdict, and every entry is cited. It uses no network. Its own tests come first.
 # Created by M014/S02, and widened by M014/S04.
 references: python3 tests/references_test.py && python3 tools/check_references.py
+
+# The script that scores what models write in the trial of M017, against answers with planted
+# mistakes. It calls no model. Created by M017/S01.
+trial: python3 tests/trial_test.py
