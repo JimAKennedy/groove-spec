@@ -86,3 +86,6 @@ node_modules/
 
 # What Astro writes beside the site
 web/site/.astro/
+
+# The owner's own studies, which are kept elsewhere and are not to be public
+/investigations/
