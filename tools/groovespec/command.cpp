@@ -24,6 +24,7 @@
 #include "needs.h"
 #include "page.h"
 #include "place.h"
+#include "roll.h"
 
 namespace groovespec::command {
 namespace {
@@ -33,12 +34,14 @@ constexpr const char* kUsage =
     "       groovespec json  SPEC [--engine DECLARATION] [--seed N]\n"
     "       groovespec needs SPEC\n"
     "       groovespec page  SPEC [--seed N]\n"
+    "       groovespec roll  SPEC [--seed N]\n"
     "       groovespec show  SPEC [--bars A-B | --whole-notes A-B] [--seed N]\n"
     "\n"
     "  check   say whether a spec is valid, or what is wrong and where\n"
     "  json    print what a spec plays, or why it is refused, as JSON\n"
     "  needs   print what an engine must have to play a spec, as its declaration\n"
     "  page    print a web page that lays a spec out, to read, print or send\n"
+    "  roll    print a web page that draws every note by time and pitch, to move about in\n"
     "  show    print what sounds, bar by bar\n"
     "\n"
     "SPEC is a file, or - for standard input.\n"
@@ -90,7 +93,7 @@ std::variant<Request, Misuse> parse(const std::vector<std::string>& arguments) {
   request.command = arguments[0];
   const bool takesEngine = request.command == "check" || request.command == "json";
   const bool takesRange = request.command == "show";
-  const bool takesSeed = takesEngine || takesRange || request.command == "page";
+  const bool takesSeed = takesEngine || takesRange || request.command == "page" || request.command == "roll";
   if (!takesSeed && request.command != "needs")
     return Misuse{"there is no command '" + request.command + "'"};
   std::optional<std::string> spec;
@@ -203,10 +206,11 @@ int run(const std::vector<std::string>& arguments, std::istream& in, std::ostrea
     return kValid;
   }
   const Performance& performance = std::get<Performance>(result);
-  if (request.command == "page") {
+  if (request.command == "page" || request.command == "roll") {
     Document document = std::get<Document>(read(*text));
     if (document.seed && request.seed) document.seed = request.seed;
-    out << page(document, performance, request.spec == "-" ? "Groove spec" : std::filesystem::path(request.spec).stem().string());
+    const std::string title = request.spec == "-" ? "Groove spec" : std::filesystem::path(request.spec).stem().string();
+    out << (request.command == "page" ? page : roll)(document, performance, title);
     return kValid;
   }
   if (request.command == "show") {
