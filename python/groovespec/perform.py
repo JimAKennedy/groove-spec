@@ -18,7 +18,7 @@ from .patterns import (
     lcm,
     shift_moments,
 )
-from .reading import CHOICES, NOTES, Law, LevelName, read_document
+from .reading import CHOICES, GREATEST_WEIGHT, NOTES, Law, LevelName, read_document
 
 
 def _evaluation_refusal(fault, pointer):
@@ -48,7 +48,7 @@ def _evaluate_meter(meter, at, evaluator):
 
 def _numbers(choice):
     """[(number, where it stands in its statement)] for each number that a pitch, or a law for
-    pitch that is not any, gives, in the order in which they are judged (section 4)."""
+    pitch that gives weights by number, gives, in the order in which they are judged (section 4)."""
     if isinstance(choice, Law):
         return [(number, "pitch/%d" % number) for number in choice.weights]
     if choice.cycle is not None:
@@ -57,12 +57,21 @@ def _numbers(choice):
     return uses + [(choice.otherwise, "else")]
 
 
+def _members(statement, sieve, at, tuning, evaluator):
+    """The steps in the lane's range that a sieve of a pitch or a law contains, ascending. at is
+    where it stands in the statement, and so says which origin it is counted from: its own, or else
+    the statement's, or else the lane's (section 3.9)."""
+    distance = statement.distances.get(at, statement.distances.get(None, 0))
+    members = evaluator.members(sieve, tuning.low + distance, tuning.high + distance)
+    return [member - distance for member in members]
+
+
 def _scale(choice, source, at, tuning, evaluator):
     """The members of source, a from of a pitch or a law or of its then, ascending, and
     {number: step} for the numbers that count them (section 3.9). at is where source stands in
     the statement. A fault has beside it, as at, where it is met."""
     try:
-        members = evaluator.members(source, tuning.low, tuning.high)
+        members = _members(choice, source, at, tuning, evaluator)
         if not members:
             raise EvaluationFault("invalid-argument")
         steps = {}
@@ -90,8 +99,8 @@ def _evaluate_statements(passage, lanes, meter, evaluator):
     lanes maps each lane's name to its Lane; meter is the EvaluatedMeter whose levels the
     accents, the choices and the laws may name, or None. Each play is evaluated in statement
     order, its pattern, its accents in the order written and then its then, and then each choice
-    and law together, in statement order: its from, its numbers, its in, its loop, and then its
-    then."""
+    and law together, in statement order: its from, its numbers, or for a law by pattern each in of
+    its where and then what its weights add up to, its in, its loop, and then its then."""
 
     def pattern_of(expr, lane):
         if not isinstance(expr, LevelName):
@@ -134,9 +143,17 @@ def _evaluate_statements(passage, lanes, meter, evaluator):
         if isinstance(choice, Law):
             within = loop = None
             weights = choice.weights
+            places = []
+            for position, (_, chosen) in enumerate(choice.where or []):
+                # Steps are looked for in the whole range, and so are found once for every scale.
+                at = "pitch/where/%d/in" % position
+                try:
+                    places.append(set(_members(choice, chosen, at, tuning, evaluator)))
+                except EvaluationFault as fault:
+                    return None, _evaluation_refusal(fault, base + at)
             if choice.kind == "pitch":
                 try:
-                    weights = _step_weights(choice, tuning, members, steps, evaluator)
+                    weights = _step_weights(choice, tuning, members, steps, places, evaluator)
                 except EvaluationFault as fault:
                     return None, _evaluation_refusal(fault, base + "pitch")
             if choice.within is not None:
@@ -167,24 +184,46 @@ def _evaluate_statements(passage, lanes, meter, evaluator):
             except EvaluationFault as fault:
                 return None, _evaluation_refusal(fault, base + fault.at)
             if isinstance(choice, Law):
-                steps = _step_weights(choice, tuning, members, steps, evaluator)
+                try:
+                    steps = _step_weights(choice, tuning, members, steps, places, evaluator)
+                except EvaluationFault as fault:
+                    return None, _evaluation_refusal(fault, base + "pitch")
             then.append((bar, steps))
         performed[choice.index] += (then,)
     return performed, None
 
 
-def _step_weights(law, tuning, members, steps, evaluator):
+def _step_weights(law, tuning, members, steps, places, evaluator):
     """{step as a decimal string: weight} for a law for pitch, those above 0, from the lowest step
-    up. members and steps are what _scale gives, or None where the law has no from."""
+    up. members and steps are what _scale gives, or None where the law has no from, and places the
+    set of the steps in the lane's range that each in of its where contains."""
     if law.weights is None:
         if members is None:
             evaluator.spend(tuning.high - tuning.low + 1)
             members = range(tuning.low, tuning.high + 1)
+        if law.where is not None:
+            return _weights_by_pattern(law, members, places, evaluator)
         return {str(step): 1 for step in members}
     weights = law.weights
     if steps is not None:
         weights = {steps[number]: weight for number, weight in weights.items()}
     return {str(step): weights[step] for step in sorted(weights) if weights[step] > 0}
+
+
+def _weights_by_pattern(law, members, places, evaluator):
+    """What _step_weights gives for a law whose weights are by pattern: each of members, the steps
+    in question, has the weight of the first of places that contains it (section 3.10)."""
+    evaluator.spend(len(members) * (len(places) + 1))
+    tried = [(weight, place) for (weight, _), place in zip(law.where, places)]
+    weights = {}
+    for step in members:
+        weight = next((weight for weight, place in tried if step in place), law.otherwise)
+        if weight > 0:
+            weights[str(step)] = weight
+    total = sum(weights.values())
+    if not 1 <= total <= GREATEST_WEIGHT:
+        raise EvaluationFault("invalid-argument")
+    return weights
 
 
 def _evaluate(document, evaluator):
@@ -229,7 +268,9 @@ def _evaluate(document, evaluator):
             exprs += [play.pattern] + play.accents + [changed for _, changed in play.then]
         for choice in passage.choices:
             exprs += [chosen for _, chosen in choice.where or []]
-        exprs += [law.within for law in passage.laws if law.within is not None]
+        for law in passage.laws:
+            exprs += [] if law.within is None else [law.within]
+            exprs += [chosen for _, chosen in law.where or []]
         for statement in passage.choices + passage.laws:
             exprs += [] if statement.source is None else [statement.source]
             exprs += [changed for _, changed in statement.then]

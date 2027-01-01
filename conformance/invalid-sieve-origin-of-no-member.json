@@ -1,0 +1,17 @@
+{
+  "case": "invalid-sieve-origin-of-no-member",
+  "description": "The sieve as it has moved needs a member in the range: E1 to F1 has no C.",
+  "document": {
+    "schemaVersion": 9,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "E1", "range": [0, 1]}}}},
+    "patterns": {"white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}, "major_triad": {"residue": [12, [0, 4, 7]]}, "minor_triad": {"residue": [12, [0, 3, 7]]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [1, [0]]}}},
+      {"pitch": {"lane": "cello", "from": {"residue": [12, [0]]}, "origin": "C4", "cycle": [0]}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/statements/1/pitch/from"}]
+  }
+}

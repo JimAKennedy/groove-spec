@@ -432,6 +432,7 @@ TEST(CommandPage, AnEntryWithTimesIsThatManyEntries) {
   for (const auto& c : cases()) texts[c.name] = c.text;
   std::size_t pairs = 0;
   for (const auto& [name, text] : texts) {
+    if (name.compare(0, 6, "entry-") != 0) continue;
     if (name.size() <= after.size() || name.compare(name.size() - after.size(), after.size(), after) != 0) continue;
     const auto shorter = texts.find(name.substr(0, name.size() - after.size()));
     if (shorter == texts.end()) continue;
@@ -525,19 +526,19 @@ struct Told {
 };
 
 const std::string kLanes = R"("ensemble": {"lanes": {
-  "a": {"pulse": "1/8", "voices": ["rim", "bell", "body"], "pitch": {"unit": "1/12 octave", "range": [-9, 9]}, "lengths": ["1/8", "1/4", "1/2"], "dynamics": ["mf", "f", "pp"]},
-  "b": {"pulse": "1/8", "voices": ["rim", "bell", "body"], "pitch": {"unit": "1/12 octave", "range": [-9, 9]}, "lengths": ["1/8", "1/4", "1/2"], "dynamics": ["mf", "f", "pp"]}}},
+  "a": {"pulse": "1/8", "voices": ["rim", "bell", "body"], "pitch": {"unit": "1/12 octave", "origin": "E3", "range": [-9, 9]}, "lengths": ["1/8", "1/4", "1/2"], "dynamics": ["mf", "f", "pp"]},
+  "b": {"pulse": "1/8", "voices": ["rim", "bell", "body"], "pitch": {"unit": "1/12 octave", "origin": "E3", "range": [-9, 9]}, "lengths": ["1/8", "1/4", "1/2"], "dynamics": ["mf", "f", "pp"]}}},
  "patterns": {"f": {"residue": [12, [0, 3, 7]]}, "g": {"residue": [12, [0, 2, 5]]}})";
 
 std::string inPassage(const std::string& statement) {
-  return R"({"schemaVersion": 7, "seed": 1, "meter": "4/4", )" + kLanes + R"(, "passages": {"A": {"statements": [)" + statement +
+  return R"({"schemaVersion": 9, "seed": 1, "meter": "4/4", )" + kLanes + R"(, "passages": {"A": {"statements": [)" + statement +
          R"(]}, "B": {"statements": []}}, "arrangement": [{"passage": "A", "bars": 8}]})";
 }
 std::string atRoot(const std::string& statement) {
   std::string plain;
   for (const std::string lane : {"a", "b"})
     if (statement.find(R"("play": {"lane": ")" + lane) == std::string::npos) plain += R"(, {"play": {"lane": ")" + lane + R"(", "pattern": {"euclid": [1, 9]}}})";
-  return R"({"schemaVersion": 7, "seed": 1, "meter": "4/4", )" + kLanes + R"(, "statements": [)" + statement + plain + "]}";
+  return R"({"schemaVersion": 9, "seed": 1, "meter": "4/4", )" + kLanes + R"(, "statements": [)" + statement + plain + "]}";
 }
 
 std::string play(const std::string& pattern) { return R"({"play": {"lane": "a", "pattern": )" + pattern + "}}"; }
@@ -589,6 +590,8 @@ const std::vector<Told>& statementsTold() {
       {{"pitch.lane", "pitch.cycle"}, R"({"pitch": {"lane": "a", "cycle": [3, 0, -2]}})", "a: Pitch, in steps, in turn: 3, 0, -2", R"({"pitch": {"lane": "b", "cycle": [1]}})", "b: Pitch, in steps, in turn: 1"},
       {{"pitch.where", "pitch.where.use", "pitch.where.in", "pitch.else"}, R"({"pitch": {"lane": "a", "where": [{"use": -3, "in": {"meter": "bar"}}], "else": 1}})", "a: Pitch, in steps: -3 on the start of each bar; else 1",
        R"({"pitch": {"lane": "a", "where": [{"use": 4, "in": {"ref": "g"}}], "else": 0}})", "a: Pitch, in steps: 4 on g; else 0"},
+      {{"pitch.origin"}, R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"ref": "f"}, "origin": "B4"}})", "a: Pitch, by place in the scale f counted from B4, where 0 is its first step from step 0 up, in turn: 0, 1",
+       R"({"pitch": {"lane": "a", "cycle": [0, 1], "origin": "C4", "then": [{"at": 4, "from": {"euclid": [3, 8]}}]}})", "a: Pitch, in steps, in turn: 0, 1 / from bar 5: the scale (3 in 8, spread evenly) counted from C4"},
       {{"pitch.from", "pitch.then", "thenFrom.at", "thenFrom.from"}, R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"ref": "f"}}})", "a: Pitch, by place in the scale f, where 0 is its first step from step 0 up, in turn: 0, 1",
        R"({"pitch": {"lane": "a", "cycle": [0, 1], "from": {"residue": [2, [0]]}, "then": [{"at": 2, "from": {"ref": "g"}}]}})", "a: Pitch, by place in the scale (count 0 of every 2), where 0 is its first step from step 0 up, in turn: 0, 1 / from bar 3: the scale g"},
       {{"length.lane", "length.cycle"}, R"({"length": {"lane": "a", "cycle": ["1/8", "1/4"]}})", "a: Length, in turn: 1/8, 1/4", R"({"length": {"lane": "b", "cycle": ["1/2"]}})", "b: Length, in turn: 1/2"},
@@ -615,6 +618,16 @@ std::vector<Told> lawsTold(bool passage) {
       {{"pitch"}, law(R"("pitch": "any")"), "a: Pitch, in steps, by chance: any step, each as likely as the others" + same, law(R"("pitch": {"-3": 1, "4": 0})"), "a: Pitch, in steps, by chance: -3 (weight 1), 4 (weight 0)" + same},
       {{"from", "then"}, law(R"("pitch": {"1": 5}, "from": {"ref": "f"})"), "a: Pitch, by place in the scale f, where 0 is its first step from step 0 up, by chance: 1 (weight 5)" + same,
        law(R"("pitch": "any", "from": {"ref": "g"}, "then": [{"at": 4, "from": {"ref": "f"}}])"), "a: Pitch, from the scale g, by chance: any step, each as likely as the others" + same + " / from bar 5: the scale f"},
+      {{"origin", "thenFrom.origin"}, law(R"("pitch": "any", "from": {"ref": "g"}, "origin": "C4", "then": [{"at": 4, "from": {"ref": "f"}}, {"at": 5, "from": {"ref": "f"}, "origin": "Db4"}])"),
+       "a: Pitch, from the scale g counted from C4, by chance: any step, each as likely as the others" + same + " / from bar 5: the scale f counted from C4 / from bar 6: the scale f counted from C#4",
+       law(R"("pitch": "any", "origin": "A3", "then": [{"at": 4, "from": {"ref": "f"}}])"), "a: Pitch, in steps, by chance: any step, each as likely as the others" + same + " / from bar 5: the scale f counted from A3"},
+      {{"weightsByPattern.where.origin"}, law(R"("pitch": {"where": [{"weight": 2, "in": {"ref": "f"}, "origin": "D4"}, {"weight": 3, "in": {"ref": "g"}}], "else": 1}, "from": {"ref": "g"})"),
+       "a: Pitch, from the scale g, by chance: those in f counted from D4 (weight 2), those in g (weight 3), the others (weight 1)" + same,
+       law(R"("pitch": {"where": [{"weight": 2, "in": {"ref": "f"}, "origin": "D4"}, {"weight": 3, "in": {"ref": "g"}}], "else": 1}, "origin": "C4")"),
+       "a: Pitch, in steps, by chance: those in f counted from D4 (weight 2), those in g counted from C4 (weight 3), the others (weight 1)" + same},
+      {{"weightsByPattern.where", "weightsByPattern.else", "weightsByPattern.where.weight", "weightsByPattern.where.in"},
+       law(R"("pitch": {"where": [{"weight": 2, "in": {"ref": "f"}}], "else": 1}, "from": {"ref": "g"})"), "a: Pitch, from the scale g, by chance: those in f (weight 2), the others (weight 1)" + same,
+       law(R"("pitch": {"else": 0, "where": [{"weight": 5, "in": {"euclid": [3, 8]}}, {"weight": 3, "in": {"ref": "g"}}]})"), "a: Pitch, in steps, by chance: those in (3 in 8, spread evenly) (weight 5), those in g (weight 3), the others (weight 0)" + same},
       {{"length"}, law(R"("length": {"1/4": 2, "1/2": 7})"), "a: Length, by chance: 1/4 (weight 2), 1/2 (weight 7)" + same, law(R"("length": {"1/8": 1})"), "a: Length, by chance: 1/8 (weight 1)" + same},
       {{"dynamic"}, law(R"("dynamic": {"mf": 2, "pp": 7})"), "a: Loudness, by chance: mf (weight 2), pp (weight 7)" + same, law(R"("dynamic": {"f": 1})"), "a: Loudness, by chance: f (weight 1)" + same},
   };
@@ -622,7 +635,8 @@ std::vector<Told> lawsTold(bool passage) {
     told.push_back({{"again", "again=repeat", "again=redraw", "like"}, law(R"("keep": "1/2")"), "a: Chance 1/2 that a hit sounds" + same,
                     R"({"law": {"lane": "a", "keep": "1/2", "again": "redraw", "like": "B"}})", "a: Chance 1/2 that a hit sounds; chosen anew each time the passage plays; chosen as in passage B"});
   for (Told& each : told)
-    for (std::string& key : each.keys) key = (passage ? "passageLaw." : "law.") + key;
+    for (std::string& key : each.keys)
+      if (key.find('.') == std::string::npos) key = (passage ? "passageLaw." : "law.") + key;
   told[0].keys.push_back(passage ? "passageLaw.lane" : "law.lane");
   return told;
 }
@@ -658,7 +672,7 @@ struct Changed {
   std::string before, after;
 };
 
-const std::string kWhole = R"({"schemaVersion": 8, "title": "A title", "comment": "A comment", "seed": 5, "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "beat", "pattern": {"residue": [2, [0]]}}]},
+const std::string kWhole = R"({"schemaVersion": 9, "title": "A title", "comment": "A comment", "seed": 5, "meter": {"pulse": "1/4", "levels": [{"name": "bar", "pattern": {"residue": [4, [0]]}}, {"name": "beat", "pattern": {"residue": [2, [0]]}}]},
  "ensemble": {"lanes": {"a": {"pulse": "1/8", "stratum": "low", "comment": "Of a", "voices": ["rim", "bell"], "pitch": {"unit": "1/12 octave", "range": [-9, 9], "origin": "C4"}, "lengths": ["1/8", "1/4"], "dynamics": ["mf", "f"]}}},
  "patterns": {"f": {"euclid": [3, 8]}},
  "passages": {"A": {"meter": {"pulse": "1/8", "groups": [3, 5]}, "comment": "Of A", "statements": [{"play": {"lane": "a", "pattern": {"ref": "f"}}}]}, "B": {"statements": []}},
@@ -794,6 +808,13 @@ TEST(CommandPage, NoKeyOfTheLanguageIsLeftOut) {
 void saidBy(const groovespec::json::Value& v, const std::string& key, std::vector<std::string>& out) {
   using Type = groovespec::json::Value::Type;
   if (key == "lane" || key == "lanes" || key == "type" || key == "again") return;
+  if (key == "origin") {  // the page gives a note the one name that results do, here without its sharp, as tokensOf has it
+    const auto doc = groovespec::read(R"({"schemaVersion": 6, "ensemble": {"lanes": {"a": {"pulse": "1/4", "pitch": {"unit": "1/12 octave", "origin": ")" + v.text +
+                                      R"(", "range": [0, 0]}}}}, "statements": [{"play": {"lane": "a", "pattern": {"euclid": [1, 1]}}}]})");
+    const std::string name = groovespec::noteName(*std::get<groovespec::Document>(doc).lanes.at(0).tuning->origin);
+    out.push_back(name.size() == 3 ? name.substr(2) : name);
+    return;
+  }
   if (v.type == Type::Integer) out.push_back(std::to_string(key == "at" ? v.integer + 1 : v.integer));
   if (v.type == Type::String && v.text != "wrap" && v.text != "drop") {
     const std::size_t slash = v.text.find('/');
@@ -809,8 +830,8 @@ void saidBy(const groovespec::json::Value& v, const std::string& key, std::vecto
     else saidBy(v.items[i], "", out);
   }
   for (const auto& m : v.members) {
-    // Keys that are a spec's own: the moduli changed, and what a law weighs.
-    if (key != "" && (key == "changes" || key == "voice" || key == "pitch" || key == "length" || key == "dynamic") && m.value.type == Type::Integer) {
+    // Keys that are a spec's own: the moduli changed, and what a law weighs, but for the word else.
+    if (key != "" && (key == "changes" || key == "voice" || key == "pitch" || key == "length" || key == "dynamic") && m.key != "else" && m.value.type == Type::Integer) {
       groovespec::json::Value name;
       name.type = Type::String;
       name.text = m.key;

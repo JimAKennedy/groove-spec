@@ -4,7 +4,7 @@ class: gated
 
 # The programs
 
-Status: current (2026-12-31)
+Status: current (2027-01-01)
 
 `groovespec` checks a spec, says what is wrong with it, and shows what it plays. `midi-engine` turns one into a
 MIDI file, to hear it in a DAW. Everything these programs print below was printed by them: a build fails when
@@ -445,6 +445,7 @@ wrote line.mid: 12 notes
 
 `examples/pieces/two-fields.json` has all of this: a cello in quarter tones over a drum, whose line moves from one scale to another.
 `examples/pieces/gathering.json` is written as densities: four lanes over four sections, with sieves whose moduli change on the way.
+`examples/pieces/two-chords.json` leans on one chord and then on another: a flute and a cello take both from the same sieves, each counted from the chord's own note. `--bpm 84` makes the file beside it.
 
 | Option | What it sets | Unless told |
 |---|---|---|

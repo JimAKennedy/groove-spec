@@ -48,6 +48,131 @@ spec.json:5:40: key not allowed: patern
 
 Beside its `kind` and its `reason` it has `pointer`, `line` and `column`.
 
+Where a law gives its weights by pattern, `else` says what the other steps have. It is never guessed: write `"else": 0` if they are not to be drawn.
+
+<!-- live: a-where-without-else refused -->
+```json
+{"schemaVersion": 9,
+ "seed": 3,
+ "ensemble": {"lanes": {
+   "bass": {"pulse": "1/8",
+            "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [-12, 12]}}}},
+ "patterns": {
+   "white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]},
+   "chord": {"residue": [12, [0, 4, 7]]}},
+ "statements": [
+   {"play": {"lane": "bass", "pattern": {"euclid": [5, 8]}}},
+   {"law": {"lane": "bass", "from": {"ref": "white"},
+            "pitch": {"where": [{"weight": 6, "in": {"ref": "chord"}}]}}}]}
+```
+
+```console
+$ groovespec check spec.json
+spec.json:12:22: weights by pattern need where, a list, and else, the weight of every other step
+```
+
+Beside its `kind` and its `reason` it has `pointer`, `line` and `column`.
+
+A `weight` is a whole number of 0 or more, and 0 is for what is never drawn.
+
+<!-- live: less-than-never refused -->
+```json
+{"schemaVersion": 9,
+ "seed": 3,
+ "ensemble": {"lanes": {
+   "bass": {"pulse": "1/8",
+            "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [-12, 12]}}}},
+ "patterns": {
+   "white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]},
+   "chord": {"residue": [12, [0, 4, 7]]}},
+ "statements": [
+   {"play": {"lane": "bass", "pattern": {"euclid": [5, 8]}}},
+   {"law": {"lane": "bass", "from": {"ref": "white"},
+            "pitch": {"where": [{"weight": -1, "in": {"ref": "chord"}}], "else": 1}}}]}
+```
+
+```console
+$ groovespec check spec.json
+spec.json:12:44: a weight is an integer from 0 to 2147483647
+```
+
+Beside its `kind` and its `reason` it has `pointer`, `line` and `column`.
+
+An `origin` beside a sieve is measured from the lane's own, and this lane has none. Give its `pitch` an `origin`.
+
+<!-- live: no-note-to-count-from refused -->
+```json
+{"schemaVersion": 9,
+ "seed": 3,
+ "ensemble": {"lanes": {
+   "bass": {"pulse": "1/8",
+            "pitch": {"unit": "1/12 octave", "range": [-12, 12]}}}},
+ "patterns": {
+   "white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]},
+   "chord": {"residue": [12, [0, 4, 7]]}},
+ "statements": [
+   {"play": {"lane": "bass", "pattern": {"euclid": [5, 8]}}},
+   {"law": {"lane": "bass", "from": {"ref": "white"}, "origin": "D3",
+            "pitch": "any"}}]}
+```
+
+```console
+$ groovespec check spec.json
+spec.json:11:65: lane 'bass' has no origin to count from: give its pitch one, such as "C3", if it plays notes
+```
+
+Beside its `kind` and its `reason` it has `pointer`, `line` and `column`.
+
+This lane goes in whole tones from C, so none of its steps is a D flat. Nothing is rounded. Count from a note that the lane has, or give it a smaller unit.
+
+<!-- live: between-two-steps refused -->
+```json
+{"schemaVersion": 9,
+ "seed": 3,
+ "ensemble": {"lanes": {
+   "bass": {"pulse": "1/8",
+            "pitch": {"unit": "1/6 octave", "origin": "C3", "range": [-12, 12]}}}},
+ "patterns": {
+   "white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]},
+   "chord": {"residue": [12, [0, 4, 7]]}},
+ "statements": [
+   {"play": {"lane": "bass", "pattern": {"euclid": [5, 8]}}},
+   {"law": {"lane": "bass", "from": {"ref": "white"}, "origin": "Db3",
+            "pitch": "any"}}]}
+```
+
+```console
+$ groovespec check spec.json
+spec.json:11:65: lane 'bass' has no step on Db3: from its origin, C3, that is no whole number of its units that 64 bits hold
+```
+
+Beside its `kind` and its `reason` it has `pointer`, `line` and `column`.
+
+An `origin` says from which note a sieve is counted, and this law has no sieve. Leave it out, or write the `from` that it is for.
+
+<!-- live: nothing-to-count refused -->
+```json
+{"schemaVersion": 9,
+ "seed": 3,
+ "ensemble": {"lanes": {
+   "bass": {"pulse": "1/8",
+            "pitch": {"unit": "1/12 octave", "origin": "C3", "range": [-12, 12]}}}},
+ "patterns": {
+   "white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]},
+   "chord": {"residue": [12, [0, 4, 7]]}},
+ "statements": [
+   {"play": {"lane": "bass", "pattern": {"euclid": [5, 8]}}},
+   {"law": {"lane": "bass", "origin": "D3",
+            "pitch": "any"}}]}
+```
+
+```console
+$ groovespec check spec.json
+spec.json:11:39: an origin says from which note a sieve is counted, and there is none here: steps are counted from the lane's own origin
+```
+
+Beside its `kind` and its `reason` it has `pointer`, `line` and `column`.
+
 ## `unsupported`
 
 The language has kept a word for later, or the spec is of a newer version than the library knows. It is no mistake, and it is not played as if the word were not there. Every such word in the spec is listed.

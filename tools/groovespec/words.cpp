@@ -56,12 +56,19 @@ std::string wordsOf(const Accent& a) {
 
 // Of what a lane plays. A pattern may be of the steps of a scale too, and only here is it known to be of pulses.
 std::string playedOn(const Pattern& p) { return p == Pattern::residue(1, {0}) ? "every pulse" : command::wordsOf(p); }
-std::string scaleOf(const Pattern& p) { return "the scale " + command::wordsOf(p); }
 
-std::string changes(const std::vector<Then>& then, std::string (*words)(const Pattern&)) {
+// " counted from D4", of a sieve, or nothing where that is the lane's own origin.
+std::string countedFrom(std::optional<std::int32_t> note) { return note ? " counted from " + noteName(*note) : ""; }
+
+// What a play changes to, or, where `scales`, a statement or a law whose own origin is `held`.
+std::string changes(const std::vector<Then>& then, bool scales, std::optional<std::int32_t> held = {}) {
   if (then.empty()) return "";
   std::string out;
-  for (const Then& t : then) out += "\n<li>from bar " + std::to_string(t.bar + 1) + ": " + words(t.pattern) + "</li>";
+  for (const Then& t : then) {
+    const std::optional<std::int32_t> note = t.origin ? t.origin : held;
+    out += "\n<li>from bar " + std::to_string(t.bar + 1) + ": " +
+           (!scales ? playedOn(t.pattern) : "the scale " + (note ? part(t.pattern) + countedFrom(note) : command::wordsOf(t.pattern))) + "</li>";
+  }
   return "\n<ul>" + out.substr(1) + "</ul>";
 }
 
@@ -80,7 +87,7 @@ std::string nameOf(Thing thing, std::int64_t of, const Lane& lane) {
 }
 
 // "Pitch, by place in the scale f, where 0 is its first step from step 0 up". `places` is whether any place is given.
-std::string headed(Thing thing, const std::optional<Pattern>& scale, bool places) {
+std::string headed(Thing thing, const std::optional<Pattern>& scale, std::optional<std::int32_t> note, bool places) {
   switch (thing) {
     case Thing::Voice: return "<b>Sound</b>";
     case Thing::Length: return "<b>Length</b>";
@@ -88,8 +95,8 @@ std::string headed(Thing thing, const std::optional<Pattern>& scale, bool places
     case Thing::Step: break;
   }
   if (!scale) return "<b>Pitch</b>, in steps";
-  if (!places) return "<b>Pitch</b>, from the scale " + part(*scale);
-  return "<b>Pitch</b>, by place in the scale " + part(*scale) + ", where 0 is its first step from step 0 up";
+  if (!places) return "<b>Pitch</b>, from the scale " + part(*scale) + countedFrom(note);
+  return "<b>Pitch</b>, by place in the scale " + part(*scale) + countedFrom(note) + ", where 0 is its first step from step 0 up";
 }
 
 }  // namespace
@@ -161,7 +168,7 @@ std::string wordsOf(const Play& play) {
   std::vector<std::string> accents;
   for (const Accent& a : play.accents) accents.push_back(wordsOf(a));
   if (!accents.empty()) out += (accents.size() == 1 ? "; accent on " : "; strongest accent on ") + joined(accents, ", then on ");
-  return out + changes(play.then, playedOn);
+  return out + changes(play.then, false);
 }
 
 std::string wordsOf(const Process& p) {
@@ -183,7 +190,7 @@ std::string wordsOf(const Process& p) {
 std::string wordsOf(const Choice& c, const Lane& lane) {
   const Thing thing = c.of == Choice::Of::Voice ? Thing::Voice : c.of == Choice::Of::Step ? Thing::Step : c.of == Choice::Of::Length ? Thing::Length : Thing::Dynamic;
   const auto name = [&](std::int64_t of) { return nameOf(thing, of, lane); };
-  std::string out = headed(thing, c.from, true);
+  std::string out = headed(thing, c.from, c.origin, true);
   std::vector<std::string> each;
   if (!c.cycle.empty()) {
     for (const std::int64_t of : c.cycle) each.push_back(name(of));
@@ -192,7 +199,7 @@ std::string wordsOf(const Choice& c, const Lane& lane) {
     for (const Choice::Place& place : c.where) each.push_back(name(place.use) + " on " + wordsOf(place.in));
     out += ": " + joined(each, "; ") + "; else " + name(c.otherwise);
   }
-  return out + changes(c.then, scaleOf);
+  return out + changes(c.then, true, c.origin);
 }
 
 std::string wordsOf(const Law& law, const Lane& lane) {
@@ -207,13 +214,16 @@ std::string wordsOf(const Law& law, const Lane& lane) {
   } else {
     const Thing thing = law.kind == Law::Kind::Voice ? Thing::Voice : law.kind == Law::Kind::Pitch ? Thing::Step : law.kind == Law::Kind::Length ? Thing::Length : Thing::Dynamic;
     std::vector<std::string> each;
-    for (const Weight& w : law.weights) each.push_back(nameOf(thing, w.of, lane) + " (weight " + std::to_string(w.weight) + ")");
-    out = headed(thing, law.from, !law.any) + ", by chance: " + (law.any ? "any step, each as likely as the others" : joined(each, ", "));
+    const auto weighing = [](std::int64_t weight) { return " (weight " + std::to_string(weight) + ")"; };
+    for (const Weight& w : law.weights) each.push_back(nameOf(thing, w.of, lane) + weighing(w.weight));
+    for (const WeightPlace& place : law.where) each.push_back("those in " + part(place.in) + countedFrom(place.origin ? place.origin : law.origin) + weighing(place.weight));
+    if (!law.where.empty()) each.push_back("the others" + weighing(law.otherwise));
+    out = headed(thing, law.from, law.origin, !law.any && law.where.empty()) + ", by chance: " + (law.any ? "any step, each as likely as the others" : joined(each, ", "));
   }
   if (law.loop) out += "; in a loop of " + counted(*law.loop, "bar");
   if (law.again) out += *law.again == Law::Again::Repeat ? "; the same choices each time the passage plays" : "; chosen anew each time the passage plays";
   if (!law.like.empty()) out += "; chosen as in passage " + escaped(law.like);
-  return out + changes(law.then, scaleOf);
+  return out + changes(law.then, true, law.origin);
 }
 
 }  // namespace groovespec::command

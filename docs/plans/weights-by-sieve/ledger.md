@@ -4,7 +4,7 @@ class: gated
 
 # Weights by sieve — delivery ledger
 
-Status: current (2026-12-31)
+Status: current (2027-01-01)
 
 **Source:** docs/plans/weights-by-sieve/vision.md
 
@@ -39,7 +39,7 @@ Everything else is outstanding.
 **Vision:** A writer can say once that some notes are more likely than the rest, name the note that a sieve counts from, and
 get exactly the notes that the long form gives.
 **Branch:** milestone/M017-weights-by-sieve
-**Status:** in-progress
+**Status:** done
 **Demo:** A short piece in version 9 favours a triad with one `where`, and its sieves count from a named note. The same piece in
 version 8, with every weight written out and every sieve turned by hand, gives the same MIDI file.
 
@@ -78,34 +78,35 @@ work it out again from the answers.
 
 **Depends:** M017/S01
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
+**Plan:** M017-S02-plan.md
 **Evidence:** evidence/M017-S02.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: the form as S01 left it, when the weights are added up, and where each refusal points
-- [ ] Every document of an earlier version performs as before, and with its version raised to 9
-- [ ] A law for `pitch` can give weights with `where` and `else`, and the first item whose `in` contains a step gives its weight
-- [ ] For random scales, ranges and weights, a law with `where` performs exactly as the same law with its weights written out, in both evaluators
-- [ ] An `in` that contains none of the scale's steps is allowed, and never adds a step
-- [ ] A sum of 0 or above 2147483647 is refused by name, for each scale of a `then`, though it shows only when the sieves have been worked out
-- [ ] In a document of an earlier version the new form is malformed, as it is today
-- [ ] `groovespec page` says in words which notes a law favours
+- [x] The design settles, and the owner approves before code: the form as S01 left it, when the weights are added up, and where each refusal points
+- [x] Every document of an earlier version performs as before, and with its version raised to 9
+- [x] A law for `pitch` can give weights with `where` and `else`, and the first item whose `in` contains a step gives its weight
+- [x] For random scales, ranges and weights, a law with `where` performs exactly as the same law with its weights written out, in both evaluators
+- [x] An `in` that contains none of the scale's steps is allowed, and never adds a step
+- [x] A sum of 0 or above 2147483647 is refused by name, for each scale of a `then`, though it shows only when the sieves have been worked out
+- [x] In a document of an earlier version the new form is malformed, as it is today
+- [x] `groovespec page` says in words which notes a law favours
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| WS02 | `where` and `else` give weights to the steps of a sieve (*The rule for weights*) | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `open` |
-| WS03 | The first item that matches gives the weight, and `else` must be there (*The rule for weights*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `open` |
-| WS04 | `where` never adds a step, and an `in` that matches nothing is allowed (*The rule for weights*; *Decided*, 3) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `open` |
-| WS05 | The sum keeps its bounds, for each scale of a `then`. It can no longer be found as the document is read | `src/`, `python/groovespec/` | Token `conformance` over the refused cases; token `random` | `open` |
-| WS06 | With `then`, the `where` is read anew against each scale (*The rule for weights*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `open` |
-| WS07 | Version 9 is read, `schemaVersion` stays an integer, and the release is 9.0.0 (*Decided*, 4) | `src/`, `python/groovespec/`, `schema/`, `README.md` | Tokens `schema` and `conformance` | `open` |
-| WS08 | No earlier document changes (*How we would know*, 1) | `conformance/`, `tools/` | Token `conformance`, no existing result changed, and every case that performs raised to 9 | `open` |
-| WS09 | The short and the long form draw the same steps (*The rule for weights*; *How we would know*, 2). Partly there: random specs are compared, without the new form | `tools/compare_random.py` | Token `random`, seen failing on a planted difference | `open` |
-| WS10 | The operators of each `in` are counted after those of `from`, with no new capability key (*What else they touch*) | `src/`, `python/groovespec/`, `tools/groovespec/` | Token `conformance` over the capability cases | `open` |
-| WS11 | A bad `weight`, an empty `where` and a sum out of bounds are each refused at the value at fault (*What else they touch*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `open` |
-| WS12 | An engine is given the weights by step, as now (*What else they touch*). It holds today and has to stay so | `src/`, `python/groovespec/` | Token `conformance`, a law in each form giving one performance | `open` |
-| WS13 | `groovespec page` describes the new form. Not in the vision | `tools/groovespec/` | Token `unit` | `open` |
+| WS02 | `where` and `else` give weights to the steps of a sieve (*The rule for weights*) | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases | `done` |
+| WS03 | The first item that matches gives the weight, and `else` must be there (*The rule for weights*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the slice's cases | `done` |
+| WS04 | `where` never adds a step, and an `in` that matches nothing is allowed (*The rule for weights*; *Decided*, 3) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `done` |
+| WS05 | The sum keeps its bounds, for each scale of a `then`. It can no longer be found as the document is read | `src/`, `python/groovespec/` | Token `conformance` over the refused cases; token `random` | `done` |
+| WS06 | With `then`, the `where` is read anew against each scale (*The rule for weights*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `done` |
+| WS07 | Version 9 is read, `schemaVersion` stays an integer, and the release is 9.0.0 (*Decided*, 4) | `src/`, `python/groovespec/`, `schema/`, `README.md` | Tokens `schema` and `conformance` | `done` |
+| WS08 | No earlier document changes (*How we would know*, 1) | `conformance/`, `tools/` | Token `conformance`, no existing result changed, and every case that performs raised to 9 | `done` |
+| WS09 | The short and the long form draw the same steps (*The rule for weights*; *How we would know*, 2). Partly there: random specs are compared, without the new form | `tools/compare_random.py` | Token `random`, seen failing on a planted difference | `done` |
+| WS10 | The operators of each `in` are counted after those of `from`, with no new capability key (*What else they touch*) | `src/`, `python/groovespec/`, `tools/groovespec/` | Token `conformance` over the capability cases | `done` |
+| WS11 | A bad `weight`, an empty `where` and a sum out of bounds are each refused at the value at fault (*What else they touch*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `done` |
+| WS12 | An engine is given the weights by step, as now (*What else they touch*). It holds today and has to stay so | `src/`, `python/groovespec/` | Token `conformance`, a law in each form giving one performance | `done` |
+| WS13 | `groovespec page` describes the new form. Not in the vision | `tools/groovespec/` | Token `unit` | `done` |
 | WS14 | Weights that move. **Accepted:** the sums of an exact draw outgrow the 32 bits that a choice uses, so it needs a proposal of its own, and the form leaves room for it (*What it does not do*) | — | Decided by the owner on 2026-12-31 | `accepted` |
 | WS15 | The same form for voices, lengths and marks. **Accepted:** their weights are few and have names, so there is nothing to shorten (*What it does not do*) | — | Stated in the vision | `accepted` |
 | WS16 | The other forms, a favourite and a mixture. **Accepted:** the first allows one group only and could be added later, and the second says something else (*Other ways to write it*) | — | Decided by the owner on 2026-12-31 | `accepted` |
@@ -114,41 +115,43 @@ work it out again from the answers.
 
 **Depends:** M017/S02
 **Validation:** format, doc-discipline, unit, asan, gcc, wasm, fixtures, schema, conformance, examples, guide, random, references
+**Plan:** M017-S03-plan.md
 **Evidence:** evidence/M017-S03.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The design settles, and the owner approves before code: where an `origin` may stand, which one holds, and where each refusal points
-- [ ] For random lanes, notes and sieves, a sieve with an `origin` has exactly the steps of the same sieve turned by hand, in both evaluators
-- [ ] An `origin` can stand beside `from` in a statement and in a law, in an item of their `then`, and beside `in` in an item of `where`, and the nearest holds
-- [ ] An `origin` is refused by name where the lane has none to measure from, where the distance is not a whole number of the lane's units, and where there is nothing for it to count
-- [ ] The members of a scale have the numbers they had without the `origin`'s being written
-- [ ] A small public piece in the new form gives the same MIDI file, byte for byte, as the same piece with its weights written out and its sieves turned by hand, and a test holds it there
-- [ ] The owner's trial piece in the new form gives the same MIDI file, byte for byte, and the evidence records it without the piece
+- [x] The design settles, and the owner approves before code: where an `origin` may stand, which one holds, and where each refusal points
+- [x] For random lanes, notes and sieves, a sieve with an `origin` has exactly the steps of the same sieve turned by hand, in both evaluators
+- [x] An `origin` can stand beside `from` in a statement and in a law, in an item of their `then`, and beside `in` in an item of `where`, and the nearest holds
+- [x] An `origin` is refused by name where the lane has none to measure from, where the distance is not a whole number of the lane's units, and where there is nothing for it to count
+- [x] The members of a scale have the numbers they had without the `origin`'s being written
+- [x] A small public piece in the new form gives the same MIDI file, byte for byte, as the same piece with its weights written out and its sieves turned by hand, and a test holds it there
+- [x] The owner's trial piece in the new form gives the same MIDI file, byte for byte, and the evidence records it without the piece
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| WS17 | `origin` says from which note a sieve counts (*The rule for origins*; *Decided*, 2) | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases; token `random` | `open` |
-| WS18 | The distance is a whole number of the lane's units, never rounded, and the lane must have an origin (*The rule for origins*) | `src/`, `python/groovespec/` | Token `conformance` over the refused cases | `open` |
-| WS19 | An item with no `origin` takes that of the law or statement, and that one the lane's (*The rule for origins*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `open` |
-| WS20 | A law with no `from` may have an `origin` only when it has a `where` (*The rule for origins*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `open` |
-| WS21 | A piece in the new form is the same piece (*How we would know*, 3). Partly there: a script did it, and no evaluator has. The vision's piece is not public | `examples/` | Token `examples` for the public piece; the owner's compared by hand, in the slice's evidence | `open` |
+| WS17 | `origin` says from which note a sieve counts (*The rule for origins*; *Decided*, 2) | `docs/language-design.md`, `src/`, `python/groovespec/`, `schema/` | Tokens `schema` and `conformance` over the slice's cases; token `random` | `done` |
+| WS18 | The distance is a whole number of the lane's units, never rounded, and the lane must have an origin (*The rule for origins*) | `src/`, `python/groovespec/` | Token `conformance` over the refused cases | `done` |
+| WS19 | An item with no `origin` takes that of the law or statement, and that one the lane's (*The rule for origins*) | `src/`, `python/groovespec/` | Token `conformance` over the slice's cases | `done` |
+| WS20 | A law with no `from` may have an `origin` only when it has a `where` (*The rule for origins*) | `src/`, `python/groovespec/`, `schema/` | Token `conformance` over the refused cases | `done` |
+| WS21 | A piece in the new form is the same piece (*How we would know*, 3). Partly there: a script did it, and no evaluator has. The vision's piece is not public | `examples/` | Token `examples` for the public piece; the owner's compared by hand, in the slice's evidence | `done` |
 
 ### Slice M017/S04 — The guide teaches both
 
 **Depends:** M017/S03
 **Validation:** format, doc-discipline, schema, conformance, guide, references
+**Plan:** M017-S04-plan.md
 **Evidence:** evidence/M017-S04.md
-**Status:** open
+**Status:** done
 
 **Definition of Done**
 
-- [ ] The chapter on scales has a spec that favours a chord, which the reader can play and change on the page
-- [ ] The chapter says when to name the note a sieve counts from, and shows one sieve used by two lanes that start on different notes
-- [ ] The reference pages have `where`, `else`, `weight` and `origin` in a law for `pitch`, with their refusals
-- [ ] The README says what version 9 adds
+- [x] The chapter on scales has a spec that favours a chord, which the reader can play and change on the page
+- [x] The chapter says when to name the note a sieve counts from, and shows one sieve used by two lanes that start on different notes
+- [x] The reference pages have `where`, `else`, `weight` and `origin` in a law for `pitch`, with their refusals
+- [x] The README says what version 9 adds
 
 | ID | Item | Lands in | Verification | Status |
 |---|---|---|---|---|
-| WS22 | The guide and the reference teach the new forms. Not in the vision | `docs/guide/`, `docs/reference/`, `README.md` | Tokens `guide`, `conformance` and `doc-discipline` | `open` |
+| WS22 | The guide and the reference teach the new forms. Not in the vision | `docs/guide/`, `docs/reference/`, `README.md` | Tokens `guide`, `conformance` and `doc-discipline` | `done` |

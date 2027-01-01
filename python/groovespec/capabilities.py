@@ -383,6 +383,7 @@ def _check_statements(passage, evaluator, performed, lanes, declaration):
         if isinstance(statement, Law):
             # It has at most one of the two: an in goes with keep, and a from with pitch.
             exprs = [e for e in (statement.within, statement.source) if e is not None]
+            exprs += [chosen for _, chosen in statement.where or []]
             refuse_operators(exprs + [changed for _, changed in statement.then])
             refuse_sounds(statement.kind, lanes[statement.lane])
             if statement.kind not in declaration.laws:

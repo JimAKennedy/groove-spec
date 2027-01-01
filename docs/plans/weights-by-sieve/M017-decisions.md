@@ -26,3 +26,18 @@ and every choice made on the owner's behalf.
 
 - **Q:** With the result in hand, is the form kept, changed or dropped? — **A:** "yes - let's keep the form". The case for it is now that the formula is kept, and not that a writer makes fewer mistakes.
 - **Decision:** the two counts made after the runs, of laws with no scale and of tokens, are in the vision as hints — **Why:** the method did not name them, so they show nothing by themselves.
+
+## 2027-01-01 — planning M017/S02, S03 and S04
+
+- **Q:** Which milestone does `/jk:auto` run? — **A:** "Version 9 (M017)".
+- **Decision:** S02 and S03 are architectural and share one design, `M017-design.md`, and S04 is bounded — **Why:** an `origin` may stand inside a `where`, and S04 teaches what the other two settle.
+- **Q:** Is the design for S02 and S03 approved, including the change to allow an `origin` in a law that has only a `then`? — **A:** "yes - approved, including the then-only origin".
+- **Decision:** the Python evaluator is written by a subagent that reads the language design, the schemas, the cases and `python/`, and not the library — **Why:** two evaluators that agree say something only if neither was copied from the other.
+- **Decision:** S02 updates only what the README says of the newest version, and S04 teaches the forms there — **Why:** a reader should not meet them before they are whole.
+
+## 2027-01-01 — executing M017/S02, S03 and S04
+
+- **Decision:** the words of a page for `where`, `else` and `origin` were written with the forms themselves, and not a task later as planned — **Why:** a test refuses a key that the page has no words for.
+- **Decision:** in a law with an `origin`, a `pitch` with a `where` counts as something to count, though it lacks its `else`, and one with an `else` alone does not — **Why:** the design named the `where` and no more, and the writer of the Python evaluator asked. The missing `else` is then the fault that is told.
+- **Decision:** the distance to a note must be within 64 bits, and a step's number in the turned sieve need not be — **Why:** a pattern has no end either way, so there is nothing to refuse.
+- **Decision:** the guide's path *Chance and sieves* now goes to version 9 — **Why:** its chapter on scales teaches both forms.

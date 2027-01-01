@@ -630,6 +630,25 @@ def check_again(engine, scratch):
             require(first.setdefault(name, times[0]) == times[0], "%s: the first time is the same with both words" % name)
 
 
+def check_two_chords(engine, scratch):
+    """The piece with its weights given by sieve, and its sieves counted from notes, is the piece of version 8 that has
+    each step's weight counted out by hand, lane by lane."""
+    document = json.loads((ROOT / "examples/pieces/two-chords.json").read_text(encoding="utf-8"))
+    white, chords = {0, 2, 4, 5, 7, 9, 11}, {"on_c": {0, 4, 7}, "on_d": {2, 5, 9}}  # above any C
+    lanes = {"flute": (2, range(-5, 13), 6), "cello": (4, range(-4, 16), 12)}  # step 0 above a C, the steps, a chord's weight
+    for name, passage in document["passages"].items():
+        for law in (statement["law"] for statement in passage["statements"] if "law" in statement):
+            above, steps, weight = lanes[law["lane"]]
+            del law["from"], law["origin"]
+            law["pitch"] = {str(step): weight if (step + above) % 12 in chords[name] else 1 for step in steps if (step + above) % 12 in white}
+    document["schemaVersion"] = 8
+    spec, out = scratch / "two-chords.json", scratch / "two-chords.mid"
+    spec.write_text(json.dumps(document))
+    ran = run(engine, spec, out, "--bpm", "84")
+    require(ran.returncode == 0, "two chords written out: %s" % ran)
+    require(out.read_bytes() == (ROOT / "examples/pieces/two-chords.mid").read_bytes(), "two chords written out is another piece")
+
+
 def check_drums(drums, scratch):
     """The engine for drums alone: it plays the pieces that have one sound to a lane, and refuses the demo."""
     for name in ("club", "phasing", "polymetric"):
@@ -800,6 +819,7 @@ def main():
         try:
             check_options(engine, scratch)
             check_again(engine, scratch)
+            check_two_chords(engine, scratch)
             check_last_bars(engine, scratch)
             check_akea(engine, scratch)
             check_drums(drums, scratch)

@@ -183,7 +183,7 @@ private:
 }  // namespace
 
 Result<std::vector<std::int64_t>> numbersWithin(const Pattern& pattern, std::int64_t low, std::int64_t high,
-                                                const Asking& asking) {
+                                                std::int64_t beyond, const Asking& asking) {
     std::vector<std::int64_t> out;
     if (high < low) {
         return out;
@@ -198,13 +198,16 @@ Result<std::vector<std::int64_t>> numbersWithin(const Pattern& pattern, std::int
         return e;
     }
     Window window(low, static_cast<std::size_t>(further + 1), asking);
-    if (auto e = window.visit(pattern, {}, 0)) {
+    const Turn back = beyond == std::numeric_limits<std::int64_t>::min()
+                          ? Turn{}.plus(std::numeric_limits<std::int64_t>::max()).plus(1)  // it has no positive
+                          : Turn{}.plus(-beyond);
+    if (auto e = window.visit(pattern, back, 0)) {
         return *std::move(e);
     }
     if (auto e = window.names()) {
         return *std::move(e);
     }
-    const Bits bits = window.make(pattern, {}, 0);
+    const Bits bits = window.make(pattern, back, 0);
     for (std::size_t i = 0; i < bits.size(); ++i) {
         if (bits[i]) {
             out.push_back(low + static_cast<std::int64_t>(i));

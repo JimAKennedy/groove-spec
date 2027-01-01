@@ -1,0 +1,17 @@
+{
+  "case": "malformed-law-where-beside-a-step",
+  "description": "No step is counted out beside them,",
+  "document": {
+    "schemaVersion": 9,
+    "seed": 7,
+    "ensemble": {"lanes": {"flute": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "C4", "range": [-5, 12]}}}},
+    "patterns": {"white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}, "major_triad": {"residue": [12, [0, 4, 7]]}, "minor_triad": {"residue": [12, [0, 3, 7]]}},
+    "statements": [
+      {"play": {"lane": "flute", "pattern": {"residue": [1, [0]]}}},
+      {"law": {"lane": "flute", "pitch": {"where": [{"weight": 2, "in": {"ref": "major_triad"}}], "else": 1, "0": 3}, "from": {"ref": "white"}}}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "malformed", "pointer": "/statements/1/law/pitch/0"}]
+  }
+}

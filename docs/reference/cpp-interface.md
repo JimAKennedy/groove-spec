@@ -505,6 +505,7 @@ struct Then {
   std::int64_t bar = 1;  // from 1, and above that of the one before
   Pattern pattern;
   Position at = {};  // of the pattern
+  std::optional<std::int32_t> origin = {};  // of a scale: the note it is counted from; empty for that of its statement
 };
 ```
 
@@ -569,6 +570,8 @@ struct Choice {
   std::optional<Pattern> from = {};
   Position fromAt = {};
   std::vector<Then> then = {};  // the scales it changes to, whose members the numbers count from then on
+  // The note that `from` and `then` are counted from (design §3.9), as a Tuning has its own; empty for that of the lane.
+  std::optional<std::int32_t> origin = {};
 };
 ```
 
@@ -590,6 +593,19 @@ How often a law draws a voice, a step, a length or a dynamic: `weight` times in 
 struct Weight {
   std::int64_t of = 0;  // as a Choice gives it: a step, or a place in the lane's list
   std::int64_t weight = 0;
+};
+```
+
+### `WeightPlace`
+
+A weight of every step that a pattern of steps contains (design [§3.10](../language-design.md#310-laws-version-5)).
+
+```cpp
+struct WeightPlace {
+  std::int64_t weight = 0;
+  Pattern in;
+  Position at = {};
+  std::optional<std::int32_t> origin = {};  // the note it is counted from; empty for that of its law
 };
 ```
 
@@ -632,6 +648,11 @@ struct Law {
   // Of `Keep` alone, both or neither: what the chance moves to, and the bars it moves over.
   std::optional<Chance> to = {};
   std::optional<Span> span = {};
+  // Of `Pitch` alone, in place of `weights` and `any`: each step that may be drawn has the weight of the first of
+  // these that contains it, or else `otherwise`. Empty where the weights are not given so.
+  std::vector<WeightPlace> where = {};
+  std::int64_t otherwise = 0;
+  std::optional<std::int32_t> origin = {};  // of `Pitch` alone, as a Choice's, and for `where` too
 };
 ```
 
@@ -718,7 +739,7 @@ A spec as it was written, with its parts in the order of the text. It has `plays
 
 ```cpp
 struct Document {
-  std::int64_t version = 1;                 // `schemaVersion`: 1 to 8
+  std::int64_t version = 1;                 // `schemaVersion`: 1 to 9
   std::optional<std::string> title, comment;  // for whoever reads it; they change nothing
   std::optional<std::int64_t> seed;         // of its laws, 0 to 9007199254740991; there when it has any
   std::optional<Meter> meter;
@@ -1007,8 +1028,9 @@ public:
     // The numbers from `low` to `high`, both included, that `pattern` contains, in order, those
     // below 0 as well, since a pattern repeats both ways (design §3.9). It refuses what `evaluate`
     // does and for the same reason, but works no period out, so none is too long, but for that of a
-    // `euclid`. More than 2147483647 numbers are too much work to look through.
-    Result<std::vector<std::int64_t>> within(const Pattern& pattern, std::int64_t low, std::int64_t high);
+    // `euclid`. More than 2147483647 numbers are too much work to look through. With `beyond`, a number is there
+    // when the pattern contains the one that is that much above it, though no 64 bits hold that.
+    Result<std::vector<std::int64_t>> within(const Pattern& pattern, std::int64_t low, std::int64_t high, std::int64_t beyond = 0);
 
     // The lane of evaluated `hits` and `accents`, strongest first. A hit's level is the
     // position, from 1, of the first accent that holds its pulse. The lane's period is

@@ -475,7 +475,7 @@ root, in a lane and in a passage. They are for whoever reads it, and change noth
 {"lanes": {"kick": {"pulse": "1/16", "period": 16, "onsets": [0, 4, 8, 12], "accented": []}}}
 ```
 
-Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 8 at most.
+Any spec that plays goes on playing the same when you raise its `schemaVersion`, to 9 at most.
 
 ### Voices
 
@@ -893,6 +893,97 @@ cello: steps of 1/24 octave from C3
 - An engine says in its declaration the lowest and the highest note it plays.
 
 [Section 3.9 of the language design](docs/language-design.md) has every rule.
+
+### Chords
+
+`"any"` has no favourites. From version 9 a law for `pitch` can give its weights by pattern, so a tune can lean on a chord:
+
+<!-- case: readme-26 document -->
+```json
+{"schemaVersion": 9,
+ "seed": 4,
+ "ensemble": {"lanes": {"flute": {"pulse": "1/8",
+                                  "pitch": {"unit": "1/12 octave", "origin": "C5", "range": [-5, 7]}}}},
+ "meter": "4/4",
+ "patterns": {
+   "white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]},
+   "major_triad": {"residue": [12, [0, 4, 7]]}},
+ "statements": [
+   {"play": {"lane": "flute", "pattern": {"euclid": [5, 8]}}},
+   {"law": {"lane": "flute", "from": {"ref": "white"},
+            "pitch": {"where": [{"weight": 6, "in": {"ref": "major_triad"}}], "else": 1}}}]}
+```
+
+A note of `major_triad` is six times as likely as another note of the scale. `where` may have several items, and the first that has a step gives it its weight. `else` is for the steps that none has. Neither adds a note that is not in the scale. Saved as `leaning.json`:
+
+<!-- runs: groovespec show leaning.json --bars 1-2 -->
+```console
+$ groovespec show leaning.json --bars 1-2
+groovespec: cannot read 'leaning.json'
+```
+
+The result has the weight of each step, worked out:
+
+<!-- case: readme-26 expect -->
+```json
+{"lanes": {"flute": {"pulse": "1/8", "period": 8,
+    "onsets": [0, 2, 3, 5, 6], "accented": [],
+    "pitchUnit": "1/12", "origin": "C5",
+    "laws": [{"pitch": {"-5": 6, "-3": 1, "-1": 1, "0": 6, "2": 1, "4": 6, "5": 1, "7": 6},
+              "key": "a1a5c9df8a004639"}]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+### Sieves that lanes share
+
+A sieve is counted from the lane's own origin, so lanes that start on different notes would each need one of their own. From version 9 an `origin` beside a sieve names the note to count it from, and one sieve will do. Here both lanes lean on D minor:
+
+<!-- case: readme-27 document -->
+```json
+{"schemaVersion": 9,
+ "seed": 4,
+ "ensemble": {"lanes": {
+   "flute": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "D5", "range": [-5, 7]}},
+   "cello": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "E2", "range": [-4, 8]}}}},
+ "meter": "4/4",
+ "patterns": {
+   "white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]},
+   "minor_triad": {"residue": [12, [0, 3, 7]]}},
+ "statements": [
+   {"play": {"lane": "flute", "pattern": {"euclid": [5, 8]}}},
+   {"play": {"lane": "cello", "pattern": {"euclid": [3, 8]}}},
+   {"law": {"lane": "flute", "from": {"ref": "white"}, "origin": "C4",
+            "pitch": {"where": [{"weight": 6, "in": {"ref": "minor_triad"}, "origin": "D4"}], "else": 1}}},
+   {"law": {"lane": "cello", "from": {"ref": "white"}, "origin": "C4",
+            "pitch": {"where": [{"weight": 6, "in": {"ref": "minor_triad"}, "origin": "D4"}], "else": 1}}}]}
+```
+
+The `origin` of a law holds for its `from`, and for each item that has none of its own. Saved as `shared.json`:
+
+<!-- runs: groovespec show shared.json --bars 1-2 -->
+```console
+$ groovespec show shared.json --bars 1-2
+groovespec: cannot read 'shared.json'
+```
+
+<!-- case: readme-27 expect -->
+```json
+{"lanes": {"flute": {"pulse": "1/8", "period": 8,
+    "onsets": [0, 2, 3, 5, 6], "accented": [],
+    "pitchUnit": "1/12", "origin": "D5",
+    "laws": [{"pitch": {"-5": 6, "-3": 1, "-2": 1, "0": 6, "2": 1, "3": 6, "5": 1, "7": 6},
+              "key": "a1a5c9df8a004639"}]},
+  "cello": {"pulse": "1/8", "period": 8,
+    "onsets": [0, 3, 6], "accented": [],
+    "pitchUnit": "1/12", "origin": "E2",
+    "laws": [{"pitch": {"-4": 1, "-2": 6, "0": 1, "1": 6, "3": 1, "5": 6, "7": 1, "8": 1},
+              "key": "2ef5be8212141e16"}]}},
+ "meter": {"pulse": "1/4", "bar": 4, "weights": [3, 1, 2, 1]}}
+```
+
+- An `origin` stands beside `from` in a `pitch` statement or a law, beside `from` in an item of their `then`, and beside `in` in an item of `where`.
+- The lane needs an origin too, and a whole number of its units between the two. Nothing is rounded: a lane in whole tones from C has no step on a D flat to count from, and is refused.
+- `examples/pieces/two-chords.json` is a piece made in this way.
 
 ### Lanes that change
 

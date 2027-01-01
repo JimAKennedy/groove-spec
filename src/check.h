@@ -97,6 +97,10 @@ std::optional<Pulse> parseUnit(std::string_view text);
 // The note `text` names, in semitones from middle C; empty when it names none (§3.9).
 std::optional<std::int32_t> parseNote(std::string_view text);
 
+// How many of `lane`'s units its origin lies above `note`, both notes in semitones from middle C; empty where the
+// lane has no origin, that is no whole number, or 64 bits do not hold it (§3.9).
+std::optional<std::int64_t> unitsAbove(const Tuning& lane, std::int32_t note);
+
 // The shortest period of `hits` with `changes`, each as long as its onsets, and the hits that
 // each of `laws` concerns.
 std::int64_t shortestPeriod(const Hits& hits, const std::vector<Change>& changes,

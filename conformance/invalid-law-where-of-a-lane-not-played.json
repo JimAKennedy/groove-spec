@@ -1,0 +1,20 @@
+{
+  "case": "invalid-law-where-of-a-lane-not-played",
+  "description": "It is judged though the passage does not play the lane.",
+  "document": {
+    "schemaVersion": 9,
+    "seed": 7,
+    "ensemble": {"lanes": {"flute": {"pulse": "1/8", "pitch": {"unit": "1/12 octave", "origin": "C4", "range": [-5, 12]}}, "bass": {"pulse": "1/8"}}},
+    "patterns": {"white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]}, "major_triad": {"residue": [12, [0, 4, 7]]}, "minor_triad": {"residue": [12, [0, 3, 7]]}},
+    "passages": {
+      "A": {"statements": [{"play": {"lane": "bass", "pattern": {"residue": [1, [0]]}}}, {"law": {"lane": "flute", "pitch": {"where": [{"weight": 0, "in": {"ref": "major_triad"}}], "else": 0}, "again": "repeat"}}]}
+    },
+    "meter": "4/4",
+    "arrangement": [
+      {"passage": "A", "bars": 1}
+    ]
+  },
+  "expect": {
+    "refused": [{"kind": "invalid-argument", "pointer": "/passages/A/statements/1/law/pitch"}]
+  }
+}

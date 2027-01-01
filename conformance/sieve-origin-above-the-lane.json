@@ -1,0 +1,17 @@
+{
+  "case": "sieve-origin-above-the-lane",
+  "description": "The note may be above the lane's.",
+  "document": {
+    "schemaVersion": 9,
+    "seed": 7,
+    "ensemble": {"lanes": {"cello": {"pulse": "1/8", "pitch": {"unit": "1/24 octave", "origin": "E3", "range": [-24, 24]}}}},
+    "patterns": {"field": {"union": [{"residue": [8, [3, 4]]}, {"residue": [5, [1]]}]}},
+    "statements": [
+      {"play": {"lane": "cello", "pattern": {"residue": [1, [0]]}}},
+      {"pitch": {"lane": "cello", "from": {"ref": "field"}, "origin": "A#7", "cycle": [0, 2, 1, -1]}}
+    ]
+  },
+  "expect": {
+    "lanes": {"cello": {"pulse": "1/8", "period": 4, "onsets": [0, 1, 2, 3], "accented": [], "pitchUnit": "1/24", "origin": "E3", "pitch": [0, 7, 4, -1], "sounds": {"from": 0, "to": 24, "pulses": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], "pitch": [0, 7, 4, -1, 0, 7, 4, -1, 0, 7, 4, -1, 0, 7, 4, -1, 0, 7, 4, -1, 0, 7, 4, -1]}}}
+  }
+}

@@ -14,8 +14,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[2]
-# Quarter notes a minute, by folder and then by the number that a file's name starts with. A spec holds no tempo.
+# Quarter notes a minute, by folder and then by what a file's name starts with, most often a number. A spec holds no tempo.
 TEMPOS = {
+    "pieces": {84: "two-chords"},
     "ancient-greek-and-byzantine": {80: "01 02 03 04 05 06", 120: "07 08 09 10"},
     "ancient-greek-and-byzantine-as-modes": {80: "01 02 03 04 05 06", 120: "07 08 09 10"},
     "xenakis-studies": {60: "10 11 12", 80: "05 18", 84: "06 17", 90: "03 16 19 26", 96: "07", 104: "02", 110: "27 29", 152: "13"},
@@ -42,8 +43,7 @@ LENGTHS = {"05-ata-from-its-classes": 3, "11-linaia-agon-odds": 32, "12-horos-au
 
 
 def options_of(spec):
-    number = spec.name[:2]
-    options = ["--bpm", next(bpm for bpm, files in TEMPOS[spec.parent.name].items() if number in files.split())]
+    options = ["--bpm", next(bpm for bpm, files in TEMPOS[spec.parent.name].items() if spec.name.startswith(tuple(files.split())))]
     for lane, note in notes_for(spec.stem, json.loads(spec.read_text(encoding="utf-8"))["ensemble"]["lanes"]).items():
         options += ["--note", "%s=%d" % (lane, note)]
     if spec.stem in LENGTHS:
