@@ -10,7 +10,7 @@ class: gated
 ## Task status
 
 - [x] Task 1 — The scoring script
-- [ ] Task 2 — The method is fixed
+- [x] Task 2 — The method is fixed
 - [ ] Task 3 — The runs, and what came of them
 - [ ] Task 4 — The owner's decision, and the slice closed
 

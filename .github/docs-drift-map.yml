@@ -371,6 +371,8 @@ cannot_drift:
     reason: "Input to assessment: states intent and dated measurements of this repository, so nothing later makes it stale."
   - doc: "docs/plans/weights-by-sieve/evidence/M017-S01.md"
     reason: "Append-only record of what each gate returned on a date; nothing later can make an entry stale."
+  - doc: "docs/plans/weights-by-sieve/trial.md"
+    reason: "Method of one experiment, fixed on a date before its first run; changing it later would defeat it."
   - doc: "docs/plans/weights-by-sieve/M017-S01-plan.md"
     reason: "Task plan for one slice; its checklist is execution state that the `ledger` check gates."
   - doc: "docs/plans/weights-by-sieve/M017-decisions.md"
