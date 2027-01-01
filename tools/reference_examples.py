@@ -41,6 +41,15 @@ def play(pattern, more="", lane="kick"):
 
 FOUR = '{"euclid": [4, 16]}'
 
+
+
+def drawn(pitch, more="", unit="1/12", origin=', "origin": "C3"'):
+    """A bass that draws its steps, for what version 9 refuses."""
+    return ('{"schemaVersion": 9,\n "seed": 3,\n "ensemble": {"lanes": {\n   "bass": {"pulse": "1/8",\n            "pitch": {"unit": "%s octave"%s, "range": [-12, 12]}}}},\n'
+            ' "patterns": {\n   "white": {"residue": [12, [0, 2, 4, 5, 7, 9, 11]]},\n   "chord": {"residue": [12, [0, 4, 7]]}},\n "statements": [\n   %s,\n'
+            '   {"law": {"lane": "bass"%s,\n            "pitch": %s}}]}\n' % (unit, origin, play('{"euclid": [5, 8]}', lane="bass"), more, pitch))
+
+
 REFUSED = [
     Refused("malformed", "not-json",
             "The text is not JSON, or it is and has not the shape of a spec. Reading stops at the first such fault. If the text is not JSON, look just before the "
@@ -49,6 +58,21 @@ REFUSED = [
     Refused("malformed", "wrong-shape",
             "A misspelt name is of the same kind. A spec with one is never played without the part that you meant.",
             lanes([play(FOUR)]).replace('"pattern"', '"patern"')),
+    Refused("malformed", "a-where-without-else",
+            "Where a law gives its weights by pattern, `else` says what the other steps have. It is never guessed: write `\"else\": 0` if they are not to be drawn.",
+            drawn('{"where": [{"weight": 6, "in": {"ref": "chord"}}]}', ', "from": {"ref": "white"}')),
+    Refused("malformed", "less-than-never",
+            "A `weight` is a whole number of 0 or more, and 0 is for what is never drawn.",
+            drawn('{"where": [{"weight": -1, "in": {"ref": "chord"}}], "else": 1}', ', "from": {"ref": "white"}')),
+    Refused("malformed", "no-note-to-count-from",
+            "An `origin` beside a sieve is measured from the lane's own, and this lane has none. Give its `pitch` an `origin`.",
+            drawn('"any"', ', "from": {"ref": "white"}, "origin": "D3"', origin="")),
+    Refused("malformed", "between-two-steps",
+            "This lane goes in whole tones from C, so none of its steps is a D flat. Nothing is rounded. Count from a note that the lane has, or give it a smaller unit.",
+            drawn('"any"', ', "from": {"ref": "white"}, "origin": "Db3"', unit="1/6")),
+    Refused("malformed", "nothing-to-count",
+            "An `origin` says from which note a sieve is counted, and this law has no sieve. Leave it out, or write the `from` that it is for.",
+            drawn('"any"', ', "origin": "D3"')),
     Refused("unsupported", "a-reserved-word",
             "The language has kept a word for later, or the spec is of a newer version than the library knows. It is no mistake, and it is not played as if the word were "
             "not there. Every such word in the spec is listed.",

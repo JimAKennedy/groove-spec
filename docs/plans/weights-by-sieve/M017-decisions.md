@@ -34,3 +34,10 @@ and every choice made on the owner's behalf.
 - **Q:** Is the design for S02 and S03 approved, including the change to allow an `origin` in a law that has only a `then`? — **A:** "yes - approved, including the then-only origin".
 - **Decision:** the Python evaluator is written by a subagent that reads the language design, the schemas, the cases and `python/`, and not the library — **Why:** two evaluators that agree say something only if neither was copied from the other.
 - **Decision:** S02 updates only what the README says of the newest version, and S04 teaches the forms there — **Why:** a reader should not meet them before they are whole.
+
+## 2027-01-01 — executing M017/S02, S03 and S04
+
+- **Decision:** the words of a page for `where`, `else` and `origin` were written with the forms themselves, and not a task later as planned — **Why:** a test refuses a key that the page has no words for.
+- **Decision:** in a law with an `origin`, a `pitch` with a `where` counts as something to count, though it lacks its `else`, and one with an `else` alone does not — **Why:** the design named the `where` and no more, and the writer of the Python evaluator asked. The missing `else` is then the fault that is told.
+- **Decision:** the distance to a note must be within 64 bits, and a step's number in the turned sieve need not be — **Why:** a pattern has no end either way, so there is nothing to refuse.
+- **Decision:** the guide's path *Chance and sieves* now goes to version 9 — **Why:** its chapter on scales teaches both forms.

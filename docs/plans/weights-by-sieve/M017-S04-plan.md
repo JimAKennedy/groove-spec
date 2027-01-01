@@ -9,14 +9,14 @@ class: gated
 
 ## Task status
 
-- [ ] Task 1 — The chapter, the reference and the README, and the slice closed
+- [x] Task 1 — The chapter, the reference and the README, and the slice closed
 
 ## Definition of Done
 
-- [ ] The chapter on scales has a spec that favours a chord, which the reader can play and change on the page
-- [ ] The chapter says when to name the note a sieve counts from, and shows one sieve used by two lanes that start on different notes
-- [ ] The reference pages have `where`, `else`, `weight` and `origin` in a law for `pitch`, with their refusals
-- [ ] The README says what version 9 adds
+- [x] The chapter on scales has a spec that favours a chord, which the reader can play and change on the page
+- [x] The chapter says when to name the note a sieve counts from, and shows one sieve used by two lanes that start on different notes
+- [x] The reference pages have `where`, `else`, `weight` and `origin` in a law for `pitch`, with their refusals
+- [x] The README says what version 9 adds
 
 ## Validation
 

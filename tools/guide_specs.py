@@ -47,7 +47,7 @@ PATHS = {
     "Drums": ("Everything here is for drums. You need nothing else to write them.", 8, False),
     "Your own engine": ("This is for programmers. You need to know what a spec is, and one of C++, JavaScript and Python.", 8, False),
     "One drum, several sounds": ("You know the drum path. This adds a choice of sound.", 4, True),
-    "Chance and sieves": ("This goes beyond a fixed drum rhythm. For drums alone, go back to [chapter 1](01-a-first-rhythm.md).", 8, True),
+    "Chance and sieves": ("This goes beyond a fixed drum rhythm. For drums alone, go back to [chapter 1](01-a-first-rhythm.md).", 9, True),
 }
 # What a later path adds to a spec: to a lane, as a statement, and at the root. None of it is in a drum chapter, whatever its
 # version, nor is a play that changes or a sieve with other moduli.
